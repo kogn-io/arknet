@@ -45,11 +45,11 @@ How to read a row:
 |---|---|
 | `shape` | 58 |
 | `rule data` | 15 |
-| `engine` | 32 |
-| `exception` | 4 |
+| `engine` | 33 |
+| `exception` | 3 |
 | **total** | **109** |
 
-Section 6 holds 10 documented exceptions (the 4 rows above and 6 without a row of their own),
+Section 6 holds 9 documented exceptions (the 3 rows above and 6 without a row of their own),
 section 7 holds 10 intended differences and 2 open findings, section 8 holds 11 items that are no
 rule.
 
@@ -154,7 +154,7 @@ Shapes in `architecture-shapes.ttl`; tests in `ArchitectureDecisionsRulesRealSto
 | Name, context and decision are frozen once decided; a new language is allowed | `Adr#reviseText`, `AdrService` | `rule data` | `ashapes:ADR-status` (`arkres:fieldGroup`, editable in Proposed) | `#theTextOfADecidedRecordTakesOnlyALanguageNewToNameContextAndDecision`, `#aProposedDecisionRewritesItsTextFreely` |
 | The decision date is frozen once decided | `Adr#unsupersede` keeps it | `rule data` | `ashapes:ADR-status` (`arkres:fieldGroup`) | `#theDateOfADecidedRecordIsKept`, `#undoingASupersessionClearsTheEdgeAndKeepsTheDate` |
 | Consequences and options are append-only once decided; type and outcome of a kept child stay | `Adr#without*`, `#withAppended*`, `#with*Corrections` | `rule data` | `ashapes:ADR-status` (`arkres:fieldGroup` over the owned fields) | `#theChildListsOfADecidedRecordKeepEveryChild`, `#anAcceptedDecisionWithoutAChosenOptionMayGetRejectedOptionsAppended` |
-| A kept child of a decided record takes text only in a new language | `Adr#with*Corrections` | `exception` | engine branch untested, section 6 | -- |
+| A kept child of a decided record takes text only in a new language | `Adr#with*Corrections` | `engine` | before/after comparison of a kept child by language under `ashapes:ADR-status` (`arkres:fieldGroup` over the owned fields), reached through `arkres:UpdateIn` | `#aKeptChildOfADecidedRecordTakesTextOnlyInANewLanguage` |
 | A Superseded record keeps its successor edge | `Adr` constructor, `Adr#supersededBy` | `exception` | section 6 | -- |
 
 ## 4. Actor (BC-4)

@@ -655,6 +655,7 @@ class UseCaseComparisonTest {
         ProjectPair pair = store.pair("patch-step-de");
         Given<Role> role = pair.given(project -> neighbours.role(project, "Customer"));
         Given<UseCase> useCase = pair.given(project -> addUseCase(project, role.core(), threeSteps()));
+        Map<Integer, String> submitBefore = stepIris(pair.submit(), useCase.submit());
 
         // when
         Comparison.Outcome outcome = comparison.run(pair,
@@ -666,6 +667,7 @@ class UseCaseComparisonTest {
 
         // then
         outcome.assertSameGraph();
+        assertEquals(submitBefore, stepIris(pair.submit(), useCase.submit()));
     }
 
     @Test
@@ -678,6 +680,7 @@ class UseCaseComparisonTest {
         Given<UseCase> useCase = pair.given(project -> addUseCase(project, role.core(),
                 new NewStep(1, "Open the form.", List.of(first.core().code().value())),
                 new NewStep(2, "Fill the form.", List.of())));
+        Map<Integer, String> submitBefore = stepIris(pair.submit(), useCase.submit());
 
         // when
         Comparison.Outcome outcome = comparison.run(pair,
@@ -685,9 +688,8 @@ class UseCaseComparisonTest {
                         .stepRealisesPatches(List.of(new StepRealisesPatch(1, List.of(second.core().code().value()))))
                         .build()),
                 document()
-                        .removeFrom(useCaseIri(useCase.submit()), ArkreqVocabulary.MAIN_STEP, 1)
-                        .addTo(useCaseIri(useCase.submit()), ArkreqVocabulary.MAIN_STEP,
-                                step(1, "Open the form.", EN, second.submit()))
+                        .updateIn(useCaseIri(useCase.submit()), ArkreqVocabulary.MAIN_STEP, 1, Node.fields()
+                                .with(ArkreqVocabulary.STEP_REALISES, iri(requirementIri(second.submit()))))
                         .removeFrom(useCaseIri(useCase.submit()), ArkreqVocabulary.SATISFIES,
                                 iri(requirementIri(first.submit())))
                         .addTo(useCaseIri(useCase.submit()), ArkreqVocabulary.SATISFIES,
@@ -695,6 +697,7 @@ class UseCaseComparisonTest {
 
         // then
         outcome.assertSameGraph();
+        assertEquals(submitBefore, stepIris(pair.submit(), useCase.submit()));
     }
 
     @Test
