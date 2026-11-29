@@ -292,13 +292,8 @@ class LegacyLayoutMigrationReleaseDumpTest {
                 .hasMessageContaining("9999-from-a-later-version"));
     }
 
-    /**
-     * {@code skos:inScheme}: shape {@code ulshapes:Term-inScheme} removed, edges removed by step 0320.
-     * {@code arkddd:partOf}: shape {@code shapes:BoundedContext-partOf} removed, the subdomain edges
-     * removed by step 0510.
-     */
-    private static final Set<String> DROPPED_SINCE_THE_FREEZE = Set.of("http://www.w3.org/2004/02/skos/core#inScheme",
-            "https://w3id.org/arknet/ddd#partOf");
+    /** {@code skos:inScheme}: shape {@code ulshapes:Term-inScheme} removed, edges removed by step 0320. */
+    private static final Set<String> DROPPED_SINCE_THE_FREEZE = Set.of("http://www.w3.org/2004/02/skos/core#inScheme");
 
     /**
      * The frozen {@link LegacyLayoutVocabulary#OBJECT_PROPERTIES} were the set the shapes declared
