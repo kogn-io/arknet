@@ -1,0 +1,12 @@
+# Renames of step 0900-vocabulary-renames (0.13.0, #745), read by MappingTableStep in arknet-persistence-support.
+# One part per ontology module of a renamed vocabulary; the index line of the step names every part, the step reads them as one table.
+# Not Turtle on purpose: a table of retired IRIs is no ontology and must not be published as one.
+# Frozen once released: a correction is a new step. Format: old IRI, new IRI[, old-wins, class IRI ...].
+# Architecture decisions (BC-3): the class ArchitectureDecisionRecord becomes ADR, property local names drop their class prefix (#442).
+https://w3id.org/arknet/architecture#ArchitectureDecisionRecord https://w3id.org/arknet/architecture#ADR
+https://w3id.org/arknet/architecture#adrContext                https://w3id.org/arknet/architecture#context
+https://w3id.org/arknet/architecture#adrDecision               https://w3id.org/arknet/architecture#decision
+https://w3id.org/arknet/architecture#adrStatus                 https://w3id.org/arknet/architecture#status
+https://w3id.org/arknet/architecture#consequenceStatement      https://w3id.org/arknet/architecture#statement
+https://w3id.org/arknet/architecture#optionRationale           https://w3id.org/arknet/architecture#rationale
+https://w3id.org/arknet/architecture#optionOutcome             https://w3id.org/arknet/architecture#outcome

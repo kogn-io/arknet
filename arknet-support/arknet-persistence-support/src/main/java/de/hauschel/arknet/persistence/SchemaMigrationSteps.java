@@ -33,8 +33,8 @@ import java.util.regex.Pattern;
  * sees, so a module on the daemon's classpath takes part without a line in the composition root.
  * One line per step, blank lines and lines starting with {@code #} ignored:</p>
  * <ul>
- *   <li>{@code <id> table <resource>} - a {@link MappingTableStep} read from the classpath resource
- *       (no leading slash);</li>
+ *   <li>{@code <id> table <resource> [<resource> ...]} - a {@link MappingTableStep} read from the
+ *       classpath resources (no leading slash), several of them read as one table;</li>
  *   <li>{@code <id> java <class>} - a {@link SchemaMigrationStep} class with a public no-argument
  *       constructor, whose {@link SchemaMigrationStep#id()} must equal {@code <id>};</li>
  *   <li>{@code <id> retired} - a step whose code is gone. A dataset that recorded it is not refused
@@ -126,12 +126,13 @@ public final class SchemaMigrationSteps {
             String where = index + " line " + number;
             if (columns.length == 2 && columns[1].equals("retired")) {
                 retired.add(columns[0]);
-            } else if (columns.length == 3 && columns[1].equals("table")) {
-                steps.add(MappingTableStep.read(columns[0], loader, columns[2]));
+            } else if (columns.length >= 3 && columns[1].equals("table")) {
+                steps.add(MappingTableStep.read(columns[0], loader,
+                        List.of(columns).subList(2, columns.length)));
             } else if (columns.length == 3 && columns[1].equals("java")) {
                 steps.add(instantiate(loader, columns[0], columns[2], where));
             } else {
-                throw new IllegalStateException(where + ": expected '<id> table <resource>', '<id> java <class>'"
+                throw new IllegalStateException(where + ": expected '<id> table <resource>...', '<id> java <class>'"
                         + " or '<id> retired', got '" + trimmed + "'");
             }
         }

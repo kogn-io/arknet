@@ -1,0 +1,12 @@
+# Renames of step 0900-vocabulary-renames (0.13.0, #745), read by MappingTableStep in arknet-persistence-support.
+# One part per ontology module of a renamed vocabulary; the index line of the step names every part, the step reads them as one table.
+# Not Turtle on purpose: a table of retired IRIs is no ontology and must not be published as one.
+# Frozen once released: a correction is a new step. Format: old IRI, new IRI[, old-wins, class IRI ...].
+# Actor (BC-4): the namespace process# carries only the actor context and becomes actor# (#442, ADR-67).
+https://w3id.org/arknet/process#Actor              https://w3id.org/arknet/actor#Actor
+https://w3id.org/arknet/process#HumanActor         https://w3id.org/arknet/actor#HumanActor
+https://w3id.org/arknet/process#SystemActor        https://w3id.org/arknet/actor#SystemActor
+https://w3id.org/arknet/process#LegalActor         https://w3id.org/arknet/actor#LegalActor
+https://w3id.org/arknet/process#GroupActor         https://w3id.org/arknet/actor#GroupActor
+https://w3id.org/arknet/process#Role               https://w3id.org/arknet/actor#Role
+https://w3id.org/arknet/process#filledBy           https://w3id.org/arknet/actor#filledBy
