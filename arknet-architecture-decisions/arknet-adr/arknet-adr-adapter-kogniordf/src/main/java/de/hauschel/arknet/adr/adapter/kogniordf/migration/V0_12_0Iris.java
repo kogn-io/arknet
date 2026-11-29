@@ -14,6 +14,8 @@ final class V0_12_0Iris {
     static final String ADR_TYPE = "https://w3id.org/arknet/architecture#ArchitectureDecisionRecord";
     static final String ADR_STATUS = "https://w3id.org/arknet/architecture#adrStatus";
     static final String DECISION_DATE = "https://w3id.org/arknet/architecture#decisionDate";
+    static final String ADR_CONSEQUENCES = "https://w3id.org/arknet/architecture#adrConsequences";
+    static final String ADR_ALTERNATIVES = "https://w3id.org/arknet/architecture#adrAlternatives";
     static final String SUPERSEDES = "https://w3id.org/arknet/architecture#supersedes";
     static final String SUPERSEDED_BY = "https://w3id.org/arknet/architecture#supersededBy";
     static final String PROPOSED = "https://w3id.org/arknet/architecture#Proposed";

@@ -15,6 +15,11 @@ final class V0_12_0Iris {
     static final String USE_CASE = ARKREQ + "UseCase";
     static final String STEP = ARKREQ + "Step";
 
+    static final String PRIMARY_ROLE = ARKREQ + "primaryRole";
+    static final String SUPPORTING_ROLE = ARKREQ + "supportingRole";
+    static final String EXTENSION_STEP = ARKREQ + "extensionStep";
+    static final String IDENTIFIER = "http://purl.org/dc/terms/identifier";
+
     static final String TITLE = "http://purl.org/dc/terms/title";
     static final String USE_CASE_GOAL = ARKREQ + "useCaseGoal";
     static final String DESIGN_SCOPE = ARKREQ + "designScope";
