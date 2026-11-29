@@ -252,8 +252,8 @@ import de.hauschel.arknet.uc.application.port.out.UseCaseRepository;
  *
  * <p>The generic resource-access component (ADR-69) belongs to no bounded context. Its read tools
  * ({@code resource_get}, {@code resource_history}, {@code resource_list}, {@code text_search}) are
- * always wired; its writing tools
- * ({@code describe}/{@code submit}) only when {@code arknet.resource-access.enabled=true} - see
+ * always wired; its tools {@code describe} (the type description, read only) and {@code submit} (the
+ * write path) only when {@code arknet.resource-access.enabled=true} - see
  * {@link ResourceAccessConfiguration}.</p>
  *
  * <p>All persistence hexagons share the single {@link DatasetLifecycle} bean (one store under
