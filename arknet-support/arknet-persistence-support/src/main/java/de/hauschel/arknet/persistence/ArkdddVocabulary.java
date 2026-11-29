@@ -35,11 +35,13 @@ package de.hauschel.arknet.persistence;
  * silent drift the narrow-scope class existed to prevent, on the very predicate it claimed was
  * safe. This class now follows {@link ArkprjVocabulary}/
  * {@link ArkarchVocabulary} instead: it mirrors the whole active {@code arknet-ddd.ttl} module
- * (BoundedContext plus the Domain/Subdomain classification it is placed within, plus the
+ * (BoundedContext plus the strategic classification of its subdomain, plus the
  * ContextRelationship mapping layer), held against that ontology by a bidirectional architecture
  * test ({@code arknet-architecture-tests}) - the mirror is what makes that test possible in the
- * first place. The tactical-DDD block (Aggregate, Entity, ValueObject, ...) has no active
- * consumer and stays parked in {@code parked/arknet-ddd_parked.ttl}, sharing the namespace but out
+ * first place. Domain and Subdomain as classes with their edges ({@code partOf},
+ * {@code hasContext}, {@code hasSubdomain}) and the tactical-DDD block (Aggregate, Entity,
+ * ValueObject, ...) have no active consumer and stay parked in
+ * {@code parked/arknet-ddd_parked.ttl}, sharing the namespace but out
  * of this class's scope - {@link #HAS_AGGREGATE_PROPERTY}'s range, {@code arkddd:Aggregate},
  * is one such parked class, named nowhere in this file since no adapter ever writes that IRI as
  * a triple component.</p>
@@ -49,11 +51,8 @@ public final class ArkdddVocabulary {
     private static final String NAMESPACE = "https://w3id.org/arknet/ddd#";
 
     // ------------------------------------------------------------------
-    // Domain & Subdomain
+    // Subdomain classification
     // ------------------------------------------------------------------
-
-    /** {@code arkddd:Domain} - the overarching problem domain a bounded context is placed within. */
-    public static final String DOMAIN_TYPE = NAMESPACE + "Domain";
 
     /**
      * {@code arkddd:SubdomainType} - the class of the three strategic-classification individuals
@@ -75,22 +74,11 @@ public final class ArkdddVocabulary {
     public static final String GENERIC_DOMAIN = NAMESPACE + "GenericDomain";
 
     /**
-     * {@code arkddd:Subdomain} - a {@link #DOMAIN_TYPE} carrying one of the three strategic
-     * classifications above. The bounded-context out-adapter writes a derived subdomain node of
-     * this type whenever {@link #SUBDOMAIN_TYPE_PROPERTY} is set.
+     * {@code arkddd:subdomainType} - BoundedContext -&gt; one of {@link #CORE_DOMAIN}/
+     * {@link #SUPPORTING_DOMAIN}/{@link #GENERIC_DOMAIN}, the strategic classification of the
+     * subdomain the context sits in, written as a flat field of the context.
      */
-    public static final String SUBDOMAIN_CLASS = NAMESPACE + "Subdomain";
-
-    /** {@code arkddd:subdomainType} - Subdomain -&gt; one of {@link #CORE_DOMAIN}/{@link #SUPPORTING_DOMAIN}/{@link #GENERIC_DOMAIN}. */
     public static final String SUBDOMAIN_TYPE_PROPERTY = NAMESPACE + "subdomainType";
-
-    /**
-     * {@code arkddd:hasSubdomain} - Domain -&gt; a subdomain that is part of it, the inverse of
-     * {@link #HAS_CONTEXT}'s sibling {@code arkddd:partOf}. Shipped in the ontology, but no adapter
-     * currently writes or reads this direction of the edge - {@link #PART_OF_PROPERTY} is the one
-     * direction the store-first lifecycle actually populates.
-     */
-    public static final String HAS_SUBDOMAIN = NAMESPACE + "hasSubdomain";
 
     // ------------------------------------------------------------------
     // Bounded Context
@@ -106,20 +94,6 @@ public final class ArkdddVocabulary {
      * constraint, by {@code KognioRdfContextRelationshipRepository}.
      */
     public static final String BOUNDED_CONTEXT_TYPE = NAMESPACE + "BoundedContext";
-
-    /**
-     * {@code arkddd:partOf} - BoundedContext -&gt; the domain (or, since Subdomain is a Domain, the
-     * specific subdomain) it is part of.
-     */
-    public static final String PART_OF_PROPERTY = NAMESPACE + "partOf";
-
-    /**
-     * {@code arkddd:hasContext} - Domain -&gt; a bounded context that is part of it,
-     * {@code owl:inverseOf} {@link #PART_OF_PROPERTY}. Shipped in the ontology, but no adapter
-     * currently writes or reads this direction - the same "documented, not implemented" half
-     * {@link #HAS_SUBDOMAIN} is.
-     */
-    public static final String HAS_CONTEXT = NAMESPACE + "hasContext";
 
     /**
      * {@code arkddd:domainVision} - BoundedContext -&gt; its vision text, one sentence describing

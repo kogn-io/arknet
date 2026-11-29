@@ -30,12 +30,11 @@ import de.hauschel.arknet.kernel.ResourceId;
  * @param domainVision one sentence stating what this context does and why it exists; maps to
  *                     {@code arkddd:domainVision} and is required by the SHACL shape. Multilingual
  *                     since kogn-io/arknet#520, the same mechanism as {@link #name()}
- * @param subdomain    strategic subdomain classification; maps to {@code arkddd:partOf} (a
- *                     derived {@code arkddd:Subdomain} node carrying {@code arkddd:subdomainType})
- *                     - a {@code sh:Warning}-only property. Optional (may be
+ * @param subdomain    strategic subdomain classification; maps to the flat field
+ *                     {@code arkddd:subdomainType} of the context. Optional (may be
  *                     {@code null}) and may be decided after the context is minted (store-first)
  * @param ownedBy      the owning team name; maps to {@code arkddd:ownedBy}. Optional (may be
- *                     {@code null}) - also a {@code sh:Warning}-only property
+ *                     {@code null})
  * @param usesTerms    the glossary terms of the ubiquitous language this context names; maps to
  *                     {@code arkddd:ubiquitousLanguageTerm}, {@code 0..n}, held as the terms'
  *                     opaque shared-kernel identities - not as business codes and not as a type

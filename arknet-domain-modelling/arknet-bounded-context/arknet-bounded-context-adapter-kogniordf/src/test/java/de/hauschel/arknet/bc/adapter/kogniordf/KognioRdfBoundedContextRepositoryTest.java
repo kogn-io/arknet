@@ -31,6 +31,7 @@ import io.kogn.rdf.dataset.hosting.DatasetStoreConfig;
 import io.kogn.rdf.rdf4j.dataset.hosting.DatasetLifecycleRdf4j;
 import io.kogn.rdf.terms.Graph;
 import io.kogn.rdf.terms.IRI;
+import io.kogn.rdf.terms.RDFTerm;
 import io.kogn.rdf.terms.Literal;
 import io.kogn.rdf.terms.RDF;
 import io.kogn.rdf.terms.SimpleRdf;
@@ -75,6 +76,9 @@ class KognioRdfBoundedContextRepositoryTest {
     private static final ProjectId PROJECT_B = new ProjectId("b");
     private static final String BOUNDED_CONTEXT_TYPE = "https://w3id.org/arknet/ddd#BoundedContext";
     private static final String BOUNDED_CONTEXT_GRAPH = "https://w3id.org/arknet/model/content";
+    /** The subdomain node edge and class of release 0.12.0, which this adapter no longer writes. */
+    private static final String PART_OF = "https://w3id.org/arknet/ddd#partOf";
+    private static final String SUBDOMAIN_CLASS = "https://w3id.org/arknet/ddd#Subdomain";
 
     /**
      * The store's on-disk home, managed by JUnit rather than {@code Files.createTempDirectory},
@@ -653,71 +657,92 @@ class KognioRdfBoundedContextRepositoryTest {
 
     /**
      * Pins the on-disk shape of a subdomain classification: a bounded context with
-     * {@link Subdomain#CORE_DOMAIN} does not carry {@code arkddd:subdomainType} directly - it
-     * carries {@code arkddd:partOf} to a freshly minted, distinct node typed
-     * {@code arkddd:Subdomain}, and that node carries {@code arkddd:subdomainType arkddd:CoreDomain}.
+     * {@link Subdomain#CORE_DOMAIN} carries {@code arkddd:subdomainType arkddd:CoreDomain} itself -
+     * no {@code arkddd:partOf} edge and no node in between.
      */
     @Test
-    void writesSubdomainAsADerivedPartOfNode() {
+    void writesSubdomainAsAFlatFieldOfTheBoundedContext() {
         BoundedContext bc = boundedContext(new BoundedContextCode("BC-1"), Subdomain.CORE_DOMAIN, null, List.of());
         repository.create(PROJECT_A, bc, "en");
 
-        String query = "SELECT ?subdomainNode WHERE { GRAPH <" + BOUNDED_CONTEXT_GRAPH + "> { <"
-                + bc.id().value().value() + "> <https://w3id.org/arknet/ddd#partOf> ?subdomainNode } }";
         try (DatasetHandle handle = lifecycle.acquire(new DatasetId(PROJECT_A.value()))) {
-            String subdomainNode = handle.sparqlQuery().select(query)
-                    .map(row -> ((IRI) row.getValue("subdomainNode").orElseThrow()).getIRIString())
-                    .findFirst().orElseThrow();
-            assertFalse(subdomainNode.equals(bc.id().value().value()),
-                    "the subdomain classification must live on its own node, not the bounded context itself");
-
-            String ask = "ASK { GRAPH <" + BOUNDED_CONTEXT_GRAPH + "> { <" + subdomainNode
-                    + "> a <https://w3id.org/arknet/ddd#Subdomain> ; "
-                    + "<https://w3id.org/arknet/ddd#subdomainType> <https://w3id.org/arknet/ddd#CoreDomain> } }";
-            assertTrue(handle.sparqlQuery().ask(ask));
+            assertTrue(handle.sparqlQuery().ask("ASK { GRAPH <" + BOUNDED_CONTEXT_GRAPH + "> { <"
+                    + bc.id().value().value() + "> <" + ArkdddVocabulary.SUBDOMAIN_TYPE_PROPERTY + "> <"
+                    + ArkdddVocabulary.CORE_DOMAIN + "> } }"));
+            assertFalse(handle.sparqlQuery().ask("ASK { GRAPH <" + BOUNDED_CONTEXT_GRAPH + "> { <"
+                    + bc.id().value().value() + "> <" + PART_OF + "> ?node } }"),
+                    "no partOf edge to a subdomain node");
+            assertFalse(handle.sparqlQuery().ask("ASK { GRAPH <" + BOUNDED_CONTEXT_GRAPH + "> { ?node a <"
+                    + SUBDOMAIN_CLASS + "> } }"), "no subdomain node");
         }
     }
 
     /**
-     * The {@code arkddd:Subdomain} node is the fragment {@code #Subdomain} of the bounded context's
-     * IRI (ADR-64): an update that changes the classification keeps the same node, carrying the new
-     * classification only - no superseded node is left behind, and no fresh IRI is minted per
-     * write (issue #584).
+     * An update that changes the classification replaces the one flat value: the context carries
+     * the new classification only.
      */
     @Test
-    void updateKeepsTheOneStableSubdomainNodeWithTheNewClassification() {
+    void updateReplacesTheClassificationWithTheNewOne() {
         BoundedContextId id = freshId();
         BoundedContext original = new BoundedContext(id, new BoundedContextCode("BC-1"), "OrderManagement",
                 "Owns the lifecycle of a customer order from placement to fulfilment.",
                 Subdomain.CORE_DOMAIN, null, List.of());
         repository.create(PROJECT_A, original, "en");
 
-        String subdomainNodeQuery = "SELECT ?subdomainNode WHERE { GRAPH <" + BOUNDED_CONTEXT_GRAPH + "> { <"
-                + id.value().value() + "> <https://w3id.org/arknet/ddd#partOf> ?subdomainNode } }";
-        String originalSubdomainNode;
-        try (DatasetHandle handle = lifecycle.acquire(new DatasetId(PROJECT_A.value()))) {
-            originalSubdomainNode = handle.sparqlQuery().select(subdomainNodeQuery)
-                    .map(row -> ((IRI) row.getValue("subdomainNode").orElseThrow()).getIRIString())
-                    .findFirst().orElseThrow();
-        }
-
         BoundedContext changed = new BoundedContext(id, new BoundedContextCode("BC-1"), "OrderManagement",
                 "Owns the lifecycle of a customer order from placement to fulfilment.",
                 Subdomain.SUPPORTING_DOMAIN, null, List.of());
         repository.compareAndUpdate(PROJECT_A, currentHeadOf(changed.code()), changed, "en", "en", null);
 
-        assertEquals(id.value().value() + "#Subdomain", originalSubdomainNode);
+        String types = "SELECT ?type WHERE { GRAPH <" + BOUNDED_CONTEXT_GRAPH + "> { <" + id.value().value()
+                + "> <" + ArkdddVocabulary.SUBDOMAIN_TYPE_PROPERTY + "> ?type } }";
         try (DatasetHandle handle = lifecycle.acquire(new DatasetId(PROJECT_A.value()))) {
-            assertEquals(List.of(originalSubdomainNode), handle.sparqlQuery().select(subdomainNodeQuery)
-                    .map(row -> ((IRI) row.getValue("subdomainNode").orElseThrow()).getIRIString()).toList(),
-                    "the update keeps the one subdomain node");
-            String types = "SELECT ?type WHERE { GRAPH <" + BOUNDED_CONTEXT_GRAPH + "> { <" + originalSubdomainNode
-                    + "> <https://w3id.org/arknet/ddd#subdomainType> ?type } }";
-            assertEquals(1, handle.sparqlQuery().select(types).count(), "only the new classification remains");
+            assertEquals(List.of(ArkdddVocabulary.SUPPORTING_DOMAIN), handle.sparqlQuery().select(types)
+                    .map(row -> ((IRI) row.getValue("type").orElseThrow()).getIRIString()).toList(),
+                    "only the new classification remains");
         }
     }
 
-    // ---- row multiplication (issue #158): ownedBy/subdomain carry no enforceable sh:maxCount ----
+    /**
+     * kogn-io/arknet#584: an update that leaves the classification alone - here it only links a
+     * term - leaves every subdomain triple exactly as it was; nothing is renamed or minted anew.
+     */
+    @Test
+    void anUpdateThatLeavesTheClassificationAloneLeavesItsTriplesAsTheyWere() {
+        BoundedContextId id = freshId();
+        BoundedContext original = new BoundedContext(id, new BoundedContextCode("BC-1"), "OrderManagement",
+                "Owns the lifecycle of a customer order from placement to fulfilment.",
+                Subdomain.CORE_DOMAIN, null, List.of());
+        repository.create(PROJECT_A, original, "en");
+        String subdomainTriples = "SELECT ?s ?p ?o WHERE { GRAPH <" + BOUNDED_CONTEXT_GRAPH + "> { ?s ?p ?o "
+                + "FILTER(?p = <" + ArkdddVocabulary.SUBDOMAIN_TYPE_PROPERTY + "> || ?p = <" + PART_OF + ">"
+                + " || ?o = <" + SUBDOMAIN_CLASS + ">) } }";
+        List<String> before = triples(subdomainTriples);
+
+        BoundedContext linked = new BoundedContext(id, new BoundedContextCode("BC-1"), "OrderManagement",
+                "Owns the lifecycle of a customer order from placement to fulfilment.",
+                Subdomain.CORE_DOMAIN, null, List.of(ResourceId.of("https://w3id.org/arknet/id/term-1")));
+        repository.compareAndUpdate(PROJECT_A, currentHeadOf(linked.code()), linked, "en", "en", null);
+
+        assertEquals(List.of(id.value().value() + " " + ArkdddVocabulary.SUBDOMAIN_TYPE_PROPERTY + " "
+                + ArkdddVocabulary.CORE_DOMAIN), before);
+        assertEquals(before, triples(subdomainTriples));
+    }
+
+    private List<String> triples(final String select) {
+        try (DatasetHandle handle = lifecycle.acquire(new DatasetId(PROJECT_A.value()))) {
+            return handle.sparqlQuery().select(select)
+                    .map(row -> text(row.getValue("s").orElseThrow()) + " " + text(row.getValue("p").orElseThrow())
+                            + " " + text(row.getValue("o").orElseThrow()))
+                    .sorted().toList();
+        }
+    }
+
+    private static String text(final RDFTerm term) {
+        return term instanceof IRI iri ? iri.getIRIString() : term.ntriplesString();
+    }
+
+    // ---- row multiplication (issue #158): ownedBy/subdomain written before their sh:maxCount ----
 
     /**
      * {@code arkddd:ownedBy} carries no {@code sh:maxCount} at all (only {@code sh:Warning}), so a
@@ -750,21 +775,16 @@ class KognioRdfBoundedContextRepositoryTest {
     }
 
     /**
-     * Same defect, the other affected predicate: {@code arkddd:partOf}'s {@code sh:maxCount 1} is
-     * {@code sh:Warning}-severity only, so a store-first bounded context can carry two subdomain
-     * classifications. Exercised through {@code findCurrentByCode} (the path {@code bc_link_term}'s
+     * Same defect, the other affected predicate: data written before {@code arkddd:subdomainType}'s
+     * {@code sh:maxCount 1} can carry two subdomain classifications. Exercised through {@code findCurrentByCode} (the path {@code bc_link_term}'s
      * read-modify-write actually uses, see {@link #compareAndUpdateWritesBackTheOwnedByValueThatWasActuallyRead}).
      */
     @Test
     void findCurrentByCodeGroupsARowMultipliedSubdomainAndLogsAWarning() {
         BoundedContext bc = boundedContext(new BoundedContextCode("BC-1"), Subdomain.CORE_DOMAIN, null, List.of());
         repository.create(PROJECT_A, bc, "en");
-        String secondSubdomainNode = "https://w3id.org/arknet/id/" + UUID.randomUUID();
-        insertTriple(secondSubdomainNode, "https://w3id.org/1999/02/22-rdf-syntax-ns#type",
-                "<https://w3id.org/arknet/ddd#Subdomain>");
-        insertTriple(secondSubdomainNode, "https://w3id.org/arknet/ddd#subdomainType",
-                "<https://w3id.org/arknet/ddd#SupportingDomain>");
-        insertTriple(bc.id().value().value(), "https://w3id.org/arknet/ddd#partOf", "<" + secondSubdomainNode + ">");
+        insertTriple(bc.id().value().value(), ArkdddVocabulary.SUBDOMAIN_TYPE_PROPERTY,
+                "<" + ArkdddVocabulary.SUPPORTING_DOMAIN + ">");
 
         ListAppender<ILoggingEvent> logs = attachLogAppender();
         try {
@@ -1106,26 +1126,10 @@ class KognioRdfBoundedContextRepositoryTest {
                 "scopedTo");
     }
 
-    /** {@code arkddd:hasContext} - a domain holding the context; likewise declared, not yet written. */
-    @Test
-    void deleteRejectsAContextStillReferencedByADomainsHasContext() {
-        assertDeleteRejectedFor(ArkdddVocabulary.HAS_CONTEXT,
-                "https://w3id.org/arknet/model/content", "https://w3id.org/arknet/id/domain-1",
-                "hasContext");
-    }
-
     /**
-     * The counterpart to the five rejection tests: a context that carries nothing but its <em>own</em>
-     * outgoing edges - glossary term links and the derived {@code arkddd:partOf} subdomain node -
-     * stays deletable. Those edges belong to the context and go with it; only an edge pointing
-     * <em>at</em> it holds it.
-     *
-     * <p>The subdomain node goes with it too, checked here rather than in a test of its own: it is
-     * minted by this adapter, reachable only from the subject, and left behind by a subject-only
-     * delete it would accumulate one typed, unreferenced node per deleted context in a graph the
-     * generic store read path does render ({@code store_overview}, {@code store-report.html}, the
-     * committed {@code .trig} export). Drop the {@code UNION} branch from {@code delete} and the
-     * second assertion below goes red.</p>
+     * The counterpart to the four rejection tests: a context that carries nothing but its <em>own</em>
+     * outgoing edges - glossary term links and its subdomain classification - stays deletable.
+     * Those edges belong to the context and go with it; only an edge pointing <em>at</em> it holds it.
      */
     @Test
     void deleteRemovesAContextThatOnlyCarriesItsOwnOutgoingEdges() {
@@ -1133,24 +1137,14 @@ class KognioRdfBoundedContextRepositoryTest {
         BoundedContext stored = boundedContext(new BoundedContextCode("BC-1"),
                 Subdomain.CORE_DOMAIN, "orders-team", List.of(term));
         repository.create(PROJECT_A, stored, "en");
-        String subdomainNodeQuery = "SELECT ?subdomainNode WHERE { GRAPH <" + BOUNDED_CONTEXT_GRAPH + "> { <"
-                + stored.id().value().value() + "> <" + ArkdddVocabulary.PART_OF_PROPERTY
-                + "> ?subdomainNode } }";
-        String subdomainNode;
-        try (DatasetHandle handle = lifecycle.acquire(new DatasetId(PROJECT_A.value()))) {
-            subdomainNode = handle.sparqlQuery().select(subdomainNodeQuery)
-                    .map(row -> ((IRI) row.getValue("subdomainNode").orElseThrow()).getIRIString())
-                    .findFirst().orElseThrow();
-        }
 
         repository.delete(PROJECT_A, stored.code());
 
         assertTrue(repository.findByCode(PROJECT_A, stored.code(), null).isEmpty());
-        String subdomainStillThere = "ASK { GRAPH <" + BOUNDED_CONTEXT_GRAPH + "> { <" + subdomainNode
-                + "> ?p ?o } }";
         try (DatasetHandle handle = lifecycle.acquire(new DatasetId(PROJECT_A.value()))) {
-            assertFalse(handle.sparqlQuery().ask(subdomainStillThere),
-                    "the derived subdomain node must not survive the delete as orphaned garbage");
+            assertFalse(handle.sparqlQuery().ask("ASK { GRAPH <" + BOUNDED_CONTEXT_GRAPH + "> { <"
+                    + stored.id().value().value() + "> ?p ?o } }"),
+                    "the context's own triples, its subdomain classification included, go with it");
         }
     }
 

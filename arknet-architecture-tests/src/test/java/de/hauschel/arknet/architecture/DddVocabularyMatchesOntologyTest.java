@@ -69,17 +69,12 @@ class DddVocabularyMatchesOntologyTest {
                 .collect(Collectors.toSet());
 
         assertEquals(Set.of(
-                ArkdddVocabulary.DOMAIN_TYPE,
                 ArkdddVocabulary.SUBDOMAIN_TYPE_CLASS,
                 ArkdddVocabulary.CORE_DOMAIN,
                 ArkdddVocabulary.SUPPORTING_DOMAIN,
                 ArkdddVocabulary.GENERIC_DOMAIN,
-                ArkdddVocabulary.SUBDOMAIN_CLASS,
                 ArkdddVocabulary.SUBDOMAIN_TYPE_PROPERTY,
-                ArkdddVocabulary.HAS_SUBDOMAIN,
                 ArkdddVocabulary.BOUNDED_CONTEXT_TYPE,
-                ArkdddVocabulary.PART_OF_PROPERTY,
-                ArkdddVocabulary.HAS_CONTEXT,
                 ArkdddVocabulary.DOMAIN_VISION,
                 ArkdddVocabulary.OWNED_BY_PROPERTY,
                 ArkdddVocabulary.UBIQUITOUS_LANGUAGE_TERM,
@@ -108,6 +103,21 @@ class DddVocabularyMatchesOntologyTest {
                 "arkddd:BoundedContext must be declared an owl:Class");
         assertTrue(ontology.contains(iri(ArkdddVocabulary.CONTEXT_RELATIONSHIP_TYPE), RDF.TYPE, OWL.CLASS),
                 "arkddd:ContextRelationship must be declared an owl:Class");
+    }
+
+    /**
+     * The bounded-context out-adapter writes the subdomain classification as a flat field of the
+     * context: {@code subdomainType} has the bounded context as its domain and the three
+     * individuals' class as its range, and no Subdomain class stays in the live ontology.
+     */
+    @Test
+    void theOntologyDeclaresSubdomainTypeAsAFlatFieldOfTheBoundedContext() {
+        assertTrue(ontology.contains(iri(ArkdddVocabulary.SUBDOMAIN_TYPE_PROPERTY), RDFS.DOMAIN,
+                iri(ArkdddVocabulary.BOUNDED_CONTEXT_TYPE)),
+                "arkddd:subdomainType must have arkddd:BoundedContext as its domain");
+        assertTrue(ontology.contains(iri(ArkdddVocabulary.SUBDOMAIN_TYPE_PROPERTY), RDFS.RANGE,
+                iri(ArkdddVocabulary.SUBDOMAIN_TYPE_CLASS)),
+                "arkddd:subdomainType must range over arkddd:SubdomainType");
     }
 
     /** The bounded-context out-adapter writes {@code ubiquitousLanguageTerm} as an edge into the glossary. */

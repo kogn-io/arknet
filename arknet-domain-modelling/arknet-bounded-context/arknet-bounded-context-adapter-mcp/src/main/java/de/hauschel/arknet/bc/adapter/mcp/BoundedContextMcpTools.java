@@ -523,8 +523,8 @@ public final class BoundedContextMcpTools {
                     + "to correct a context that stays. Rejected while anything still points at it: "
                     + "a context relationship via upstream or downstream (remove it with "
                     + "bc_unlink_context - a relationship is its own resource and is never deleted "
-                    + "along with a context), a decision via affectsContext (adr_update), a "
-                    + "requirement via scopedTo, or a domain via hasContext. The terms it links "
+                    + "along with a context), a decision via affectsContext (adr_update), or a "
+                    + "requirement via scopedTo. The terms it links "
                     + "(ubiquitousLanguageTerm) hold nothing: they are its own edges and go with it, "
                     + "the glossary terms themselves stay. The code (BC-N) stays taken so it never "
                     + "names two different contexts.")

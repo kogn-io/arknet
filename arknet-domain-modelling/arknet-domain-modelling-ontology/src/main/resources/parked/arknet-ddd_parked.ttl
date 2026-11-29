@@ -5,14 +5,17 @@
 #  Namespace  : https://w3id.org/arknet/ddd#
 #  License    : CC-BY-4.0
 #
-#  Scope: ContextMap, the outer Context Mapping wrapper (its relationship
-#  layer, ContextRelationship/RelationshipType, has an active consumer and
-#  moved to arknet-ddd.ttl), and the full tactical-DDD block (Aggregate,
-#  Entity, ValueObject, DomainEvent, Command, Query, DomainService,
-#  Repository, Factory, Policy, Saga, Invariant). Not currently in active
-#  use, and not published under w3id.org/arknet/. BoundedContext, Domain,
-#  Subdomain, ContextRelationship and RelationshipType share this namespace
-#  but have an active consumer - see arknet-ddd.ttl.
+#  Scope: Domain and Subdomain as classes with their edges (partOf,
+#  hasContext, hasSubdomain - a bounded context carries the classification
+#  of its subdomain as the flat field arkddd:subdomainType instead), ContextMap,
+#  the outer Context Mapping wrapper (its relationship layer,
+#  ContextRelationship/RelationshipType, has an active consumer and moved to
+#  arknet-ddd.ttl), and the full tactical-DDD block (Aggregate, Entity,
+#  ValueObject, DomainEvent, Command, Query, DomainService, Repository,
+#  Factory, Policy, Saga, Invariant). Not currently in active use, and not
+#  published under w3id.org/arknet/. BoundedContext, SubdomainType,
+#  subdomainType, ContextRelationship and RelationshipType share this
+#  namespace but have an active consumer - see arknet-ddd.ttl.
 ##############################################################################
 
 @prefix arkddd: <https://w3id.org/arknet/ddd#> .
@@ -32,13 +35,58 @@
 <https://w3id.org/arknet/ddd>
     a owl:Ontology ;
     dcterms:title       "arknet DDD Ontology (parked)"@en ;
-    dcterms:description "ContextMap and the full tactical-DDD layer (Aggregate, Entity, DomainEvent, Command, ...)."@en ;
+    dcterms:description "Domain and Subdomain with their edges, ContextMap and the full tactical-DDD layer (Aggregate, Entity, DomainEvent, Command, ...)."@en ;
     dcterms:version     "0.1.0" ;
     dcterms:created     "2026-07-29"^^xsd:date ;
     dcterms:rights      "CC-BY-4.0" ;
     vann:preferredNamespacePrefix "arkddd" ;
     vann:preferredNamespaceUri    "https://w3id.org/arknet/ddd#" ;
     owl:versionInfo     "0.1.0" .
+
+
+##############################################################################
+#  DOMAIN & SUBDOMAIN
+#  Parked: a bounded context carries the classification of its subdomain as
+#  the flat field arkddd:subdomainType (arknet-ddd.ttl); no adapter writes a
+#  Domain or Subdomain node or one of these edges.
+##############################################################################
+
+arkddd:Domain
+    a owl:Class ;
+    rdfs:label   "Domain"@en , "Fachdomaene"@de ;
+    rdfs:comment "Die uebergeordnete Problemdomaene. Enthaelt Subdomains und Bounded Contexts."@de ;
+    skos:example "E-Commerce, Logistik, Finanzwesen"@de .
+
+arkddd:Subdomain
+    a owl:Class ;
+    rdfs:subClassOf arkddd:Domain ;
+    rdfs:label   "Subdomain"@en , "Teildomaene"@de ;
+    rdfs:comment "Eine Teildomaene mit einem bestimmten strategischen Wert (Core/Supporting/Generic)."@de .
+
+arkddd:hasSubdomain
+    a owl:ObjectProperty ;
+    rdfs:domain  arkddd:Domain ;
+    rdfs:range   arkddd:Subdomain ;
+    rdfs:label   "has subdomain"@en ;
+    rdfs:comment "A subdomain that is part of this domain."@en ,
+                 "Eine Teildomaene, die zu dieser Domaene gehoert."@de .
+
+arkddd:partOf
+    a owl:ObjectProperty ;
+    rdfs:domain  arkddd:BoundedContext ;
+    rdfs:range   arkddd:Domain ;
+    rdfs:label   "part of"@en ;
+    rdfs:comment "The domain (or, since Subdomain is a Domain, the specific subdomain) this bounded context is part of."@en ,
+                 "Die Domaene (bzw. die spezifische Teildomaene), zu der dieser Bounded Context gehoert."@de .
+
+arkddd:hasContext
+    a owl:ObjectProperty ;
+    rdfs:domain  arkddd:Domain ;
+    rdfs:range   arkddd:BoundedContext ;
+    rdfs:label   "has context"@en ;
+    rdfs:comment "A bounded context that is part of this domain. Inverse of partOf."@en ,
+                 "Ein Bounded Context, der zu dieser Domaene gehoert. Inverse von partOf."@de ;
+    owl:inverseOf arkddd:partOf .
 
 
 ##############################################################################

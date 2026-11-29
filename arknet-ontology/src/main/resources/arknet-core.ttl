@@ -9,8 +9,9 @@
 #  arknet module.
 #
 #  NOT included here (separate modules):
-#    - BoundedContext, Domain, Subdomain → arknet-ddd.ttl
-#    - ContextMap, tactical DDD          → parked/arknet-ddd_parked.ttl
+#    - BoundedContext, SubdomainType     → arknet-ddd.ttl
+#    - Domain, Subdomain, ContextMap,
+#      tactical DDD                      → parked/arknet-ddd_parked.ttl
 #    - Actors                            → arknet-actor.ttl
 #    - Processes, Steps, State Machines  → parked/arknet-process.ttl
 #    - Architecture Decision Records     → arknet-architecture.ttl (live, arknet-adr)

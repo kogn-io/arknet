@@ -196,7 +196,7 @@ class ResourceReadRealStoreTest {
 
     @Test
     void aFragmentNoOwnedFieldReachesIsRenderedInPlace() {
-        // given: a bounded context with its subdomain, written the way the typed adapter writes it
+        // given: a bounded context with a subdomain node, the form release 0.12.0 wrote before step 0510
         String ddd = "https://w3id.org/arknet/ddd#";
         SimpleRdf rdf = new SimpleRdf();
         IRI context = rdf.createIRI("https://w3id.org/arknet/id/0b6c1b70-4a39-4f0e-9d1a-5a7c3e1f2d11");
@@ -217,8 +217,9 @@ class ResourceReadRealStoreTest {
         RenderedResource resource = found("BC-1");
 
         // then
-        RenderedValue.Child part = assertInstanceOf(RenderedValue.Child.class,
-                values(resource.fields(), ddd + "partOf").get(0));
+        RenderedValue.Child part = assertInstanceOf(RenderedValue.Child.class, values(
+                Stream.concat(resource.fields().stream(), resource.otherStatements().stream()).toList(),
+                ddd + "partOf").get(0));
         assertEquals(subdomain.getIRIString(), part.iri());
         assertEquals(ddd + "CoreDomain", ((RenderedValue.Reference) values(
                 Stream.concat(part.fields().stream(), part.otherStatements().stream()).toList(),

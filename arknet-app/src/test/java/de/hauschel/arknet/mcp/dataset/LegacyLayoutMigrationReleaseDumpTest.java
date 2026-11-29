@@ -9,6 +9,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import de.hauschel.arknet.actor.adapter.kogniordf.KognioRdfActorRepositoryFactory;
 import de.hauschel.arknet.adr.adapter.kogniordf.KognioRdfAdrRepositoryFactory;
 import de.hauschel.arknet.bc.adapter.kogniordf.KognioRdfBoundedContextRepositoryFactory;
+import de.hauschel.arknet.bc.adapter.kogniordf.migration.SubdomainFlatStep;
 import de.hauschel.arknet.bc.adapter.kogniordf.KognioRdfContextRelationshipRepositoryFactory;
 import de.hauschel.arknet.uc.adapter.kogniordf.KognioRdfUseCaseRepositoryFactory;
 import de.hauschel.arknet.ul.adapter.kogniordf.KognioRdfTermRepositoryFactory;
@@ -26,6 +27,7 @@ import de.hauschel.arknet.mcp.ArknetMcpConfiguration;
 import de.hauschel.arknet.persistence.ContentGraph;
 import de.hauschel.arknet.persistence.SchemaMigration;
 import de.hauschel.arknet.persistence.SchemaMigrationReport;
+import de.hauschel.arknet.persistence.SchemaMigrationStep;
 import de.hauschel.arknet.persistence.SchemaStateException;
 import de.hauschel.arknet.persistence.ShaclWriteGate;
 import de.hauschel.arknet.persistence.Slices;
@@ -68,6 +70,7 @@ import org.eclipse.rdf4j.model.ValueFactory;
 import org.eclipse.rdf4j.model.impl.LinkedHashModel;
 import org.eclipse.rdf4j.model.impl.SimpleValueFactory;
 import org.eclipse.rdf4j.model.util.Models;
+import org.eclipse.rdf4j.model.vocabulary.RDF;
 import org.eclipse.rdf4j.rio.RDFFormat;
 import org.eclipse.rdf4j.rio.Rio;
 import org.junit.jupiter.api.Test;
@@ -92,6 +95,7 @@ class LegacyLayoutMigrationReleaseDumpTest {
     private static final ProjectId PROJECT = new ProjectId("legacy-v0-12-0");
     private static final DatasetId DATASET = new DatasetId(PROJECT.value());
     private static final String EN = "en";
+    private static final String ARKDDD = "https://w3id.org/arknet/ddd#";
     private static final String GLOSSARY_SCHEME = "https://w3id.org/arknet/model/glossary";
 
     /** The edges from a resource to a child the migration renames, as v0.12.0 stored them. */
@@ -246,6 +250,29 @@ class LegacyLayoutMigrationReleaseDumpTest {
                 .toList();
     }
 
+    /**
+     * Step 0000 gives each subdomain node of the released layout its fragment name, step 0510 then
+     * moves the classification onto the bounded context: both contexts carry their flat
+     * {@code arkddd:subdomainType}, and no subdomain node or {@code arkddd:partOf} edge is left.
+     */
+    @Test
+    void theSubdomainNodesOfTheReleasedLayoutBecomeAFlatFieldAfterStep0510() {
+        loadDump();
+
+        LegacyLayoutRun run = migrateDirectly(new SubdomainFlatStep());
+
+        assertThat(run.schema().violations()).isEmpty();
+        Model content = contentGraph();
+        assertThat(content.filter(null, VALUES.createIRI(ARKDDD + "subdomainType"), null).objects())
+                .containsExactlyInAnyOrder(VALUES.createIRI(ARKDDD + "CoreDomain"),
+                        VALUES.createIRI(ARKDDD + "SupportingDomain"));
+        assertThat(content.filter(null, VALUES.createIRI(ARKDDD + "subdomainType"), null).subjects())
+                .allSatisfy(subject -> assertThat(content.contains(subject, RDF.TYPE,
+                        VALUES.createIRI(ARKDDD + "BoundedContext"))).isTrue());
+        assertThat(content.filter(null, VALUES.createIRI(ARKDDD + "partOf"), null)).isEmpty();
+        assertThat(content.filter(null, RDF.TYPE, VALUES.createIRI(ARKDDD + "Subdomain"))).isEmpty();
+    }
+
     @Test
     void theDaemonRefusesADatasetThatRecordsAMigrationStepItDoesNotKnow() {
         loadDump();
@@ -265,8 +292,13 @@ class LegacyLayoutMigrationReleaseDumpTest {
                 .hasMessageContaining("9999-from-a-later-version"));
     }
 
-    /** {@code skos:inScheme}: shape {@code ulshapes:Term-inScheme} removed, edges removed by step 0320. */
-    private static final Set<String> DROPPED_SINCE_THE_FREEZE = Set.of("http://www.w3.org/2004/02/skos/core#inScheme");
+    /**
+     * {@code skos:inScheme}: shape {@code ulshapes:Term-inScheme} removed, edges removed by step 0320.
+     * {@code arkddd:partOf}: shape {@code shapes:BoundedContext-partOf} removed, the subdomain edges
+     * removed by step 0510.
+     */
+    private static final Set<String> DROPPED_SINCE_THE_FREEZE = Set.of("http://www.w3.org/2004/02/skos/core#inScheme",
+            "https://w3id.org/arknet/ddd#partOf");
 
     /**
      * The frozen {@link LegacyLayoutVocabulary#OBJECT_PROPERTIES} were the set the shapes declared
@@ -341,10 +373,10 @@ class LegacyLayoutMigrationReleaseDumpTest {
         }
     }
 
-    private LegacyLayoutRun migrateDirectly() {
+    private LegacyLayoutRun migrateDirectly(SchemaMigrationStep... later) {
         DatasetLifecycle raw = KognioRdfRequirementRepositoryFactory.persistentLifecycle(storageDir);
         try {
-            return LegacyLayoutRun.migrate(raw, DATASET, storageDir);
+            return LegacyLayoutRun.migrate(raw, DATASET, storageDir, later);
         } finally {
             raw.shutDownAll();
         }

@@ -11,8 +11,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.io.ByteArrayInputStream;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.util.List;
@@ -29,18 +27,11 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
 import io.kogn.rdf.dataset.hosting.DatasetStoreConfig;
-import io.kogn.rdf.rdf4j.dataset.GraphImportRdf4j;
 import io.kogn.rdf.rdf4j.dataset.hosting.DatasetLifecycleRdf4j;
-import io.kogn.rdf.rdf4j.shacl.ShaclValidationRdf4j;
-import io.kogn.rdf.shacl.ValidationOptions;
-import io.kogn.rdf.terms.Graph;
-import io.kogn.rdf.terms.SimpleRdf;
 
 import de.hauschel.arknet.kernel.DisplayLocale;
 import de.hauschel.arknet.kernel.UuidResourceIdFactory;
-import de.hauschel.arknet.persistence.ShaclWriteGate;
 import de.hauschel.arknet.persistence.StoreReader;
-import de.hauschel.arknet.persistence.WriteConstraintViolationException;
 import de.hauschel.arknet.resource.application.SubmitService;
 import de.hauschel.arknet.resource.domain.SubmitRejectedException;
 
@@ -237,34 +228,30 @@ class DomainModellingRulesRealStoreTest {
     }
 
     /**
-     * A subdomain is no resource type, so no document writes one; the rule is shown against the
-     * shapes {@code submit} validates with.
+     * The subdomain classification is a flat field of the bounded context: one of the three
+     * SubdomainType individuals is accepted, any other value is rejected on that field.
      */
     @Test
-    void aSubdomainOfAnUnknownTypeIsRejectedByTheShapes() {
+    void aBoundedContextWithASubdomainTypeOutsideTheThreeIsRejected() {
         // given
-        ShaclWriteGate gate = new ShaclWriteGate(new ShaclValidationRdf4j(), KognioRdfResourceRepositoryFactory.shapes(),
-                new SimpleRdf().createGraph(), new ValidationOptions(true), DisplayLocale.DEFAULT);
-        Graph known = turtle("<https://example.org/s> a <" + DDD + "Subdomain> ; <" + DDD + "subdomainType> <" + DDD
-                + "CoreDomain> .");
-        Graph unknown = turtle("<https://example.org/s> a <" + DDD + "Subdomain> ; <" + DDD + "subdomainType> <" + DDD
-                + "CentralDomain> .");
+        String context = PREFIXES + "[] a arkres:Create ; arkres:object _:bc .\n_:bc a arkddd:BoundedContext ;"
+                + " arknet:name \"Modelling\"@en ; arkddd:domainVision \"Keeps the model consistent.\"@en ;"
+                + " arkddd:subdomainType arkddd:";
 
-        // when / then
-        assertDoesNotThrow(() -> gate.enforce(known));
-        WriteConstraintViolationException rejected = assertThrows(WriteConstraintViolationException.class,
-                () -> gate.enforce(unknown));
-        assertTrue(rejected.getMessage().contains(DDD + "subdomainType"), rejected.getMessage());
+        // when
+        SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class,
+                () -> submit.submit(PROJECT, context + "CentralDomain .\n"));
+
+        // then
+        assertRejectedOn(rejected, DDD + "subdomainType");
+        assertEquals(List.of(), reader.findByIdentifier(PROJECT, "BC-1"));
+        assertDoesNotThrow(() -> submit.submit(PROJECT, context + "CoreDomain .\n"));
     }
 
     private String storedTerm(final String label) {
         return iriOf(submit.submit(PROJECT, PREFIXES + "[] a arkres:Create ; arkres:object _:t .\n"
                 + "_:t a skos:Concept ; skos:prefLabel \"" + label + "\"@en ; skos:definition \"Kept.\"@en .\n"),
                 "TERM-1");
-    }
-
-    private static Graph turtle(final String document) {
-        return new GraphImportRdf4j().readTurtle(new ByteArrayInputStream(document.getBytes(StandardCharsets.UTF_8)));
     }
 
     private static void assertRejectedOn(final SubmitRejectedException rejected, final String path) {

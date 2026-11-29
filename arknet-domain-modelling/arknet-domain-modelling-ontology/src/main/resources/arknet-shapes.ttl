@@ -30,7 +30,7 @@ shapes:BoundedContextShape
     sh:property shapes:BoundedContext-name ;
     sh:property shapes:BoundedContext-domainVision ;
     sh:property shapes:BoundedContext-hasAggregate ;
-    sh:property shapes:BoundedContext-partOf ;
+    sh:property shapes:BoundedContext-subdomainType ;
     sh:property shapes:BoundedContext-ownedBy ;
     sh:property shapes:BoundedContext-ownedBy-text ;
     sh:property shapes:BoundedContext-delimitsTerm-disjoint .
@@ -66,13 +66,15 @@ shapes:BoundedContext-hasAggregate
     sh:message  "A BoundedContext should have at least one 'arkddd:hasAggregate' (whose value is of type arkddd:Aggregate)."@en , "BoundedContext sollte mindestens ein 'arkddd:hasAggregate' haben (dessen Wert vom Typ arkddd:Aggregate ist)."@de ;
     sh:severity sh:Warning .
 
-shapes:BoundedContext-partOf
+# The strategic classification of the context's subdomain, if given: a flat field of the context,
+# one of the three SubdomainType individuals of arknet-ddd.ttl.
+shapes:BoundedContext-subdomainType
     a sh:PropertyShape ;
-    sh:path     arkddd:partOf ;
+    sh:path     arkddd:subdomainType ;
     sh:maxCount 1 ;
-    sh:or       ( [ sh:class arkddd:Domain ] [ sh:class arkddd:Subdomain ] ) ;
-    sh:message  "A BoundedContext should have 'arkddd:partOf' (a Domain or Subdomain)."@en , "BoundedContext sollte 'arkddd:partOf' (eine Domain oder Subdomain) haben."@de ;
-    sh:severity sh:Warning .
+    sh:in       ( arkddd:CoreDomain arkddd:SupportingDomain arkddd:GenericDomain ) ;
+    sh:message  "A BoundedContext has at most one 'arkddd:subdomainType', one of arkddd:CoreDomain, arkddd:SupportingDomain, arkddd:GenericDomain."@en , "Ein BoundedContext hat hoechstens einen 'arkddd:subdomainType', einen von arkddd:CoreDomain, arkddd:SupportingDomain, arkddd:GenericDomain."@de ;
+    sh:severity sh:Violation .
 
 shapes:BoundedContext-ownedBy
     a sh:PropertyShape ;
@@ -96,27 +98,6 @@ shapes:BoundedContext-delimitsTerm-disjoint
     sh:path     arkddd:delimitsTerm ;
     sh:disjoint arkddd:ubiquitousLanguageTerm ;
     sh:message  "A BoundedContext must not carry the same term as both 'arkddd:ubiquitousLanguageTerm' and 'arkddd:delimitsTerm' - a term is either part of the language or delimited."@en , "Ein BoundedContext darf denselben Begriff nicht zugleich als 'arkddd:ubiquitousLanguageTerm' und 'arkddd:delimitsTerm' tragen - ein Begriff gehoert entweder zur Sprache oder ist abgegrenzt."@de ;
-    sh:severity sh:Violation .
-
-
-##############################################################################
-#  SUBDOMAIN SHAPES
-#  A Subdomain is a child node of its BoundedContext (arkddd:partOf), written by the
-#  bounded-context adapter; its strategic classification is one of the three SubdomainType
-#  individuals of arknet-ddd.ttl.
-##############################################################################
-
-shapes:SubdomainShape
-    a sh:NodeShape ;
-    sh:targetClass arkddd:Subdomain ;
-    sh:property shapes:Subdomain-subdomainType .
-
-shapes:Subdomain-subdomainType
-    a sh:PropertyShape ;
-    sh:path     arkddd:subdomainType ;
-    sh:maxCount 1 ;
-    sh:in       ( arkddd:CoreDomain arkddd:SupportingDomain arkddd:GenericDomain ) ;
-    sh:message  "A Subdomain has at most one 'arkddd:subdomainType', one of arkddd:CoreDomain, arkddd:SupportingDomain, arkddd:GenericDomain."@en , "Eine Subdomain hat hoechstens einen 'arkddd:subdomainType', einen von arkddd:CoreDomain, arkddd:SupportingDomain, arkddd:GenericDomain."@de ;
     sh:severity sh:Violation .
 
 

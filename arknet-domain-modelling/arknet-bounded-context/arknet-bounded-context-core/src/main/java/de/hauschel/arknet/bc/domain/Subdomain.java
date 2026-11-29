@@ -8,12 +8,10 @@ package de.hauschel.arknet.bc.domain;
  *
  * <p>Maps to the {@code arkddd:SubdomainType} individuals the ontology enumerates
  * ({@code arkddd:CoreDomain}/{@code arkddd:SupportingDomain}/{@code arkddd:GenericDomain}), one of
- * which the out-adapter attaches via a derived {@code arkddd:Subdomain} node's
- * {@code arkddd:subdomainType} - this enum lists exactly those three values, so a
- * caller can never be offered a subdomain the ontology does not enumerate, though nothing in the
- * current SHACL shapes constrains {@code arkddd:subdomainType} itself. Optional on a bounded
- * context: {@code shapes:BoundedContext-partOf} places no {@code sh:minCount} on
- * {@code arkddd:partOf} (a {@code sh:Warning}-only property), consistent with the store-first
+ * which the out-adapter writes as the flat field {@code arkddd:subdomainType} of the context - this
+ * enum lists exactly those three values, the same three {@code shapes:BoundedContext-subdomainType}
+ * admits. Optional on a bounded context: the shape places no {@code sh:minCount} on
+ * {@code arkddd:subdomainType}, consistent with the store-first
  * lifecycle in which the strategic classification may be decided after the context
  * itself is minted.</p>
  */
