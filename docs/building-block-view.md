@@ -121,7 +121,7 @@ type at runtime from the ontology and the shapes and names no namespace of a con
 code; its own vocabulary is `arkres:` (`ArkresVocabulary` in its core, `arknet-resource.ttl`).
 Its core works on triples, so ADR-8 and ADR-45 do not bind it (ADR-69, consequence 4).
 Its read tools `resource_get`, `resource_history`, `resource_list` and `text_search` are
-offered by every daemon; its writing tools `describe` and `submit` only with
+offered by every daemon; its tools `describe` (the type description) and `submit` (the write path) only with
 `arknet.resource-access.enabled=true`, which is off by default.
 
 The three technical-library modules (`arknet-persistence-support`,
