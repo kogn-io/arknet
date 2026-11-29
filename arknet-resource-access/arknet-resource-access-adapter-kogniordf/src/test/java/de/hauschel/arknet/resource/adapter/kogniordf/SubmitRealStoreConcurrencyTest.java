@@ -97,9 +97,9 @@ class SubmitRealStoreConcurrencyTest {
         CountDownLatch termDeleted = new CountDownLatch(1);
         AtomicBoolean firstRead = new AtomicBoolean(true);
         AtomicInteger attempts = new AtomicInteger();
-        ResourceRepository pausing = (projectId, writes) -> {
+        ResourceRepository pausing = (projectId, authorship, writes) -> {
             attempts.incrementAndGet();
-            repository.writeAll(projectId, batch -> writes.accept(
+            repository.writeAll(projectId, authorship, batch -> writes.accept(
                     new PausingBatch(batch, PausingBatch.Read.SLICE, term, firstRead, termRead, termDeleted)));
         };
 
@@ -137,9 +137,9 @@ class SubmitRealStoreConcurrencyTest {
         CountDownLatch edgeCommitted = new CountDownLatch(1);
         AtomicBoolean firstRead = new AtomicBoolean(true);
         AtomicInteger attempts = new AtomicInteger();
-        ResourceRepository pausing = (projectId, writes) -> {
+        ResourceRepository pausing = (projectId, authorship, writes) -> {
             attempts.incrementAndGet();
-            repository.writeAll(projectId, batch -> writes.accept(
+            repository.writeAll(projectId, authorship, batch -> writes.accept(
                     new PausingBatch(batch, PausingBatch.Read.EDGES, term, firstRead, edgesRead, edgeCommitted)));
         };
 
@@ -180,9 +180,9 @@ class SubmitRealStoreConcurrencyTest {
         CountDownLatch targetReopened = new CountDownLatch(1);
         AtomicBoolean firstRead = new AtomicBoolean(true);
         AtomicInteger attempts = new AtomicInteger();
-        ResourceRepository pausing = (projectId, writes) -> {
+        ResourceRepository pausing = (projectId, authorship, writes) -> {
             attempts.incrementAndGet();
-            tickets.writeAll(projectId, batch -> writes.accept(
+            tickets.writeAll(projectId, authorship, batch -> writes.accept(
                     new PausingBatch(batch, PausingBatch.Read.SLICE, replacement, firstRead, targetRead,
                             targetReopened)));
         };
@@ -221,9 +221,9 @@ class SubmitRealStoreConcurrencyTest {
         CountDownLatch published = new CountDownLatch(1);
         AtomicBoolean firstRead = new AtomicBoolean(true);
         AtomicInteger attempts = new AtomicInteger();
-        ResourceRepository pausing = (projectId, writes) -> {
+        ResourceRepository pausing = (projectId, authorship, writes) -> {
             attempts.incrementAndGet();
-            papers.writeAll(projectId, batch -> writes.accept(
+            papers.writeAll(projectId, authorship, batch -> writes.accept(
                     new PausingBatch(batch, PausingBatch.Read.SLICE, paper, firstRead, sliceRead, published)));
         };
 

@@ -18,12 +18,13 @@ public interface ResourceRepository {
      * all or nothing: every write is checked against the shapes, every created or changed resource
      * gets one revision, and any exception rolls the transaction back.
      *
-     * @param projectId the project to write into
-     * @param writes    names the writes on the batch; must not keep the batch past its return
+     * @param projectId  the project to write into
+     * @param authorship the creator and comment every history entry of this write records
+     * @param writes        names the writes on the batch; must not keep the batch past its return
      * @throws de.hauschel.arknet.resource.domain.SubmitRejectedException if a written slice violates
      *         its shapes
      * @throws de.hauschel.arknet.resource.domain.SubmitConflictException if a concurrent write
      *         changed what the batch read, or took a code it assigned
      */
-    void writeAll(ProjectId projectId, Consumer<ResourceBatch> writes);
+    void writeAll(ProjectId projectId, Authorship authorship, Consumer<ResourceBatch> writes);
 }

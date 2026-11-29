@@ -20,6 +20,9 @@ import de.hauschel.arknet.resource.application.port.in.ResourceReading;
 final class ReadingRenderer {
 
     private static final String INDENT = "  ";
+
+    /** Stands in a history line whose write named no actor. */
+    static final String NO_CREATOR = "actor not given";
     private static final String XSD_STRING = "xsd:string";
     private static final String BLOCK_SEPARATOR = "\n";
 
@@ -80,6 +83,8 @@ final class ReadingRenderer {
             out.append(entry.sequence()).append(". ").append(entry.created()).append(INDENT)
                     .append(entry.tombstone() ? "tombstone" : "publish");
             entry.version().ifPresent(version -> out.append(INDENT).append(version));
+            out.append(INDENT).append(entry.creator().map(creator -> "by " + reference(creator))
+                    .orElse(NO_CREATOR));
             entry.comment().ifPresent(comment -> out.append(INDENT).append('"').append(comment).append('"'));
             out.append('\n');
         }

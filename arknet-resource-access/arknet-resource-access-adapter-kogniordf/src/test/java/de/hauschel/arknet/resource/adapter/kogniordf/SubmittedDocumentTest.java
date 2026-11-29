@@ -101,7 +101,7 @@ class SubmittedDocumentTest {
 
     @Test
     void anUnparseableDocumentIsRejected() {
-        SubmitService service = new SubmitService(SCHEMA, (projectId, writes) -> {
+        SubmitService service = new SubmitService(SCHEMA, (projectId, authorship, writes) -> {
             throw new AssertionError("an unparseable document reaches the store");
         }, KognioRdfResourceRepositoryFactory.parser(), new UuidResourceIdFactory(),
                 KognioRdfResourceRepositoryFactory.prefixes(), (projectId, handle) -> {

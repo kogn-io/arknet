@@ -197,7 +197,7 @@ public final class ReadService implements ReadResources, ResourceHistory, ListRe
             IRI iri = resolution.iri().orElseThrow(() -> new IllegalArgumentException(resolution.problem()));
             List<HistoryReading.Entry> entries = snapshot.history(iri).stream()
                     .map(entry -> new HistoryReading.Entry(entry.sequence(), entry.tombstone(), entry.created(),
-                            entry.version(), entry.comment()))
+                            entry.version(), entry.comment(), entry.creator().map(rendering::reference)))
                     .toList();
             boolean living = !snapshot.slice(iri).isEmpty();
             Optional<ResourceReader.Deletion> deletion = living ? Optional.empty() : snapshot.deletion(iri);

@@ -7,11 +7,17 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.ai.mcp.annotation.context.McpSyncRequestContext;
+
+import io.modelcontextprotocol.common.McpTransportContext;
+import io.modelcontextprotocol.spec.McpSchema;
 
 import de.hauschel.arknet.kernel.ProjectId;
 import de.hauschel.arknet.mcpsupport.ProjectResolver;
@@ -29,6 +35,7 @@ import de.hauschel.arknet.resource.application.port.in.ResourceTypeSummary;
 import de.hauschel.arknet.resource.application.port.in.StatusRules;
 import de.hauschel.arknet.resource.application.port.in.SubmitResult;
 import de.hauschel.arknet.resource.application.port.in.SubmittedChange;
+import de.hauschel.arknet.resource.application.port.in.Submitter;
 
 class ResourceAccessMcpToolsTest {
 
@@ -57,6 +64,7 @@ class ResourceAccessMcpToolsTest {
     private final List<String> requestedLocales = new ArrayList<>();
     private final List<String> resolvedAnchors = new ArrayList<>();
     private final List<String> submitted = new ArrayList<>();
+    private final List<Submitter> submitters = new ArrayList<>();
 
     private final DescribeResourceType describer = new DescribeResourceType() {
         @Override
@@ -82,8 +90,9 @@ class ResourceAccessMcpToolsTest {
         return new ResolvedProject(PROJECT, "de");
     };
 
-    private final ResourceAccessMcpTools tools = new ResourceAccessMcpTools(describer, (projectId, document) -> {
+    private final ResourceAccessMcpTools tools = new ResourceAccessMcpTools(describer, (projectId, document, submitter) -> {
         submitted.add(projectId.value() + ":" + document);
+        submitters.add(submitter);
         return new SubmitResult(List.of(new SubmittedChange(SubmittedChange.Kind.CREATED, "https://x/1", "T-1"),
                 new SubmittedChange(SubmittedChange.Kind.UPDATED, "https://x/2", null)));
     }, projects);
@@ -171,11 +180,69 @@ class ResourceAccessMcpToolsTest {
     @Test
     void submitAppliesTheDocumentToTheResolvedProjectAndListsTheChanges() {
         // when
-        String answer = tools.submit(null, "doc", "/anchor");
+        String answer = tools.submit(null, "doc", "/anchor", null);
 
         // then
         assertEquals(List.of("p:doc"), submitted);
         assertEquals("Applied 2 change(s):\n- CREATED T-1 <https://x/1>\n- UPDATED <https://x/2>", answer);
+        assertEquals(List.of(Submitter.UNNAMED), submitters);
+    }
+
+    @Test
+    void theActorHeaderAndTheClientInfoReachTheEngine() {
+        // when
+        tools.submit(context("ACTOR-2", new McpSchema.Implementation("claude-code", "2.1.0")), "doc", "/anchor", null);
+
+        // then
+        assertEquals(List.of(new Submitter(Optional.of("ACTOR-2"), Optional.of("claude-code 2.1.0"))), submitters);
+    }
+
+    @Test
+    void theActorParameterOverridesTheHeader() {
+        // when
+        tools.submit(context("ACTOR-2", null), "doc", "/anchor", "ACTOR-5");
+
+        // then
+        assertEquals(List.of(new Submitter(Optional.of("ACTOR-5"), Optional.empty())), submitters);
+    }
+
+    @Test
+    void theActorParameterWorksWithoutAHeader() {
+        // when
+        tools.submit(context(null, new McpSchema.Implementation("goose", null)), "doc", "/anchor", "ACTOR-5");
+
+        // then
+        assertEquals(List.of(new Submitter(Optional.of("ACTOR-5"), Optional.of("goose"))), submitters);
+    }
+
+    @Test
+    void aBlankActorCountsAsNoneAndTheAnswerSaysNothingAboutIt() {
+        // when
+        String withoutActor = tools.submit(context("  ", null), "doc", "/anchor", " ");
+        String withActor = tools.submit(context("ACTOR-2", null), "doc", "/anchor", null);
+
+        // then
+        assertEquals(Optional.empty(), submitters.get(0).actor());
+        assertEquals(withActor, withoutActor);
+    }
+
+    @Test
+    void theActorHeaderIsNamedNextToTheAnchorHeader() {
+        assertEquals("X-Arknet-Actor", ResourceAccessMcpTools.ACTOR_HEADER);
+        assertTrue(ResourceAccessMcpTools.ACTOR_DESCRIPTION.contains("never guess"),
+                ResourceAccessMcpTools.ACTOR_DESCRIPTION);
+    }
+
+    /** A dynamic proxy: the interface has some thirty methods, and the tool reads only these two. */
+    private static McpSyncRequestContext context(final String actorHeader, final McpSchema.Implementation client) {
+        McpTransportContext transport = actorHeader == null ? McpTransportContext.EMPTY
+                : McpTransportContext.create(Map.of(ResourceAccessMcpTools.ACTOR_KEY, actorHeader));
+        return (McpSyncRequestContext) Proxy.newProxyInstance(McpSyncRequestContext.class.getClassLoader(),
+                new Class<?>[] {McpSyncRequestContext.class}, (proxy, method, args) -> switch (method.getName()) {
+                    case "transportContext" -> transport;
+                    case "clientInfo" -> client;
+                    default -> throw new UnsupportedOperationException("submit must not call " + method.getName());
+                });
     }
 
     @Test
