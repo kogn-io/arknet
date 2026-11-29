@@ -25,14 +25,20 @@ import de.hauschel.arknet.kernel.DisplayLocale;
 import de.hauschel.arknet.kernel.ProjectId;
 import de.hauschel.arknet.mcp.ArknetMcpConfiguration;
 import de.hauschel.arknet.persistence.ContentGraph;
+import de.hauschel.arknet.persistence.MappingTableStep;
 import de.hauschel.arknet.persistence.SchemaMigration;
 import de.hauschel.arknet.persistence.SchemaMigrationReport;
 import de.hauschel.arknet.persistence.SchemaMigrationStep;
+import de.hauschel.arknet.persistence.SchemaMigrationSteps;
 import de.hauschel.arknet.persistence.SchemaStateException;
 import de.hauschel.arknet.persistence.ShaclWriteGate;
 import de.hauschel.arknet.persistence.Slices;
 import de.hauschel.arknet.resource.adapter.kogniordf.KognioRdfResourceRepositoryFactory;
 import de.hauschel.arknet.persistence.VersionedWriteFunnel;
+import de.hauschel.arknet.prj.application.ProjectService;
+import de.hauschel.arknet.prj.domain.Anchor;
+import de.hauschel.arknet.prj.domain.AnchorType;
+import de.hauschel.arknet.resource.adapter.mcp.ResourceReadMcpTools;
 import de.hauschel.arknet.req.adapter.kogniordf.KognioRdfRequirementRepositoryFactory;
 import de.hauschel.arknet.uc.application.UseCaseService;
 import de.hauschel.arknet.uc.domain.UseCase;
@@ -52,6 +58,7 @@ import java.io.InputStream;
 import java.io.StringReader;
 import java.io.StringWriter;
 import java.io.UncheckedIOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -60,6 +67,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.eclipse.rdf4j.model.Model;
@@ -108,6 +116,35 @@ class LegacyLayoutMigrationReleaseDumpTest {
             "https://w3id.org/arknet/ddd#partOf");
 
     private static final ValueFactory VALUES = SimpleValueFactory.getInstance();
+
+    private static final String VOCABULARY_RENAMES = "0900-vocabulary-renames";
+    private static final String PROCESS = "https://w3id.org/arknet/process#";
+    private static final String ACTOR = "https://w3id.org/arknet/actor#";
+    private static final String ARCH = "https://w3id.org/arknet/architecture#";
+    private static final String REQ = "https://w3id.org/arknet/requirements#";
+
+    /** The table of step 0900 as frozen for 0.13.0 (#745, #442), all three parts, spelled out. */
+    private static final Map<String, String> VOCABULARY_RENAMES_TABLE = Map.ofEntries(
+            Map.entry(PROCESS + "Actor", ACTOR + "Actor"),
+            Map.entry(PROCESS + "HumanActor", ACTOR + "HumanActor"),
+            Map.entry(PROCESS + "SystemActor", ACTOR + "SystemActor"),
+            Map.entry(PROCESS + "LegalActor", ACTOR + "LegalActor"),
+            Map.entry(PROCESS + "GroupActor", ACTOR + "GroupActor"),
+            Map.entry(PROCESS + "Role", ACTOR + "Role"),
+            Map.entry(PROCESS + "filledBy", ACTOR + "filledBy"),
+            Map.entry(ARCH + "ArchitectureDecisionRecord", ARCH + "ADR"),
+            Map.entry(ARCH + "adrContext", ARCH + "context"),
+            Map.entry(ARCH + "adrDecision", ARCH + "decision"),
+            Map.entry(ARCH + "adrStatus", ARCH + "status"),
+            Map.entry(ARCH + "consequenceStatement", ARCH + "statement"),
+            Map.entry(ARCH + "optionRationale", ARCH + "rationale"),
+            Map.entry(ARCH + "optionOutcome", ARCH + "outcome"),
+            Map.entry(REQ + "useCaseGoal", REQ + "goal"),
+            Map.entry(REQ + "useCasePrecondition", REQ + "precondition"),
+            Map.entry(REQ + "useCasePostcondition", REQ + "postcondition"),
+            Map.entry(REQ + "constraintStatement", REQ + "statement"),
+            Map.entry(REQ + "stepRealises", REQ + "realises"),
+            Map.entry(REQ + "position", "https://w3id.org/arknet/core#position"));
 
     /** Every violation of the current rules in the migrated v0.12.0 store, focus node left out, sorted; none today. */
     private static final List<String> EXPECTED_VIOLATIONS_OF_THE_RELEASED_LAYOUT = List.of();
@@ -293,12 +330,73 @@ class LegacyLayoutMigrationReleaseDumpTest {
     }
 
     /** {@code skos:inScheme}: shape {@code ulshapes:Term-inScheme} removed, edges removed by step 0320. */
+    /**
+     * Step 0900 is found on the daemon's classpath, its three parts read as the one table frozen
+     * above, and a step or acceptance criterion carrying both {@code position} properties keeps its own.
+     */
+    @Test
+    void theDaemonCarriesTheVocabularyRenamesWithEveryPartOfTheirTable() {
+        MappingTableStep renames = vocabularyRenames();
+
+        assertThat(renames.renames()).isEqualTo(VOCABULARY_RENAMES_TABLE);
+        assertThat(renames.oldWins()).isEqualTo(Map.of(REQ + "position",
+                Set.of(REQ + "Step", REQ + "AcceptanceCriterion")));
+    }
+
+    /**
+     * The released layout after every step of the daemon, step 0900 last: the current rules of every
+     * resource type hold, and no triple names an IRI the table renamed away (#745 acceptance).
+     */
+    @Test
+    void theReleasedLayoutMeetsTheCurrentRulesAfterEveryStepAndNoRenamedIriIsLeft() {
+        loadDump();
+
+        LegacyLayoutRun run = migrateDirectly(laterSteps(id -> true));
+
+        assertThat(run.outcome()).isEqualTo(SchemaMigrationReport.Outcome.MIGRATED);
+        assertThat(run.schema().violations()).isEmpty();
+        Graph content = contentSnapshot();
+        assertThat(violations(KognioRdfResourceRepositoryFactory.gate(
+                new DisplayLocale(Locale.ENGLISH, Locale.ENGLISH)), content)).isEmpty();
+        assertThat(content.stream()
+                .filter(triple -> VOCABULARY_RENAMES_TABLE.containsKey(triple.getPredicate().getIRIString())
+                        || triple.getObject() instanceof IRI object
+                                && VOCABULARY_RENAMES_TABLE.containsKey(object.getIRIString()))
+                .toList()).isEmpty();
+    }
+
+    /**
+     * The history keeps the vocabulary each version was written in (#739): a resource migrated by the
+     * steps before 0900, then renamed by the daemon's start, still answers {@code resource_history}
+     * with both versions and {@code resource_get} with its fields.
+     */
+    @Test
+    void aResourceWhoseEarlierVersionPredatesTheRenamesIsReadWithItsWholeHistory() throws IOException {
+        loadDump();
+        migrateDirectly(laterSteps(id -> !id.equals(VOCABULARY_RENAMES)));
+        Path anchor = Files.createDirectories(storageDir.resolve("anchor"));
+
+        inDaemon(context -> {
+            context.getBean(ProjectService.class).adopt(PROJECT, "Legacy migration",
+                    new Anchor(anchor.toString(), AnchorType.PATH));
+            ResourceReadMcpTools tools = context.getBean(ResourceReadMcpTools.class);
+
+            String history = tools.resourceHistory(null, "ADR-1", null, anchor.toString());
+            String get = tools.resourceGet(null, "ADR-1", null, null, anchor.toString());
+
+            assertThat(history).contains("## History (2)").doesNotContain("NOT FOUND");
+            assertThat(get).contains("Tracking needs the full event history of a parcel.")
+                    .doesNotContain("NOT FOUND");
+        });
+    }
+
     private static final Set<String> DROPPED_SINCE_THE_FREEZE = Set.of("http://www.w3.org/2004/02/skos/core#inScheme");
 
     /**
      * The frozen {@link LegacyLayoutVocabulary#OBJECT_PROPERTIES} were the set the shapes declared
      * when the step was frozen. Should the shapes name other properties one day, the frozen set
-     * stays as it is: the migration then has to map its names onto the new ones. A property whose
+     * stays as it is: the migration then has to map its names onto the new ones, and this test maps
+     * the shapes' names back through the table of step 0900 (#745). A property whose
      * shape was removed after the freeze is listed in {@link #DROPPED_SINCE_THE_FREEZE} with the
      * step that removed its edges.
      */
@@ -318,8 +416,14 @@ class LegacyLayoutMigrationReleaseDumpTest {
                     .flatMap(funnel -> funnel.objectProperties().stream())
                     .collect(Collectors.toCollection(HashSet::new));
             declared.addAll(DROPPED_SINCE_THE_FREEZE);
+            // the shapes name the properties after step 0900; the frozen set names them before it
+            Map<String, String> before = vocabularyRenames().renames().entrySet().stream()
+                    .collect(Collectors.toMap(Map.Entry::getValue, Map.Entry::getKey));
+            Set<String> frozenNames = declared.stream()
+                    .map(property -> before.getOrDefault(property, property))
+                    .collect(Collectors.toSet());
 
-            assertThat(LegacyLayoutVocabulary.OBJECT_PROPERTIES).isEqualTo(declared);
+            assertThat(LegacyLayoutVocabulary.OBJECT_PROPERTIES).isEqualTo(frozenNames);
         } finally {
             raw.shutDownAll();
         }
@@ -372,6 +476,36 @@ class LegacyLayoutMigrationReleaseDumpTest {
         DatasetLifecycle raw = KognioRdfRequirementRepositoryFactory.persistentLifecycle(storageDir);
         try {
             return LegacyLayoutRun.migrate(raw, DATASET, storageDir, later);
+        } finally {
+            raw.shutDownAll();
+        }
+    }
+
+    /** Step 0900 as the daemon finds it on its classpath. */
+    private static MappingTableStep vocabularyRenames() {
+        return (MappingTableStep) SchemaMigrationSteps.fromClasspath(
+                        LegacyLayoutMigrationReleaseDumpTest.class.getClassLoader()).steps().stream()
+                .filter(step -> step.id().equals(VOCABULARY_RENAMES))
+                .findFirst()
+                .orElseThrow();
+    }
+
+    /** The daemon's steps after step 0, in their order, those whose id {@code included} accepts. */
+    private static SchemaMigrationStep[] laterSteps(Predicate<String> included) {
+        String stepZero = new LegacyLayoutMigration().id();
+        return SchemaMigrationSteps.fromClasspath(LegacyLayoutMigrationReleaseDumpTest.class.getClassLoader())
+                .steps().stream()
+                .filter(step -> !step.id().equals(stepZero))
+                .filter(step -> included.test(step.id()))
+                .toArray(SchemaMigrationStep[]::new);
+    }
+
+    /** A working copy of the content graph of {@link #DATASET}. */
+    private Graph contentSnapshot() {
+        DatasetLifecycle raw = KognioRdfRequirementRepositoryFactory.persistentLifecycle(storageDir);
+        try (DatasetHandle handle = raw.acquire(DATASET)) {
+            return handle.transactor().inTransaction(tx ->
+                    Slices.copyOf(tx.snapshot(new SimpleRdf().createIRI(ContentGraph.GRAPH_IRI))));
         } finally {
             raw.shutDownAll();
         }
