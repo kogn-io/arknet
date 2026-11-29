@@ -87,6 +87,18 @@ final class StepFixture {
      * @return the report lines the step wrote
      */
     static List<String> run(SchemaMigrationStep step, Graph content) {
+        return run(step, content, Optional.of("en"));
+    }
+
+    /**
+     * Applies {@code step} to {@code content} in place, in a project with the given default language.
+     *
+     * @param step            the step
+     * @param content         the working copy
+     * @param defaultLanguage the project's default language, if it has one
+     * @return the report lines the step wrote
+     */
+    static List<String> run(SchemaMigrationStep step, Graph content, Optional<String> defaultLanguage) {
         List<String> notes = new ArrayList<>();
         step.apply(new SchemaMigrationStep.Work() {
             @Override
@@ -101,7 +113,7 @@ final class StepFixture {
 
             @Override
             public Optional<String> defaultLanguage() {
-                return Optional.of("en");
+                return defaultLanguage;
             }
 
             @Override

@@ -16,6 +16,8 @@ final class V0_12_0Iris {
     static final String IDENTIFIER = "http://purl.org/dc/terms/identifier";
 
     static final String BOUNDED_CONTEXT = DDD + "BoundedContext";
+    static final String NAME = "https://w3id.org/arknet/core#name";
+    static final String DOMAIN_VISION = DDD + "domainVision";
     static final String PART_OF = DDD + "partOf";
     static final String SUBDOMAIN = DDD + "Subdomain";
     static final String SUBDOMAIN_TYPE = DDD + "subdomainType";
