@@ -35,6 +35,13 @@ Eine Namespace-IRI steht in jedem Tripel jedes Datasets; jede Aenderung ist eine
 Eine Namespace-IRI wird deshalb nur geaendert, wenn der Namespace die Spannweiten-Regel oben verletzt, nie aus Symmetrie- oder Namensgruenden -- es sei denn, eine Migration schreibt aus anderem Grund ohnehin jedes Tripel jedes Datasets neu (etwa ein geaendertes Graph-Layout); in diesem Schnitt kostet eine Umbenennung keine eigene Migration.
 Auch eine Einengung nach der Benennungsregel oben wartet auf eine solche Migration.
 
+Jede Aenderung an Ontologie oder Shapes sagt vor dem Merge, was mit dem Bestand geschieht.
+Gemeint ist jede Aenderung, nach der eine gespeicherte Ressource, die bisher geschrieben werden konnte, beim naechsten Schreiben abgelehnt wird oder nicht mehr gelesen wird, gleich welcher Bauart: eine umbenannte IRI, eine geaenderte Struktur, eine verschaerfte Shape.
+Drei Antworten: heilen (ein Migrationsschritt, siehe `arknet-support/arknet-persistence-support/CLAUDE.md`), melden (die Ablehnung beim Schreiben nennt den Ausweg) oder begruenden, dass kein Bestand diese Form haben kann.
+Eine IRI-Aenderung bringt ihren Migrationsschritt im selben PR mit wie die Umbenennung der Konstanten; sonst liest ein Daemon von `main` zwischen beiden PRs den Bestand nicht.
+Die Daten eines Schritts gehoeren zum Kontext seines Vokabulars; eine Abbildungstabelle ist kein Turtle und liegt darum nicht unter den veroeffentlichten `.ttl`.
+`LegacyLayoutMigrationReleaseDumpTest` in `arknet-app` prueft den migrierten v0.12.0-Stand gegen die heutigen Regeln; aendert sich seine Liste erwarteter Verletzungen, gibt der PR eine der drei Antworten.
+
 Die Ontologie darf der Implementierung vorlaufen, die Shapes duerfen es nicht.
 Ein deklarierter Begriff ohne Schreibpfad ist Vokabular-Vorrat und bleibt stehen; eine Shape ohne Schreibpfad behauptet eine Pruefung, die nie laeuft, und wird geloescht.
 Wer den Schreibpfad spaeter baut, schreibt die Shape mit ihm zusammen -- dann gegen echte Anforderungen statt gegen eine Vermutung von heute.

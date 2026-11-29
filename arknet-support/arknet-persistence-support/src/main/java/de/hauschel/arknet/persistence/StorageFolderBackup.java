@@ -24,9 +24,12 @@ import java.util.Objects;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Stream;
 
+import io.kogn.rdf.dataset.hosting.DatasetHandle;
 import io.kogn.rdf.dataset.hosting.DatasetId;
 import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
 import io.kogn.rdf.dataset.hosting.DatasetShutdownOutcome;
+import io.kogn.rdf.terms.Literal;
+import io.kogn.rdf.terms.vocab.VocabDct;
 
 /**
  * Backs a project dataset up as a byte-exact copy of its directory under the storage root.
@@ -37,9 +40,9 @@ import io.kogn.rdf.dataset.hosting.DatasetShutdownOutcome;
  * names a dataset directory in, so the library skips it when it lists the datasets. Below it each
  * dataset has a directory under its own directory name, and each backup a directory named after
  * the time it was taken ({@code 20261127T101500Z}), holding the copy under the dataset's directory
- * name and the text file {@value #NOTE_FILE}: project id, daemon version, the due steps, the time
- * and how to restore. Nothing is ever deleted automatically except the remains of an interrupted
- * backup.</p>
+ * name and the text file {@value #NOTE_FILE}: project id and name, daemon version, the due steps,
+ * the time and how to restore. Nothing is ever deleted automatically except the remains of an
+ * interrupted backup.</p>
  *
  * <p><strong>How.</strong> The dataset is shut down first, so its store files are closed while
  * they are copied; a dataset someone still holds open ({@link DatasetShutdownOutcome#STILL_LEASED})
@@ -61,6 +64,8 @@ public final class StorageFolderBackup implements MigrationBackup {
 
     /** The suffix of a backup directory that is still being written. */
     public static final String INCOMPLETE_SUFFIX = ".incomplete";
+
+    private static final String UNNAMED = "(not recorded in the dataset)";
 
     private static final DateTimeFormatter TIMESTAMP =
             DateTimeFormatter.ofPattern("uuuuMMdd'T'HHmmss'Z'").withZone(ZoneOffset.UTC);
@@ -115,6 +120,7 @@ public final class StorageFolderBackup implements MigrationBackup {
             throw new MigrationBackupException("Cannot back up project '" + id.value() + "': its directory "
                     + source + " does not exist.", null);
         }
+        String projectName = projectName(lifecycle, id);
         DatasetShutdownOutcome outcome = lifecycle.shutDown(id);
         if (outcome == DatasetShutdownOutcome.STILL_LEASED) {
             throw new MigrationBackupException("Cannot back up project '" + id.value()
@@ -127,7 +133,8 @@ public final class StorageFolderBackup implements MigrationBackup {
         try {
             Files.createDirectories(incomplete);
             long bytes = copyTree(source, incomplete.resolve(name));
-            Files.writeString(incomplete.resolve(NOTE_FILE), note(id, name, dueSteps, taken), StandardCharsets.UTF_8);
+            Files.writeString(incomplete.resolve(NOTE_FILE), note(id, projectName, name, dueSteps, taken),
+                    StandardCharsets.UTF_8);
             Files.move(incomplete, target, StandardCopyOption.ATOMIC_MOVE);
             return new Copy(target, bytes);
         } catch (IOException | UncheckedIOException | SecurityException e) {
@@ -185,9 +192,10 @@ public final class StorageFolderBackup implements MigrationBackup {
         return bytes.get();
     }
 
-    private String note(DatasetId id, String name, List<String> dueSteps, Instant taken) {
+    private String note(DatasetId id, String projectName, String name, List<String> dueSteps, Instant taken) {
         return "arknet migration backup\n"
                 + "project id: " + id.value() + "\n"
+                + "project name: " + projectName + "\n"
                 + "directory: " + name + "\n"
                 + "daemon version: " + daemonVersion + "\n"
                 + "due steps: " + String.join(", ", dueSteps) + "\n"
@@ -198,6 +206,27 @@ public final class StorageFolderBackup implements MigrationBackup {
                 + "<storage root>/" + name + " with this copy, then start a daemon. A daemon that still\n"
                 + "carries the migration migrates the restored copy again on its next start.\n"
                 + "arknet never deletes this backup; delete it by hand once it is no longer needed.\n";
+    }
+
+    /**
+     * The project's name as its own dataset records it, read before the dataset is shut down; the
+     * registry in the system dataset is not consulted, the copy carries the same self-description.
+     */
+    private static String projectName(DatasetLifecycle lifecycle, DatasetId id) {
+        String query = "SELECT ?name WHERE { GRAPH <" + ArkprjVocabulary.IDENTITY_GRAPH + "> { ?project a <"
+                + ArkprjVocabulary.PROJECT_TYPE + "> ; <" + VocabDct.IDENTIFIER.getIRIString() + "> ?name } }";
+        try (DatasetHandle handle = lifecycle.acquire(id)) {
+            return handle.sparqlQuery().select(query)
+                    .map(row -> row.getValue("name").orElseThrow())
+                    .filter(Literal.class::isInstance)
+                    .map(name -> ((Literal) name).getLexicalForm())
+                    .sorted()
+                    .findFirst()
+                    .orElse(UNNAMED);
+        } catch (RuntimeException e) {
+            // the name only labels the backup; a failed lookup must not keep the copy from being taken
+            return UNNAMED;
+        }
     }
 
     private static void delete(Path path) {

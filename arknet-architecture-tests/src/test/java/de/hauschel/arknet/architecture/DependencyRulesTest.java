@@ -66,7 +66,8 @@ import com.tngtech.archunit.lang.SimpleConditionEvent;
  * trusting it. All six were confirmed to fail this way when introduced. Rule 13 is broken the
  * same way, by naming a neighbour's type in a {@code de.hauschel.arknet.analysis} class, and
  * rule 14 by naming {@code VersionedWriteFunnel} there, rule 15 by calling
- * {@code importPublishedPastGate} from any class but the startup migration. Rule 16 is broken by
+ * {@code importPublishedPastGate} or {@code migratePublished} from any class but the startup
+ * migration that may call it. Rule 16 is broken by
  * naming a type of a bounded context in a {@code de.hauschel.arknet.resource} class, rule 17 by naming a class of that package from any
  * bounded context, rule 18 by naming an RDF4J or Spring type in its core, rule 19 by calling
  * {@code Prefixes.defaults()} from one of its classes. Rule 12 is the one
@@ -494,12 +495,14 @@ class DependencyRulesTest {
                             + "serialisation it gets on its classpath along with the read path");
 
     /**
-     * Rule 15 -- the import past the SHACL gate is reachable from the startup migration only.
+     * Rule 15 -- the writes past the SHACL gate are reachable from the startup migrations only.
      *
      * <p>{@code VersionedWriteFunnel#importPublishedPastGate} publishes a slice without validating
      * it, so the migration of an earlier storage layout can carry over a record an earlier version
-     * kept past its own gate. It is public because the funnel and the migration live in different
-     * modules; this rule is what keeps it from becoming a way around the gate for any other
+     * kept past its own gate; {@code VersionedWriteFunnel#migratePublished} does the same for the
+     * schema migration, which checks the end state of a dataset against the gate itself and lists
+     * every violation. Both are public because the funnel and their callers live in different
+     * modules; this rule is what keeps them from becoming a way around the gate for any other
      * write.</p>
      */
     @ArchTest
@@ -512,6 +515,18 @@ class DependencyRulesTest {
                     .haveFullyQualifiedName("de.hauschel.arknet.mcp.dataset.LegacyLayoutMigration")
                     .because("every regular write faces the SHACL gate; only the one-time migration "
                             + "of an earlier storage layout may carry a stored record over as it is");
+
+    /** Rule 15, second half -- see {@link #only_the_startup_migration_imports_past_the_gate}. */
+    @ArchTest
+    static final ArchRule only_the_schema_migration_publishes_past_the_gate =
+            methods()
+                    .that().haveName("migratePublished")
+                    .and().areDeclaredInClassesThat()
+                    .haveFullyQualifiedName("de.hauschel.arknet.persistence.VersionedWriteFunnel")
+                    .should().onlyBeCalled().byClassesThat()
+                    .haveFullyQualifiedName("de.hauschel.arknet.persistence.SchemaMigration")
+                    .because("every regular write faces the SHACL gate; only the schema migration, which "
+                            + "lists every violation of the end state, may carry a stored record over");
 
     /**
      * Rule 16 -- generic resource access names no module of a bounded context (ADR-69).

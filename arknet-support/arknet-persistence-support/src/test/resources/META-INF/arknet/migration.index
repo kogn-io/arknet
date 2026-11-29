@@ -1,0 +1,4 @@
+# Fixture steps of the schema migration tests; a test resource, never shipped.
+0001-fixture-rename table migration-fixture/rename.tsv
+0002-fixture-default-status java de.hauschel.arknet.persistence.FixtureDefaultStatusStep
+0000-fixture-retired retired

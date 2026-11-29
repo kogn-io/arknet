@@ -1,0 +1,3 @@
+# old IRI                                 new IRI
+https://example.org/fixture-old#Thing     https://example.org/fixture#Thing
+https://example.org/fixture-old#title     https://example.org/fixture#title
