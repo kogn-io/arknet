@@ -15,6 +15,11 @@ final class V0_12_0Iris {
     static final String RDF_TYPE = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type";
     static final String IDENTIFIER = "http://purl.org/dc/terms/identifier";
 
+    static final String BOUNDED_CONTEXT = DDD + "BoundedContext";
+    static final String PART_OF = DDD + "partOf";
+    static final String SUBDOMAIN = DDD + "Subdomain";
+    static final String SUBDOMAIN_TYPE = DDD + "subdomainType";
+
     static final String CONTEXT_RELATIONSHIP = DDD + "ContextRelationship";
     static final String UPSTREAM = DDD + "upstream";
     static final String DOWNSTREAM = DDD + "downstream";

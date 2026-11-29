@@ -93,19 +93,16 @@ import de.hauschel.arknet.persistence.VersionedWriteFunnel;
  * call and preserves every other one across its replace-by-identity write (see
  * {@link #replaceExistingTriples}), including the issue #258 sweep of a stale untagged sibling of
  * a default-language write - layered on top of, not instead of, the pre-existing
- * {@code hasAggregate}/blank-node-term preservation and derived-{@code Subdomain}-node
- * follow-delete described below.</p>
+ * {@code hasAggregate}/blank-node-term preservation described below.</p>
  *
- * <p><strong>Subdomain classification is a derived {@code arkddd:Subdomain} resource, not a flat
- * property.</strong> {@link BoundedContext#subdomain()} is only the strategic
- * classification enum ({@link Subdomain#CORE_DOMAIN}/{@link Subdomain#SUPPORTING_DOMAIN}/
- * {@link Subdomain#GENERIC_DOMAIN}), but the DDD ontology models it as
- * {@code BoundedContext arkddd:partOf Subdomain ; Subdomain arkddd:subdomainType
- * arkddd:CoreDomain|SupportingDomain|GenericDomain} - a class-typed node in between, matching
- * {@code arkddd:Domain}/{@code arkddd:Subdomain}'s class-based modelling. When present, this
- * adapter writes that node as the fragment {@code <bounded context>#Subdomain} of the bounded
- * context's IRI (ADR-64); a bounded context has at most one, so the name needs no number, and
- * the node lies inside the versioned slice that every write replaces whole.</p>
+ * <p><strong>Subdomain classification is a flat field.</strong> {@link BoundedContext#subdomain()}
+ * is the strategic classification enum ({@link Subdomain#CORE_DOMAIN}/
+ * {@link Subdomain#SUPPORTING_DOMAIN}/{@link Subdomain#GENERIC_DOMAIN}), written as
+ * {@code BoundedContext arkddd:subdomainType arkddd:CoreDomain|SupportingDomain|GenericDomain}
+ * directly on the context - no node in between, so a write that leaves the classification alone
+ * leaves its triple exactly as it was (kogn-io/arknet#584). The subdomain node and
+ * {@code arkddd:partOf} edge of release 0.12.0 are healed into this form by the schema migration
+ * step {@code 0510-subdomain-flat}.</p>
  *
  * <p><strong>Create vs. compare-and-set update (opaque identity).</strong> The
  * transactional mechanics - the in-transaction {@code contains} existence checks, the SHACL gate,
@@ -149,10 +146,10 @@ import de.hauschel.arknet.persistence.VersionedWriteFunnel;
  * not {@code sh:Violation}: a store-first bounded context minted during analysis,
  * before tactical design, has no aggregates yet, and that must not block the write.</p>
  *
- * <p><strong>Row multiplication.</strong> {@code arkddd:partOf}'s
- * {@code sh:maxCount 1} is {@code sh:Warning}-severity only, and {@code arkddd:ownedBy}'s
- * {@code sh:maxCount 1} ({@code shapes:BoundedContext-ownedBy-text}) is enforced only since
- * kogn-io/arknet#742, so data written before that may still hold two values. A bounded context
+ * <p><strong>Row multiplication.</strong> {@code arkddd:subdomainType}'s and
+ * {@code arkddd:ownedBy}'s {@code sh:maxCount 1} ({@code shapes:BoundedContext-subdomainType},
+ * {@code shapes:BoundedContext-ownedBy-text}) are enforced on every write, but data written before
+ * that may still hold two values. A bounded context
  * with two triples on either predicate therefore multiplies a single-subject query's SPARQL rows
  * too, not only {@link #findAll}'s. {@link #findByCode} and {@link #findCurrentByCode} share
  * {@link #boundedContextByCodeWhereClause}, whose two {@code OPTIONAL} joins (subdomain,
@@ -176,15 +173,7 @@ public class KognioRdfBoundedContextRepository implements BoundedContextReposito
     private static final String IDENTIFIER_PROPERTY = VocabDct.IDENTIFIER.getIRIString();
     private static final String NAME_PROPERTY = ARKNET_NAMESPACE + "name";
     private static final String DOMAIN_VISION_PROPERTY = ArkdddVocabulary.DOMAIN_VISION;
-    private static final String PART_OF_PROPERTY = ArkdddVocabulary.PART_OF_PROPERTY;
     private static final String SUBDOMAIN_TYPE_PROPERTY = ArkdddVocabulary.SUBDOMAIN_TYPE_PROPERTY;
-    private static final String SUBDOMAIN_CLASS = ArkdddVocabulary.SUBDOMAIN_CLASS;
-
-    /**
-     * The fragment of a bounded context's {@code arkddd:Subdomain} node, {@code <bounded context>#Subdomain}
-     * (ADR-64): fixed, because a bounded context sits in at most one subdomain.
-     */
-    public static final String SUBDOMAIN_FRAGMENT = "Subdomain";
     private static final String OWNED_BY_PROPERTY = ArkdddVocabulary.OWNED_BY_PROPERTY;
     private static final String UBIQUITOUS_LANGUAGE_TERM_PROPERTY = ArkdddVocabulary.UBIQUITOUS_LANGUAGE_TERM;
     private static final String DELIMITS_TERM_PROPERTY = ArkdddVocabulary.DELIMITS_TERM;
@@ -321,8 +310,8 @@ public class KognioRdfBoundedContextRepository implements BoundedContextReposito
 
     /**
      * Builds the candidate graph for one bounded context's triples: type, identifier, name (tagged
-     * {@code nameTag}), domainVision (tagged {@code domainVisionTag}), an optional derived
-     * {@code arkddd:Subdomain} node (see the class-level note above) and an optional ownedBy
+     * {@code nameTag}), domainVision (tagged {@code domainVisionTag}), an optional flat
+     * {@code arkddd:subdomainType} (see the class-level note above) and an optional ownedBy
      * literal, and zero or more {@code arkddd:ubiquitousLanguageTerm} edges to the bounded
      * context's already-resolved term references. Shared by {@link #create} and
      * {@link #compareAndUpdate} so both write paths serialise a {@link BoundedContext} identically
@@ -341,11 +330,8 @@ public class KognioRdfBoundedContextRepository implements BoundedContextReposito
         graph.add(subjectIri, rdf.createIRI(DOMAIN_VISION_PROPERTY),
                 literalOf(boundedContext.domainVision(), domainVisionTag));
         if (boundedContext.subdomain() != null) {
-            IRI subdomainIri = subdomainIri(subjectIri);
-            graph.add(subdomainIri, VocabRdf.TYPE, rdf.createIRI(SUBDOMAIN_CLASS));
-            graph.add(subdomainIri, rdf.createIRI(SUBDOMAIN_TYPE_PROPERTY),
+            graph.add(subjectIri, rdf.createIRI(SUBDOMAIN_TYPE_PROPERTY),
                     rdf.createIRI(subdomainIriFor(boundedContext.subdomain())));
-            graph.add(subjectIri, rdf.createIRI(PART_OF_PROPERTY), subdomainIri);
         }
         if (boundedContext.ownedBy() != null) {
             graph.add(subjectIri, rdf.createIRI(OWNED_BY_PROPERTY), rdf.createLiteral(boundedContext.ownedBy()));
@@ -391,12 +377,6 @@ public class KognioRdfBoundedContextRepository implements BoundedContextReposito
      * (kogn-io/arknet#520), mirroring {@code KognioRdfConstraintRepository#replaceTriplesForUpdate}
      * exactly, sweep of a stale untagged sibling of a default-language write included.</li>
      * </ul>
-     *
-     * <p>{@code deleteExisting} also follows the {@code arkddd:partOf} edge, mirroring
-     * {@code KognioRdfUseCaseRepository}'s step-following delete: the derived
-     * {@code arkddd:Subdomain} node {@link #buildCandidateGraph} mints is reachable only from the
-     * subject, so a subject-only delete would leave the superseded node's triples behind as
-     * disconnected, ever-accumulating garbage on every update that touches the classification.</p>
      */
     private Graph replaceExistingTriples(DatasetTx tx, ReadableGraph draft, IRI subjectIri, String subject,
             Graph graph,
@@ -559,11 +539,10 @@ public class KognioRdfBoundedContextRepository implements BoundedContextReposito
      * type/identifier joins plus the two optional joins (subdomain, ownedBy) that scope a
      * single-bounded-context read to one {@code code}. {@code name}/{@code domainVision} are read
      * separately, not joined here, since both may carry several language-tagged literals each -
-     * see the class-level multilingual note. The subdomain join
-     * follows the derived {@code arkddd:Subdomain} node's {@code arkddd:partOf}/
-     * {@code arkddd:subdomainType} hop but still projects a single {@code ?subdomain}
-     * binding - the {@code arkddd:CoreDomain}/{@code SupportingDomain}/{@code GenericDomain}
-     * individual - so {@link #subdomainOf} reads it exactly as it did the old flat property.
+     * see the class-level multilingual note. The subdomain join reads the flat
+     * {@code arkddd:subdomainType} of the context and projects the
+     * {@code arkddd:CoreDomain}/{@code SupportingDomain}/{@code GenericDomain} individual as
+     * {@code ?subdomain} for {@link #subdomainOf}.
      * Extracted because both callers build a {@link BoundedContext} from the same row shape via
      * {@link #boundedContextOf}/{@link #reduceSubdomainOwnedBy} - drift between two
      * near-identical read paths is what row multiplication cost the requirements adapter, so this
@@ -581,8 +560,7 @@ public class KognioRdfBoundedContextRepository implements BoundedContextReposito
         return "?s a <" + BOUNDED_CONTEXT_TYPE + "> . "
                 + "?s <" + IDENTIFIER_PROPERTY + "> \"" + SparqlTerms.escape(code.value()) + "\" . "
                 + "FILTER(isIRI(?s)) "
-                + "OPTIONAL { ?s <" + PART_OF_PROPERTY + "> ?subdomainNode . "
-                + "?subdomainNode <" + SUBDOMAIN_TYPE_PROPERTY + "> ?subdomain } "
+                + "OPTIONAL { ?s <" + SUBDOMAIN_TYPE_PROPERTY + "> ?subdomain } "
                 + "OPTIONAL { ?s <" + OWNED_BY_PROPERTY + "> ?ownedBy } ";
     }
 
@@ -670,8 +648,7 @@ public class KognioRdfBoundedContextRepository implements BoundedContextReposito
                 + "?s a <" + BOUNDED_CONTEXT_TYPE + "> . "
                 + "?s <" + IDENTIFIER_PROPERTY + "> ?identifier . "
                 + "FILTER(isIRI(?s)) "
-                + "OPTIONAL { ?s <" + PART_OF_PROPERTY + "> ?subdomainNode . "
-                + "?subdomainNode <" + SUBDOMAIN_TYPE_PROPERTY + "> ?subdomain } "
+                + "OPTIONAL { ?s <" + SUBDOMAIN_TYPE_PROPERTY + "> ?subdomain } "
                 + "OPTIONAL { ?s <" + OWNED_BY_PROPERTY + "> ?ownedBy } } }";
 
         try (DatasetHandle handle = lifecycle.acquire(new DatasetId(projectId.value()))) {
@@ -778,7 +755,7 @@ public class KognioRdfBoundedContextRepository implements BoundedContextReposito
      *
      * <p>Deduplicated, because nothing stops a store-first subject from carrying two
      * {@code dcterms:identifier} triples: {@code shapes:BoundedContextShape} constrains
-     * {@code name}, {@code domainVision}, {@code hasAggregate}, {@code partOf} and {@code ownedBy},
+     * {@code name}, {@code domainVision}, {@code hasAggregate}, {@code subdomainType} and {@code ownedBy},
      * and no property shape at all for the identifier - so not even a write-time
      * {@code sh:maxCount 1} stands behind it here. {@code nextCode} only wants the highest running
      * number, so which of two duplicates survives makes no difference.</p>
@@ -817,25 +794,13 @@ public class KognioRdfBoundedContextRepository implements BoundedContextReposito
      * does the body remove the subject's triples wholesale. Mirrors
      * {@code KognioRdfConstraintRepository#delete} exactly.
      *
-     * <p><strong>The subject's own triples, plus the subdomain node they mint.</strong> The
-     * delete is {@code <s> ?p ?o} on this graph, so the outgoing edges
-     * ({@code arkddd:ubiquitousLanguageTerm}, {@code arkddd:ownedBy}, {@code arkddd:domainVision},
-     * {@code arkddd:partOf}) go with the context - and, over the same {@code UNION} shape
-     * {@link #replaceExistingTriples} uses, the derived {@code arkddd:Subdomain} node behind
-     * {@code partOf} goes too. It has to: that node is reachable only from the subject, so a
-     * subject-only delete would leave a typed, unreferenced {@code arkddd:Subdomain} node in this
-     * graph for every context ever deleted - and the store's generic read path does reach it.
-     * {@code StoreReader} selects every triple of every graph but the hidden provenance and
-     * identity ones, {@code StoreSnapshot} groups each subject by its primary type and the digest
-     * renders it, so the leftover would show up in {@code store_overview}, in
-     * {@code store-report.html} and in the committed {@code .trig} dump under
-     * {@code docs/adr-export/} - exactly the "disconnected, ever-accumulating garbage"
-     * {@link #replaceExistingTriples} follows the edge to avoid.</p>
+     * <p><strong>The subject's own triples.</strong> The library removes the context's whole
+     * slice, so the outgoing edges ({@code arkddd:ubiquitousLanguageTerm}, {@code arkddd:ownedBy},
+     * {@code arkddd:domainVision}, {@code arkddd:subdomainType}) go with the context.</p>
      *
      * <p>What hangs off an <em>outgoing</em> edge to a first-class resource is untouched all the
-     * same: a glossary term the context linked survives its deletion, as does the domain on the
-     * far end of {@code arkddd:hasContext} - those are resources of their own, not nodes this
-     * adapter minted.</p>
+     * same: a glossary term the context linked survives its deletion - it is a resource of its own,
+     * not a node this adapter minted.</p>
      */
     @Override
     public void delete(ProjectId projectId, BoundedContextCode code) {
@@ -853,7 +818,7 @@ public class KognioRdfBoundedContextRepository implements BoundedContextReposito
                     .map(row -> iriOf(row, "s").getIRIString())
                     .orElseThrow(() -> new BoundedContextNotFoundException(projectId, code));
         }
-        // The library removes the bounded context's whole slice, its #Subdomain fragment included.
+        // The library removes the bounded context's whole slice.
         funnel.delete(dataset, subjectIriString, code.value(), EntryDetails.NONE,
                 () -> new BoundedContextNotFoundException(projectId, code),
                 () -> new BoundedContextConcurrentlyModifiedException(projectId, code),
@@ -881,10 +846,10 @@ public class KognioRdfBoundedContextRepository implements BoundedContextReposito
      * {@code arkddd:BoundedContext}, whether or not a tool writes it today:
      * {@code arkarch:affectsContext} (a decision, {@code adr_add}/{@code adr_update}),
      * {@code arkddd:upstream}/{@code arkddd:downstream} (a context relationship,
-     * {@code bc_link_context}), {@code arkreq:scopedTo} (a requirement) and
-     * {@code arkddd:hasContext} (a domain). The last two are declared but written by no tool -
-     * listed all the same, because a store-first edge is exactly the kind this check exists to
-     * catch, and because an ontology that gains a writer later must not silently lose its guard.
+     * {@code bc_link_context}) and {@code arkreq:scopedTo} (a requirement). The last is declared
+     * but written by no tool - listed all the same, because a store-first edge is exactly the kind
+     * this check exists to catch, and because an ontology that gains a writer later must not
+     * silently lose its guard.
      *
      * <p>Mirrors {@code KognioRdfConstraintRepository#REFERENCING_PREDICATES}; the field must stay
      * named and typed exactly this way and remain {@code static} - an architecture test reads it via
@@ -892,7 +857,6 @@ public class KognioRdfBoundedContextRepository implements BoundedContextReposito
      */
     private static final Map<String, String> REFERENCING_PREDICATES = Map.of(
             ArkarchVocabulary.AFFECTS_CONTEXT, "affectsContext",
-            ArkdddVocabulary.HAS_CONTEXT, "hasContext",
             ArkdddVocabulary.UPSTREAM, "upstream",
             ArkdddVocabulary.DOWNSTREAM, "downstream",
             ArkreqVocabulary.SCOPED_TO, "scopedTo");
@@ -984,11 +948,10 @@ public class KognioRdfBoundedContextRepository implements BoundedContextReposito
      * Picks one value of {@code candidates} deterministically (first-seen), logging a single
      * {@code WARN} naming {@code subjectIri}/{@code fieldName} when more than one distinct value
      * was collapsed. The shared row-multiplication guard behind both {@link #findAll} (via
-     * {@link BoundedContextAssembly#toBoundedContext}) and {@link #reduceSubdomainOwnedBy} - {@code
-     * arkddd:partOf} carries no enforceable {@code sh:maxCount}, so a store-first bounded context
-     * can legally bind more than one row for it (issue #158); {@code arkddd:ownedBy} is held to
-     * one value by {@code sh:maxCount 1} since kogn-io/arknet#742, and the guard stays for data
-     * written before that.
+     * {@link BoundedContextAssembly#toBoundedContext}) and {@link #reduceSubdomainOwnedBy}: {@code
+     * arkddd:subdomainType} and {@code arkddd:ownedBy} are held to one value by
+     * {@code sh:maxCount 1} on every write, and the guard stays for data written before that
+     * (issue #158).
      */
     private static <T> T firstDistinctValue(List<T> candidates, String subjectIri, String fieldName) {
         if (candidates.isEmpty()) {
@@ -1171,17 +1134,6 @@ public class KognioRdfBoundedContextRepository implements BoundedContextReposito
     private IRI termIriFor(ResourceId term) {
         return rdf.createIRI(term.value());
     }
-
-    /**
-     * The IRI of the bounded context's {@code arkddd:Subdomain} node: the fragment
-     * {@code <bounded context>#Subdomain} of its own IRI (ADR-64) - a bounded context sits in at
-     * most one subdomain, so the node keeps one IRI across every write.
-     */
-    private IRI subdomainIri(IRI boundedContextIri) {
-        return rdf.createIRI(boundedContextIri.getIRIString() + "#" + SUBDOMAIN_FRAGMENT);
-    }
-
-    // ---- helpers -----------------------------------------------------------------------
 
     private static String subdomainIriFor(Subdomain subdomain) {
         return switch (subdomain) {

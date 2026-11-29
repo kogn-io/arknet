@@ -18,7 +18,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
 import org.junit.jupiter.api.io.TempDir;
 
-import de.hauschel.arknet.bc.adapter.kogniordf.KognioRdfBoundedContextRepository;
 import de.hauschel.arknet.bc.adapter.kogniordf.KognioRdfBoundedContextRepositoryFactory;
 import de.hauschel.arknet.bc.adapter.kogniordf.KognioRdfContextRelationshipRepositoryFactory;
 import de.hauschel.arknet.bc.adapter.kogniordf.KognioRdfTermLookup;
@@ -51,9 +50,6 @@ import de.hauschel.arknet.ul.domain.Term;
  * The bounded context written through {@link BoundedContextService} and through {@code submit}:
  * the same steps leave the same content graph, and the same broken step is rejected by both sides
  * (kogn-io/arknet#744).
- *
- * <p>Every case is without a subdomain: {@code submit} cannot write one ({@code rules-inventory.md}
- * section 6, X-1); the one case with a subdomain lists that difference as a graph deviation.</p>
  */
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 class BoundedContextComparisonTest {
@@ -74,22 +70,7 @@ class BoundedContextComparisonTest {
     private static final Deviation LINKING_TWICE = Deviation.onlyCoreAccepts("G-9",
             "rules-inventory.md section 7", "linking an already linked term: core idempotent");
 
-    private static final String CONTEXT = CanonicalGraph.CODE_SCHEME + "BC-1";
-    private static final String SUBDOMAIN = CONTEXT + "#" + KognioRdfBoundedContextRepository.SUBDOMAIN_FRAGMENT;
-
-    /**
-     * X-1: the core writes a subdomain as a fragment child of the context
-     * ({@code <context>#Subdomain}, typed {@code arkddd:Subdomain}, with its {@code arkddd:subdomainType})
-     * and links it by {@code arkddd:partOf}; {@code submit} has no way to create that node. The node
-     * is no resource type, so its name is {@code <context>#Subdomain}, not its content, and the
-     * difference stays narrow. To flip with kogn-io/arknet#745.
-     */
-    private static final Deviation SUBDOMAIN_ONLY_FROM_CORE = Deviation.inGraph("X-1",
-            "rules-inventory.md section 6", "the subdomain node and its partOf edge are written by the typed core only",
-            line -> line.startsWith(SUBDOMAIN + " ")
-                    || line.equals(CONTEXT + " " + ArkdddVocabulary.PART_OF_PROPERTY + " " + SUBDOMAIN));
-
-    private static final DeviationList DEVIATIONS = DeviationList.of(LINKING_TWICE, SUBDOMAIN_ONLY_FROM_CORE);
+    private static final DeviationList DEVIATIONS = DeviationList.of(LINKING_TWICE);
 
     @TempDir
     static Path storageRoot;
@@ -152,12 +133,8 @@ class BoundedContextComparisonTest {
         outcome.assertSameGraph();
     }
 
-    /**
-     * X-1: the document cannot create the subdomain node the core derives, so the graphs differ by
-     * exactly that node and its {@code arkddd:partOf} edge.
-     */
     @Test
-    void addingABoundedContextWithASubdomainLeavesNoSubdomainThroughSubmit() {
+    void addingABoundedContextWithASubdomainWritesTheSameGraph() {
         // given
         ProjectPair pair = store.pair("add-subdomain");
 
@@ -167,10 +144,12 @@ class BoundedContextComparisonTest {
                         new NewBoundedContext("Billing", VISION, Subdomain.CORE_DOMAIN, null, EN), EN),
                 document().create(Node.typed(ArkdddVocabulary.BOUNDED_CONTEXT_TYPE)
                         .with(ArkarchVocabulary.NAME, text("Billing", EN))
-                        .with(ArkdddVocabulary.DOMAIN_VISION, text(VISION, EN))));
+                        .with(ArkdddVocabulary.DOMAIN_VISION, text(VISION, EN))
+                        .with(ArkdddVocabulary.SUBDOMAIN_TYPE_PROPERTY,
+                                Document.iri(ArkdddVocabulary.CORE_DOMAIN))));
 
         // then
-        outcome.assertDeviation("X-1", null);
+        outcome.assertSameGraph();
     }
 
     @Test

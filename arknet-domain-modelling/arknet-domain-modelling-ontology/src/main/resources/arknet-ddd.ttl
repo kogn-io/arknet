@@ -5,12 +5,12 @@
 #  Namespace  : https://w3id.org/arknet/ddd#
 #  License    : CC-BY-4.0
 #
-#  Scope: BoundedContext and the strategic-DDD concepts it is placed within -
-#  Domain, Subdomain - plus Context Mapping's relationship layer
-#  (ContextRelationship, RelationshipType). ContextMap and the full
-#  tactical-DDD block (Aggregate, Entity, ValueObject, DomainEvent, Command,
-#  ...) have no active consumer yet and stay in parked/arknet-ddd_parked.ttl,
-#  sharing this namespace.
+#  Scope: BoundedContext with the strategic classification of its subdomain
+#  (SubdomainType, a flat field of the context), plus Context Mapping's
+#  relationship layer (ContextRelationship, RelationshipType). Domain,
+#  Subdomain and their edges, ContextMap and the full tactical-DDD block
+#  (Aggregate, Entity, ValueObject, DomainEvent, Command, ...) have no active
+#  consumer and stay in parked/arknet-ddd_parked.ttl, sharing this namespace.
 ##############################################################################
 
 @prefix arkddd: <https://w3id.org/arknet/ddd#> .
@@ -31,7 +31,7 @@
     a owl:Ontology ;
     owl:imports      <https://w3id.org/arknet/core> ;
     dcterms:title       "arknet DDD Ontology"@en ;
-    dcterms:description "BoundedContext and the strategic-DDD concepts (Domain, Subdomain) it is placed within, plus the Context Mapping relationship layer (ContextRelationship, RelationshipType)."@en ;
+    dcterms:description "BoundedContext with the strategic classification of its subdomain, plus the Context Mapping relationship layer (ContextRelationship, RelationshipType)."@en ;
     dcterms:version     "0.2.0" ;
     dcterms:created     "2026-07-29"^^xsd:date ;
     dcterms:rights      "CC-BY-4.0" ;
@@ -41,14 +41,8 @@
 
 
 ##############################################################################
-#  DOMAIN & SUBDOMAIN
+#  SUBDOMAIN CLASSIFICATION
 ##############################################################################
-
-arkddd:Domain
-    a owl:Class ;
-    rdfs:label   "Domain"@en , "Fachdomaene"@de ;
-    rdfs:comment "Die uebergeordnete Problemdomaene. Enthaelt Subdomains und Bounded Contexts."@de ;
-    skos:example "E-Commerce, Logistik, Finanzwesen"@de .
 
 arkddd:SubdomainType
     a owl:Class ;
@@ -71,26 +65,13 @@ arkddd:GenericDomain
     rdfs:label   "Generic Domain"@en ;
     rdfs:comment "Generische Domaene – standardisierbar, oft Fremdsoftware."@de .
 
-arkddd:Subdomain
-    a owl:Class ;
-    rdfs:subClassOf arkddd:Domain ;
-    rdfs:label   "Subdomain"@en , "Teildomaene"@de ;
-    rdfs:comment "Eine Teildomaene mit einem bestimmten strategischen Wert (Core/Supporting/Generic)."@de .
-
 arkddd:subdomainType
     a owl:ObjectProperty ;
-    rdfs:domain  arkddd:Subdomain ;
+    rdfs:domain  arkddd:BoundedContext ;
     rdfs:range   arkddd:SubdomainType ;
-    rdfs:label   "subdomain type"@en ;
-    rdfs:comment "Strategische Einordnung: CoreDomain | SupportingDomain | GenericDomain"@de .
-
-arkddd:hasSubdomain
-    a owl:ObjectProperty ;
-    rdfs:domain  arkddd:Domain ;
-    rdfs:range   arkddd:Subdomain ;
-    rdfs:label   "has subdomain"@en ;
-    rdfs:comment "A subdomain that is part of this domain."@en ,
-                 "Eine Teildomaene, die zu dieser Domaene gehoert."@de .
+    rdfs:label   "subdomain type"@en , "Subdomain-Typ"@de ;
+    rdfs:comment "The strategic classification of the subdomain this bounded context sits in: CoreDomain, SupportingDomain or GenericDomain. A flat field of the context - the subdomain itself is no resource."@en ,
+                 "Die strategische Einordnung der Teildomaene, in der dieser Bounded Context liegt: CoreDomain, SupportingDomain oder GenericDomain. Ein flaches Feld des Kontexts - die Teildomaene selbst ist keine Ressource."@de .
 
 
 ##############################################################################
@@ -102,23 +83,6 @@ arkddd:BoundedContext
     rdfs:label   "Bounded Context"@en , "Abgegrenzter Kontext"@de ;
     rdfs:comment "Eine explizite semantische Grenze, innerhalb der ein Domaenenmodell konsistent gilt."@de ;
     skos:example "OrderManagement, InventoryContext, ShippingContext"@de .
-
-arkddd:partOf
-    a owl:ObjectProperty ;
-    rdfs:domain  arkddd:BoundedContext ;
-    rdfs:range   arkddd:Domain ;
-    rdfs:label   "part of"@en ;
-    rdfs:comment "The domain (or, since Subdomain is a Domain, the specific subdomain) this bounded context is part of."@en ,
-                 "Die Domaene (bzw. die spezifische Teildomaene), zu der dieser Bounded Context gehoert."@de .
-
-arkddd:hasContext
-    a owl:ObjectProperty ;
-    rdfs:domain  arkddd:Domain ;
-    rdfs:range   arkddd:BoundedContext ;
-    rdfs:label   "has context"@en ;
-    rdfs:comment "A bounded context that is part of this domain. Inverse of partOf."@en ,
-                 "Ein Bounded Context, der zu dieser Domaene gehoert. Inverse von partOf."@de ;
-    owl:inverseOf arkddd:partOf .
 
 arkddd:domainVision
     a owl:DatatypeProperty ;

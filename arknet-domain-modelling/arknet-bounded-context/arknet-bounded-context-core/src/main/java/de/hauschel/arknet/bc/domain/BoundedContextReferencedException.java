@@ -12,10 +12,9 @@ import de.hauschel.arknet.kernel.ProjectId;
  * Thrown when {@code bc_delete} is asked to remove a bounded context that something else still
  * points at (kogn-io/arknet#566) - mirrors {@code ConstraintReferencedException} exactly.
  *
- * <p>Five predicates can hold a context, written from four different bounded contexts into their
- * own named graphs: {@code arkarch:affectsContext} (a decision), {@code arkddd:upstream}/
- * {@code arkddd:downstream} (a context relationship), {@code arkreq:scopedTo} (a requirement) and
- * {@code arkddd:hasContext} (a domain). The message names the predicates found, in the shorthand a
+ * <p>Four predicates can hold a context, written from three different bounded contexts: {@code
+ * arkarch:affectsContext} (a decision), {@code arkddd:upstream}/{@code arkddd:downstream} (a
+ * context relationship) and {@code arkreq:scopedTo} (a requirement). The message names the predicates found, in the shorthand a
  * caller would recognise, rather than the holders' codes: the edges come from several hexagons and
  * a code is not what the caller needs in order to find the tool that removes the edge.</p>
  */

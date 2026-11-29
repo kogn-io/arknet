@@ -27,7 +27,7 @@ How to read a row:
 - Section 7 lists the intended differences between a typed core and `submit` and the open findings
   of the comparison tests of kogn-io/arknet#744 (package `comparison` of
   `arknet-resource-access-adapter-kogniordf`, one `*ComparisonTest` per resource type with its own
-  `DeviationList`); section 6 carries the exceptions those tests list as a `Deviation` (ids `X-1`, `X-3-clear`, `X-3-repoint`); section 8
+  `DeviationList`); section 6 carries the exceptions those tests list as a `Deviation` (ids `X-3-clear`, `X-3-repoint`); section 8
   lists what looks like a rule but is none.
 - **Pinned by** names the test that submits a violating document and sees it rejected with a
   message naming the rule, as `Class#method`; for the one parametrised class
@@ -46,11 +46,11 @@ How to read a row:
 | `shape` | 59 |
 | `rule data` | 15 |
 | `engine` | 33 |
-| `exception` | 2 |
-| **total** | **109** |
+| `exception` | 1 |
+| **total** | **108** |
 
-Section 6 holds 6 documented exceptions (the 2 rows above and 4 without a row of their own),
-section 7 holds 12 intended differences and 1 open finding, section 8 holds 11 items that are no
+Section 6 holds 5 documented exceptions (the 1 row above and 4 without a row of their own),
+section 7 holds 12 intended differences and 1 open finding, section 8 holds 10 items that are no
 rule.
 
 ## 1. Product & Requirements (BC-1)
@@ -116,8 +116,7 @@ Shapes in `ul-shapes.ttl` and `arknet-shapes.ttl`; tests in `DomainModellingRule
 | Language terms are terms | `BoundedContextService` resolves `TERM-N` | `shape` | `ulshapes:BoundedContext-ubiquitousLanguageTerm`, `ulshapes:BoundedContext-delimitsTerm` | `EdgeAndRequiredFieldRulesRealStoreTest` (context speaks a requirement; context delimits a requirement) |
 | A term is not both a language term and a delimited term | `BoundedContext` constructor | `shape` | `shapes:BoundedContext-delimitsTerm-disjoint` | `EdgeAndRequiredFieldRulesRealStoreTest` (context speaks and delimits one term) |
 | A bounded context carries its code | `BoundedContextCode`, read path joins it | `engine` | the store assigns the code | `EngineGuaranteesRealStoreTest#aCreateWritingItsOwnIdentifierIsRejected` |
-| The subdomain type is a known one | read path throws on another IRI | `shape` | `shapes:Subdomain-subdomainType` | `#aSubdomainOfAnUnknownTypeIsRejectedByTheShapes` (against the shapes) |
-| The subdomain classification is writable | `KognioRdfBoundedContextRepository` writes it as a fixed child | `exception` | section 6 | -- |
+| The subdomain type is a known one, at most one | read path throws on another IRI | `shape` | `shapes:BoundedContext-subdomainType` | `#aBoundedContextWithASubdomainTypeOutsideTheThreeIsRejected`, `#aBoundedContextWithTwoSubdomainTypesIsRejected` |
 | A context relationship joins two different contexts | `ContextRelationship` constructor | `shape` | `shapes:ContextRelationship-upstream` (`sh:disjoint`) | `#aContextRelationshipFromAContextToItselfIsRejected` |
 | Upstream and downstream are bounded contexts, one each | `ContextRelationship` constructor | `shape` | `shapes:ContextRelationship-upstream`, `shapes:ContextRelationship-downstream` | `EdgeAndRequiredFieldRulesRealStoreTest` (relationship without upstream; relationship without downstream; relationship with two upstream contexts; relationship with two downstream contexts; relationship upstream of a term) |
 | The relationship type is one of eight | `RelationshipType` | `shape` | `shapes:ContextRelationship-relationshipType` | `EdgeAndRequiredFieldRulesRealStoreTest` (relationship of an unknown type) |
@@ -201,12 +200,11 @@ Rules every typed core enforces for its own resources, enforced once by the engi
 
 | Exception | Reason | Where it goes |
 |---|---|---|
-| Subdomain classification of a bounded context (X-1) | The typed core keeps it as a single child with a fixed name (`#Subdomain`); the engine knows only ordered child lists, so no document can write it. Its value is still checked: `shapes:Subdomain-subdomainType`. Pinned by `BoundedContextComparisonTest#addingABoundedContextWithASubdomainLeavesNoSubdomainThroughSubmit`. | kogn-io/arknet#745, as a flat field `subdomainType` on the bounded context |
 | A Superseded record keeps its successor edge (X-3-clear, X-3-repoint) | The core refuses to clear or re-point `supersededBy` of a Superseded record. `submit` allows both without a status change: no transition is taken, so no condition runs, and a field group cannot hold the edge because undoing the supersession must clear it. An end-state shape for "Superseded needs the edge" would trip the typed adapter's peer copies (kogn-io/arknet#359) as long as the typed cores write. A record whose edge was cleared drops out of the typed read path (`KognioRdfAdrRepository` skips it with a warning). Pinned by `AdrComparisonTest#clearingTheSuccessorEdgeOfASupersededDecisionOnlySubmitAccepts` and `#repointingTheSuccessorEdgeOfASupersededDecisionOnlySubmitAccepts`. | clearing: an end-state shape "Superseded needs the edge", planned in the kogn-io/arknet#746 PR provided the `submit` validation path forms no peer copies (kogn-io/arknet#359); otherwise it waits for kogn-io/arknet#747, which removes the typed cores. Re-pointing stays an intended difference |
 | A legacy actor breaking the actor shapes | Written before the actor shapes held (for example two names in one language, `actshapes:Actor-name`). Both sides validate the full occupant slice of a role: the typed core through `KognioRdfRoleRepository#occupantContext`, `submit` as a reached neighbour. A role add or update that names such an actor is rejected on both sides; a delete is not covered. Way out: repair the actor. Pinned by `RoleComparisonTest#aRoleFilledByAnActorBreakingTheActorShapesIsRejectedByBoth` and `RoleComparisonTest#anUpdateFillingARoleWithAnActorBreakingTheActorShapesIsRejectedByBoth`. | kogn-io/arknet#745 (migration) |
 | Stored literals without a language tag | The cores never write one (`LanguageTag#resolveWriteLanguage` rejects a write without a tag), and `submit` rejects one in the document. The schema migration tags the stored ones of constraints, actors, roles and use cases with the project's default language (steps `0210-constraint-language-tags`, `0220-actor-role-language-tags`, `0230-use-case-language-tags`). What remains: a project without a default language keeps them, and the migration report lists them; the stored untagged texts of requirements, bounded contexts (`arknet:name`, `arkddd:domainVision`), glossary terms (`skos:prefLabel`, `skos:definition`) and decision records (`arknet:name`, `arkarch:adrContext`, `arkarch:adrDecision`) are not covered yet and go to a follow-up step before the vocabulary rename; a stored one blocks no write, which is why there is no end-state shape for the tag. | kogn-io/arknet#745 (whether an end-state shape follows) |
 | Conditions see only outgoing edges | A transition condition sees the changed resource and what its outgoing edges reach; a condition over incoming edges would hold wrongly. No shipped condition needs incoming edges. | limit of the engine, stated in `arknet-resource-access/CLAUDE.md` |
-| `arkreq:dependsOn`, `arkreq:scopedTo`, `arkddd:hasContext` have no shape | See section 8: not writable through `submit` at all. | -- |
+| `arkreq:dependsOn`, `arkreq:scopedTo` have no shape | See section 8: not writable through `submit` at all. | -- |
 
 ## 7. Intended differences and open findings of kogn-io/arknet#744
 
@@ -255,5 +253,4 @@ Differences no package has fixed yet. They are not intended: each case flips whe
 | No duplicate entries in a list (`Requirement`: used terms, constraints; `Term`: related terms; `Adr`: `requireNoDuplicates` over its four reference lists) | RDF set semantics: a graph holds a triple once, so a document cannot store the same edge twice |
 | `arkreq:dependsOn` (requirement -> requirement) | Declared in the ontology with `rdfs:range`, read by the model analysis, written by no typed tool. Without a property shape it is no field, so `submit` rejects it as an unknown predicate; a stored edge still blocks deleting its target (`rdfs:range`). Shaping it would open a write path no typed tool has, not express a rule. |
 | `arkreq:scopedTo` (requirement -> bounded context) | Same as `arkreq:dependsOn`. |
-| `arkddd:hasContext` (domain -> bounded context) | Its domain `arkddd:Domain` is no resource type, so no document creates a holder; the inverse of `arkddd:partOf`, which the typed core keeps on the subdomain child (section 6). A stored edge still blocks deleting its target. |
 | `arkres:labelField` (`rshapes:Requirement-title`, `rshapes:Constraint-title`, `rshapes:UseCase-title`, `ulshapes:Term-prefLabel`, `shapes:BoundedContext-name`, `ashapes:ADR-name`, `actshapes:Actor-name`, `actshapes:Role-name`) | A reading hint, not a rule: it names the field that labels a resource when read, so no write consults it. At most one path per class (the same path on several shapes counts once); a type without a text field, `arkddd:ContextRelationship`, carries none, and child classes need none. Two different paths reaching one class fail the schema build (`core:ResourceSchemaLabelFieldTest#twoDifferentPathsOnOneClassFailTheSchema`). |

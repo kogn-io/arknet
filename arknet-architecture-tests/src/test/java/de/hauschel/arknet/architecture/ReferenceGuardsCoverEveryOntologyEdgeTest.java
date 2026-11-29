@@ -118,7 +118,7 @@ class ReferenceGuardsCoverEveryOntologyEdgeTest {
     /**
      * The bounded context class every context-referencing property points at
      * (kogn-io/arknet#566). Its edges span three ontology modules - {@code arkarch:affectsContext}
-     * from the architecture module, {@code arkddd:upstream}/{@code downstream}/{@code hasContext}
+     * from the architecture module, {@code arkddd:upstream}/{@code downstream}
      * from the DDD module and {@code arkreq:scopedTo} from the requirements module - which is the
      * clearest case for deriving the list rather than writing it down.
      */
