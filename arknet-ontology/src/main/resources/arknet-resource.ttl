@@ -82,6 +82,11 @@ arkres:RemoveFrom a owl:Class ;
     rdfs:label   "Remove from"@en , "Entfernen aus"@de ;
     rdfs:comment "Removes values or child resources from a multi-valued field of an existing resource."@en , "Entfernt Werte oder Kind-Ressourcen aus einem mehrwertigen Feld einer bestehenden Ressource."@de .
 
+arkres:UpdateIn a owl:Class ;
+    rdfs:subClassOf arkres:Activity ;
+    rdfs:label   "Update in"@en , "Aendern in"@de ;
+    rdfs:comment "Replaces values of fields of one child in a field of an existing resource that owns its children. The child is named by its position; it keeps its name and its position."@en , "Ersetzt Werte von Feldern eines Kindes in einem Feld einer bestehenden Ressource, das seine Kinder besitzt. Das Kind wird ueber seine Position benannt; es behaelt seinen Namen und seine Position."@de .
+
 arkres:Delete a owl:Class ;
     rdfs:subClassOf arkres:Activity ;
     rdfs:label   "Delete"@en , "Loeschen"@de ;
@@ -97,18 +102,16 @@ arkres:object a owl:ObjectProperty ;
     rdfs:comment "The one resource an activity acts on. For a create it is the new resource itself, written inline as a blank node with its type and its fields; for every other activity it is the IRI of an existing resource."@en , "Die eine Ressource, auf die eine Aktivitaet wirkt. Beim Anlegen ist es die neue Ressource selbst, inline als Blank Node mit Typ und Feldern; bei jeder anderen Aktivitaet die IRI einer bestehenden Ressource."@de .
 
 arkres:set a owl:ObjectProperty ;
-    rdfs:domain  arkres:Update ;
     rdfs:label   "set"@en , "setzen"@de ;
-    rdfs:comment "A blank node carrying the new values of an update. Each field named on it replaces the values the resource holds for that field; a literal with a language tag replaces only the value with the same tag."@en , "Ein Blank Node mit den neuen Werten einer Aenderung. Jedes darauf genannte Feld ersetzt die Werte, die die Ressource fuer dieses Feld traegt; ein Literal mit Sprachtag ersetzt nur den Wert mit demselben Tag."@de .
+    rdfs:comment "A blank node carrying the new values of an update, or of an update-in for the child it names. Each field named on it replaces the values the resource or the child holds for that field; a literal with a language tag replaces only the value with the same tag."@en , "Ein Blank Node mit den neuen Werten einer Aenderung, oder einer Aendern-in-Aktivitaet fuer das Kind, das sie benennt. Jedes darauf genannte Feld ersetzt die Werte, die die Ressource oder das Kind fuer dieses Feld traegt; ein Literal mit Sprachtag ersetzt nur den Wert mit demselben Tag."@de .
 
 arkres:clear a owl:ObjectProperty ;
-    rdfs:domain  arkres:Update ;
     rdfs:label   "clear"@en , "leeren"@de ;
-    rdfs:comment "A field whose values an update removes, in every language."@en , "Ein Feld, dessen Werte eine Aenderung entfernt, in allen Sprachen."@de .
+    rdfs:comment "A field whose values an update, or an update-in on the child it names, removes, in every language."@en , "Ein Feld, dessen Werte eine Aenderung, oder eine Aendern-in-Aktivitaet am Kind, das sie benennt, entfernt, in allen Sprachen."@de .
 
 arkres:field a owl:ObjectProperty ;
     rdfs:label   "field"@en , "Feld"@de ;
-    rdfs:comment "The multi-valued field an add-to or remove-from activity changes, named by its property IRI."@en , "Das mehrwertige Feld, das eine Hinzufuegen- oder Entfernen-Aktivitaet aendert, benannt mit der IRI seiner Property."@de .
+    rdfs:comment "The multi-valued field an add-to, remove-from or update-in activity changes, named by its property IRI."@en , "Das mehrwertige Feld, das eine Hinzufuegen-, Entfernen- oder Aendern-in-Aktivitaet aendert, benannt mit der IRI seiner Property."@de .
 
 arkres:value a rdf:Property ;
     rdfs:label   "value"@en , "Wert"@de ;
@@ -117,7 +120,7 @@ arkres:value a rdf:Property ;
 arkres:position a owl:DatatypeProperty ;
     rdfs:range   xsd:integer ;
     rdfs:label   "position"@en , "Position"@de ;
-    rdfs:comment "The position of the child a remove-from activity removes from a field that owns its children, counted in the state before the document."@en , "Die Position des Kindes, das eine Entfernen-Aktivitaet aus einem Feld entfernt, das seine Kinder besitzt, gezaehlt im Stand vor dem Dokument."@de .
+    rdfs:comment "The position of the child a remove-from activity removes from, or an update-in activity changes in, a field that owns its children, counted in the state before the document."@en , "Die Position des Kindes, das eine Entfernen-Aktivitaet aus einem Feld entfernt, das seine Kinder besitzt, oder das eine Aendern-in-Aktivitaet darin aendert, gezaehlt im Stand vor dem Dokument."@de .
 
 ##############################################################################
 #  3. RULE DATA ON SHAPES

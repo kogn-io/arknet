@@ -8,7 +8,6 @@ import static de.hauschel.arknet.resource.adapter.kogniordf.comparison.Document.
 import static de.hauschel.arknet.resource.adapter.kogniordf.comparison.Document.iri;
 import static de.hauschel.arknet.resource.adapter.kogniordf.comparison.Document.text;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 import java.nio.file.Path;
 import java.util.List;
@@ -605,13 +604,12 @@ class UseCaseComparisonTest {
     }
 
     /**
-     * Intended difference of the child identity (G-8, {@code rules-inventory.md} section 7): the core
-     * patches the text in place and keeps the step's IRI, {@code submit} has no child update and
-     * removes the child and adds a new one. The canonical graph names children by position, so this is
-     * the one place the identity is pinned.
+     * The identity of a corrected child: the core patches the text in place, {@code submit} changes the
+     * step in place with {@code arkres:UpdateIn}, and both keep the IRI of every step. The canonical graph
+     * names children by position, so this is the one place the identity is pinned.
      */
     @Test
-    void patchingAStepTextKeepsTheCoreChildAndReplacesTheSubmitChild() {
+    void patchingAStepTextKeepsTheChildIriOnBothSides() {
         // given
         ProjectPair pair = store.pair("patch-identity");
         Given<Role> role = pair.given(project -> neighbours.role(project, "Customer"));
@@ -625,13 +623,9 @@ class UseCaseComparisonTest {
                         correction().stepTextPatches(List.of(new StepTextPatch(2, "Fill in the form."))).build()),
                 patchStepTextAt2(useCase.submit())).assertSameGraph();
 
-        // then: the core patched in place; submit kept positions 1 and 3 and minted a new child at 2
+        // then
         assertEquals(coreBefore, stepIris(pair.core(), useCase.core()));
-        Map<Integer, String> submitAfter = stepIris(pair.submit(), useCase.submit());
-        assertEquals(submitBefore.get(1), submitAfter.get(1));
-        assertEquals(submitBefore.get(3), submitAfter.get(3));
-        assertNotEquals(submitBefore.get(2), submitAfter.get(2));
-        assertEquals(Set.of(1, 2, 3), submitAfter.keySet());
+        assertEquals(submitBefore, stepIris(pair.submit(), useCase.submit()));
     }
 
     @Test
@@ -648,37 +642,32 @@ class UseCaseComparisonTest {
         Comparison.Outcome outcome = comparison.run(pair,
                 project -> correct(project, useCase.core(),
                         correction().stepTextPatches(List.of(new StepTextPatch(1, "Show the form."))).build()),
-                document()
-                        .removeFrom(useCaseIri(useCase.submit()), ArkreqVocabulary.MAIN_STEP, 1)
-                        .addTo(useCaseIri(useCase.submit()), ArkreqVocabulary.MAIN_STEP,
-                                step(1, "Show the form.", EN, requirement.submit())));
+                document().updateIn(useCaseIri(useCase.submit()), ArkreqVocabulary.MAIN_STEP, 1,
+                        Node.fields().with(ArkreqVocabulary.STEP_TEXT, text("Show the form.", EN))));
 
         // then
         outcome.assertSameGraph();
     }
 
     @Test
-    void translatingAStepTextKeepsBothLanguagesOnTheNewChild() {
+    void translatingAStepTextAddsTheLanguageInPlace() {
         // given
         ProjectPair pair = store.pair("patch-step-de");
         Given<Role> role = pair.given(project -> neighbours.role(project, "Customer"));
         Given<UseCase> useCase = pair.given(project -> addUseCase(project, role.core(), threeSteps()));
+        Map<Integer, String> submitBefore = stepIris(pair.submit(), useCase.submit());
 
         // when
         Comparison.Outcome outcome = comparison.run(pair,
                 project -> correct(project, useCase.core(), correction()
                         .stepTextPatches(List.of(new StepTextPatch(2, "Das Formular ausfuellen.")))
                         .language(DE).build()),
-                document()
-                        .removeFrom(useCaseIri(useCase.submit()), ArkreqVocabulary.MAIN_STEP, 2)
-                        .addTo(useCaseIri(useCase.submit()), ArkreqVocabulary.MAIN_STEP, Node.fields()
-                                .with(ArkreqVocabulary.POSITION, integer(2))
-                                .with(ArkreqVocabulary.STEP_TEXT, text("Fill the form.", EN))
-                                .with(ArkreqVocabulary.STEP_TEXT, text("Das Formular ausfuellen.", DE))
-                                .value()));
+                document().updateIn(useCaseIri(useCase.submit()), ArkreqVocabulary.MAIN_STEP, 2,
+                        Node.fields().with(ArkreqVocabulary.STEP_TEXT, text("Das Formular ausfuellen.", DE))));
 
         // then
         outcome.assertSameGraph();
+        assertEquals(submitBefore, stepIris(pair.submit(), useCase.submit()));
     }
 
     @Test
@@ -691,6 +680,7 @@ class UseCaseComparisonTest {
         Given<UseCase> useCase = pair.given(project -> addUseCase(project, role.core(),
                 new NewStep(1, "Open the form.", List.of(first.core().code().value())),
                 new NewStep(2, "Fill the form.", List.of())));
+        Map<Integer, String> submitBefore = stepIris(pair.submit(), useCase.submit());
 
         // when
         Comparison.Outcome outcome = comparison.run(pair,
@@ -698,9 +688,8 @@ class UseCaseComparisonTest {
                         .stepRealisesPatches(List.of(new StepRealisesPatch(1, List.of(second.core().code().value()))))
                         .build()),
                 document()
-                        .removeFrom(useCaseIri(useCase.submit()), ArkreqVocabulary.MAIN_STEP, 1)
-                        .addTo(useCaseIri(useCase.submit()), ArkreqVocabulary.MAIN_STEP,
-                                step(1, "Open the form.", EN, second.submit()))
+                        .updateIn(useCaseIri(useCase.submit()), ArkreqVocabulary.MAIN_STEP, 1, Node.fields()
+                                .with(ArkreqVocabulary.STEP_REALISES, iri(requirementIri(second.submit()))))
                         .removeFrom(useCaseIri(useCase.submit()), ArkreqVocabulary.SATISFIES,
                                 iri(requirementIri(first.submit())))
                         .addTo(useCaseIri(useCase.submit()), ArkreqVocabulary.SATISFIES,
@@ -708,6 +697,7 @@ class UseCaseComparisonTest {
 
         // then
         outcome.assertSameGraph();
+        assertEquals(submitBefore, stepIris(pair.submit(), useCase.submit()));
     }
 
     @Test
@@ -1223,7 +1213,8 @@ class UseCaseComparisonTest {
         Comparison.Outcome outcome = comparison.run(pair,
                 project -> correct(project, useCase.core(),
                         correction().stepTextPatches(List.of(new StepTextPatch(5, "Fill in the form."))).build()),
-                document().removeFrom(useCaseIri(useCase.submit()), ArkreqVocabulary.MAIN_STEP, 5));
+                document().updateIn(useCaseIri(useCase.submit()), ArkreqVocabulary.MAIN_STEP, 5,
+                        Node.fields().with(ArkreqVocabulary.STEP_TEXT, text("Fill in the form.", EN))));
 
         // then
         outcome.assertBothReject(Rejection.core(StepPositionNotFoundException.class, CORE_NO_POSITION),
@@ -1487,9 +1478,8 @@ class UseCaseComparisonTest {
     }
 
     private static Document patchStepTextAt2(final UseCase submitSide) {
-        return document()
-                .removeFrom(useCaseIri(submitSide), ArkreqVocabulary.MAIN_STEP, 2)
-                .addTo(useCaseIri(submitSide), ArkreqVocabulary.MAIN_STEP, step(2, "Fill in the form.", EN));
+        return document().updateIn(useCaseIri(submitSide), ArkreqVocabulary.MAIN_STEP, 2,
+                Node.fields().with(ArkreqVocabulary.STEP_TEXT, text("Fill in the form.", EN)));
     }
 
     /** The IRI of each main step by its position. */

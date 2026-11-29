@@ -27,7 +27,7 @@ How to read a row:
 - Section 7 lists the intended differences between a typed core and `submit` and the open findings
   of the comparison tests of kogn-io/arknet#744 (package `comparison` of
   `arknet-resource-access-adapter-kogniordf`, one `*ComparisonTest` per resource type with its own
-  `DeviationList`); section 6 carries the exceptions those tests list as a `Deviation` (ids `X-1`, `X-2`, `X-3-clear`, `X-3-repoint`, `child-new-language`); section 8
+  `DeviationList`); section 6 carries the exceptions those tests list as a `Deviation` (ids `X-1`, `X-2`, `X-3-clear`, `X-3-repoint`); section 8
   lists what looks like a rule but is none.
 - **Pinned by** names the test that submits a violating document and sees it rejected with a
   message naming the rule, as `Class#method`; for the one parametrised class
@@ -45,11 +45,11 @@ How to read a row:
 |---|---|
 | `shape` | 58 |
 | `rule data` | 15 |
-| `engine` | 32 |
-| `exception` | 4 |
+| `engine` | 33 |
+| `exception` | 3 |
 | **total** | **109** |
 
-Section 6 holds 10 documented exceptions (the 4 rows above and 6 without a row of their own),
+Section 6 holds 9 documented exceptions (the 3 rows above and 6 without a row of their own),
 section 7 holds 10 intended differences and 2 open findings, section 8 holds 11 items that are no
 rule.
 
@@ -154,7 +154,7 @@ Shapes in `architecture-shapes.ttl`; tests in `ArchitectureDecisionsRulesRealSto
 | Name, context and decision are frozen once decided; a new language is allowed | `Adr#reviseText`, `AdrService` | `rule data` | `ashapes:ADR-status` (`arkres:fieldGroup`, editable in Proposed) | `#theTextOfADecidedRecordTakesOnlyALanguageNewToNameContextAndDecision`, `#aProposedDecisionRewritesItsTextFreely` |
 | The decision date is frozen once decided | `Adr#unsupersede` keeps it | `rule data` | `ashapes:ADR-status` (`arkres:fieldGroup`) | `#theDateOfADecidedRecordIsKept`, `#undoingASupersessionClearsTheEdgeAndKeepsTheDate` |
 | Consequences and options are append-only once decided; type and outcome of a kept child stay | `Adr#without*`, `#withAppended*`, `#with*Corrections` | `rule data` | `ashapes:ADR-status` (`arkres:fieldGroup` over the owned fields) | `#theChildListsOfADecidedRecordKeepEveryChild`, `#anAcceptedDecisionWithoutAChosenOptionMayGetRejectedOptionsAppended` |
-| A kept child of a decided record takes text only in a new language | `Adr#with*Corrections` | `exception` | engine branch untested, section 6 | -- |
+| A kept child of a decided record takes text only in a new language | `Adr#with*Corrections` | `engine` | before/after comparison of a kept child by language under `ashapes:ADR-status` (`arkres:fieldGroup` over the owned fields), reached through `arkres:UpdateIn` | `#aKeptChildOfADecidedRecordTakesTextOnlyInANewLanguage` |
 | A Superseded record keeps its successor edge | `Adr` constructor, `Adr#supersededBy` | `exception` | section 6 | -- |
 
 ## 4. Actor (BC-4)
@@ -184,7 +184,7 @@ Rules every typed core enforces for its own resources, enforced once by the engi
 | A type never changes | no tool changes a type | `engine` | `rdf:type` is not writable by an update | `EngineGuaranteesRealStoreTest#clearingTheTypeIsRejected`, `ProductRequirementsRulesRealStoreTest#theTypeOfARequirementAndOfAConstraintStays` |
 | A created resource has exactly one resource type | every `*Service#add` | `engine` | a create names one resource type | `EngineGuaranteesRealStoreTest#aResourceTypedOnlyWithAnAbstractSuperclassIsNoResourceType`, `SubmittedDocumentTest#aCreateNamesANewBlankNodeOfOneResourceType` |
 | Every resource is stored under its own IRI | every read path filters or casts to IRIs | `engine` | the store mints IRIs; a resource is never a value written inline | `EngineGuaranteesRealStoreTest#anEdgeToAResourceWrittenInlineAsABlankNodeIsRejected`, `EngineGuaranteesRealStoreTest#anEdgeWithoutANodeKindRuleToAResourceWrittenInlineAsABlankNodeIsRejected`, `core:DocumentApplicationTest#anInlineValueTypedWithAResourceTypeIsRejected` |
-| Every owned child is stored under a fragment IRI of its resource | read paths filter or cast child IRIs | `engine` | children named `<resource>#<kind>-<id>` | `EngineGuaranteesRealStoreTest#aCreatedResourceAndItsChildrenAreStoredUnderIris`, `SubmitRealStoreTest#addToAndRemoveFromKeepTheNamesOfTheChildrenThatStay` |
+| Every owned child is stored under a fragment IRI of its resource | read paths filter or cast child IRIs | `engine` | children named `<resource>#<kind>-<id>`; a child changed in place by `arkres:UpdateIn` keeps its name and position | `EngineGuaranteesRealStoreTest#aCreatedResourceAndItsChildrenAreStoredUnderIris`, `SubmitRealStoreTest#addToAndRemoveFromKeepTheNamesOfTheChildrenThatStay`, `SubmitRealStoreTest#anUpdateInChangesAChildInPlaceAndAddsALanguage`, `SubmitRealStoreTest#anUpdateInNamingNoChildOrWritingNoFieldOfItIsRejected` |
 | An owned child has the class of its field and nothing else | read paths read the field's class | `engine` | a new child is typed with its field's class | `SubmitRealStoreTest#aChildAddedWithAnotherOrASecondTypeIsRejected`, `SubmitRealStoreTest#aChildTypedWithAnotherClassThanItsFieldRequiresIsRejected` |
 | A position a document gives only orders the new children | records number children from 1 | `engine` | positions are renumbered from 1 on every write | `EngineGuaranteesRealStoreTest#positionsADocumentGivesOnlyOrderTheChildrenAndTheStoreNumbersThemFromOne`, `EngineGuaranteesRealStoreTest#aChildAddedBeyondTheLastPositionIsAppendedRightAfterIt` |
 | Every child of a create names its position, no two the same | records reject duplicate positions | `engine` | position check on create | `EngineGuaranteesRealStoreTest#childrenOfACreateWithoutOrWithTheSamePositionAreRejected` |
@@ -207,7 +207,6 @@ Rules every typed core enforces for its own resources, enforced once by the engi
 | Legacy Proposed records with a decision date | Written only by releases before the date rule (kogn-io/arknet#374). `ashapes:ADR-proposedUndated` rejects every write that leaves such a record Proposed, and in `submit` every document that reaches it, since the engine validates reached neighbours. Ways out: accept, reject, delete or clear the date while Proposed. Pinned on the typed side by `AdrServiceLegacyProposedDateRealStoreTest` (`arknet-adr-adapter-kogniordf`). | kogn-io/arknet#745 (migration) |
 | A legacy actor breaking the actor shapes | Written before the actor shapes held (for example two names in one language, `actshapes:Actor-name`). Both sides validate the full occupant slice of a role: the typed core through `KognioRdfRoleRepository#occupantContext`, `submit` as a reached neighbour. A role add or update that names such an actor is rejected on both sides; a delete is not covered. Way out: repair the actor. Pinned by `RoleComparisonTest#aRoleFilledByAnActorBreakingTheActorShapesIsRejectedByBoth` and `RoleComparisonTest#anUpdateFillingARoleWithAnActorBreakingTheActorShapesIsRejectedByBoth`. | kogn-io/arknet#745 (migration) |
 | Legacy flat `arkarch:adrConsequences` / `arkarch:adrAlternatives` | No tool writes them; they stay outside the frozen field group. | kogn-io/arknet#745 (migration) |
-| A kept child of a decided record takes text only in a new language (child-new-language) | The engine compares a kept child's text by language, but no activity changes a child in place (an update on a child IRI is rejected), so the branch is unreachable and untested. The observable rule -- no child of a decided record changes or disappears -- is pinned by `ArchitectureDecisionsRulesRealStoreTest#theChildListsOfADecidedRecordKeepEveryChild`; the one case where only the core accepts is `AdrComparisonTest#translatingAConsequenceOfADecidedDecisionOnlyCoreAccepts`. | test due with a child-update activity |
 | Stored literals without a language tag | The cores never write one (`LanguageTag#resolveWriteLanguage` rejects a write without a tag), but older data holds some (constraints, actors and roles written before the tag was mandatory), and a typed write under another tag leaves them in place. `submit` rejects an untagged literal in the document only; a stored one stays and blocks no write, which is why there is no end-state shape for the tag. | kogn-io/arknet#745 (migration of the stored untagged literals), then an end-state shape |
 | Conditions see only outgoing edges | A transition condition sees the changed resource and what its outgoing edges reach; a condition over incoming edges would hold wrongly. No shipped condition needs incoming edges. | limit of the engine, stated in `arknet-resource-access/CLAUDE.md` |
 | `arkreq:dependsOn`, `arkreq:scopedTo`, `arkddd:hasContext` have no shape | See section 8: not writable through `submit` at all. | -- |
@@ -216,7 +215,7 @@ Rules every typed core enforces for its own resources, enforced once by the engi
 
 Every row is named by a case of the comparison test of its resource type; a row with an id is a
 `Deviation` of that class's `DeviationList`, which fails when no case names it any more, except
-F-bc-1 and G-8, whose cases state the difference themselves. A row
+F-bc-1, whose case states the difference itself. A row
 without an id differs in the way the operation is composed, not in the graph or the refusal: the
 case pins that the composed path writes the same graph. Classes live in package `comparison` of
 `arknet-resource-access-adapter-kogniordf`.
@@ -228,9 +227,9 @@ case pins that the composed path writes the same graph. Classes live in package 
 | -- | Blank text | `String#isBlank()` in the record, which lets a text of no-break spaces (U+00A0) pass; the write gate after it holds the same shapes as `submit` | the non-blank pattern `[^\s\p{Z}\p{Cc}]` of the shape | no observable difference: every text field's shape carries the pattern and every core write passes the gate, so both sides reject a text of no-break spaces with the shape's message: `ConstraintComparisonTest#aTitleOfOnlyNoBreakSpacesIsRejectedByBoth`, `ActorComparisonTest#aNameOfOnlyNoBreakSpacesIsRejectedByBoth`, `RoleComparisonTest#aNameOfOnlyNoBreakSpacesIsRejectedByBoth`, `AdrComparisonTest#aNameOfOnlyNoBreakSpacesIsRejectedByBoth`, `UseCaseComparisonTest#aTitleOfOnlyNoBreakSpacesIsRejectedByBothAtTheGate` |
 | -- | Renaming a term | `term_update` without a language renames under every tag at once | a document writes each tag itself; `ulshapes:Term-prefLabel-oneWord` keeps them equal | `TermComparisonTest#renamingATermWritesTheSameGraph` |
 | -- | Superseding by a new successor | two calls: accept the successor, then supersede | one document may do both; the condition sees the state after the document | `AdrComparisonTest#supersedingByANewSuccessorWritesTheSameGraph` |
-| G-8 | Correcting the text of a criterion or a step | the child is patched in place and keeps its IRI | no activity changes a child in place: the document removes the child and adds a new one, which gets a new fragment name; the children it keeps keep theirs | `RequirementComparisonTest#patchingACriterionTextKeepsTheCoreChildAndReplacesTheSubmitChild`, `UseCaseComparisonTest#patchingAStepTextKeepsTheCoreChildAndReplacesTheSubmitChild` |
+| -- | Correcting or translating the text of a criterion or a step | the child is patched in place and keeps its IRI | `arkres:UpdateIn` names the child by field and position and changes it in place: it keeps its IRI and position, and a tagged value replaces only its own language | `RequirementComparisonTest#patchingACriterionTextKeepsTheChildIriOnBothSides`, `RequirementComparisonTest#translatingACriterionAddsTheLanguageAndKeepsTheChildIri`, `UseCaseComparisonTest#patchingAStepTextKeepsTheChildIriOnBothSides`, `UseCaseComparisonTest#translatingAStepTextAddsTheLanguageInPlace` |
 | G-4 | Choosing the option when accepting | `adr_update` corrects the outcome, then `adr_set_status` accepts: two versions | one document may do both: one version, same content | `AdrComparisonTest#choosingTheOptionWhileAcceptingWritesTheSameGraph` |
-| -- | Consequence type and option outcome | `Adr#with*Corrections` lets a Proposed record correct them | the same, through remove and add; frozen outside Proposed by the field group, not by `arkres:immutable` | `AdrComparisonTest#correctingTheTypeAndTextOfAConsequenceWritesTheSameGraph`, `AdrComparisonTest#correctingTheOutcomeOfAnOptionWritesTheSameGraph` |
+| -- | Consequence type and option outcome | `Adr#with*Corrections` lets a Proposed record correct them | the same, through `arkres:UpdateIn`; frozen outside Proposed by the field group, not by `arkres:immutable`: a kept child of a decided record takes text only in a language it does not carry yet, on both sides | `AdrComparisonTest#correctingTheTypeAndTextOfAConsequenceWritesTheSameGraph`, `AdrComparisonTest#correctingTheOutcomeOfAnOptionWritesTheSameGraph`, `AdrComparisonTest#translatingAConsequenceOfADecidedDecisionWritesTheSameGraph`, `ArchitectureDecisionsRulesRealStoreTest#aKeptChildOfADecidedRecordTakesTextOnlyInANewLanguage` |
 | -- | Requirement status | `req_update` never changes it, `req_accept`/`req_propose` do | an update changes it along the two transitions | `RequirementComparisonTest#acceptingARequirementWritesTheSameGraph`, `RequirementComparisonTest#proposingAnAcceptedRequirementWritesTheSameGraph` |
 | G-9 | Linking a term a bounded context already carries | idempotent | rejected (`already holds`) | `BoundedContextComparisonTest#linkingATermAlreadyLinkedIsOnlyAcceptedByTheCore` |
 | G-9a | Linking a term a requirement or use case already uses | idempotent | rejected (`already holds`) | `RequirementComparisonTest#linkingATermTheRequirementAlreadyUsesIsIdempotentInTheCoreAndRejectedBySubmit`, `UseCaseComparisonTest#linkingATermTheUseCaseAlreadyUsesIsIdempotentInTheCoreAndRejectedBySubmit` |

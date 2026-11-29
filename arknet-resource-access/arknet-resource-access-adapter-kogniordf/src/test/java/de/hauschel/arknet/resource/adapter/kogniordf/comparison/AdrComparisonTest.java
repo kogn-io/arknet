@@ -122,7 +122,6 @@ class AdrComparisonTest {
     private static final String X_3_CLEAR = "X-3-clear";
     private static final String X_3_REPOINT = "X-3-repoint";
     private static final String G_4 = "G-4";
-    private static final String CHILD_NEW_LANGUAGE = "child-new-language";
 
     /** The ledger line {@link ComparisonStore} adds for the versions of ADR-1 in G-4 on the core's side. */
     private static final String CORE_HISTORY_OF_ADR_1 = "ledger code:ADR-1 history 3 last version";
@@ -136,14 +135,9 @@ class AdrComparisonTest {
      * Clearing is an expected inequality until the reverse-direction shape lands: planned in the
      * kogn-io/arknet#746 PR provided the {@code submit} validation path forms no peer copies
      * (kogn-io/arknet#359), otherwise with kogn-io/arknet#747, which removes the typed cores.
-     * Re-pointing stays an intended difference. A child text in a new language
-     * on a decided record is the reverse: only the core takes it, until a child-update activity lands.
+     * Re-pointing stays an intended difference.
      */
     private static final DeviationList DEVIATIONS = DeviationList.of(
-            Deviation.onlyCoreAccepts(CHILD_NEW_LANGUAGE, "rules-inventory.md section 6",
-                    "the core corrects a consequence of a decided record in a language it did not carry; no"
-                            + " activity changes a child in place, and remove + add removes a child of a decided"
-                            + " record"),
             Deviation.onlySubmitAccepts(X_3_CLEAR, "rules-inventory.md section 6 (kogn-io/arknet#746, else #747)",
                     "a document clears supersededBy of a Superseded record without a transition; the core's"
                             + " record refuses a Superseded status without the edge"),
@@ -364,9 +358,10 @@ class AdrComparisonTest {
                         .consequenceCorrections(List.of(new ConsequenceCorrection(1, "Links are typed edges.",
                                 ConsequenceType.NEUTRAL)))
                         .language(EN).build(), EN),
-                document().removeFrom(iri(adr.submit()), ArkarchVocabulary.CONSEQUENCE, 1)
-                        .addTo(iri(adr.submit()), ArkarchVocabulary.CONSEQUENCE,
-                                consequence(1, "Links are typed edges.", ArkarchVocabulary.NEUTRAL)));
+                document().updateIn(iri(adr.submit()), ArkarchVocabulary.CONSEQUENCE, 1, Node.fields()
+                        .with(ArkarchVocabulary.CONSEQUENCE_STATEMENT, text("Links are typed edges.", EN))
+                        .with(ArkarchVocabulary.CONSEQUENCE_TYPE_PROPERTY,
+                                Document.iri(ArkarchVocabulary.NEUTRAL))));
 
         // then
         outcome.assertSameGraph();
@@ -385,9 +380,9 @@ class AdrComparisonTest {
                                 new ConsideredOptionCorrection(1, "RDF", "Links are first-class.",
                                         OptionOutcome.REJECTED)))
                         .language(EN).build(), EN),
-                document().removeFrom(iri(adr.submit()), ArkarchVocabulary.CONSIDERED_OPTION, 1)
-                        .addTo(iri(adr.submit()), ArkarchVocabulary.CONSIDERED_OPTION,
-                                option(1, "RDF", "Links are first-class.", ArkarchVocabulary.OPTION_REJECTED)));
+                document().updateIn(iri(adr.submit()), ArkarchVocabulary.CONSIDERED_OPTION, 1, Node.fields()
+                        .with(ArkarchVocabulary.OPTION_OUTCOME_PROPERTY,
+                                Document.iri(ArkarchVocabulary.OPTION_REJECTED))));
 
         // then
         outcome.assertSameGraph();
@@ -672,13 +667,15 @@ class AdrComparisonTest {
                         .consideredOptionCorrections(List.of(new ConsideredOptionCorrection(2, "JSON",
                                 "No links, ever.", OptionOutcome.REJECTED)))
                         .language(EN).build(), EN),
-                document().removeFrom(iri(adr.submit()), ArkarchVocabulary.CONSIDERED_OPTION, 2)
-                        .addTo(iri(adr.submit()), ArkarchVocabulary.CONSIDERED_OPTION,
-                                option(2, "JSON", "No links, ever.", ArkarchVocabulary.OPTION_REJECTED)));
+                document().updateIn(iri(adr.submit()), ArkarchVocabulary.CONSIDERED_OPTION, 2, Node.fields()
+                        .with(ArkarchVocabulary.NAME, text("JSON", EN))
+                        .with(ArkarchVocabulary.OPTION_RATIONALE, text("No links, ever.", EN))
+                        .with(ArkarchVocabulary.OPTION_OUTCOME_PROPERTY,
+                                Document.iri(ArkarchVocabulary.OPTION_REJECTED))));
 
         // then
         outcome.assertBothReject(Rejection.core(AdrTextImmutableException.class, CORE_TEXT_FROZEN),
-                Rejection.submit(ENGINE_REMOVES_CHILD));
+                Rejection.submit(ENGINE_FIELDS_ONLY_GROW));
     }
 
     @Test
@@ -1006,32 +1003,26 @@ class AdrComparisonTest {
                 CORE_SUPERSEDED_WHILE_ACCEPTED));
     }
 
-    // -- a child text in a new language on a decided record (rules-inventory.md section 6) ---------
+    // -- a child text in a new language on a decided record ----------------------------------------
 
     @Test
-    void translatingAConsequenceOfADecidedDecisionOnlyCoreAccepts() {
+    void translatingAConsequenceOfADecidedDecisionWritesTheSameGraph() {
         // given
         ProjectPair pair = store.pair("translate-consequence-accepted");
         Given<AdrDetail> adr = pair.given(AdrComparisonTest::withChildren);
         pair.givenOnBoth(project -> adrs.accept(project, code(adr), DECIDED_ON, EN));
 
-        // when: no activity changes a child in place, so the document removes and adds it
+        // when
         Comparison.Outcome outcome = comparison.run(pair,
                 project -> adrs.update(project, code(adr), AdrCorrection.builder()
                         .consequenceCorrections(List.of(new ConsequenceCorrection(1, "Verweise sind erstrangig.",
                                 ConsequenceType.POSITIVE)))
                         .language(DE).build(), DE),
-                document().removeFrom(iri(adr.submit()), ArkarchVocabulary.CONSEQUENCE, 1)
-                        .addTo(iri(adr.submit()), ArkarchVocabulary.CONSEQUENCE, Node.fields()
-                                .with(ArkarchVocabulary.POSITION, integer(1))
-                                .with(ArkarchVocabulary.CONSEQUENCE_STATEMENT, text("Links are first-class.", EN))
-                                .with(ArkarchVocabulary.CONSEQUENCE_STATEMENT, text("Verweise sind erstrangig.", DE))
-                                .with(ArkarchVocabulary.CONSEQUENCE_TYPE_PROPERTY,
-                                        Document.iri(ArkarchVocabulary.POSITIVE))
-                                .value()));
+                document().updateIn(iri(adr.submit()), ArkarchVocabulary.CONSEQUENCE, 1, Node.fields()
+                        .with(ArkarchVocabulary.CONSEQUENCE_STATEMENT, text("Verweise sind erstrangig.", DE))));
 
         // then
-        outcome.assertDeviation(CHILD_NEW_LANGUAGE, Rejection.submit(ENGINE_REMOVES_CHILD));
+        outcome.assertSameGraph();
     }
 
     @Test

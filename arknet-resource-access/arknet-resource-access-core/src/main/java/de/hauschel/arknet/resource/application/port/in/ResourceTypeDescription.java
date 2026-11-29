@@ -18,7 +18,8 @@ import java.util.Optional;
  * @param example a Turtle document for {@link SubmitDocument} that creates one resource of this type,
  *                runnable as it stands against an empty project; it declares the prefixes it uses itself
  * @param changeExamples a document for each activity the type admits on an existing resource -
- *                {@code Update}, {@code AddTo} and {@code RemoveFrom} for a type with owned children,
+ *                {@code Update}, {@code AddTo}, {@code UpdateIn} (when a child has a text field) and
+ *                {@code RemoveFrom} for a type with owned children,
  *                {@code Delete} - in an order that runs after the create example once
  *                {@link ChangeExample#PLACEHOLDER} is replaced by the code or IRI submit returned for it
  * @param prefixDeclarations a Turtle prefix declaration for every prefix any of the components writes -

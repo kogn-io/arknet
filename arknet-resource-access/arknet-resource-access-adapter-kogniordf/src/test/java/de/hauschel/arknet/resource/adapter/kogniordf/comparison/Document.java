@@ -145,6 +145,23 @@ public final class Document {
     }
 
     /**
+     * Sets fields of the child at a position of an ordered list field in place; a multilingual field is
+     * replaced under the tag of the value only, and the child keeps its IRI and position.
+     *
+     * @param object   the resource
+     * @param field    the list field
+     * @param position the position of the child
+     * @param fields   the fields and values to set on the child
+     * @return this document
+     */
+    public Document updateIn(final String object, final String field, final int position, final Node fields) {
+        activities.add(listActivity(ArkresVocabulary.UPDATE_IN, object, field)
+                + " ; <" + ArkresVocabulary.POSITION + "> " + position
+                + " ; <" + ArkresVocabulary.SET + "> [ " + fields.body() + " ] .");
+        return this;
+    }
+
+    /**
      * Deletes a stored resource.
      *
      * @param object the resource

@@ -110,6 +110,7 @@ public final class DescribeService implements DescribeResourceType {
     private static final String ADDED_TEXT = "Added example text";
     private static final int ADDED_POSITION = 2;
     private static final int REMOVED_POSITION = 1;
+    private static final int UPDATED_POSITION = 1;
 
     /**
      * The order fields are listed in: required, recommended, optional, then by prefixed name - shared
@@ -396,12 +397,31 @@ public final class DescribeService implements DescribeResourceType {
             examples.add(change(ArkresVocabulary.ADD_TO, note, writer.text()
                     + activity(ArkresVocabulary.ADD_TO, object) + " ;\n    " + abbreviated(ArkresVocabulary.FIELD)
                     + " " + owned.name() + " ;\n    " + abbreviated(ArkresVocabulary.VALUE) + " " + child + " .\n"));
+            childText(owned).ifPresent(text -> examples.add(change(ArkresVocabulary.UPDATE_IN, note,
+                    activity(ArkresVocabulary.UPDATE_IN, object) + " ;\n    " + abbreviated(ArkresVocabulary.FIELD)
+                            + " " + owned.name() + " ;\n    " + abbreviated(ArkresVocabulary.POSITION) + " "
+                            + UPDATED_POSITION + " ;\n    " + abbreviated(ArkresVocabulary.SET) + " [ " + text.name()
+                            + " \"" + CHANGED_TEXT + "\"@" + language + " ] .\n")));
             examples.add(change(ArkresVocabulary.REMOVE_FROM, note, activity(ArkresVocabulary.REMOVE_FROM, object)
                     + " ;\n    " + abbreviated(ArkresVocabulary.FIELD) + " " + owned.name() + " ;\n    "
                     + abbreviated(ArkresVocabulary.POSITION) + " " + REMOVED_POSITION + " .\n"));
         });
         examples.add(change(ArkresVocabulary.DELETE, note, activity(ArkresVocabulary.DELETE, object) + " .\n"));
         return examples;
+    }
+
+    /**
+     * The first text field of a child of {@code owned} an update-in may change: not assigned and not
+     * immutable for the child class.
+     */
+    private Optional<FieldDescription> childText(final FieldDescription owned) {
+        Set<IRI> childClass = schema.ownedField(RDF_FACTORY.createIRI(owned.iri()))
+                .map(field -> Set.of(field.childClass())).orElse(Set.of());
+        Set<IRI> immutable = schema.immutableFields(childClass);
+        return owned.children().orElseThrow().fields().stream()
+                .filter(field -> !field.assigned() && field.kind() == Kind.TEXT)
+                .filter(field -> !immutable.contains(RDF_FACTORY.createIRI(field.iri())))
+                .findFirst();
     }
 
     /**

@@ -38,25 +38,28 @@ public final class ArkresVocabulary {
     /** {@code arkres:RemoveFrom} - removes values or child resources from a multi-valued field. */
     public static final String REMOVE_FROM = NAMESPACE + "RemoveFrom";
 
+    /** {@code arkres:UpdateIn} - replaces values of fields of a child in place, keeping its name and position. */
+    public static final String UPDATE_IN = NAMESPACE + "UpdateIn";
+
     /** {@code arkres:Delete} - deletes an existing resource; its history is kept. */
     public static final String DELETE = NAMESPACE + "Delete";
 
     /** {@code arkres:object} - the one resource an activity acts on. */
     public static final String OBJECT = NAMESPACE + "object";
 
-    /** {@code arkres:set} - the blank node carrying the new values of an update. */
+    /** {@code arkres:set} - the blank node carrying the new values of an update or an update-in. */
     public static final String SET = NAMESPACE + "set";
 
-    /** {@code arkres:clear} - a field whose values an update removes. */
+    /** {@code arkres:clear} - a field whose values an update or an update-in removes. */
     public static final String CLEAR = NAMESPACE + "clear";
 
-    /** {@code arkres:field} - the multi-valued field an add-to or remove-from activity changes. */
+    /** {@code arkres:field} - the multi-valued field an add-to, remove-from or update-in activity changes. */
     public static final String FIELD = NAMESPACE + "field";
 
     /** {@code arkres:value} - the value an add-to activity adds or a remove-from activity removes. */
     public static final String VALUE = NAMESPACE + "value";
 
-    /** {@code arkres:position} - the position, before the document, of the child a remove-from removes. */
+    /** {@code arkres:position} - the position, before the document, of the child a remove-from or update-in names. */
     public static final String POSITION = NAMESPACE + "position";
 
     /** {@code arkres:ResourceType} - a class whose instances are resources of their own. */
