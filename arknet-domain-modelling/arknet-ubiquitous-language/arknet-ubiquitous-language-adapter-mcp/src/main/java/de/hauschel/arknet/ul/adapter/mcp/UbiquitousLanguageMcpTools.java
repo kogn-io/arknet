@@ -354,7 +354,9 @@ public final class UbiquitousLanguageMcpTools {
                     + "existing ones wholesale. Omit to leave them unchanged; pass an empty list to remove all "
                     + "of them. The relation is symmetric, but only this term's own edges are rewritten - an "
                     + "edge another term asserts towards this one is cleared with a term_update on that term. "
-                    + "Rejected if a code does not resolve to an existing term, or names this term itself",
+                    + "Rejected if a code does not resolve to an existing term, names this term itself, or "
+                    + "names a term that already points back at this one (the pair is stored in one direction "
+                    + "only; it already shows on both terms)",
                     required = false)
             final List<String> related,
             @McpToolParam(description = "Optional: BCP-47 language tag (e.g. 'de') the new label/definition "

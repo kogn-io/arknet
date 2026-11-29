@@ -265,6 +265,9 @@ class LegacyLayoutMigrationReleaseDumpTest {
                 .hasMessageContaining("9999-from-a-later-version"));
     }
 
+    /** {@code skos:inScheme}: shape {@code ulshapes:Term-inScheme} removed, edges removed by step 0320. */
+    private static final Set<String> DROPPED_SINCE_THE_FREEZE = Set.of("http://www.w3.org/2004/02/skos/core#inScheme");
+
     /**
      * The frozen {@link LegacyLayoutVocabulary#OBJECT_PROPERTIES} were the set the shapes declared
      * when the step was frozen. Should the shapes name other properties one day, the frozen set
@@ -272,9 +275,6 @@ class LegacyLayoutMigrationReleaseDumpTest {
      * shape was removed after the freeze is listed in {@link #DROPPED_SINCE_THE_FREEZE} with the
      * step that removed its edges.
      */
-    /** {@code skos:inScheme}: shape {@code ulshapes:Term-inScheme} removed, edges removed by step 0320. */
-    private static final Set<String> DROPPED_SINCE_THE_FREEZE = Set.of("http://www.w3.org/2004/02/skos/core#inScheme");
-
     @Test
     void theFrozenObjectPropertiesAreTheOnesTheShapesDeclaredWhenTheStepWasFrozen() {
         DatasetLifecycle raw = KognioRdfRequirementRepositoryFactory.persistentLifecycle(storageDir);

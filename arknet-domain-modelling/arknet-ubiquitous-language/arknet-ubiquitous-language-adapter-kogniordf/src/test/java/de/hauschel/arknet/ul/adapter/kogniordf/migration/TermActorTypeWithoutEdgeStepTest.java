@@ -38,7 +38,8 @@ class TermActorTypeWithoutEdgeStepTest {
         String referrers = "t:2 a skos:Concept ; dct:identifier \"TERM-2\" ; skos:prefLabel \"Buyer\"@en ; "
                 + "skos:definition \"A customer.\"@en ; skos:broader t:1 ; skos:related t:1 .\n"
                 + "<https://example.org/bc/1> ddd:ubiquitousLanguageTerm t:1 ; ddd:delimitsTerm t:1 .\n"
-                + "<https://example.org/req/1> req:usesTerm t:1 .\n";
+                + "<https://example.org/req/1> req:usesTerm t:1 .\n"
+                + "<https://example.org/adr/1> <https://w3id.org/arknet/architecture#usesTerm> t:1 .\n";
         StepRun run = StepRun.on(PLAIN_TERM + ACTOR_FACET + referrers);
 
         // when

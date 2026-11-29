@@ -47,6 +47,7 @@ import de.hauschel.arknet.kernel.UuidResourceIdFactory;
 import de.hauschel.arknet.kernel.ProjectId;
 import de.hauschel.arknet.persistence.ContentGraph;
 import de.hauschel.arknet.persistence.ArkreqVocabulary;
+import de.hauschel.arknet.persistence.WriteConstraintViolationException;
 import de.hauschel.arknet.persistence.testsupport.GuardSyncTx;
 import de.hauschel.arknet.persistence.testsupport.GuardedLifecycle;
 import de.hauschel.arknet.persistence.testsupport.PausingOnFirstWriteTx;
@@ -355,6 +356,66 @@ class TermServiceRealStoreConcurrencyTest {
     }
 
     /**
+     * Two {@code term_update} calls racing to relate two terms to each other, one direction each
+     * ({@code ulshapes:Term-related-oneDirection}, kogn-io/arknet#745). Each call's pre-transaction
+     * read of the peer's edge back sees nothing while the other has not committed, so the gate alone
+     * would let both through. Racer-A is paused right after its in-transaction read of TERM-B's edge
+     * back at TERM-A, racer-B relates TERM-B to TERM-A and commits, then racer-A resumes: its read
+     * set is invalidated, its commit loses, and the retry's fresh read hands TERM-B's edge to the
+     * gate, which rejects racer-A.
+     */
+    @Test
+    void concurrentUpdatesRelatingTwoTermsBothWays_racerAIsRejectedAndOneDirectionIsStored()
+            throws InterruptedException {
+        TermRepository straightThrough = KognioRdfTermRepositoryFactory.over(realLifecycle);
+        TermId idA = new TermId(new UuidResourceIdFactory().newId());
+        TermId idB = new TermId(new UuidResourceIdFactory().newId());
+        TermCode codeA = new TermCode("TERM-1");
+        TermCode codeB = new TermCode("TERM-2");
+        straightThrough.create(WS, new Term(idA, codeA, "Begriff A", "Erste Definition.", null), "de");
+        straightThrough.create(WS, new Term(idB, codeB, "Begriff B", "Zweite Definition.", null), "de");
+
+        CountDownLatch racerAReachedReCheck = new CountDownLatch(1);
+        CountDownLatch racerBCommitted = new CountDownLatch(1);
+        TermRepository racerARepository = pausingAfterSelectRepository(
+                PausingOnSecondSelectTx.REVERSE_RELATED_READ, () -> {
+                    racerAReachedReCheck.countDown();
+                    awaitLatch(racerBCommitted);
+                });
+
+        AtomicReference<Throwable> racerAFailure = new AtomicReference<>();
+        AtomicReference<Throwable> racerBFailure = new AtomicReference<>();
+        Thread racerAThread = new Thread(() -> {
+            try {
+                racerARepository.update(WS, codeA, null, null, "de", null, null, List.of(codeB));
+            } catch (Throwable t) {
+                racerAFailure.set(t);
+            }
+        }, "racer-A");
+        Thread racerBThread = new Thread(() -> {
+            try {
+                awaitLatch(racerAReachedReCheck);
+                straightThrough.update(WS, codeB, null, null, "de", null, null, List.of(codeA));
+            } catch (Throwable t) {
+                racerBFailure.set(t);
+            } finally {
+                racerBCommitted.countDown();
+            }
+        }, "racer-B");
+
+        racerAThread.start();
+        racerBThread.start();
+        racerAThread.join();
+        racerBThread.join();
+
+        assertNull(racerBFailure.get(), "racer-B runs and commits unobstructed");
+        assertInstanceOf(WriteConstraintViolationException.class, racerAFailure.get(),
+                "racer-A must not store the reverse direction once racer-B has committed its edge");
+        assertTrue(subjectHasRelated(idB, idA), "racer-B's direction must be persisted");
+        assertFalse(subjectHasRelated(idA, idB), "racer-A's direction must NOT be persisted");
+    }
+
+    /**
      * The delete-vs-reference race issue #335's own review asked for: {@code term_delete}'s
      * {@code rejectIfReferenced} check and a concurrent writer that commits a brand-new
      * {@code arkreq:usesTerm} edge onto the very same term, genuinely overlapping under
@@ -466,6 +527,14 @@ class TermServiceRealStoreConcurrencyTest {
     }
 
     /** Whether {@code subject} carries a {@code skos:broader} edge to exactly {@code target}. */
+    private boolean subjectHasRelated(TermId subject, TermId target) {
+        String query = "ASK { GRAPH <https://w3id.org/arknet/model/content> { <"
+                + subject.value().value() + "> <" + ArkreqVocabulary.RELATED + "> <" + target.value().value() + "> } }";
+        try (DatasetHandle handle = realLifecycle.acquire(new DatasetId(WS.value()))) {
+            return handle.sparqlQuery().ask(query);
+        }
+    }
+
     private boolean subjectHasBroader(TermId subject, TermId target) {
         String query = "ASK { GRAPH <https://w3id.org/arknet/model/content> { <"
                 + subject.value().value() + "> <" + ArkreqVocabulary.BROADER + "> <" + target.value().value() + "> } }";
@@ -483,11 +552,16 @@ class TermServiceRealStoreConcurrencyTest {
      * attempt on the same repository instance runs unimpeded.
      */
     private TermRepository pausingAfterSecondSelectRepository(Runnable afterChainRead) {
+        return pausingAfterSelectRepository(PausingOnSecondSelectTx.CHAIN_READ, afterChainRead);
+    }
+
+    /** {@link #pausingAfterSecondSelectRepository} for the first in-transaction read starting with {@code queryStart}. */
+    private TermRepository pausingAfterSelectRepository(String queryStart, Runnable afterRead) {
         AtomicBoolean armed = new AtomicBoolean(true);
         DatasetLifecycle guarded = new GuardedLifecycle(realLifecycle,
-                tx -> new PausingOnSecondSelectTx(tx, () -> {
+                tx -> new PausingOnSecondSelectTx(tx, queryStart, () -> {
                     if (armed.compareAndSet(true, false)) {
-                        afterChainRead.run();
+                        afterRead.run();
                     }
                 }));
         return KognioRdfTermRepositoryFactory.over(guarded);
@@ -501,20 +575,25 @@ class TermServiceRealStoreConcurrencyTest {
      */
     private static final class PausingOnSecondSelectTx implements DatasetTx {
 
-        private final DatasetTx delegate;
-        private final Runnable afterSecondSelect;
         /** How {@code KognioRdfTermRepository#readBroaderSubjectIri} starts its query. */
-        private static final String CHAIN_READ = "SELECT ?broader WHERE";
+        static final String CHAIN_READ = "SELECT ?broader WHERE";
+        /** How {@code KognioRdfTermRepository#holdsReverseRelatedEdge} starts its query. */
+        static final String REVERSE_RELATED_READ = "SELECT ?peer WHERE";
 
-        PausingOnSecondSelectTx(DatasetTx delegate, Runnable afterSecondSelect) {
+        private final DatasetTx delegate;
+        private final String queryStart;
+        private final Runnable afterSecondSelect;
+
+        PausingOnSecondSelectTx(DatasetTx delegate, String queryStart, Runnable afterSecondSelect) {
             this.delegate = delegate;
+            this.queryStart = queryStart;
             this.afterSecondSelect = afterSecondSelect;
         }
 
         @Override
         public Stream<BindingSet> select(String query) {
             Stream<BindingSet> result = delegate.select(query);
-            if (query.startsWith(CHAIN_READ)) {
+            if (query.startsWith(queryStart)) {
                 afterSecondSelect.run();
             }
             return result;

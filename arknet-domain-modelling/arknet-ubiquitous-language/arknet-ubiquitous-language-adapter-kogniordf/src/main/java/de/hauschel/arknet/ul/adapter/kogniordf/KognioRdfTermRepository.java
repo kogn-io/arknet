@@ -403,11 +403,36 @@ public class KognioRdfTermRepository implements TermRepository {
      */
     private void assertReverseRelatedEdge(Graph assertedContext, Function<String, Stream<BindingSet>> selectFn,
             String targetIri, String subjectIri) {
-        String query = "SELECT ?peer WHERE { GRAPH <" + TERMS_GRAPH + "> { " + SparqlTerms.iriRef(targetIri)
-                + " <" + RELATED_PROPERTY + "> " + SparqlTerms.iriRef(subjectIri) + " } BIND(1 AS ?peer) } LIMIT 1";
-        if (selectFn.apply(query).findFirst().isPresent()) {
+        if (holdsReverseRelatedEdge(selectFn, targetIri, subjectIri)) {
             assertedContext.add(rdf.createIRI(targetIri), rdf.createIRI(RELATED_PROPERTY), rdf.createIRI(subjectIri));
         }
+    }
+
+    /**
+     * The in-transaction counterpart of {@link #assertReverseRelatedEdge}, the same way
+     * {@link #assertNoCycle} re-runs inside the write: the pre-transaction read cannot see a peer
+     * that commits its edge back at the term after that read. Reading the peer's edge through the
+     * write transaction puts it into the transaction's read set, so a concurrent commit of it makes
+     * this commit lose as a conflict, and the retry's fresh pre-transaction read then hands it to
+     * the gate. An edge already committed when the transaction opened is rejected here directly.
+     *
+     * @throws WriteConstraintViolationException if a peer already points back at the term
+     */
+    private static void rejectReverseRelatedEdges(Function<String, Stream<BindingSet>> selectFn,
+            List<String> targetIris, String subjectIri, TermCode code) {
+        for (String targetIri : targetIris) {
+            if (holdsReverseRelatedEdge(selectFn, targetIri, subjectIri)) {
+                throw new WriteConstraintViolationException("the related term " + targetIri + " already points back at "
+                        + code.value() + ": two glossary terms are related (skos:related) in one direction only");
+            }
+        }
+    }
+
+    private static boolean holdsReverseRelatedEdge(Function<String, Stream<BindingSet>> selectFn, String targetIri,
+            String subjectIri) {
+        String query = "SELECT ?peer WHERE { GRAPH <" + TERMS_GRAPH + "> { " + SparqlTerms.iriRef(targetIri)
+                + " <" + RELATED_PROPERTY + "> " + SparqlTerms.iriRef(subjectIri) + " } BIND(1 AS ?peer) } LIMIT 1";
+        return selectFn.apply(query).findFirst().isPresent();
     }
 
     /**
@@ -875,6 +900,9 @@ public class KognioRdfTermRepository implements TermRepository {
                         // would have seen it from the start.
                         assertNoCycle(tx::select, projectId, code, subjectIriString,
                                 finalBroaderCode, finalBroaderTargetIri);
+                    }
+                    if (related != null) {
+                        rejectReverseRelatedEdges(tx::select, finalRelatedTargetIris, subjectIriString, code);
                     }
                     // The new slice starts as the whole draft, so a skos:broader/skos:related
                     // edge onto a blank node (only an edit made outside arknet writes one) is

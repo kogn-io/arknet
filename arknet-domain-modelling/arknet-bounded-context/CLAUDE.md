@@ -90,4 +90,4 @@ Der Feldname ist der Local Name des Praedikats (`ubiquitousLanguageTerm`), dasse
 ## Schema-Migration
 
 Die Schritte der Bounded Contexts liegen im Paket `de.hauschel.arknet.bc.adapter.kogniordf.migration` des Out-Adapters, registriert in dessen `META-INF/arknet/migration.index`, mit IRIs aus `V0_12_0Iris` (eingefroren auf 0.12.0).
-`0340-context-relationship-duplicates-report` meldet Kontextbeziehungen mit gleichem upstream, downstream und Typ und aendert nichts: ein Schritt darf eine Ressource nicht als Ganzes entfernen, und ein Duplikat heilt nur das Entfernen; der Ausweg ist `bc_unlink_context`.
+`0340-context-relationship-duplicates-report` meldet Kontextbeziehungen mit gleichem upstream, downstream und Typ und aendert nichts: ein Schritt darf eine Ressource nicht als Ganzes entfernen, und ein Duplikat heilt nur das Entfernen; der Ausweg ist `bc_unlink_context` mit dem gemeldeten Tripel (entfernt jede Beziehung mit diesem Tripel), danach `bc_link_context` (legt eine neu an).
