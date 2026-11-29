@@ -62,7 +62,7 @@ class LanguageTagsRerunAfterBlindRunTest {
     private static final String EN = "en";
     private static final String RERUN_PREFIX = "028";
     private static final String LEFT_UNTAGGED = "left untagged, the project has no default language";
-    private static final Pattern TAGGED = Pattern.compile("^(\\d{4})-[a-z-]+: tagged (\\d+) literal\\(s\\) with @en$");
+    private static final Pattern TAGGED = Pattern.compile("^(\\d{4})-[a-z-]+: tagged (\\d+) (?:literal|label)\\(s\\) with @en$");
     private static final ValueFactory VALUES = SimpleValueFactory.getInstance();
 
     @TempDir
