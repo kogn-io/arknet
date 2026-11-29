@@ -24,8 +24,11 @@ How to read a row:
   - `engine` -- a guarantee of the `submit` engine itself, for a case no document can produce
     (codes, IRIs, types, child positions); no shape exists for it,
   - `exception` -- not enforced by `submit`, with the reason in section 6.
-- Section 7 lists the intended differences between a typed core and `submit` for the comparison
-  test of kogn-io/arknet#744, section 8 what looks like a rule but is none.
+- Section 7 lists the intended differences between a typed core and `submit` and the open findings
+  of the comparison tests of kogn-io/arknet#744 (package `comparison` of
+  `arknet-resource-access-adapter-kogniordf`, one `*ComparisonTest` per resource type with its own
+  `DeviationList`); section 6 carries the exceptions those tests list as a `Deviation` (ids `X-1`, `X-2`, `X-3-clear`, `X-3-repoint`, `child-new-language`); section 8
+  lists what looks like a rule but is none.
 - **Pinned by** names the test that submits a violating document and sees it rejected with a
   message naming the rule, as `Class#method`; for the one parametrised class
   `EdgeAndRequiredFieldRulesRealStoreTest#aDocumentBreakingAnEdgeOrRequiredFieldRuleIsRejectedWithTheField`
@@ -47,7 +50,8 @@ How to read a row:
 | **total** | **109** |
 
 Section 6 holds 10 documented exceptions (the 4 rows above and 6 without a row of their own),
-section 7 holds 6 intended differences, section 8 holds 11 items that are no rule.
+section 7 holds 10 intended differences and 2 open findings, section 8 holds 11 items that are no
+rule.
 
 ## 1. Product & Requirements (BC-1)
 
@@ -87,8 +91,8 @@ Shapes in `requirements-shapes.ttl`; tests in `ProductRequirementsRulesRealStore
 | Included and extended use cases are use cases | `UseCaseService` resolves `UCn` | `shape` | `rshapes:UseCase-includesUseCase`, `rshapes:UseCase-extendsUseCase` | `#anIncludedOrExtendedResourceThatIsNoUseCaseIsRejected` |
 | `satisfies` is exactly what the main steps realise | the adapter derives `satisfies` from the steps | `shape` | `rshapes:UseCase-satisfies-isWhatTheStepsRealise` | `#aUseCaseWhoseStepRealisesARequirementItDoesNotSatisfyIsRejected`, `#aUseCaseSatisfyingARequirementNoStepRealisesIsRejected`, `#aStepAddedWithoutTheMatchingSatisfiesIsRejectedAndAcceptedWithIt` |
 | A step realises a requirement | `UseCaseService` resolves the code | `shape` | `rshapes:Step-realises` | `EdgeAndRequiredFieldRulesRealStoreTest` (step realises a term) |
-| A term a requirement or use case uses is a term | services resolve `TERM-N` | `shape` | `rshapes:Requirement-usesTerm`, `rshapes:UseCase-usesTerm` | `EdgeAndRequiredFieldRulesRealStoreTest` (requirement uses a requirement as term; use case uses a requirement as term), `SubmitRealStoreTest#aReferenceToNoResourceIsRejected` |
-| A constraint an element is constrained by is a constraint | services resolve the code | `shape` | `rshapes:Requirement-constrainedBy`, `rshapes:UseCase-constrainedBy` | `EdgeAndRequiredFieldRulesRealStoreTest` (requirement constrained by a term; use case constrained by a term) |
+| A term a requirement or use case uses is a term | services resolve `TERM-N` | `shape` | `rshapes:Requirement-usesTerm`, `rshapes:UseCase-usesTerm`; linking a term already used differs: G-9a, section 7 | `EdgeAndRequiredFieldRulesRealStoreTest` (requirement uses a requirement as term; use case uses a requirement as term), `SubmitRealStoreTest#aReferenceToNoResourceIsRejected` |
+| A constraint an element is constrained by is a constraint | services resolve the code | `shape` | `rshapes:Requirement-constrainedBy`, `rshapes:UseCase-constrainedBy`; linking a constraint already held differs: G-9b, section 7 | `EdgeAndRequiredFieldRulesRealStoreTest` (requirement constrained by a term; use case constrained by a term) |
 
 ## 2. Domain Modelling (BC-2)
 
@@ -197,27 +201,49 @@ Rules every typed core enforces for its own resources, enforced once by the engi
 
 | Exception | Reason | Where it goes |
 |---|---|---|
-| `skos:inScheme` | Only the glossary adapter writes it, no production code reads it, its shape `ulshapes:Term-inScheme` is a warning, and the scheme node is never stored. Terms created through `submit` carry no scheme. | kogn-io/arknet#745 (target vocabulary) |
-| Subdomain classification of a bounded context | The typed core keeps it as a single child with a fixed name (`#Subdomain`); the engine knows only ordered child lists, so no document can write it. Its value is still checked: `shapes:Subdomain-subdomainType`. | kogn-io/arknet#745, as a flat field `subdomainType` on the bounded context |
-| A Superseded record keeps its successor edge | The core refuses to clear or re-point `supersededBy` of a Superseded record. `submit` allows both without a status change: no transition is taken, so no condition runs, and a field group cannot hold the edge because undoing the supersession must clear it. An end-state shape for "Superseded needs the edge" would trip the typed adapter's peer copies (kogn-io/arknet#359). A record whose edge was cleared drops out of the typed read path (`KognioRdfAdrRepository` skips it with a warning). | kogn-io/arknet#744 / kogn-io/arknet#747 |
+| `skos:inScheme` (X-2) | Only the glossary adapter writes it, no production code reads it, its shape `ulshapes:Term-inScheme` is a warning, and the scheme node is never stored. Terms created through `submit` carry no scheme. Pinned by `TermComparisonTest#addingATermDiffersOnlyInTheSchemeTheCoreAlonePlaces`. | kogn-io/arknet#745 (target vocabulary) |
+| Subdomain classification of a bounded context (X-1) | The typed core keeps it as a single child with a fixed name (`#Subdomain`); the engine knows only ordered child lists, so no document can write it. Its value is still checked: `shapes:Subdomain-subdomainType`. Pinned by `BoundedContextComparisonTest#addingABoundedContextWithASubdomainLeavesNoSubdomainThroughSubmit`. | kogn-io/arknet#745, as a flat field `subdomainType` on the bounded context |
+| A Superseded record keeps its successor edge (X-3-clear, X-3-repoint) | The core refuses to clear or re-point `supersededBy` of a Superseded record. `submit` allows both without a status change: no transition is taken, so no condition runs, and a field group cannot hold the edge because undoing the supersession must clear it. An end-state shape for "Superseded needs the edge" would trip the typed adapter's peer copies (kogn-io/arknet#359). A record whose edge was cleared drops out of the typed read path (`KognioRdfAdrRepository` skips it with a warning). Pinned by `AdrComparisonTest#clearingTheSuccessorEdgeOfASupersededDecisionOnlySubmitAccepts` and `#repointingTheSuccessorEdgeOfASupersededDecisionOnlySubmitAccepts`. | kogn-io/arknet#747 |
 | Legacy Proposed records with a decision date | Written only by releases before the date rule (kogn-io/arknet#374). `ashapes:ADR-proposedUndated` rejects every write that leaves such a record Proposed, and in `submit` every document that reaches it, since the engine validates reached neighbours. Ways out: accept, reject, delete or clear the date while Proposed. Pinned on the typed side by `AdrServiceLegacyProposedDateRealStoreTest` (`arknet-adr-adapter-kogniordf`). | kogn-io/arknet#745 (migration) |
 | A legacy actor breaking the actor shapes | Written before the actor shapes held (for example two names in one language, `actshapes:Actor-name`). Both sides validate the full occupant slice of a role: the typed core through `KognioRdfRoleRepository#occupantContext`, `submit` as a reached neighbour. A role add or update that names such an actor is rejected on both sides; a delete is not covered. Way out: repair the actor. Pinned by `RoleComparisonTest#aRoleFilledByAnActorBreakingTheActorShapesIsRejectedByBoth`. | kogn-io/arknet#745 (migration) |
 | Legacy flat `arkarch:adrConsequences` / `arkarch:adrAlternatives` | No tool writes them; they stay outside the frozen field group. | kogn-io/arknet#745 (migration) |
-| A kept child of a decided record takes text only in a new language | The engine compares a kept child's text by language, but no activity changes a child in place (an update on a child IRI is rejected), so the branch is unreachable and untested. The observable rule -- no child of a decided record changes or disappears -- is pinned by `ArchitectureDecisionsRulesRealStoreTest#theChildListsOfADecidedRecordKeepEveryChild`. | test due with a child-update activity |
+| A kept child of a decided record takes text only in a new language (child-new-language) | The engine compares a kept child's text by language, but no activity changes a child in place (an update on a child IRI is rejected), so the branch is unreachable and untested. The observable rule -- no child of a decided record changes or disappears -- is pinned by `ArchitectureDecisionsRulesRealStoreTest#theChildListsOfADecidedRecordKeepEveryChild`; the one case where only the core accepts is `AdrComparisonTest#translatingAConsequenceOfADecidedDecisionOnlyCoreAccepts`. | test due with a child-update activity |
 | Stored literals without a language tag | The cores never write one (`LanguageTag#resolveWriteLanguage` rejects a write without a tag), but older data holds some (constraints, actors and roles written before the tag was mandatory), and a typed write under another tag leaves them in place. `submit` rejects an untagged literal in the document only; a stored one stays and blocks no write, which is why there is no end-state shape for the tag. | kogn-io/arknet#745 (migration of the stored untagged literals), then an end-state shape |
 | Conditions see only outgoing edges | A transition condition sees the changed resource and what its outgoing edges reach; a condition over incoming edges would hold wrongly. No shipped condition needs incoming edges. | limit of the engine, stated in `arknet-resource-access/CLAUDE.md` |
 | `arkreq:dependsOn`, `arkreq:scopedTo`, `arkddd:hasContext` have no shape | See section 8: not writable through `submit` at all. | -- |
 
-## 7. Intended differences for kogn-io/arknet#744
+## 7. Intended differences and open findings of kogn-io/arknet#744
 
-| Difference | Typed core | `submit` |
+Every row is named by a case of the comparison test of its resource type; a row with an id is a
+`Deviation` of that class's `DeviationList`, which fails when no case names it any more, except
+F-bc-1, whose case states the difference itself. A row
+without an id differs in the way the operation is composed, not in the graph or the refusal: the
+case pins that the composed path writes the same graph. Classes live in package `comparison` of
+`arknet-resource-access-adapter-kogniordf`.
+
+### Intended differences
+
+| Id | Difference | Typed core | `submit` | Pinned by |
+|---|---|---|---|---|
+| -- | Blank text | `String#isBlank()` | the non-blank pattern `[^\s\p{Z}\p{Cc}]` also rejects a text of no-break spaces (U+00A0) | no difference for the types whose core gate carries the same pattern: `ConstraintComparisonTest#aTitleOfOnlyNoBreakSpacesIsRejectedByBoth`, `ActorComparisonTest#aNameOfOnlyNoBreakSpacesIsRejectedByBoth`, `RoleComparisonTest#aNameOfOnlyNoBreakSpacesIsRejectedByBoth`, `AdrComparisonTest#aNameOfOnlyNoBreakSpacesIsRejectedByBoth`, `UseCaseComparisonTest#aTitleOfOnlyNoBreakSpacesIsRejectedByBothAtTheGate` |
+| -- | Renaming a term | `term_update` without a language renames under every tag at once | a document writes each tag itself; `ulshapes:Term-prefLabel-oneWord` keeps them equal | `TermComparisonTest#renamingATermWritesTheSameGraph` |
+| -- | Superseding by a new successor | two calls: accept the successor, then supersede | one document may do both; the condition sees the state after the document | `AdrComparisonTest#supersedingByANewSuccessorWritesTheSameGraph` |
+| G-4 | Choosing the option when accepting | `adr_update` corrects the outcome, then `adr_set_status` accepts: two versions | one document may do both: one version, same content | `AdrComparisonTest#choosingTheOptionWhileAcceptingWritesTheSameGraph` |
+| -- | Consequence type and option outcome | `Adr#with*Corrections` lets a Proposed record correct them | the same, through remove and add; frozen outside Proposed by the field group, not by `arkres:immutable` | `AdrComparisonTest#correctingTheTypeAndTextOfAConsequenceWritesTheSameGraph`, `AdrComparisonTest#correctingTheOutcomeOfAnOptionWritesTheSameGraph` |
+| -- | Requirement status | `req_update` never changes it, `req_accept`/`req_propose` do | an update changes it along the two transitions | `RequirementComparisonTest#acceptingARequirementWritesTheSameGraph`, `RequirementComparisonTest#proposingAnAcceptedRequirementWritesTheSameGraph` |
+| G-9 | Linking a term a bounded context already carries | idempotent | rejected (`already holds`) | `BoundedContextComparisonTest#linkingATermAlreadyLinkedIsOnlyAcceptedByTheCore` |
+| G-9a | Linking a term a requirement or use case already uses | idempotent | rejected (`already holds`) | `RequirementComparisonTest#linkingATermTheRequirementAlreadyUsesIsIdempotentInTheCoreAndRejectedBySubmit`, `UseCaseComparisonTest#linkingATermTheUseCaseAlreadyUsesIsIdempotentInTheCoreAndRejectedBySubmit` |
+| G-9b | Linking a constraint a requirement or use case already has | idempotent | rejected (`already holds`) | `RequirementComparisonTest#linkingAConstraintTheRequirementAlreadyHasIsIdempotentInTheCoreAndRejectedBySubmit`, `UseCaseComparisonTest#linkingAConstraintTheUseCaseAlreadyHasIsIdempotentInTheCoreAndRejectedBySubmit` |
+| G-10 | Unlinking a related term | `unlinkRelated(A, B)` removes the edge from whichever term holds it | a document names the holder; `RemoveFrom` on the other term finds nothing to remove | `TermComparisonTest#unlinkingFromTheTermThatDoesNotHoldTheEdgeDiffers` |
+
+### Open findings
+
+Differences no package has fixed yet. They are not intended: each case flips when the gap closes.
+
+| Id | Finding | Pinned by |
 |---|---|---|
-| Blank text | `String#isBlank()` | the non-blank pattern `[^\s\p{Z}\p{Cc}]` also rejects a text of no-break spaces (U+00A0) |
-| Renaming a term | `term_update` without a language renames under every tag at once | a document writes each tag itself; `ulshapes:Term-prefLabel-oneWord` keeps them equal |
-| Superseding by a new successor | two calls: accept the successor, then supersede | one document may do both; the condition sees the state after the document |
-| Choosing the option when accepting | `adr_update` corrects the outcome, then `adr_set_status` accepts | one document may do both |
-| Consequence type and option outcome | `Adr#with*Corrections` lets a Proposed record correct them | the same, through remove and add; frozen outside Proposed by the field group, not by `arkres:immutable` |
-| Requirement status | `req_update` never changes it, `req_accept`/`req_propose` do | an update changes it along the two transitions |
+| F-ul-1 | `linkRelated(A, B)` is a no-op when B already points at A; `submit` `AddTo` writes the opposite direction as well, so the glossary then holds the pair twice. Flips when a shape forbids `skos:related` in both directions. | `TermComparisonTest#linkingTermsAlreadyRelatedTheOtherWayDiffers` |
+| F-bc-1 | Linking the same triple twice returns the existing relationship in the core; `submit` creates a second one, because no shape limits a triple to one relationship. Flips when a shape closes the gap. | `ContextRelationshipComparisonTest#linkingTheSameTripleTwiceLeavesOneRelationshipInTheCoreAndTwoThroughSubmit`, `SubmitLostUpdateRealStoreConcurrencyTest#theSameTripleLinkedByTwoRacersLeavesTwoRelationshipsFindingFbc1` |
 
 ## 8. Not rule subjects
 
