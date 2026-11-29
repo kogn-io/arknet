@@ -62,8 +62,9 @@ import de.hauschel.arknet.ul.domain.Term;
  *
  * <p>Where the core corrects a child in place, a document changes it in place as well, through
  * {@code arkres:UpdateIn} (section 7): the child keeps its IRI and position on both sides. Where the
- * core takes two calls and a document one - choosing the option while accepting - the case runs the core's sequence against the one document; the content is the same,
- * the number of versions is not (G-4). Superseding by a new successor - accepting a Proposed record
+ * core takes two calls and a document one - choosing the option while accepting - the case runs
+ * the core's sequence against the one document; the content is the same, the number of versions is
+ * not (G-4). Superseding by a new successor - accepting a Proposed record
  * and superseding with it - runs the core's two calls against one document the same way (section 7).</p>
  *
  * <p>A child text in a new language on a decided record is taken by both sides (section 7): a kept
