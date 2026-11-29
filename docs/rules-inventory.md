@@ -214,9 +214,9 @@ Rules every typed core enforces for its own resources, enforced once by the engi
 
 ## 7. Intended differences and open findings of kogn-io/arknet#744
 
-Every row is named by a case of the comparison test of its resource type; a row with an id other
-than an open finding is a `Deviation` of that class's `DeviationList`, which fails when no case names
-it any more; an open finding is pinned by a case that states the difference itself. A row
+Every row is named by a case of the comparison test of its resource type; a row with an id is a
+`Deviation` of that class's `DeviationList`, which fails when no case names it any more, except
+F-bc-1, whose case states the difference itself. A row
 without an id differs in the way the operation is composed, not in the graph or the refusal: the
 case pins that the composed path writes the same graph. Classes live in package `comparison` of
 `arknet-resource-access-adapter-kogniordf`.
@@ -229,8 +229,8 @@ case pins that the composed path writes the same graph. Classes live in package 
 | -- | Renaming a term | `term_update` without a language renames under every tag at once | a document writes each tag itself; `ulshapes:Term-prefLabel-oneWord` keeps them equal | `TermComparisonTest#renamingATermWritesTheSameGraph` |
 | -- | Superseding by a new successor | two calls: accept the successor, then supersede | one document may do both; the condition sees the state after the document | `AdrComparisonTest#supersedingByANewSuccessorWritesTheSameGraph` |
 | G-4 | Choosing the option when accepting | `adr_update` corrects the outcome, then `adr_set_status` accepts: two versions | one document may do both: one version, same content | `AdrComparisonTest#choosingTheOptionWhileAcceptingWritesTheSameGraph` |
-| -- | Consequence type and option outcome | `Adr#with*Corrections` lets a Proposed record correct them | the same, through remove and add; frozen outside Proposed by the field group, not by `arkres:immutable` | `AdrComparisonTest#correctingTheTypeAndTextOfAConsequenceWritesTheSameGraph`, `#correctingTheOutcomeOfAnOptionWritesTheSameGraph` |
-| -- | Requirement status | `req_update` never changes it, `req_accept`/`req_propose` do | an update changes it along the two transitions | `RequirementComparisonTest#acceptingARequirementWritesTheSameGraph`, `#proposingAnAcceptedRequirementWritesTheSameGraph` |
+| -- | Consequence type and option outcome | `Adr#with*Corrections` lets a Proposed record correct them | the same, through remove and add; frozen outside Proposed by the field group, not by `arkres:immutable` | `AdrComparisonTest#correctingTheTypeAndTextOfAConsequenceWritesTheSameGraph`, `AdrComparisonTest#correctingTheOutcomeOfAnOptionWritesTheSameGraph` |
+| -- | Requirement status | `req_update` never changes it, `req_accept`/`req_propose` do | an update changes it along the two transitions | `RequirementComparisonTest#acceptingARequirementWritesTheSameGraph`, `RequirementComparisonTest#proposingAnAcceptedRequirementWritesTheSameGraph` |
 | G-9 | Linking a term a bounded context already carries | idempotent | rejected (`already holds`) | `BoundedContextComparisonTest#linkingATermAlreadyLinkedIsOnlyAcceptedByTheCore` |
 | G-9a | Linking a term a requirement or use case already uses | idempotent | rejected (`already holds`) | `RequirementComparisonTest#linkingATermTheRequirementAlreadyUsesIsIdempotentInTheCoreAndRejectedBySubmit`, `UseCaseComparisonTest#linkingATermTheUseCaseAlreadyUsesIsIdempotentInTheCoreAndRejectedBySubmit` |
 | G-9b | Linking a constraint a requirement or use case already has | idempotent | rejected (`already holds`) | `RequirementComparisonTest#linkingAConstraintTheRequirementAlreadyHasIsIdempotentInTheCoreAndRejectedBySubmit`, `UseCaseComparisonTest#linkingAConstraintTheUseCaseAlreadyHasIsIdempotentInTheCoreAndRejectedBySubmit` |
