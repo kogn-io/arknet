@@ -138,6 +138,7 @@ aus dem `.mcp.json`-Header `X-Arknet-Project-Anchor: ${PWD}` --
 bleibt Primaerweg, weil ein per Parameter uebergebener Anker vom Sprachmodell
 stammt und ein geratener, aber zufaellig existierender still das falsche Projekt traefe.
 `project_export` ist der Sonderfall dazu: es adressiert nur mit `projectOnly=true` ein einzelnes Projekt und nimmt den Parameter deshalb zwar an, lehnt ihn ausserhalb dieses Scopes aber ab, statt ihn stillschweigend fallenzulassen.
+Derselbe `contextExtractor` (`extractContext`) legt den Header `X-Arknet-Actor` (`ResourceAccessMcpTools.ACTOR_HEADER`) unter `ResourceAccessMcpTools.ACTOR_KEY` ab; `submit` liest daraus den Akteur, dessen Business-Code Creator der Historieneintraege wird (Details `arknet-resource-access/CLAUDE.md`, Abschnitt submit). Ein fehlender oder leerer Header legt nichts ab, wie beim Anker; anders als dieser ist der Akteur optional.
 Fuer jedes Modell-adressierende Tool gilt: fehlender oder unbekannter Anker ist ein Fehler mit
 nach Aufrufstelle getrennter Meldung -- **kein** Default, **kein** Rueckfall auf das
 Daemon-Arbeitsverzeichnis. Die benannte Ausnahme sind die beiden Tools des
