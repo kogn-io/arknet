@@ -24,9 +24,8 @@ import io.kogn.rdf.terms.Triple;
  * a triple; only a document could create a second one.
  *
  * <p>Report only, because a step may change a resource but not remove it, and removing a
- * relationship is the one way to heal a duplicate. The way out: {@code bc_unlink_context} with the
- * reported triple removes every relationship carrying it, and {@code bc_link_context} with the same
- * triple then creates one again.</p>
+ * relationship is the one way to heal a duplicate. The way out: a {@code submit} document with one
+ * Delete activity per surplus relationship, naming it by the IRI the report lists.</p>
  */
 public final class ContextRelationshipDuplicatesReportStep implements SchemaMigrationStep {
 
@@ -68,7 +67,7 @@ public final class ContextRelationshipDuplicatesReportStep implements SchemaMigr
             if (relationships.size() > 1) {
                 work.note("left " + relationships.size() + " context relationships " + triple + " in place: "
                         + String.join(", ", relationships)
-                        + "; bc_unlink_context removes all of them, bc_link_context then creates one again");
+                        + "; delete all but one of them with submit (one Delete activity per IRI)");
             }
         });
     }

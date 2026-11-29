@@ -109,7 +109,7 @@ class TermLanguageTagsStepTest {
         // then
         assertEquals(Set.of("\"Paket\"", "\"Sendung\"@de"), withoutDatatype(labels(run)));
         assertTrue(run.notes().stream().anyMatch(note -> note.startsWith("left untagged, a different label exists "
-                + "under @de") && note.contains("term_update") && note.contains("Paket")), run.notes()::toString);
+                + "under @de") && note.contains("resolve with submit") && note.contains("Paket")), run.notes()::toString);
     }
 
     @Test
@@ -123,7 +123,7 @@ class TermLanguageTagsStepTest {
         // then
         assertEquals(Set.of("\"Paket\"", "\"Parcel\"@en"), withoutDatatype(labels(run)));
         assertTrue(run.notes().stream().anyMatch(note -> note.startsWith("left untagged, a label under another "
-                + "language is a different word") && note.contains("term_update")), run.notes()::toString);
+                + "language is a different word") && note.contains("resolve with submit")), run.notes()::toString);
     }
 
     @Test

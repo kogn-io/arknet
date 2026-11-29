@@ -478,7 +478,7 @@ class HtmlReportRendererTest {
     void tellsTheReaderWhereToStartWhenTheProjectIsEmpty() {
         final String html = renderer.render(PROJECT, Optional.empty(), Optional.empty(), StoreSnapshot.of(List.of()), "digest", views(), DisplayLocale.DEFAULT);
 
-        assertThat(html).contains("holds no model yet").contains("uc_add");
+        assertThat(html).contains("holds no model yet").contains("<code>submit</code>");
     }
 
     /** The report must stay openable from a file:// URL with no network. */
