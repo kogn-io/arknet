@@ -4,11 +4,15 @@
 package de.hauschel.arknet.resource.adapter.mcp;
 
 import java.util.Objects;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 import org.springframework.ai.mcp.annotation.McpTool;
 import org.springframework.ai.mcp.annotation.McpToolParam;
 import org.springframework.ai.mcp.annotation.context.McpSyncRequestContext;
+
+import io.modelcontextprotocol.common.McpTransportContext;
+import io.modelcontextprotocol.spec.McpSchema;
 
 import de.hauschel.arknet.mcpsupport.ProjectResolver;
 import de.hauschel.arknet.mcpsupport.ResolvedProject;
@@ -23,6 +27,7 @@ import de.hauschel.arknet.resource.application.port.in.StatusRules;
 import de.hauschel.arknet.resource.application.port.in.SubmitDocument;
 import de.hauschel.arknet.resource.application.port.in.SubmitResult;
 import de.hauschel.arknet.resource.application.port.in.SubmittedChange;
+import de.hauschel.arknet.resource.application.port.in.Submitter;
 
 /**
  * The MCP tools of generic resource access: {@code describe} and {@code submit} (ADR-59).
@@ -36,11 +41,32 @@ import de.hauschel.arknet.resource.application.port.in.SubmittedChange;
  * offered is decided where the composition root declares it as a bean, which conditions that bean on
  * {@value #ENABLED_PROPERTY} being {@code true}. The property is the contract between the two; the
  * type-specific tools stay the write surface while it is off.</p>
+ *
+ * <p><strong>Who writes.</strong> {@code submit} takes the actor a write comes from from its
+ * {@code actor} parameter, else from the {@value #ACTOR_HEADER} request header, which the transport
+ * puts into the context under {@link #ACTOR_KEY}; blank counts as none. The client's self-reported
+ * name and version ({@code clientInfo} of the MCP handshake) travel alongside. Both are
+ * self-reported and verified by nobody; the engine records them on the history entries the write
+ * adds.</p>
  */
 public final class ResourceAccessMcpTools {
 
     /** The property that registers these tools; absent or anything but {@code true} leaves them out. */
     public static final String ENABLED_PROPERTY = "arknet.resource-access.enabled";
+
+    /** The request header a client names the actor of its writes in, next to the anchor header. */
+    public static final String ACTOR_HEADER = "X-Arknet-Actor";
+
+    /** Key under which the transport puts the {@value #ACTOR_HEADER} header into the call's context. */
+    public static final String ACTOR_KEY = "arknet.resource-access.actor";
+
+    static final String ACTOR_DESCRIPTION = "Optional: business code (ACTOR-N) of the actor this write comes"
+            + " from in this project's actor register, recorded as the creator of its history entries;"
+            + " overrides the " + ACTOR_HEADER + " request header. Omit unless you know your own actor's code in"
+            + " this project: never guess one and never create an actor for this. A code counts only in the"
+            + " project that assigned it, so do not set it where it would apply to several projects. A code that"
+            + " names no actor of the project rejects the document; without an actor the write is applied"
+            + " without a creator.";
 
     private static final String INDENT = "  ";
 
@@ -108,6 +134,7 @@ public final class ResourceAccessMcpTools {
      * @param context       the request context carrying the anchor
      * @param document      the Turtle document
      * @param projectAnchor an explicit anchor overriding the context's
+     * @param actor         an explicit actor code overriding the context's
      * @return the rendered changes
      */
     @McpTool(name = "submit",
@@ -130,9 +157,30 @@ public final class ResourceAccessMcpTools {
             @McpToolParam(description = "The Turtle document of activities; known prefixes need no declaration")
             final String document,
             @McpToolParam(description = ToolParameterDescriptions.PROJECT_ANCHOR_DESCRIPTION, required = false)
-            final String projectAnchor) {
+            final String projectAnchor,
+            @McpToolParam(description = ACTOR_DESCRIPTION, required = false)
+            final String actor) {
         ResolvedProject project = resolveProject(context, projectAnchor);
-        return render(submitter.submit(project.id(), document));
+        return render(submitter.submit(project.id(), document, submitter(context, actor)));
+    }
+
+    static Submitter submitter(final McpSyncRequestContext context, final String actor) {
+        Optional<String> explicit = Optional.ofNullable(actor).filter(value -> !value.isBlank());
+        return new Submitter(explicit.or(() -> contextActor(context)), client(context));
+    }
+
+    private static Optional<String> contextActor(final McpSyncRequestContext context) {
+        McpTransportContext transport = context == null ? null : context.transportContext();
+        return Optional.ofNullable(transport == null ? null : transport.get(ACTOR_KEY)).map(Object::toString);
+    }
+
+    private static Optional<String> client(final McpSyncRequestContext context) {
+        McpSchema.Implementation info = context == null ? null : context.clientInfo();
+        if (info == null || info.name() == null || info.name().isBlank()) {
+            return Optional.empty();
+        }
+        return Optional.of(info.version() == null || info.version().isBlank() ? info.name()
+                : info.name() + " " + info.version());
     }
 
     private ResolvedProject resolveProject(final McpSyncRequestContext context, final String projectAnchor) {

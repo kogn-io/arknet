@@ -151,7 +151,7 @@ final class KognioRdfResourceReader implements ResourceReader {
 
     private static HistoryEntry entry(final VersionEntry entry) {
         return new HistoryEntry(entry.sequence(), entry.tombstone(), entry.created(), Optional.ofNullable(entry.cid()),
-                Optional.ofNullable(entry.comment()));
+                Optional.ofNullable(entry.comment()), Optional.ofNullable(entry.creator()).map(RDF_FACTORY::createIRI));
     }
 
     private static Graph copy(final ReadableGraph source) {

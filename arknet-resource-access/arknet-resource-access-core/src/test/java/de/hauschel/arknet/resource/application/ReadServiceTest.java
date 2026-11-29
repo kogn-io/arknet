@@ -223,9 +223,10 @@ class ReadServiceTest {
     void theHeadCarriesCodeTypeLabelStatusAndTheHistoryDates() {
         storeT1();
         reader.histories.put(T1, List.of(
-                new ResourceReader.HistoryEntry(1, false, "2026-01-01T00:00:00Z", Optional.of("v1"), Optional.empty()),
+                new ResourceReader.HistoryEntry(1, false, "2026-01-01T00:00:00Z", Optional.of("v1"), Optional.empty(),
+                        Optional.empty()),
                 new ResourceReader.HistoryEntry(2, false, "2026-02-01T00:00:00Z", Optional.of("v2"),
-                        Optional.empty())));
+                        Optional.empty(), Optional.empty())));
 
         RenderedResource t1 = found("T-1");
 
@@ -374,9 +375,10 @@ class ReadServiceTest {
     void theHistoryNamesStateEntriesAndTheDeletion() {
         storeT1();
         reader.histories.put(GONE, List.of(
-                new ResourceReader.HistoryEntry(1, false, "2026-01-01T00:00:00Z", Optional.of("v1"), Optional.empty()),
+                new ResourceReader.HistoryEntry(1, false, "2026-01-01T00:00:00Z", Optional.of("v1"), Optional.empty(),
+                        Optional.of(T1)),
                 new ResourceReader.HistoryEntry(2, true, "2026-03-01T00:00:00Z", Optional.empty(),
-                        Optional.of("gone"))));
+                        Optional.of("gone"), Optional.of(GONE))));
         reader.retainedCodes.put("T-9", GONE);
         reader.deletions.put(GONE, new ResourceReader.Deletion(GONE, Optional.of("2026-03-01T00:00:00Z"),
                 Optional.of("gone"), Optional.of("T-9"), RDF_FACTORY.createGraph()));
@@ -387,6 +389,9 @@ class ReadServiceTest {
         assertEquals(2, history.entries().size());
         assertEquals(Optional.of("2026-01-01T00:00:00Z"), history.created());
         assertTrue(history.deleted().isPresent());
+        // a living creator shows as code and label, a deleted one by its IRI
+        assertEquals("T-1", history.entries().get(0).creator().orElseThrow().handle());
+        assertEquals(GONE.getIRIString(), history.entries().get(1).creator().orElseThrow().iri());
         assertThrows(IllegalArgumentException.class, () -> service.history(PROJECT, "T-99", "en"));
     }
 

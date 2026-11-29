@@ -48,6 +48,7 @@ import de.hauschel.arknet.resource.application.port.in.ResourceHistory;
 import de.hauschel.arknet.resource.application.port.in.ResourceReading;
 import de.hauschel.arknet.resource.application.port.in.ResourceTypeDescription;
 import de.hauschel.arknet.resource.application.port.in.SubmittedChange;
+import de.hauschel.arknet.resource.application.port.out.Authorship;
 import de.hauschel.arknet.resource.domain.ResourceSchema;
 import de.hauschel.arknet.kernel.UuidResourceIdFactory;
 
@@ -211,7 +212,8 @@ class ResourceReadRealStoreTest {
         slice.add(subdomain, VocabRdf.TYPE, rdf.createIRI(ddd + "Subdomain"));
         slice.add(subdomain, rdf.createIRI(ddd + "subdomainType"), rdf.createIRI(ddd + "CoreDomain"));
         KognioRdfResourceRepositoryFactory.over(lifecycle, DisplayLocale.DEFAULT).writeAll(
-                SubmitRealStoreTest.PROJECT, batch -> batch.create(context, "BC-1", slice, rdf.createGraph()));
+                SubmitRealStoreTest.PROJECT, Authorship.NONE,
+                batch -> batch.create(context, "BC-1", slice, rdf.createGraph()));
 
         // when
         RenderedResource resource = found("BC-1");
@@ -243,7 +245,7 @@ class ResourceReadRealStoreTest {
         secondSlice.add(second, note, across);
         secondSlice.add(across, mentions, first);
         KognioRdfResourceRepositoryFactory.over(lifecycle, DisplayLocale.DEFAULT).writeAll(
-                SubmitRealStoreTest.PROJECT, batch -> {
+                SubmitRealStoreTest.PROJECT, Authorship.NONE, batch -> {
                     batch.create(first, "BC-1", firstSlice, RDF.createGraph());
                     batch.create(second, "BC-2", secondSlice, RDF.createGraph());
                 });

@@ -27,6 +27,7 @@ import org.springframework.ai.mcp.server.webmvc.transport.WebMvcStreamableServer
 import tools.jackson.databind.json.JsonMapper;
 
 import de.hauschel.arknet.mcpsupport.ProjectResolver;
+import de.hauschel.arknet.resource.adapter.mcp.ResourceAccessMcpTools;
 
 /**
  * Pins the project-anchor transport wiring: the context extractor lifts the client's
@@ -49,7 +50,7 @@ class AnchorHttpTransportConfigurationTest {
     void extractsTheAnchorHeaderIntoTheTransportContext() {
         ServerRequest request = requestWithHeader("/home/dev/projects/sample-project");
 
-        McpTransportContext context = AnchorHttpTransportConfiguration.extractAnchor(request);
+        McpTransportContext context = AnchorHttpTransportConfiguration.extractContext(request);
 
         assertThat(context.get(ProjectResolver.ANCHOR_KEY)).isEqualTo("/home/dev/projects/sample-project");
     }
@@ -58,7 +59,7 @@ class AnchorHttpTransportConfigurationTest {
     void aMissingHeaderYieldsAnEmptyContext() {
         ServerRequest request = requestWithHeader(null);
 
-        McpTransportContext context = AnchorHttpTransportConfiguration.extractAnchor(request);
+        McpTransportContext context = AnchorHttpTransportConfiguration.extractContext(request);
 
         assertThat(context).isSameAs(McpTransportContext.EMPTY);
     }
@@ -67,9 +68,45 @@ class AnchorHttpTransportConfigurationTest {
     void aBlankHeaderYieldsAnEmptyContext() {
         ServerRequest request = requestWithHeader("   ");
 
-        McpTransportContext context = AnchorHttpTransportConfiguration.extractAnchor(request);
+        McpTransportContext context = AnchorHttpTransportConfiguration.extractContext(request);
 
         assertThat(context).isSameAs(McpTransportContext.EMPTY);
+    }
+
+    @Test
+    void extractsTheActorHeaderNextToTheAnchor() {
+        ServerRequest request = requestWithHeaders("/home/dev/projects/sample-project", "ACTOR-2");
+
+        McpTransportContext context = AnchorHttpTransportConfiguration.extractContext(request);
+
+        assertThat(context.get(ProjectResolver.ANCHOR_KEY)).isEqualTo("/home/dev/projects/sample-project");
+        assertThat(context.get(ResourceAccessMcpTools.ACTOR_KEY)).isEqualTo("ACTOR-2");
+    }
+
+    @Test
+    void anActorHeaderWithoutAnAnchorStillReachesTheContext() {
+        ServerRequest request = requestWithHeaders(null, "ACTOR-2");
+
+        McpTransportContext context = AnchorHttpTransportConfiguration.extractContext(request);
+
+        assertThat(context.get(ProjectResolver.ANCHOR_KEY)).isNull();
+        assertThat(context.get(ResourceAccessMcpTools.ACTOR_KEY)).isEqualTo("ACTOR-2");
+    }
+
+    /** An unset environment variable in a client configuration can arrive as an empty header. */
+    @Test
+    void aBlankActorHeaderPutsNoActorIntoTheContext() {
+        ServerRequest request = requestWithHeaders("/home/dev/projects/sample-project", "  ");
+
+        McpTransportContext context = AnchorHttpTransportConfiguration.extractContext(request);
+
+        assertThat(context.get(ResourceAccessMcpTools.ACTOR_KEY)).isNull();
+    }
+
+    /** Pins the literal a client configuration names, like the anchor header's. */
+    @Test
+    void theActorHeaderIsTheDocumentedLiteral() {
+        assertThat(ResourceAccessMcpTools.ACTOR_HEADER).isEqualTo("X-Arknet-Actor");
     }
 
     /** The overriding provider bean assembles from the same inputs the auto-configuration uses. */
@@ -190,6 +227,12 @@ class AnchorHttpTransportConfigurationTest {
         Field field = WebMvcStreamableServerTransportProvider.class.getDeclaredField("securityValidator");
         field.setAccessible(true);
         return (ServerTransportSecurityValidator) field.get(provider);
+    }
+
+    private static ServerRequest requestWithHeaders(final String anchor, final String actor) {
+        ServerRequest request = requestWithHeader(anchor);
+        when(request.headers().firstHeader(ResourceAccessMcpTools.ACTOR_HEADER)).thenReturn(actor);
+        return request;
     }
 
     private static ServerRequest requestWithHeader(final String value) {

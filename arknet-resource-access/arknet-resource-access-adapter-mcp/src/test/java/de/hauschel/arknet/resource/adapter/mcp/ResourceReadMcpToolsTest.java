@@ -193,9 +193,11 @@ class ResourceReadMcpToolsTest {
     void theHistoryNamesPublishStateCreatedLastChangedAndEveryEntry() {
         // given
         history = new HistoryReading("T-1", IRI, "PUBLISHED_UNCHANGED", List.of(
-                new HistoryReading.Entry(1, false, "2026-01-01T00:00:00Z", Optional.of("bafy1"), Optional.empty()),
+                new HistoryReading.Entry(1, false, "2026-01-01T00:00:00Z", Optional.of("bafy1"), Optional.empty(),
+                        Optional.empty()),
                 new HistoryReading.Entry(2, false, "2026-02-01T00:00:00Z", Optional.of("bafy2"),
-                        Optional.of("renamed"))), Optional.empty());
+                        Optional.of("client: claude-code 2.1.0"), Optional.of(new RenderedValue.Reference(
+                                "https://example.org/id/a", "ACTOR-1", "Fred")))), Optional.empty());
 
         // when
         String answer = tools.resourceHistory(null, "T-1", null, "/anchor");
@@ -210,8 +212,8 @@ class ResourceReadMcpToolsTest {
                 Last changed: 2026-02-01T00:00:00Z
 
                 ## History (2)
-                1. 2026-01-01T00:00:00Z  publish  bafy1
-                2. 2026-02-01T00:00:00Z  publish  bafy2  "renamed"
+                1. 2026-01-01T00:00:00Z  publish  bafy1  actor not given
+                2. 2026-02-01T00:00:00Z  publish  bafy2  by ACTOR-1 "Fred"  "client: claude-code 2.1.0"
                 """, answer);
     }
 
@@ -219,8 +221,10 @@ class ResourceReadMcpToolsTest {
     void theHistoryOfADeletedResourceShowsTheDeletionBeforeTheEntries() {
         // given
         history = new HistoryReading("T-9", IRI, "DELETED", List.of(
-                new HistoryReading.Entry(1, false, "2026-01-01T00:00:00Z", Optional.of("bafy1"), Optional.empty()),
-                new HistoryReading.Entry(2, true, "2026-03-01T00:00:00Z", Optional.empty(), Optional.empty())),
+                new HistoryReading.Entry(1, false, "2026-01-01T00:00:00Z", Optional.of("bafy1"), Optional.empty(),
+                        Optional.empty()),
+                new HistoryReading.Entry(2, true, "2026-03-01T00:00:00Z", Optional.empty(), Optional.empty(),
+                        Optional.empty())),
                 Optional.of(new ResourceReading.Deleted("T-9", IRI, Optional.of("2026-03-01T00:00:00Z"),
                         Optional.empty(), Optional.of("T-9"), List.of(TITLE_FIELD))));
 
@@ -231,8 +235,8 @@ class ResourceReadMcpToolsTest {
         assertTrue(answer.contains("Publish state: DELETED\n"), answer);
         assertTrue(answer.contains("\n## DELETED\n- deleted at 2026-03-01T00:00:00Z\n"), answer);
         assertTrue(answer.contains("## Last version\n- Title (m:title)"), answer);
-        assertTrue(answer.endsWith("## History (2)\n1. 2026-01-01T00:00:00Z  publish  bafy1\n"
-                + "2. 2026-03-01T00:00:00Z  tombstone\n"), answer);
+        assertTrue(answer.endsWith("## History (2)\n1. 2026-01-01T00:00:00Z  publish  bafy1  actor not given\n"
+                + "2. 2026-03-01T00:00:00Z  tombstone  actor not given\n"), answer);
     }
 
     @Test

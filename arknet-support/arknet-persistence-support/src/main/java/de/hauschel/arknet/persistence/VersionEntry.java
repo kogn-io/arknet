@@ -17,9 +17,11 @@ import java.util.Objects;
  * @param cid       the content-addressed IRI of the version the entry names, or {@code null} for a
  *                  tombstone of a resource that was never published (only a store-first one)
  * @param comment   the comment recorded with the entry, or {@code null}
+ * @param creator   the IRI of the agent the write named as its creator, or {@code null} for an entry
+ *                  whose write named none
  */
 public record VersionEntry(String iri, long sequence, boolean tombstone, String created, String cid,
-        String comment) {
+        String comment, String creator) {
 
     public VersionEntry {
         Objects.requireNonNull(iri, "iri");

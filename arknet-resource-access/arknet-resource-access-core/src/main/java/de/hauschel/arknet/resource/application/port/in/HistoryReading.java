@@ -55,16 +55,19 @@ public record HistoryReading(String handle, String iri, String publishState, Lis
      * @param tombstone whether it records a deletion
      * @param created   when it was recorded, ISO-8601
      * @param version   the content-addressed version it names, if any
-     * @param comment   its comment, if any
+     * @param comment   its comment, if any; a write through {@code submit} records the client software here
+     * @param creator   the actor the write named, as a reference; empty if the write named none. A
+     *                  creator deleted since keeps its entry and is shown by its IRI
      */
     public record Entry(long sequence, boolean tombstone, String created, Optional<String> version,
-            Optional<String> comment) {
+            Optional<String> comment, Optional<RenderedValue.Reference> creator) {
 
         /** Checks the components. */
         public Entry {
             Objects.requireNonNull(created, "created");
             Objects.requireNonNull(version, "version");
             Objects.requireNonNull(comment, "comment");
+            Objects.requireNonNull(creator, "creator");
         }
     }
 }

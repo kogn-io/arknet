@@ -3,7 +3,9 @@
 
 package de.hauschel.arknet.mcp;
 
+import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
@@ -19,6 +21,7 @@ import org.springframework.ai.mcp.server.webmvc.transport.WebMvcStreamableServer
 import tools.jackson.databind.json.JsonMapper;
 
 import de.hauschel.arknet.mcpsupport.ProjectResolver;
+import de.hauschel.arknet.resource.adapter.mcp.ResourceAccessMcpTools;
 
 /**
  * Wires the calling client's project anchor into every MCP tool call.
@@ -45,6 +48,12 @@ import de.hauschel.arknet.mcpsupport.ProjectResolver;
  * header itself is still not authentication: on a loopback-only single-user server a local client
  * could claim any anchor - an accepted assumption at this trust boundary, unchanged by an anchor
  * model that routes on the anchor rather than vouching for it.</p>
+ *
+ * <p><strong>The actor header.</strong> Next to the anchor the same extractor lifts
+ * {@value ResourceAccessMcpTools#ACTOR_HEADER} - the business code of the actor a client's writes
+ * come from - under {@link ResourceAccessMcpTools#ACTOR_KEY}, where {@code submit} reads it as the
+ * creator of the history entries it adds. It is self-reported like the anchor: the server checks
+ * that the code names an actor of the project, not that the caller is that actor.</p>
  */
 @Configuration(proxyBeanMethods = false)
 class AnchorHttpTransportConfiguration {
@@ -72,23 +81,30 @@ class AnchorHttpTransportConfiguration {
                 .mcpEndpoint(properties.getMcpEndpoint())
                 .keepAliveInterval(properties.getKeepAliveInterval())
                 .disallowDelete(properties.isDisallowDelete())
-                .contextExtractor(AnchorHttpTransportConfiguration::extractAnchor)
+                .contextExtractor(AnchorHttpTransportConfiguration::extractContext)
                 .securityValidator(LoopbackHostSecurity.hostValidator())
                 .build();
     }
 
     /**
      * Reads the {@value #ANCHOR_HEADER} header off the request and exposes it under
-     * {@link ProjectResolver#ANCHOR_KEY}. A missing or blank header yields
-     * {@link McpTransportContext#EMPTY} - which no longer means "the default project" but "this
-     * call has no project yet": the in-adapters then require the tool's explicit
-     * {@code projectAnchor} parameter, and failing that reject the call.
+     * {@link ProjectResolver#ANCHOR_KEY}, and the {@value ResourceAccessMcpTools#ACTOR_HEADER} header
+     * under {@link ResourceAccessMcpTools#ACTOR_KEY}. A missing or blank header puts nothing under its
+     * key; with neither, the context is {@link McpTransportContext#EMPTY}. No anchor no longer means
+     * "the default project" but "this call has no project yet": the in-adapters then require the
+     * tool's explicit {@code projectAnchor} parameter, and failing that reject the call. No actor
+     * means a write without a creator.
      */
-    static McpTransportContext extractAnchor(final ServerRequest request) {
-        final String anchor = request.headers().firstHeader(ANCHOR_HEADER);
-        if (anchor == null || anchor.isBlank()) {
-            return McpTransportContext.EMPTY;
-        }
-        return McpTransportContext.create(Map.of(ProjectResolver.ANCHOR_KEY, anchor));
+    static McpTransportContext extractContext(final ServerRequest request) {
+        Map<String, Object> values = new HashMap<>();
+        header(request, ANCHOR_HEADER).ifPresent(anchor -> values.put(ProjectResolver.ANCHOR_KEY, anchor));
+        header(request, ResourceAccessMcpTools.ACTOR_HEADER)
+                .ifPresent(actor -> values.put(ResourceAccessMcpTools.ACTOR_KEY, actor));
+        return values.isEmpty() ? McpTransportContext.EMPTY : McpTransportContext.create(Map.copyOf(values));
+    }
+
+    private static Optional<String> header(final ServerRequest request, final String name) {
+        String value = request.headers().firstHeader(name);
+        return value == null || value.isBlank() ? Optional.empty() : Optional.of(value);
     }
 }
