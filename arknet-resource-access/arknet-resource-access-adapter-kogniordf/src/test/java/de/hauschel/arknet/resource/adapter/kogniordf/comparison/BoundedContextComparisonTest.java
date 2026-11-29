@@ -5,6 +5,7 @@ package de.hauschel.arknet.resource.adapter.kogniordf.comparison;
 
 import static de.hauschel.arknet.resource.adapter.kogniordf.comparison.Document.document;
 import static de.hauschel.arknet.resource.adapter.kogniordf.comparison.Document.text;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.nio.file.Path;
 import java.util.List;
@@ -64,14 +65,14 @@ class BoundedContextComparisonTest {
     private static final String CORE_BLANK_NAME = "name must not be blank";
     private static final String SHAPE_NAME = "needs at least one 'arknet:name'";
     private static final String SHAPE_DISJOINT_TERM = "must not carry the same term as both";
-    private static final String ENGINE_HOLDS_NO = "holds no";
+    private static final String ENGINE_HOLDS_NO = " holds no ";
 
     /**
      * G-9 (intended difference): linking a term the context already carries is idempotent in the
      * core and rejected by {@code submit} ("already holds").
      */
     private static final Deviation LINKING_TWICE = Deviation.onlyCoreAccepts("G-9",
-            "rules-inventory.md section 7; DA submit AddTo", "linking an already linked term: core idempotent");
+            "rules-inventory.md section 7", "linking an already linked term: core idempotent");
 
     private static final String CONTEXT = CanonicalGraph.CODE_SCHEME + "BC-1";
     private static final String SUBDOMAIN = CONTEXT + "#" + KognioRdfBoundedContextRepository.SUBDOMAIN_FRAGMENT;
@@ -250,6 +251,7 @@ class BoundedContextComparisonTest {
         Given<Term> term = pair.given(project -> addTerm(project, "Order"));
         pair.givenOnBoth(project -> contexts.linkTerm(project, context.core().code(),
                 term.core().code().value(), TermRelation.USES));
+        CanonicalGraph coreBefore = store.graph(pair.core());
 
         // when
         Comparison.Outcome outcome = comparison.run(pair,
@@ -260,6 +262,7 @@ class BoundedContextComparisonTest {
 
         // then
         outcome.assertDeviation("G-9", Rejection.submit("already holds"));
+        assertEquals(coreBefore, store.graph(pair.core()), "the core link is a no-op, not a second edge");
     }
 
     @Test
@@ -354,7 +357,7 @@ class BoundedContextComparisonTest {
 
         // then
         outcome.assertBothReject(Rejection.core(TermNotLinkedException.class, null),
-                Rejection.submit(ENGINE_HOLDS_NO));
+                Rejection.submit(iri(context.submit()) + ENGINE_HOLDS_NO));
     }
 
     @Test

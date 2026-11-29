@@ -65,7 +65,7 @@ import de.hauschel.arknet.ul.domain.Term;
  * and need no entry. Where the core takes two calls and a document one - choosing the option while
  * accepting - the case runs the core's sequence against the one document; the content is the same,
  * the number of versions is not (G-4). Superseding by a new successor - accepting a Proposed record
- * and superseding with it - runs the core's two calls against one document the same way (G-3).</p>
+ * and superseding with it - runs the core's two calls against one document the same way (section 7).</p>
  *
  * <p>A child text in a new language on a decided record is the one step only the core takes
  * (section 6): its corrections exempt a position written in a language it did not carry, while no
@@ -124,15 +124,19 @@ class AdrComparisonTest {
     private static final String G_4 = "G-4";
     private static final String CHILD_NEW_LANGUAGE = "child-new-language";
 
-    /** The ledger lines {@link ComparisonStore} adds for the versions of ADR-1 in G-4: core, then submit. */
-    private static final Set<String> HISTORY_OF_ADR_1 = Set.of("ledger code:ADR-1 history 3 last version",
-            "ledger code:ADR-1 history 2 last version");
+    /** The ledger line {@link ComparisonStore} adds for the versions of ADR-1 in G-4 on the core's side. */
+    private static final String CORE_HISTORY_OF_ADR_1 = "ledger code:ADR-1 history 3 last version";
+    /** The same ledger line on the side of {@code submit}: one version fewer. */
+    private static final String SUBMIT_HISTORY_OF_ADR_1 = "ledger code:ADR-1 history 2 last version";
+    private static final Set<String> HISTORY_OF_ADR_1 = Set.of(CORE_HISTORY_OF_ADR_1, SUBMIT_HISTORY_OF_ADR_1);
 
     /**
      * The successor edge of a Superseded record, {@code rules-inventory.md} section 6: the core
      * refuses to clear or to re-point it, {@code submit} allows both without a status change.
-     * Clearing is an expected inequality until the reverse-direction shape lands
-     * (kogn-io/arknet#746); re-pointing stays an intended difference. A child text in a new language
+     * Clearing is an expected inequality until the reverse-direction shape lands: planned in the
+     * kogn-io/arknet#746 PR provided the {@code submit} validation path forms no peer copies
+     * (kogn-io/arknet#359), otherwise with kogn-io/arknet#747, which removes the typed cores.
+     * Re-pointing stays an intended difference. A child text in a new language
      * on a decided record is the reverse: only the core takes it, until a child-update activity lands.
      */
     private static final DeviationList DEVIATIONS = DeviationList.of(
@@ -140,7 +144,7 @@ class AdrComparisonTest {
                     "the core corrects a consequence of a decided record in a language it did not carry; no"
                             + " activity changes a child in place, and remove + add removes a child of a decided"
                             + " record"),
-            Deviation.onlySubmitAccepts(X_3_CLEAR, "rules-inventory.md section 6 (kogn-io/arknet#746)",
+            Deviation.onlySubmitAccepts(X_3_CLEAR, "rules-inventory.md section 6 (kogn-io/arknet#746, else #747)",
                     "a document clears supersededBy of a Superseded record without a transition; the core's"
                             + " record refuses a Superseded status without the edge"),
             Deviation.onlySubmitAccepts(X_3_REPOINT, "rules-inventory.md section 6",
@@ -505,6 +509,10 @@ class AdrComparisonTest {
 
         // then
         outcome.assertDeviation(G_4, null);
+        assertTrue(store.graph(pair.core()).statements().contains(CORE_HISTORY_OF_ADR_1),
+                "the core takes two calls, so it writes one version more");
+        assertTrue(store.graph(pair.submit()).statements().contains(SUBMIT_HISTORY_OF_ADR_1),
+                "one document writes one version");
     }
 
     @Test
@@ -546,7 +554,7 @@ class AdrComparisonTest {
         Given<AdrDetail> old = pair.given(AdrComparisonTest::accepted);
         Given<AdrDetail> successor = pair.given(AdrComparisonTest::proposed);
 
-        // when: the core accepts the successor, then supersedes; one document does both (G-3)
+        // when: the core accepts the successor, then supersedes; one document does both
         Comparison.Outcome outcome = comparison.run(pair,
                 project -> {
                     adrs.accept(project, code(successor), DECIDED_ON, EN);

@@ -366,9 +366,10 @@ class RequirementComparisonTest {
     }
 
     /**
-     * Intended difference of the child identity: the core patches the text in place and keeps the
-     * criterion's IRI, {@code submit} has no child update and removes the child and adds a new one.
-     * The canonical graph names children by position, so this is the one place the identity is pinned.
+     * Intended difference of the child identity (G-8, {@code rules-inventory.md} section 7): the core
+     * patches the text in place and keeps the criterion's IRI, {@code submit} has no child update and
+     * removes the child and adds a new one. The canonical graph names children by position, so this is
+     * the one place the identity is pinned.
      */
     @Test
     void patchingACriterionTextKeepsTheCoreChildAndReplacesTheSubmitChild() {
@@ -838,6 +839,7 @@ class RequirementComparisonTest {
         Given<Requirement> requirement = pair.given(project -> addRequirement(project));
         pair.givenOnBoth(project -> requirements.linkTerm(project, requirement.core().code(),
                 term.core().code().value(), EN));
+        CanonicalGraph coreBefore = store.graph(pair.core());
 
         // when
         Comparison.Outcome outcome = comparison.run(pair,
@@ -846,6 +848,7 @@ class RequirementComparisonTest {
 
         // then
         outcome.assertDeviation("G-9a", Rejection.submit(ENGINE_ALREADY_HOLDS));
+        assertEquals(coreBefore, store.graph(pair.core()), "the core link is a no-op, not a second edge");
     }
 
     @Test
@@ -856,6 +859,7 @@ class RequirementComparisonTest {
         Given<Requirement> requirement = pair.given(project -> addRequirement(project));
         pair.givenOnBoth(project -> requirements.linkConstraint(project, requirement.core().code(),
                 constraint.core().code().value(), EN));
+        CanonicalGraph coreBefore = store.graph(pair.core());
 
         // when
         Comparison.Outcome outcome = comparison.run(pair,
@@ -866,6 +870,7 @@ class RequirementComparisonTest {
 
         // then
         outcome.assertDeviation("G-9b", Rejection.submit(ENGINE_ALREADY_HOLDS));
+        assertEquals(coreBefore, store.graph(pair.core()), "the core link is a no-op, not a second edge");
     }
 
     @Test
