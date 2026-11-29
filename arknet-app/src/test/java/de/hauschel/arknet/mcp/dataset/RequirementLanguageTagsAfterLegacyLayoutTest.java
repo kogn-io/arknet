@@ -11,6 +11,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import de.hauschel.arknet.kernel.ProjectId;
 import de.hauschel.arknet.persistence.ArkprjVocabulary;
 import de.hauschel.arknet.persistence.ContentGraph;
 import de.hauschel.arknet.persistence.SchemaMigrationReport;
@@ -26,10 +27,14 @@ import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
  * into a criterion resource and keeps its text as it was, untagged, and step 0240 gives that text,
  * with the requirement's own texts, the project's default language in the same run. The released
  * v0.12.0 dump carries no untagged text, so the legacy form is built here from its frozen triples.
+ * The default language sits where the project registry keeps it - in the registry of the system
+ * dataset, while the project's own self-description carries none.
  */
 class RequirementLanguageTagsAfterLegacyLayoutTest {
 
     private static final DatasetId DATASET = new DatasetId("legacy-untagged-criterion");
+    private static final DatasetId SYSTEM = new DatasetId(ProjectId.RESERVED_SYSTEM_DATASET);
+    private static final String PROJECT = "https://w3id.org/arknet/project/" + DATASET.value();
     private static final String REQUIREMENT = LegacyLayoutFixture.LEGACY_CHILD_BASE
             + "6f0c1d2e-0000-4000-8000-000000000031";
     private static final String CRITERION_TEXT = "https://w3id.org/arknet/requirements#criterionText";
@@ -43,7 +48,8 @@ class RequirementLanguageTagsAfterLegacyLayoutTest {
         // given
         DatasetLifecycle raw = KognioRdfRequirementRepositoryFactory.persistentLifecycle(storageDir);
         try {
-            update(raw, legacyRequirementWithLiteralCriteria());
+            update(raw, DATASET, legacyRequirementWithLiteralCriteria());
+            update(raw, SYSTEM, registryRecordWithGermanDefaultLanguage());
 
             // when
             LegacyLayoutRun run = LegacyLayoutRun.migrate(raw, DATASET, storageDir, new RequirementLanguageTagsStep());
@@ -71,12 +77,18 @@ class RequirementLanguageTagsAfterLegacyLayoutTest {
                 + "Proposed> ; <" + dct + "identifier> \"FR-31\" ; <" + dct + "title> \"Legacy literal criterion\" ; <"
                 + dct + "description> \"Criterion as a literal.\" ; <" + req + "acceptanceCriterion> \""
                 + CRITERIA.get(0) + "\" , \"" + CRITERIA.get(1) + "\" . } "
-                + "GRAPH <" + ArkprjVocabulary.IDENTITY_GRAPH + "> { <urn:example:project> <"
-                + ArkprjVocabulary.DEFAULT_LANGUAGE + "> \"de\" . } }";
+                + "GRAPH <" + ArkprjVocabulary.IDENTITY_GRAPH + "> { <" + PROJECT + "> a <"
+                + ArkprjVocabulary.PROJECT_TYPE + "> ; <" + dct + "identifier> \"" + DATASET.value() + "\" . } }";
     }
 
-    private static void update(DatasetLifecycle raw, String sparql) {
-        try (DatasetHandle handle = raw.acquire(DATASET)) {
+    /** The project's record in the registry, the one place its default language is kept. */
+    private static String registryRecordWithGermanDefaultLanguage() {
+        return "INSERT DATA { GRAPH <" + ArkprjVocabulary.REGISTRY_GRAPH + "> { <" + PROJECT + "> a <"
+                + ArkprjVocabulary.PROJECT_TYPE + "> ; <" + ArkprjVocabulary.DEFAULT_LANGUAGE + "> \"de\" . } }";
+    }
+
+    private static void update(DatasetLifecycle raw, DatasetId dataset, String sparql) {
+        try (DatasetHandle handle = raw.acquire(dataset)) {
             handle.transactor().inTransaction(tx -> {
                 tx.update(sparql);
                 return null;

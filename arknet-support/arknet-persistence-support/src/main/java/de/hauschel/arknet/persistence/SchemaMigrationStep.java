@@ -57,8 +57,9 @@ public interface SchemaMigrationStep {
         DatasetTx tx();
 
         /**
-         * @return the project's default language as its own dataset records it, if it does - for a
-         *         step that has to tag a literal it creates
+         * @return the project's default language as the project registry in the system dataset
+         *         records it, if it does - for a step that has to tag a literal; read once before the
+         *         run, the project's own dataset never carries it
          */
         java.util.Optional<String> defaultLanguage();
 

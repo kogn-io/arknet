@@ -1,4 +1,5 @@
 # Schema migration steps of the bounded contexts (format: SchemaMigrationSteps). An id that reached a release is frozen.
 0250-bounded-context-language-tags java de.hauschel.arknet.bc.adapter.kogniordf.migration.BoundedContextLanguageTagsStep
+0284-bounded-context-language-tags-rerun java de.hauschel.arknet.bc.adapter.kogniordf.migration.BoundedContextLanguageTagsRerunStep
 0340-context-relationship-duplicates-report java de.hauschel.arknet.bc.adapter.kogniordf.migration.ContextRelationshipDuplicatesReportStep
 0510-subdomain-flat java de.hauschel.arknet.bc.adapter.kogniordf.migration.SubdomainFlatStep

@@ -185,6 +185,13 @@ public final class SchemaMigration {
         } catch (RuntimeException e) {
             return SchemaMigrationReport.of(id.value(), SchemaMigrationReport.Outcome.FAILED, describe(e));
         }
+        Optional<String> defaultLanguage;
+        try {
+            defaultLanguage = defaultLanguage(lifecycle, id);
+        } catch (RuntimeException e) {
+            return SchemaMigrationReport.of(id.value(), SchemaMigrationReport.Outcome.FAILED,
+                    "not migrated, the project's default language could not be read: " + describe(e));
+        }
         try {
             MigrationBackup.Copy copy = backup.backUp(lifecycle, id, ids(due));
             LOG.info("schema migration: dataset '{}': backed up to {} ({} bytes)", id.value(), copy.directory(),
@@ -194,19 +201,20 @@ public final class SchemaMigration {
                     "not migrated, the backup before the migration failed: " + describe(e));
         }
         try (DatasetHandle handle = lifecycle.acquire(id)) {
-            return handle.transactor().inTransaction(tx -> migrate(tx, id.value(), due));
+            return handle.transactor().inTransaction(tx -> migrate(tx, id.value(), due, defaultLanguage));
         } catch (RuntimeException e) {
             return SchemaMigrationReport.of(id.value(), SchemaMigrationReport.Outcome.FAILED, describe(e));
         }
     }
 
-    private SchemaMigrationReport migrate(DatasetTx tx, String dataset, List<SchemaMigrationStep> due) {
+    private SchemaMigrationReport migrate(DatasetTx tx, String dataset, List<SchemaMigrationStep> due,
+            Optional<String> defaultLanguage) {
         IRI contentGraph = RDF_FACTORY.createIRI(ContentGraph.GRAPH_IRI);
         Graph stored = Slices.copyOf(tx.snapshot(contentGraph));
         Graph working = Slices.copyOf(stored);
         List<String> notes = new ArrayList<>();
         for (SchemaMigrationStep step : due) {
-            step.apply(new StepWork(working, tx, defaultLanguage(tx), line -> notes.add(step.id() + ": " + line)));
+            step.apply(new StepWork(working, tx, defaultLanguage, line -> notes.add(step.id() + ": " + line)));
         }
 
         Map<String, Set<String>> before = keysByResource(stored);
@@ -385,14 +393,38 @@ public final class SchemaMigration {
         report.notes().forEach(line -> LOG.info("schema migration: dataset '{}': {}", report.dataset(), line));
     }
 
-    private static Optional<String> defaultLanguage(DatasetTx tx) {
-        return tx.select("SELECT ?language WHERE { GRAPH <" + ArkprjVocabulary.IDENTITY_GRAPH + "> { ?project <"
-                        + ArkprjVocabulary.DEFAULT_LANGUAGE + "> ?language } }")
-                .map(row -> row.getValue("language").orElseThrow())
-                .filter(Literal.class::isInstance)
-                .map(language -> ((Literal) language).getLexicalForm())
-                .sorted()
-                .findFirst();
+    /**
+     * The project's default language as the project registry records it. The registry in the system
+     * dataset is the only place it is kept: the self-description in the project's own dataset names the
+     * project but never carries its languages. The project is found by the subject of that
+     * self-description; a dataset without one, or a storage root without a system dataset, has none.
+     */
+    private static Optional<String> defaultLanguage(DatasetLifecycle lifecycle, DatasetId id) {
+        List<String> projects;
+        try (DatasetHandle handle = lifecycle.acquire(id)) {
+            projects = handle.sparqlQuery()
+                    .select("SELECT ?project WHERE { GRAPH <" + ArkprjVocabulary.IDENTITY_GRAPH + "> { ?project a <"
+                            + ArkprjVocabulary.PROJECT_TYPE + "> } }")
+                    .map(row -> row.getValue("project").orElseThrow())
+                    .filter(IRI.class::isInstance)
+                    .map(project -> ((IRI) project).getIRIString())
+                    .toList();
+        }
+        if (projects.isEmpty() || !lifecycle.list().contains(SYSTEM_DATASET)) {
+            return Optional.empty();
+        }
+        String values = projects.stream().map(SparqlTerms::iriRef).collect(Collectors.joining(" "));
+        try (DatasetHandle registry = lifecycle.acquire(SYSTEM_DATASET)) {
+            return registry.sparqlQuery()
+                    .select("SELECT ?language WHERE { VALUES ?project { " + values + " } GRAPH <"
+                            + ArkprjVocabulary.REGISTRY_GRAPH + "> { ?project <" + ArkprjVocabulary.DEFAULT_LANGUAGE
+                            + "> ?language } }")
+                    .map(row -> row.getValue("language").orElseThrow())
+                    .filter(Literal.class::isInstance)
+                    .map(language -> ((Literal) language).getLexicalForm())
+                    .sorted()
+                    .findFirst();
+        }
     }
 
     private record StepWork(Graph content, DatasetTx tx, Optional<String> defaultLanguage,
