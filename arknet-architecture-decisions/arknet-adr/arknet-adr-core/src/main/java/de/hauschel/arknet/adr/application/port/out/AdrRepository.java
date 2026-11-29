@@ -268,7 +268,7 @@ public interface AdrRepository {
      * Returns the business code of every decision recorded in a project, read independently of
      * whether that decision can currently be materialised into an {@link Adr} - unlike
      * {@link #findAll}, a decision this hexagon's own read-time tolerance skips (an unrecognised
-     * {@code adrStatus}, or a store-first {@code adrStatus}/{@code supersededBy}
+     * {@code status}, or a store-first {@code status}/{@code supersededBy}
      * disagreement, kogn-io/arknet#357) still counts here.
      *
      * <p><strong>Why this exists (kogn-io/arknet#359).</strong>

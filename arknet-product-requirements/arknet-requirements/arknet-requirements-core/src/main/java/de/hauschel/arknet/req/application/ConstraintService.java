@@ -242,7 +242,7 @@ public class ConstraintService
      *
      * <p>{@link ConstraintRepository#findAllCodes} is the source, because
      * {@link ConstraintRepository#findAll} omits a constraint whose {@code title} or
-     * {@code constraintStatement} is unreadable, and a code omitted from the count is a code this
+     * {@code statement} is unreadable, and a code omitted from the count is a code this
      * method hands out for the second time - into a
      * {@link DuplicateConstraintCodeException} that recomputing only reproduces.</p>
      *

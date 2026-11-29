@@ -22,7 +22,7 @@ import de.hauschel.arknet.persistence.Triple;
 /**
  * Unit tests for the rule behind {@code store_check STEP_ACCEPTANCE} (kogn-io/arknet#622): which
  * main-flow use-case step no acceptance criterion stands behind, along the two-hop backwards path
- * {@code Step -> stepRealises -> Requirement -> acceptanceCriterion}.
+ * {@code Step -> realises -> Requirement -> acceptanceCriterion}.
  *
  * <p>Every fixture here is a bare triple list, never a live store - same discipline as
  * {@link RoleTermDuplicateCheckTest}: the rule has nothing to do with RDF4J or any bounded
@@ -157,7 +157,7 @@ class StepAcceptanceCheckTest {
 
     /**
      * A {@code mainStep} edge pointing at a subject with no statements of its own carries no
-     * {@code stepRealises} either - the first case, not a silently skipped step.
+     * {@code realises} either - the first case, not a silently skipped step.
      */
     @Test
     void reportsAStepThatCarriesNoStatementsOfItsOwn() {

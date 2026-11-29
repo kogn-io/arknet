@@ -275,7 +275,7 @@ class KognioRdfConstraintRepositoryMultilingualTest {
     /**
      * Issue #456: {@link ConstraintRepository#findCurrentByCode} - the read behind every
      * {@code constraint_update} - used to project a multilingual {@code title}/
-     * {@code constraintStatement} through this repository's process-wide configured
+     * {@code statement} through this repository's process-wide configured
      * {@link DisplayLocale} (English by default), while {@link ConstraintRepository#findByCode}
      * projects those very same fields through the calling project's own default language. A field
      * this update leaves alone is echoed straight back to the caller, so one and the same store

@@ -111,14 +111,14 @@ import de.hauschel.arknet.uc.domain.UseCaseReferencedException;
  * validation-only context (see below), because the shapes need that type to fire correctly
  * against a candidate graph that does not itself carry the referenced subject's type triple. The
  * coarse {@code UseCase oslc_rm:satisfies Requirement} edge is derived as the union of the
- * resolved {@code stepRealises} targets.</p>
+ * resolved {@code realises} targets.</p>
  *
  * <p><strong>Still lossy for one, narrower case.</strong> Reading {@code primaryRole}/
- * {@code supportingRole}/{@code stepRealises} back filters for IRI-ness only
+ * {@code supportingRole}/{@code realises} back filters for IRI-ness only
  * ({@code FILTER(isIRI(...))}), mirroring {@code KognioRdfRequirementRepository#readUsesTerms}:
  * none of the three properties carries an {@code sh:nodeKind} constraint, so a store-first
  * edge may legally target a blank node, which {@link ResourceId} cannot represent. For
- * {@code supportingRole}/{@code stepRealises} such an edge is simply absent from the
+ * {@code supportingRole}/{@code realises} such an edge is simply absent from the
  * corresponding list.</p>
  *
  * <p><strong>A use case without a primary role.</strong> A use case written before v0.8.0 named
@@ -366,7 +366,7 @@ public class KognioRdfUseCaseRepository implements UseCaseRepository {
         }
 
         // 5. usesTerm/constrainedBy (issue #329): both reference resolved identities the same way
-        //    primaryRole/supportingRole/stepRealises do (class-level note) - one edge per
+        //    primaryRole/supportingRole/realises do (class-level note) - one edge per
         //    reference, no re-resolution here.
         List<IRI> termIris = useCase.usesTerms().stream().map(this::termIriFor).toList();
         for (IRI termIri : termIris) {
@@ -378,7 +378,7 @@ public class KognioRdfUseCaseRepository implements UseCaseRepository {
         }
 
         // 6. The shapes carry sh:class constraints on primaryRole (arkact:Role),
-        //    stepRealises (arkreq:Requirement), usesTerm (skos:Concept) and constrainedBy
+        //    realises (arkreq:Requirement), usesTerm (skos:Concept) and constrainedBy
         //    (arkreq:Constraint). The type triples for those referenced nodes live in the
         //    sibling role/requirements/terms/constraints graphs, not in this candidate graph.
         //    They are handed to the funnel's gate as a validation-only asserted context (never
@@ -1006,7 +1006,7 @@ public class KognioRdfUseCaseRepository implements UseCaseRepository {
      *
      * <p>A use case's own outgoing edges are deliberately absent from the guard: {@code satisfies},
      * {@code usesTerm}, {@code constrainedBy}, {@code primaryRole}/{@code supportingRole} and a
-     * step's {@code stepRealises} all point away from the subject and vanish with it.</p>
+     * step's {@code realises} all point away from the subject and vanish with it.</p>
      */
     private void rejectIfReferenced(DatasetTx tx, String subjectIri, ProjectId projectId, UseCaseCode code) {
         IRI target = rdf.createIRI(subjectIri);
@@ -1346,7 +1346,7 @@ public class KognioRdfUseCaseRepository implements UseCaseRepository {
      * references. Delegates the query itself to {@link #readStepAssemblies}, shared with
      * {@link #readExtensionStepAssemblies} - both step flavours are {@code arkreq:Step}-shaped
      * resources reached the same way, differing only in the edge and in whether
-     * {@code stepRealises} applies.
+     * {@code realises} applies.
      */
     private List<StepAssembly> readMainStepAssemblies(DatasetHandle handle, String subject) {
         return readStepAssemblies(handle, subject, MAIN_STEP_PROPERTY, readMainStepRealises(handle, subject));
@@ -1449,9 +1449,9 @@ public class KognioRdfUseCaseRepository implements UseCaseRepository {
      * same use case's {@code arkreq:mainStep} from sharing the same {@code arknet:position} -
      * uniqueness is only enforced in-process by {@code UseCase.requireConsecutiveStepPositions},
      * and store-first data never runs through that. Grouping by the derived position
-     * integer instead of step identity would silently merge two such steps' {@code stepRealises}
+     * integer instead of step identity would silently merge two such steps' {@code realises}
      * targets under one key, the same class of bug already fixed for
-     * {@code supportingRole}/{@code stepRealises} elsewhere in this adapter.</p>
+     * {@code supportingRole}/{@code realises} elsewhere in this adapter.</p>
      */
     private Map<String, List<RequirementRef>> readMainStepRealises(DatasetHandle handle, String subject) {
         String query = "SELECT ?step ?req WHERE { GRAPH <" + USE_CASES_GRAPH + "> { "

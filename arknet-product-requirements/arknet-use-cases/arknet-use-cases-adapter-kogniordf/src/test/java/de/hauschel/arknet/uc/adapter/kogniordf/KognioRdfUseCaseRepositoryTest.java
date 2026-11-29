@@ -347,7 +347,7 @@ class KognioRdfUseCaseRepositoryTest {
     }
 
     /**
-     * {@code compareAndUpdate} rebuilds {@code stepRealises} wholesale from {@code steps()} on
+     * {@code compareAndUpdate} rebuilds {@code realises} wholesale from {@code steps()} on
      * every write (issue #255's {@code uc_update} realises-correction path is built entirely on
      * this existing behaviour, with no repository change): a step that had no {@code realises}
      * reference can gain one, and a step that had one can lose it, in the same call.
@@ -732,7 +732,7 @@ class KognioRdfUseCaseRepositoryTest {
      * requirement references under one key, then throw a duplicate-position
      * {@link IllegalArgumentException} out of {@link UseCase}'s constructor - crashing the rest
      * of {@link UseCaseRepository#findAll}'s result list, the same class of bug already
-     * fixed for {@code supportingRole}/{@code stepRealises} elsewhere in this adapter.
+     * fixed for {@code supportingRole}/{@code realises} elsewhere in this adapter.
      */
     @Test
     void findAllSkipsUseCaseWithDuplicateStepPositionsInsteadOfFailingTheWholeList() {

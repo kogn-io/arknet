@@ -122,7 +122,7 @@ public final class TraceabilityMcpTools {
 
     @McpTool(name = "impact_analysis",
             description = "What is transitively affected if the given resource changes: follows"
-                    + " arkreq:usesTerm/primaryRole/supportingRole/stepRealises, oslc_rm:constrainedBy,"
+                    + " arkreq:usesTerm/primaryRole/supportingRole/realises, oslc_rm:constrainedBy,"
                     + " arkddd:ubiquitousLanguageTerm/delimitsTerm/upstream/downstream and"
                     + " arkarch:addressesRequirement/affectsContext/usesTerm backwards (who references this)"
                     + " and arkarch:supersededBy forwards (from a superseded decision to its"
@@ -180,8 +180,7 @@ public final class TraceabilityMcpTools {
     /**
      * Reads the graph for {@code project}, resolving labels under the requesting project's own
      * configured default language rather than this class's process-wide, per-daemon {@link
-     * #displayLocale} - the same merge {@code term_get} already applies via {@code
-     * UbiquitousLanguageMcpTools#effectiveDisplayLocale} (issue #274). Without this, a project
+     * #displayLocale} - the same merge the generic read tools apply (issue #274). Without this, a project
      * whose default language differs from the daemon's ({@code arknet.locale.requested}, "en"
      * unless configured) would have its multi-language terms/requirements matched against the
      * wrong language variant throughout {@code orphan_check}/{@code trace_matrix}/{@code

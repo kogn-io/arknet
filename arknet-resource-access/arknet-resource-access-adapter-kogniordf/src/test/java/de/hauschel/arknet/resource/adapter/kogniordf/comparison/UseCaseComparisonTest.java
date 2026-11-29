@@ -64,7 +64,7 @@ import io.kogn.rdf.terms.vocab.VocabDct;
  * leave the same content graph, and the same broken step is rejected by both sides, each side
  * naming its rule (kogn-io/arknet#744; rules in {@code docs/rules-inventory.md} section 1).
  *
- * <p>The author of a document writes {@code oslc_rm:satisfies} next to the steps' {@code stepRealises}
+ * <p>The author of a document writes {@code oslc_rm:satisfies} next to the steps' {@code realises}
  * (the core derives it); every case that changes what a main step realises writes both.</p>
  *
  * <p>Not compared, because only one side can express it: {@code includesUseCase} and

@@ -61,7 +61,7 @@ import de.hauschel.arknet.kernel.ProjectId;
  * (in-place) are locked like {@code name}/{@code context}/{@code decision} and carry the very same
  * new-language exemption, at the finer grain of an individual position rather than the whole call -
  * see {@code Adr#withConsequenceCorrections}'s javadoc for the exact rule. A non-text field
- * ({@code consequenceType}/{@code optionOutcome}) is never exempt, even when the same correction also
+ * ({@code consequenceType}/{@code outcome}) is never exempt, even when the same correction also
  * writes a genuinely new language for that position's text. {@code removedConsequencePositions}/
  * {@code removedConsideredOptionPositions} (kogn-io/arknet#483) take an entry out and let the ones
  * after it move up; they are locked like the text fields but carry <em>no</em> exemption at all - a

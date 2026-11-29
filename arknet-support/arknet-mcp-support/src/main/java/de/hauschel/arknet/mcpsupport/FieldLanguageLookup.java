@@ -24,7 +24,7 @@ import de.hauschel.arknet.kernel.ProjectId;
  * beyond the one every driving adapter already has.</p>
  *
  * <p><strong>Field keys are model field names</strong>, which is to say the local names of the
- * RDF predicates behind them ({@code definition}, {@code title}, {@code useCaseGoal}, ...) -
+ * RDF predicates behind them ({@code definition}, {@code title}, {@code goal}, ...) -
  * the same vocabulary {@code store_check} already reports language gaps under, so the two
  * signals name the same field the same way. A field whose values live on an owned child
  * resource (an acceptance criterion, a use-case step, an ADR consequence) is keyed by the

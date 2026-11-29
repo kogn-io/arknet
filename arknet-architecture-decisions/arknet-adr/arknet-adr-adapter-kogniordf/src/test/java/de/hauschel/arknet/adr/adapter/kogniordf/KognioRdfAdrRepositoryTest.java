@@ -311,7 +311,7 @@ class KognioRdfAdrRepositoryTest {
      * checks ({@code supersededBy} set implies status SUPERSEDED - {@link Adr}'s compact constructor
      * enforces the full bi-implication, this write gate only half of it, kogn-io/arknet#359). This
      * test's direction (SUPERSEDED without the edge) reaches only read-time tolerance for data the
-     * gate never validated - a store-first record whose {@code adrStatus} and {@code supersededBy}
+     * gate never validated - a store-first record whose {@code status} and {@code supersededBy}
      * disagree is skipped with a {@code WARN}, the same graceful degradation an unresolvable status
      * gets, rather than crashing the whole read the way an unguarded domain constructor call would.
      */

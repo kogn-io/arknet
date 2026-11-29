@@ -110,7 +110,7 @@ class KognioRdfRequirementLookupTest {
     /**
      * All resource types share one content graph, so the code alone does not make a requirement:
      * a glossary term's code must not resolve as one (it would let {@code satisfies} or
-     * {@code stepRealises} point at a term).
+     * {@code realises} point at a term).
      */
     @Test
     void doesNotResolveTheCodeOfAResourceThatIsNoRequirement() {
