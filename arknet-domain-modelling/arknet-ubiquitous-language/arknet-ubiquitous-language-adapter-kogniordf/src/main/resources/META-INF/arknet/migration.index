@@ -1,5 +1,6 @@
 # Schema migration steps of the glossary (format: SchemaMigrationSteps). An id that reached a release is frozen.
 0260-term-language-tags java de.hauschel.arknet.ul.adapter.kogniordf.migration.TermLanguageTagsStep
+0285-term-language-tags-rerun java de.hauschel.arknet.ul.adapter.kogniordf.migration.TermLanguageTagsRerunStep
 0310-term-related-one-direction java de.hauschel.arknet.ul.adapter.kogniordf.migration.TermRelatedOneDirectionStep
 0320-term-scheme-edge-removed java de.hauschel.arknet.ul.adapter.kogniordf.migration.TermSchemeEdgeRemovedStep
 0330-term-actor-type-without-edge java de.hauschel.arknet.ul.adapter.kogniordf.migration.TermActorTypeWithoutEdgeStep

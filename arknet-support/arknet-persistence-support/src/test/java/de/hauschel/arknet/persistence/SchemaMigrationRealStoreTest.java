@@ -64,6 +64,8 @@ class SchemaMigrationRealStoreTest {
     private static final String A = "https://w3id.org/arknet/id/a";
     private static final String B = "https://w3id.org/arknet/id/b";
     private static final String C = "https://w3id.org/arknet/id/c";
+    private static final String PROJECT_IRI = "https://w3id.org/arknet/project/project-a";
+    private static final String OTHER_PROJECT_IRI = "https://w3id.org/arknet/project/project-b";
     private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-11-29T10:00:00Z"), ZoneOffset.UTC);
 
     private final RDF rdf = new SimpleRdf();
@@ -312,17 +314,41 @@ class SchemaMigrationRealStoreTest {
     }
 
     @Test
-    void aStepSeesTheProjectsDefaultLanguage() {
+    void aStepSeesTheDefaultLanguageTheRegistryRecordsForTheProject() {
+        // given - the form the project registry writes: the language in the registry of the system
+        // dataset only, the project's own self-description without it
         seed(PROJECT, A, NS + "Thing", NS + "title", "FIX-1", "draft");
-        insert(PROJECT, ArkprjVocabulary.IDENTITY_GRAPH, "<urn:project> <" + ArkprjVocabulary.DEFAULT_LANGUAGE
-                + "> \"de\"");
-        List<String> seen = new ArrayList<>();
-        SchemaMigrationStep reading = step("0003-fixture-language",
-                work -> seen.add(work.defaultLanguage().orElse("none")));
+        describeProject(PROJECT, PROJECT_IRI);
+        register(PROJECT_IRI, "de");
+        register(OTHER_PROJECT_IRI, "fr");
 
-        migration(SchemaMigrationSteps.of(List.of(reading), List.of(RETIRED))).migrate(lifecycle, PROJECT);
+        // when
+        List<String> seen = migrateReadingTheDefaultLanguage(PROJECT);
 
+        // then
         assertEquals(List.of("de"), seen);
+    }
+
+    @Test
+    void aStepSeesNoDefaultLanguageWhenTheRegistryRecordsNoneForTheProject() {
+        seed(PROJECT, A, NS + "Thing", NS + "title", "FIX-1", "draft");
+        describeProject(PROJECT, PROJECT_IRI);
+        register(OTHER_PROJECT_IRI, "fr");
+
+        List<String> seen = migrateReadingTheDefaultLanguage(PROJECT);
+
+        assertEquals(List.of("none"), seen);
+    }
+
+    @Test
+    void aStepSeesNoDefaultLanguageWithoutASystemDatasetAndNoneIsCreated() {
+        seed(PROJECT, A, NS + "Thing", NS + "title", "FIX-1", "draft");
+        describeProject(PROJECT, PROJECT_IRI);
+
+        List<String> seen = migrateReadingTheDefaultLanguage(PROJECT);
+
+        assertEquals(List.of("none"), seen);
+        assertFalse(lifecycle.list().contains(SYSTEM), "reading the registry must not create the system dataset");
     }
 
     // --- helpers ---------------------------------------------------------------
@@ -420,6 +446,26 @@ class SchemaMigrationRealStoreTest {
                 return null;
             });
         }
+    }
+
+    private List<String> migrateReadingTheDefaultLanguage(DatasetId dataset) {
+        List<String> seen = new ArrayList<>();
+        SchemaMigrationStep reading = step("0003-fixture-language",
+                work -> seen.add(work.defaultLanguage().orElse("none")));
+        migration(SchemaMigrationSteps.of(List.of(reading), List.of(RETIRED))).migrate(lifecycle, dataset);
+        return seen;
+    }
+
+    /** The project's self-description in its own dataset, as the registry writes it: no language. */
+    private void describeProject(DatasetId dataset, String projectIri) {
+        insert(dataset, ArkprjVocabulary.IDENTITY_GRAPH, "<" + projectIri + "> a <" + ArkprjVocabulary.PROJECT_TYPE
+                + "> ; <" + VocabDct.IDENTIFIER.getIRIString() + "> \"" + dataset.value() + "\"");
+    }
+
+    /** The project's record in the registry of the system dataset, the only place its language is kept. */
+    private void register(String projectIri, String defaultLanguage) {
+        insert(SYSTEM, ArkprjVocabulary.REGISTRY_GRAPH, "<" + projectIri + "> a <" + ArkprjVocabulary.PROJECT_TYPE
+                + "> ; <" + ArkprjVocabulary.DEFAULT_LANGUAGE + "> \"" + defaultLanguage + "\"");
     }
 
     private void insert(DatasetId dataset, String graph, String triples) {
