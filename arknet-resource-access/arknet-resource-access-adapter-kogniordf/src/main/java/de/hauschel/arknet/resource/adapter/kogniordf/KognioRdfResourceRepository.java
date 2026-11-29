@@ -25,6 +25,7 @@ import de.hauschel.arknet.kernel.ProjectId;
 import de.hauschel.arknet.persistence.ChildFragments;
 import de.hauschel.arknet.persistence.VersionedWriteFunnel;
 import de.hauschel.arknet.persistence.WriteConstraintViolationException;
+import de.hauschel.arknet.resource.application.port.out.Authorship;
 import de.hauschel.arknet.resource.application.port.out.ResourceBatch;
 import de.hauschel.arknet.resource.application.port.out.ResourceRepository;
 import de.hauschel.arknet.resource.domain.SubmitConflictException;
@@ -50,11 +51,14 @@ final class KognioRdfResourceRepository implements ResourceRepository {
     }
 
     @Override
-    public void writeAll(final ProjectId projectId, final Consumer<ResourceBatch> writes) {
+    public void writeAll(final ProjectId projectId, final Authorship authorship,
+            final Consumer<ResourceBatch> writes) {
         Objects.requireNonNull(projectId, "projectId");
+        Objects.requireNonNull(authorship, "authorship");
         Objects.requireNonNull(writes, "writes");
         try {
-            funnel.writeAll(new DatasetId(projectId.value()), EntryDetails.NONE,
+            funnel.writeAll(new DatasetId(projectId.value()), new EntryDetails(authorship.creator(),
+                    authorship.comment()),
                     lost -> new SubmitConflictException("a concurrent write committed first", lost),
                     batch -> writes.accept(new FunnelBatch(batch)));
         } catch (WriteConstraintViolationException e) {

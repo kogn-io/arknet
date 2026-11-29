@@ -110,7 +110,10 @@ public final class ResourceReadMcpTools {
     @McpTool(name = "resource_history",
             description = "History of ONE resource of any type: its publish state, when it was created and"
                     + " last changed, and every entry the versioning recorded for it, oldest first - a"
-                    + " publish naming a content-addressed version, or the tombstone of a delete. A deleted"
+                    + " publish naming a content-addressed version, or the tombstone of a delete. Each entry"
+                    + " names the actor its write named as creator (\"actor not given\" if none) and its"
+                    + " comment in quotes; a write through submit records its client software there. Both are"
+                    + " self-reported, not verified. A deleted"
                     + " resource (or a code it kept, like TERM-12) shows when it was deleted and the fields"
                     + " of its last version; for a deletion from before versioning only that it was deleted,"
                     + " with no entries. Every write publishes a version at once; there is no separate"

@@ -576,7 +576,8 @@ public final class StoreReader {
     private static VersionEntry toVersionEntry(HistoryEntry entry) {
         return new VersionEntry(entry.iri().getIRIString(), entry.sequence(),
                 entry.kind() == EntryKind.TOMBSTONE, entry.created().toString(),
-                entry.cid().map(IRI::getIRIString).orElse(null), entry.comment().orElse(null));
+                entry.cid().map(IRI::getIRIString).orElse(null), entry.comment().orElse(null),
+                entry.creator().map(IRI::getIRIString).orElse(null));
     }
 
     /** Acquires the project's dataset - the one line every read method here shares. */

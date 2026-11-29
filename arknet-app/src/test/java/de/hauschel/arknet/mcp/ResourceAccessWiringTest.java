@@ -164,7 +164,7 @@ class ResourceAccessWiringTest {
             String document = example(description);
 
             // when
-            String created = tools.submit(null, document, anchor);
+            String created = tools.submit(null, document, anchor, null);
 
             // then
             String code = code(created, "TERM");
@@ -173,7 +173,7 @@ class ResourceAccessWiringTest {
 
             // when
             tools.submit(null, changeExample(description, "Update").replace(ChangeExample.PLACEHOLDER,
-                    "<" + code + ">"), anchor);
+                    "<" + code + ">"), anchor, null);
 
             // then
             assertThat(terms.get(null, code, null, anchor)).contains(code, CHANGED_TEXT);
@@ -188,7 +188,7 @@ class ResourceAccessWiringTest {
             String document = example(tools.describe(null, type, null, anchor));
 
             // when
-            String created = tools.submit(null, document, anchor);
+            String created = tools.submit(null, document, anchor, null);
 
             // then
             String code = code(created, "FR");

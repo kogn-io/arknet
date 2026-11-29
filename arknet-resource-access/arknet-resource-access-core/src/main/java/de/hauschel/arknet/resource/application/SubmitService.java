@@ -8,21 +8,31 @@ import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import io.kogn.rdf.dataset.GraphImport;
 import io.kogn.rdf.terms.Graph;
+import io.kogn.rdf.terms.IRI;
 import io.kogn.rdf.terms.SimpleRdf;
+import io.kogn.rdf.terms.Triple;
+import io.kogn.rdf.terms.vocab.VocabRdf;
 
 import de.hauschel.arknet.kernel.ProjectId;
 import de.hauschel.arknet.kernel.ResourceIdFactory;
 import de.hauschel.arknet.resource.application.port.in.SubmitDocument;
 import de.hauschel.arknet.resource.application.port.in.SubmitResult;
 import de.hauschel.arknet.resource.application.port.in.SubmittedChange;
+import de.hauschel.arknet.resource.application.port.in.Submitter;
+import de.hauschel.arknet.resource.application.port.out.Authorship;
 import de.hauschel.arknet.resource.application.port.out.HandleLookup;
+import de.hauschel.arknet.resource.application.port.out.ResourceBatch;
 import de.hauschel.arknet.resource.application.port.out.ResourceRepository;
 import de.hauschel.arknet.resource.domain.HandleReferences;
 import de.hauschel.arknet.resource.domain.PrefixBindings;
@@ -48,6 +58,14 @@ import de.hauschel.arknet.resource.domain.SubmittedDocument;
  * names no resource or more than one. A resource deleted between that lookup and the write is
  * caught by the write itself, which finds no type for the reference.</p>
  *
+ * <p><strong>Creator.</strong> A submitter may name an actor by its business code. The engine resolves
+ * the code like a handle and, inside the write transaction, checks that the resource it names is an
+ * instance of {@code prov:Agent} by the ontology - a W3C class, not one of a bounded context, so the
+ * engine still names no class of the model (ADR-69). The actor becomes the creator of every history
+ * entry the document adds; a code that names no such resource of the project rejects the document.
+ * The client software the submitter names is the comment of the same entries. Neither is
+ * verified.</p>
+ *
  * <p>Every rejection names the full IRI of the field or resource it concerns, declares the full
  * namespace behind every prefix its text uses, and points to {@code describe}, which tells what a
  * valid resource of a type holds (ADR-59, consequence 5). A document that is no valid Turtle gets
@@ -58,7 +76,17 @@ public final class SubmitService implements SubmitDocument {
     /** How often a document runs before a lost race is reported. */
     static final int MAX_ATTEMPTS = 5;
 
+    /**
+     * The class every resource a creator names must be an instance of: the provenance agent of the W3C
+     * PROV-O vocabulary, which the creator slot of a history entry stands for.
+     */
+    static final String PROV_AGENT = "http://www.w3.org/ns/prov#Agent";
+
+    /** Starts the comment that records the client software on a history entry. */
+    static final String CLIENT_COMMENT_PREFIX = "client: ";
+
     private static final SimpleRdf RDF_FACTORY = new SimpleRdf();
+    private static final IRI AGENT = RDF_FACTORY.createIRI(PROV_AGENT);
 
     private final ResourceSchema schema;
     private final ResourceRepository repository;
@@ -92,25 +120,33 @@ public final class SubmitService implements SubmitDocument {
     }
 
     @Override
-    public SubmitResult submit(final ProjectId projectId, final String document) {
+    public SubmitResult submit(final ProjectId projectId, final String document, final Submitter submitter) {
         Objects.requireNonNull(projectId, "projectId");
         Objects.requireNonNull(document, "document");
+        Objects.requireNonNull(submitter, "submitter");
         Graph graph = parse(document);
         try {
-            return apply(projectId, SubmittedDocument.of(resolveHandles(projectId, graph), schema));
+            Optional<Creator> creator = submitter.actor().map(code -> creator(projectId, code));
+            Authorship authorship = new Authorship(creator.map(Creator::iri),
+                    submitter.client().map(client -> CLIENT_COMMENT_PREFIX + client));
+            return apply(projectId, SubmittedDocument.of(resolveHandles(projectId, graph), schema), creator,
+                    authorship);
         } catch (SubmitRejectedException e) {
             throw explained(e.getMessage(), prefixes.usedIn(e.getMessage()));
         }
     }
 
-    private SubmitResult apply(final ProjectId projectId, final SubmittedDocument parsed) {
+    private SubmitResult apply(final ProjectId projectId, final SubmittedDocument parsed,
+            final Optional<Creator> creator, final Authorship authorship) {
         SubmitConflictException lost = null;
         for (int attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
             try {
                 List<SubmittedChange> changes = new ArrayList<>();
                 LocalDate today = LocalDate.now(clock);
-                repository.writeAll(projectId,
-                        batch -> changes.addAll(new DocumentApplication(parsed, schema, batch, ids, today).apply()));
+                repository.writeAll(projectId, authorship, batch -> {
+                    creator.ifPresent(actor -> requireAgent(projectId, actor, batch));
+                    changes.addAll(new DocumentApplication(parsed, schema, batch, ids, today).apply());
+                });
                 return new SubmitResult(changes);
             } catch (SubmitConflictException e) {
                 lost = e;
@@ -118,6 +154,63 @@ public final class SubmitService implements SubmitDocument {
         }
         throw new SubmitRejectedException("concurrent writes changed the resources this document reads "
                 + MAX_ATTEMPTS + " times in a row; nothing was written, submit it again: " + lost.getMessage());
+    }
+
+    /** An actor code and the resource it resolved to, before the write checks the resource's type. */
+    private record Creator(String code, IRI iri) {
+    }
+
+    private Creator creator(final ProjectId projectId, final String code) {
+        try {
+            return new Creator(code, RDF_FACTORY.createIRI(handles.resolve(projectId, code)));
+        } catch (IllegalArgumentException e) {
+            throw new SubmitRejectedException(noActor(projectId, code, "it names no single resource"));
+        }
+    }
+
+    /**
+     * Checks in the write transaction that the creator still is an agent: a resource deleted or
+     * retyped since the lookup does not get to stand in the history.
+     */
+    private void requireAgent(final ProjectId projectId, final Creator creator,
+            final ResourceBatch batch) {
+        Set<IRI> types = batch.slice(creator.iri()).stream(creator.iri(), VocabRdf.TYPE, null)
+                .map(Triple::getObject).filter(IRI.class::isInstance).map(IRI.class::cast)
+                .collect(Collectors.toSet());
+        if (types.stream().anyMatch(type -> schema.superclasses(type).contains(AGENT))) {
+            return;
+        }
+        String found = types.isEmpty() ? "no living resource"
+                : "<" + creator.iri().getIRIString() + ">, typed " + types.stream()
+                        .map(type -> "<" + type.getIRIString() + ">").sorted().collect(Collectors.joining(", "));
+        throw new SubmitRejectedException(noActor(projectId, creator.code(), "it names " + found
+                + ", which is no instance of <" + PROV_AGENT + ">"));
+    }
+
+    private String noActor(final ProjectId projectId, final String code, final String reason) {
+        return "the actor " + code + " this call names as its creator is no actor of project " + projectId.value()
+                + ": " + reason + ". A code counts only in the project that assigned it; resource_list with type "
+                + actorListing() + " lists the actors of this project. Name one of them, or name no actor to"
+                + " write without a creator - do not guess a code and do not create an actor just for this";
+    }
+
+    /**
+     * The class to list the actors of a project by: the most specific class every agent resource type
+     * shares below {@code prov:Agent}, or the agent types themselves if they share none.
+     */
+    private String actorListing() {
+        List<IRI> agentTypes = schema.resourceTypes().stream().map(RDF_FACTORY::createIRI)
+                .filter(type -> schema.superclasses(type).contains(AGENT)).toList();
+        Set<IRI> shared = new HashSet<>(
+                agentTypes.isEmpty() ? Set.of() : schema.superclasses(agentTypes.get(0)));
+        agentTypes.forEach(type -> shared.retainAll(schema.superclasses(type)));
+        shared.removeAll(schema.superclasses(AGENT));
+        List<IRI> named = shared.isEmpty() ? agentTypes : shared.stream()
+                .filter(candidate -> shared.stream().noneMatch(other -> !other.equals(candidate)
+                        && schema.superclasses(other).contains(candidate)))
+                .toList();
+        return named.stream().map(type -> "<" + type.getIRIString() + ">").sorted()
+                .collect(Collectors.joining(" or "));
     }
 
     private Graph resolveHandles(final ProjectId projectId, final Graph graph) {

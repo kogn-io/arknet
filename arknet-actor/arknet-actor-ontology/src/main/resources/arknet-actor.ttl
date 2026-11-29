@@ -60,15 +60,18 @@
 #  ACTORS
 ##############################################################################
 
-# Actor is anchored under prov:Agent so that a writing agent (the one a
-# revision names in the provenance graph) can later attach to the same
-# concept. Whether the writing agent and the modelled actor are the same
-# instances is deliberately NOT decided here; the anchoring only keeps that
-# door open. If that question is never answered in the affirmative, this
-# superclass carries nothing -- taking it out is one triple, no data migration.
-# (DE: Actor haengt unter prov:Agent, damit der schreibende Agent aus der
-# Provenance spaeter am selben Begriff andocken kann; ob beide dieselben
-# Instanzen sind, ist damit nicht entschieden.)
+# Actor is anchored under prov:Agent, and the writing agent is an actor: a
+# write through submit may name the business code of an actor of the same
+# project as its creator, and the server records that actor as the creator of
+# the history entries the write adds. The server accepts a code only if the
+# resource it names is a prov:Agent by this ontology, so this superclass
+# carries the check; taking it out would reject every named creator. The
+# creator is self-reported, not verified, and naming none is allowed.
+# (DE: Actor haengt unter prov:Agent, und der schreibende Agent ist ein Actor:
+# ein Schreibaufruf ueber submit darf den Code eines Actors desselben Projekts
+# als Creator nennen, der Server traegt ihn als Creator der Historieneintraege
+# ein und nimmt nur einen Code an, dessen Ressource ueber diese Ontologie ein
+# prov:Agent ist. Selbstauskunft, nicht verifiziert; ohne Angabe erlaubt.)
 arkproc:Actor a owl:Class ;
     rdfs:subClassOf prov:Agent ;
     rdfs:label "Actor"@en , "Akteur"@de ;

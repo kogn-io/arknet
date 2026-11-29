@@ -89,9 +89,9 @@ final class SubmitRace implements AutoCloseable {
         CountDownLatch resume = new CountDownLatch(1);
         AtomicBoolean firstRead = new AtomicBoolean(true);
         AtomicInteger attempts = new AtomicInteger();
-        ResourceRepository pausing = (projectId, writes) -> {
+        ResourceRepository pausing = (projectId, authorship, writes) -> {
             attempts.incrementAndGet();
-            repository.writeAll(projectId, batch -> writes.accept(
+            repository.writeAll(projectId, authorship, batch -> writes.accept(
                     new PausingBatch(batch, pauseAfter, pauseOn, firstRead, read, resume)));
         };
         Future<SubmitResult> racing = executor.submit(
