@@ -140,24 +140,34 @@ class RequirementsVocabularyMatchesOntologyTest {
 
     private static Map<String, String> declaredWithoutConstant() {
         Map<String, String> terms = new TreeMap<>();
-        String scalar = "single-owner property (ArkreqVocabulary scope: stays with its one owner); "
-                + "no read path traverses or tests it";
-        String lifecycle = "single-owner status/priority term (ArkreqVocabulary scope: stays with its one owner)";
-        String planning = "milestone/release planning term; no read path traverses or tests it";
-        for (String term : new String[] {"rationale", "qualityCategory", "stepLabel", "stepOutcome"}) {
-            terms.put(ARKREQ_NAMESPACE + term, scalar);
+        String owned = "written and read by the requirements context only; no other module names it";
+        String individual = "status/priority value individual; no ArkreqVocabulary constant, the generic store "
+                + "read path (StoreResource) does not name individuals";
+        String statusProperty = "known open duplicate: StoreResource in arknet-persistence-support keeps its own "
+                + "private copy of this IRI, so a rename would not turn that read path red";
+        String unused = "declared only: no Java code writes or reads it";
+        String planning = "milestone/release planning term; no Java code writes or reads it";
+        for (String term : new String[] {"rationale", "qualityCategory"}) {
+            terms.put(ARKREQ_NAMESPACE + term, owned);
         }
-        for (String term : new String[] {"Priority", "priority", "MustHave", "ShouldHave", "CouldHave",
-                "WontHave", "RequirementStatus", "status", "Proposed", "Accepted", "Implemented", "Verified",
-                "Rejected", "Deprecated"}) {
-            terms.put(ARKREQ_NAMESPACE + term, lifecycle);
+        for (String term : new String[] {"stepLabel", "stepOutcome"}) {
+            terms.put(ARKREQ_NAMESPACE + term, unused);
+        }
+        for (String term : new String[] {"status", "priority"}) {
+            terms.put(ARKREQ_NAMESPACE + term, statusProperty);
+        }
+        for (String term : new String[] {"Priority", "MustHave", "ShouldHave", "CouldHave", "WontHave",
+                "RequirementStatus", "Proposed", "Accepted", "Implemented", "Verified", "Rejected",
+                "Deprecated"}) {
+            terms.put(ARKREQ_NAMESPACE + term, individual);
         }
         for (String term : new String[] {"Milestone", "milestoneTitle", "dueDate", "MilestoneState",
                 "Open", "Closed", "milestoneState", "Release", "releaseVersion", "releaseDate", "plannedFor",
                 "deliveredIn"}) {
             terms.put(ARKREQ_NAMESPACE + term, planning);
         }
-        terms.put(ARKREQ_NAMESPACE + "realizedBy", "edge no read path traverses or tests (the traversal uses arkreq:stepRealises)");
+        terms.put(ARKREQ_NAMESPACE + "realizedBy",
+                "edge no read path traverses or tests (the traversal uses arkreq:stepRealises)");
         return terms;
     }
 }

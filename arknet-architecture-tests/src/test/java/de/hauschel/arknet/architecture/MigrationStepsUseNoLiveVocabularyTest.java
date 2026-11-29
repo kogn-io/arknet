@@ -43,7 +43,13 @@ class MigrationStepsUseNoLiveVocabularyTest {
     private static final Pattern LIVE_VOCABULARY =
             Pattern.compile("\\bArk[A-Za-z]*Vocabulary\\b|de\\.hauschel\\.arknet\\.persistence\\.Ark");
 
-    private static final Pattern COMMENT = Pattern.compile("/\\*.*?\\*/|//[^\\n]*", Pattern.DOTALL);
+    /**
+     * What cannot carry a live reference: text blocks, strings, char literals, comments. Strings come
+     * before the comments in one alternation, so a {@code //} inside an IRI literal is not a comment.
+     */
+    private static final Pattern COMMENT = Pattern.compile(
+            "\"\"\".*?\"\"\"|\"(?:\\\\.|[^\"\\\\\\n])*\"|'(?:\\\\.|[^'\\\\\\n])+'|/\\*.*?\\*/|//[^\\n]*",
+            Pattern.DOTALL);
 
     @Test
     void noMigrationStepNamesALiveVocabulary() {
@@ -67,12 +73,18 @@ class MigrationStepsUseNoLiveVocabularyTest {
                         + "// ArkreqVocabulary is frozen out\nclass Clean { }\n");
         Path outside = Files.createDirectories(root.resolve(
                 "arknet-x/arknet-x-adapter-kogniordf/src/main/java/de/hauschel/arknet/x/other"));
+        Files.writeString(migration.resolve("Mixed.java"),
+                "package de.hauschel.arknet.x.migration;\n"
+                        + "class Mixed { String p = \"https://w3id.org/x#a\" + ArkreqVocabulary.USES_TERM; }\n");
+        Path hidden = Files.createDirectories(root.resolve(
+                ".claude/worktrees/w/arknet-x/arknet-x-adapter-kogniordf/src/main/java/de/hauschel/arknet/x/migration"));
+        Files.writeString(hidden.resolve("Foreign.java"), "class Foreign { String p = ArkreqVocabulary.USES_TERM; }\n");
         Files.writeString(outside.resolve("Other.java"), "class Other { String p = ArkreqVocabulary.USES_TERM; }\n");
 
         List<String> found = violations(root);
 
-        assertEquals(2, found.size(), found.toString());
-        assertFalse(found.stream().anyMatch(line -> line.contains("Clean") || line.contains("Other")),
+        assertEquals(3, found.size(), found.toString());
+        assertFalse(found.stream().anyMatch(line -> line.contains("Clean") || line.contains("Other") || line.contains("Foreign")),
                 found.toString());
     }
 
@@ -81,6 +93,7 @@ class MigrationStepsUseNoLiveVocabularyTest {
             return files
                     .filter(Files::isRegularFile)
                     .filter(path -> path.toString().endsWith(".java"))
+                    .filter(path -> !isInHiddenDirectory(root.relativize(path)))
                     .filter(MigrationStepsUseNoLiveVocabularyTest::isAdapterMigrationSource)
                     .flatMap(path -> offending(root, path))
                     .sorted()
@@ -90,14 +103,23 @@ class MigrationStepsUseNoLiveVocabularyTest {
         }
     }
 
+    private static boolean isInHiddenDirectory(final Path relative) {
+        for (Path segment : relative) {
+            if (segment.toString().startsWith(".")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private static boolean isAdapterMigrationSource(final Path path) {
         String name = path.toString().replace('\\', '/');
         return name.contains("-adapter-kogniordf/src/main/java/") && name.contains("/migration/")
                 && !name.contains("/target/");
     }
 
-    /** Blanks comments but keeps every newline, so a reported line number stays the line in the file. */
-    private static String withoutComments(final String source) {
+    /** Blanks strings and comments but keeps every newline, so a reported line number stays the line in the file. */
+    private static String withoutNonCode(final String source) {
         Matcher comment = COMMENT.matcher(source);
         StringBuilder result = new StringBuilder();
         while (comment.find()) {
@@ -109,7 +131,7 @@ class MigrationStepsUseNoLiveVocabularyTest {
 
     private static Stream<String> offending(final Path root, final Path file) {
         try {
-            List<String> lines = withoutComments(Files.readString(file)).lines().toList();
+            List<String> lines = withoutNonCode(Files.readString(file)).lines().toList();
             return IntStream.range(0, lines.size())
                     .filter(i -> LIVE_VOCABULARY.matcher(lines.get(i)).find())
                     .mapToObj(i -> root.relativize(file) + ":" + (i + 1) + ": " + lines.get(i).strip());
