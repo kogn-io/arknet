@@ -992,7 +992,7 @@ class KognioRdfAdrRepositoryTest {
     }
 
     /**
-     * {@code ashapes:ADR-consequences}/{@code ADR-alternatives} are {@code sh:Warning}, not
+     * The presence checks on {@code arkarch:consequence}/{@code consideredOption} are {@code sh:Warning}, not
      * {@code sh:Violation}: a decision recorded while it is still being argued has neither yet, and
      * the gate collects only violations - so the write passes.
      */

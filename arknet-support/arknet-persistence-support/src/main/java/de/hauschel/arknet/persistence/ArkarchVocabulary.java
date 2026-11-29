@@ -31,7 +31,9 @@ package de.hauschel.arknet.persistence;
  * wrong about which of its predicates were actually safe to leave duplicated. The active
  * {@code arknet-architecture.ttl} is ADR-only (the remaining ISO-42010 concepts stay parked), so
  * "the whole module" and "what the ADR context writes" coincide here - and the mirror is what makes
- * the drift test possible in the first place.</p>
+ * the drift test possible in the first place. The one exception is {@link #ADR_CONSEQUENCES} and
+ * {@link #ADR_ALTERNATIVES}: parked since kogn-io/arknet#745, read only, held against the parked
+ * ontology instead.</p>
  *
  * <p><strong>{@link #SUPERSEDED_BY} and {@link #SUPERSEDED} are real, written terms
  * (kogn-io/arknet#357).</strong> {@code arkarch:supersededBy} is written on the
@@ -54,8 +56,9 @@ public final class ArkarchVocabulary {
     private static final String NAMESPACE = "https://w3id.org/arknet/architecture#";
 
     /**
-     * {@code https://w3id.org/arknet/core#} - the generic core namespace {@link #NAME} and
-     * {@link ArknetVocabulary#POSITION} below borrow from, the same cross-namespace-constant precedent
+     * {@code https://w3id.org/arknet/core#} - the generic core namespace {@link #NAME} below borrows
+     * from (the position of a consequence or considered option is the shared
+     * {@link ArknetVocabulary#POSITION}), the same cross-namespace-constant precedent
      * {@link ArkreqVocabulary#CONSTRAINED_BY} already sets for a single predicate this module's
      * write/read pair both need named once.
      */
@@ -82,7 +85,10 @@ public final class ArkarchVocabulary {
      * as a single flat string. The pre-#357 shape: no tool writes this predicate any more (see
      * {@link #CONSEQUENCE}), but the ADR out-adapter still reads a store-first record that still
      * carries one, synthesising a single {@code NEUTRAL} {@code arkarch:Consequence} from it (never
-     * persisted) rather than losing the information.
+     * persisted) rather than losing the information. Parked since kogn-io/arknet#745
+     * ({@code parked/arknet-architecture_parked.ttl}): migration step {@code 0130-adr-flat-consequences}
+     * removes it from every stored record, so the read fallback goes with the typed cores
+     * (kogn-io/arknet#747).
      */
     public static final String ADR_CONSEQUENCES = NAMESPACE + "adrConsequences";
 
@@ -91,6 +97,7 @@ public final class ArkarchVocabulary {
      * single flat string. The pre-#357 shape: no tool writes this predicate any more (see
      * {@link #CONSIDERED_OPTION}), but the ADR out-adapter still reads a store-first record that
      * still carries one, synthesising a single outcome-less {@code arkarch:ConsideredOption} from it.
+     * Parked and removed by the migration like {@link #ADR_CONSEQUENCES}.
      */
     public static final String ADR_ALTERNATIVES = NAMESPACE + "adrAlternatives";
 

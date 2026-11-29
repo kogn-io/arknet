@@ -1,6 +1,6 @@
 ##############################################################################
 #  arknet – Architecture Knowledge Net
-#  Core Ontology  ·  Version 0.2.0
+#  Core Ontology  ·  Version 0.3.0
 #
 #  Namespace  : https://w3id.org/arknet/core#
 #  License    : CC-BY-4.0
@@ -92,6 +92,6 @@ arknet:position
     a owl:DatatypeProperty ;
     rdfs:range   xsd:integer ;
     rdfs:label   "position"@en , "Position"@de ;
-    rdfs:comment "The 1-based, gap-free technical ordering of a child resource within its parent's list (never a caller-facing business identity). Deliberately carries no rdfs:domain, the same domain-agnostic shape arknet:position already had as the only property of the requirements module without one -- this is that property's honest namespace, moved (kogn-io/arknet#357). arknet:position itself is untouched and stays in place until the target-cut migration (issue #352); new child resources (e.g. arkarch:Consequence, arkarch:ConsideredOption) use this one instead."@en , "Die 1-basierte, luecken- und duplikatfreie technische Reihenfolge einer Kind-Ressource innerhalb der Liste ihres Elternteils (nie eine vom Aufrufer sichtbare Business-Identitaet). Bewusst ohne rdfs:domain, dieselbe domaenen-agnostische Form, die arknet:position als einzige Property des Requirements-Moduls ohne eine solche bereits hatte -- dies ist deren ehrlicher Namespace, umgezogen (kogn-io/arknet#357). arknet:position selbst bleibt unangetastet, bis der Zielschnitt (Issue #352) es nachzieht; neue Kind-Ressourcen (z.B. arkarch:Consequence, arkarch:ConsideredOption) nutzen stattdessen dieses hier."@de .
+    rdfs:comment "The 1-based, gap-free technical ordering of a child resource within the list of its parent, for example a step of a use case, an acceptance criterion of a requirement, a consequence or a considered option of a decision record; never a caller-facing business identity. Carries no rdfs:domain, because every child kind of every context orders its list with it."@en , "Die 1-basierte, lueckenlose technische Reihenfolge einer Kind-Ressource innerhalb der Liste ihres Elternteils, etwa eines Schritts eines Use Case, eines Akzeptanzkriteriums eines Requirements, einer Konsequenz oder einer erwogenen Option eines Entscheidungsdatensatzes; nie eine vom Aufrufer sichtbare Business-Identitaet. Traegt keine rdfs:domain, weil jede Kind-Art jedes Kontexts ihre Liste damit ordnet."@de .
 
 # END OF CORE ONTOLOGY

@@ -1,0 +1,134 @@
+##############################################################################
+#  arknet - Architecture Knowledge Net
+#  Requirements Ontology (parked)  :  Version 0.1.0
+#
+#  Namespace  : https://w3id.org/arknet/requirements#
+#  License    : CC-BY-4.0
+#
+#  Scope: vocabulary of the requirements namespace that no tool writes or
+#  reads, moved out of arknet-requirements.ttl with kogn-io/arknet#745: the
+#  optional label and outcome of an extension step, and release and milestone
+#  planning (Milestone, Release, plannedFor, deliveredIn). Not loaded by the
+#  store and not listed in META-INF/arknet/ontology.index; a term returns to
+#  the live ontology with its first write path.
+##############################################################################
+
+@prefix arkreq:  <https://w3id.org/arknet/requirements#> .
+@prefix doap:    <http://usefulinc.com/ns/doap#> .
+@prefix owl:     <http://www.w3.org/2002/07/owl#> .
+@prefix rdf:     <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:     <http://www.w3.org/2001/XMLSchema#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+
+
+<https://w3id.org/arknet/requirements/parked>
+    a owl:Ontology ;
+    dcterms:title    "arknet Requirements Ontology (parked)"@en ;
+    dcterms:version  "0.1.0" ;
+    owl:versionInfo  "0.1.0" .
+
+
+##############################################################################
+#  EXTENSION STEP LABEL AND OUTCOME
+##############################################################################
+
+arkreq:stepLabel a owl:DatatypeProperty ;
+    rdfs:domain arkreq:Step ;
+    rdfs:range  xsd:string ;
+    rdfs:label  "step label"@en ;
+    rdfs:comment "Optionale Kennung eines Extension-Schritts nach Cockburn (z.B. A1, E2). Fuer Hauptablauf-Schritte i.d.R. leer."@de .
+
+arkreq:stepOutcome a owl:DatatypeProperty ;
+    rdfs:domain arkreq:Step ;
+    rdfs:range  xsd:string ;
+    rdfs:label  "step outcome"@en ;
+    rdfs:comment "Optionales Ergebnis eines Extension-Schritts (was passiert, wenn der Ausnahmefall eintritt)."@de .
+
+
+##############################################################################
+#  RELEASE & MILESTONE PLANNING
+#     arkreq:Release ist an doap:Version angelehnt (Projekt-Release/Version).
+#     Milestone = datierter Planungs-Bucket, der Requirements buendelt.
+##############################################################################
+
+
+arkreq:Milestone a owl:Class ;
+    rdfs:label   "Milestone"@en , "Meilenstein"@de ;
+    rdfs:comment "Ein datiertes Planungsziel, das Requirements buendelt (vgl. Issue-Tracker-Milestone). Wird typischerweise als ein Release ausgeliefert."@de ;
+    skos:note    "Declared, not writable: no tool creates a Milestone. Deliberate vocabulary lead, not a leftover - the intent is that release planning is held in the store rather than in an external tracker, so that it survives a tracker change. Its shape will be written together with the write path (kogn-io/arknet#325)."@en ,
+                 "Deklariert, nicht schreibbar: kein Tool erzeugt einen Milestone. Bewusster Vokabular-Vorlauf, kein Ueberbleibsel -- die Release-Planung soll im Store liegen statt in einem externen Tracker und damit einen Tracker-Wechsel ueberleben. Die Shape entsteht zusammen mit dem Schreibpfad (kogn-io/arknet#325)."@de ;
+    skos:example "v0.3.0 Projektionen, MVP-Launch"@de .
+
+arkreq:milestoneTitle a owl:DatatypeProperty ;
+    rdfs:domain arkreq:Milestone ;
+    rdfs:range  xsd:string ;
+    rdfs:label  "milestone title"@en ;
+    rdfs:comment "The name of the milestone."@en ,
+                 "Der Name des Meilensteins."@de .
+
+arkreq:dueDate a owl:DatatypeProperty ;
+    rdfs:domain arkreq:Milestone ;
+    rdfs:range  xsd:date ;
+    rdfs:label  "due date"@en ;
+    rdfs:comment "Geplantes Zieldatum des Meilensteins."@de .
+
+arkreq:MilestoneState a owl:Class ;
+    rdfs:label "Milestone State"@en ;
+    rdfs:comment "Zustand eines Meilensteins."@de .
+
+arkreq:Open a owl:NamedIndividual , arkreq:MilestoneState ;
+    rdfs:label "Open"@en ;
+    rdfs:comment "The milestone is still in progress; not all planned requirements have been delivered."@en ,
+                 "Der Meilenstein ist noch in Arbeit; nicht alle geplanten Anforderungen sind ausgeliefert."@de .
+
+arkreq:Closed a owl:NamedIndividual , arkreq:MilestoneState ;
+    rdfs:label "Closed"@en ;
+    rdfs:comment "The milestone is complete; all planned requirements have been delivered or removed from scope."@en ,
+                 "Der Meilenstein ist abgeschlossen; alle geplanten Anforderungen wurden ausgeliefert oder aus dem Umfang entfernt."@de .
+
+arkreq:milestoneState a owl:ObjectProperty ;
+    rdfs:domain arkreq:Milestone ;
+    rdfs:range  arkreq:MilestoneState ;
+    a owl:FunctionalProperty ;
+    rdfs:label  "milestone state"@en ;
+    rdfs:comment "The current lifecycle state of this milestone."@en ,
+                 "Der aktuelle Lebenszyklus-Zustand dieses Meilensteins."@de .
+
+arkreq:Release a owl:Class ;
+    rdfs:subClassOf doap:Version ;
+    rdfs:label   "Release"@en , "Release"@de ;
+    rdfs:comment "Eine ausgelieferte Version des Systems (Semantic Versioning). Spezialisierung von doap:Version."@de ;
+    skos:note    "Declared, not writable: no tool creates a Release. Deliberate vocabulary lead, not a leftover - same reasoning as arkreq:Milestone (kogn-io/arknet#325)."@en ,
+                 "Deklariert, nicht schreibbar: kein Tool erzeugt einen Release. Bewusster Vokabular-Vorlauf, kein Ueberbleibsel -- dieselbe Begruendung wie bei arkreq:Milestone (kogn-io/arknet#325)."@de ;
+    skos:example "0.3.0, 1.0.0"@de .
+
+arkreq:releaseVersion a owl:DatatypeProperty ;
+    rdfs:domain arkreq:Release ;
+    rdfs:range  xsd:string ;
+    a owl:FunctionalProperty ;
+    rdfs:label  "release version"@en ;
+    rdfs:comment "Versionsnummer nach Semantic Versioning, z.B. 1.4.2."@de .
+
+arkreq:releaseDate a owl:DatatypeProperty ;
+    rdfs:domain arkreq:Release ;
+    rdfs:range  xsd:date ;
+    rdfs:label  "release date"@en ;
+    rdfs:comment "Datum der Auslieferung."@de .
+
+# -- Planning Relationships --------------------------------------------------
+
+arkreq:plannedFor a owl:ObjectProperty ;
+    rdfs:domain arkreq:Requirement ;
+    rdfs:range  arkreq:Milestone ;
+    rdfs:label  "planned for"@en ;
+    rdfs:comment "Diese Anforderung ist fuer den angegebenen Meilenstein eingeplant."@de .
+
+arkreq:deliveredIn a owl:ObjectProperty ;
+    rdfs:domain arkreq:Milestone ;
+    rdfs:range  arkreq:Release ;
+    a owl:FunctionalProperty ;
+    rdfs:label  "delivered in"@en ;
+    rdfs:comment "Der Release, mit dem dieser Meilenstein ausgeliefert wurde."@de .
+
+# END OF REQUIREMENTS ONTOLOGY (PARKED)

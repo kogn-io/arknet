@@ -1,6 +1,6 @@
 ##############################################################################
 #  arknet – Architecture Knowledge Net
-#  Process Ontology (parked)  ·  Version 0.2.0
+#  Process Ontology (parked)  ·  Version 0.3.0
 #
 #  Namespace  : https://w3id.org/arknet/process#
 #  License    : CC-BY-4.0

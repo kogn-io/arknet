@@ -1,6 +1,6 @@
 ##############################################################################
 #  arknet - Architecture Knowledge Net
-#  Architecture Ontology  :  Version 0.1.0
+#  Architecture Ontology  :  Version 0.2.0
 #
 #  Namespace  : https://w3id.org/arknet/architecture#
 #  License    : CC-BY-4.0
@@ -88,19 +88,7 @@ arkarch:decision a owl:DatatypeProperty ;
     rdfs:label  "decision"@en ;
     rdfs:comment "Die getroffene Entscheidung. rdfs:Literal statt xsd:string, mehrsprachig (kogn-io/arknet#357)."@de .
 
-arkarch:adrConsequences a owl:DatatypeProperty ;
-    rdfs:domain arkarch:ADR ;
-    rdfs:range  xsd:string ;
-    rdfs:label  "consequences"@en ;
-    rdfs:comment "Positive und negative Folgen der Entscheidung, als einzelner Freitext. Die Schreibform vor kogn-io/arknet#357: kein Werkzeug schreibt dieses Praedikat mehr (siehe arkarch:consequence), aber ein Bestands-Record traegt es noch weiterhin lesend/bewahrend."@de .
-
-arkarch:adrAlternatives a owl:DatatypeProperty ;
-    rdfs:domain arkarch:ADR ;
-    rdfs:range  xsd:string ;
-    rdfs:label  "considered options"@en , "erwogene Alternativen"@de ;
-    rdfs:comment "Erwogene, aber verworfene Optionen mit kurzer Begruendung (MADR: Considered Options), als einzelner Freitext. Die Schreibform vor kogn-io/arknet#357: kein Werkzeug schreibt dieses Praedikat mehr (siehe arkarch:consideredOption), aber ein Bestands-Record traegt es noch weiterhin lesend/bewahrend."@de .
-
-# -- Consequence (kogn-io/arknet#357: own resource, replacing the pre-#357 flat adrConsequences) ---
+# -- Consequence (kogn-io/arknet#357: own resource, replacing the pre-#357 flat adrConsequences, now parked) ---
 
 arkarch:Consequence a owl:Class ;
     rdfs:label   "Consequence"@en , "Konsequenz"@de ;

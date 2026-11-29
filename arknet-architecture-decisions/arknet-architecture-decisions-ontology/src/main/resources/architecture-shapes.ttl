@@ -39,8 +39,6 @@ ashapes:ADRShape
     sh:property ashapes:ADR-status ;
     sh:property ashapes:ADR-context ;
     sh:property ashapes:ADR-decision ;
-    sh:property ashapes:ADR-consequences ;
-    sh:property ashapes:ADR-alternatives ;
     sh:property ashapes:ADR-consequence ;
     sh:property ashapes:ADR-consequence-class ;
     sh:property ashapes:ADR-consideredOption ;
@@ -112,27 +110,8 @@ ashapes:ADR-decision
     sh:message  "An ADR must have an arkarch:decision (what was decided?), not blank. sh:uniqueLang allows at most one arkarch:decision per non-empty language tag."@en , "ADR muss eine arkarch:decision haben (was wurde entschieden?), nicht leer. sh:uniqueLang erlaubt hoechstens eine arkarch:decision je nicht-leerem Sprach-Tag."@de ;
     sh:severity sh:Violation .
 
-# The pre-#357 flat shapes: no tool writes arkarch:adrConsequences/adrAlternatives any more (see
-# arkarch:consequence/arkarch:consideredOption below), but a store-first record may still carry
-# one, preserved past the gate by the out-adapter (never re-validated) - kept here unchanged so a
-# write of such a record does not itself become illegal.
-ashapes:ADR-consequences
-    a sh:PropertyShape ;
-    sh:path     arkarch:adrConsequences ;
-    sh:datatype xsd:string ;
-    sh:message  "Best practice: An ADR should document arkarch:adrConsequences (consequences of the decision)."@en , "Best Practice: ADR sollte arkarch:adrConsequences dokumentieren (Folgen der Entscheidung)."@de ;
-    sh:severity sh:Warning .
-
-ashapes:ADR-alternatives
-    a sh:PropertyShape ;
-    sh:path     arkarch:adrAlternatives ;
-    sh:datatype xsd:string ;
-    sh:message  "Best practice: An ADR should document considered alternatives (arkarch:adrAlternatives)."@en , "Best Practice: ADR sollte erwogene Alternativen (arkarch:adrAlternatives) dokumentieren."@de ;
-    sh:severity sh:Warning .
-
 # Consequence/ConsideredOption (kogn-io/arknet#357): each edge needs two severities on the same
-# path - a best-practice sh:Warning presence check (an ADR need not document either, mirroring the
-# pre-#357 flat shapes' own sh:Warning minCount above) and a sh:Violation structural check (IF one
+# path - a best-practice sh:Warning presence check (an ADR need not document either) and a sh:Violation structural check (IF one
 # is present, it must be a well-formed edge to the right resource type). One PropertyShape carries
 # only one severity, so - mirroring rshapes:UseCase-goal + UseCase-goal-uniqueLang's split, which
 # uses the same "one path, two severities" pattern for a different pair of constraints - each edge

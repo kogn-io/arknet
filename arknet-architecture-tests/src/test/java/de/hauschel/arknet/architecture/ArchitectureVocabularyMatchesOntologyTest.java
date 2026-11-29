@@ -50,6 +50,8 @@ class ArchitectureVocabularyMatchesOntologyTest {
 
     private static final String ONTOLOGY_RESOURCE = "/arknet-architecture.ttl";
 
+    private static final String PARKED_ONTOLOGY_RESOURCE = "/parked/arknet-architecture_parked.ttl";
+
     /** Derived, never re-typed: a typo here would defeat the point of the comparison. */
     private static final String ARKARCH_NAMESPACE =
             ArkarchVocabulary.ADR_TYPE.substring(0, ArkarchVocabulary.ADR_TYPE.indexOf('#') + 1);
@@ -72,8 +74,6 @@ class ArchitectureVocabularyMatchesOntologyTest {
                 ArkarchVocabulary.ADR_TYPE,
                 ArkarchVocabulary.ADR_CONTEXT,
                 ArkarchVocabulary.ADR_DECISION,
-                ArkarchVocabulary.ADR_CONSEQUENCES,
-                ArkarchVocabulary.ADR_ALTERNATIVES,
                 ArkarchVocabulary.DECISION_DATE,
                 ArkarchVocabulary.SUPERSEDES,
                 ArkarchVocabulary.SUPERSEDED_BY,
@@ -104,6 +104,20 @@ class ArchitectureVocabularyMatchesOntologyTest {
                 ArkarchVocabulary.CHOSEN,
                 ArkarchVocabulary.OPTION_REJECTED), declared,
                 "arknet-architecture.ttl and ArkarchVocabulary must describe the same vocabulary");
+    }
+
+    /**
+     * The two flat pre-#357 texts left the live ontology with kogn-io/arknet#745; the read fallback
+     * that still names them must name terms the parked ontology declares.
+     */
+    @Test
+    void theParkedOntologyDeclaresTheFlatTextsTheReadFallbackNames() {
+        Model parked = parse(PARKED_ONTOLOGY_RESOURCE, ArchitectureVocabularyMatchesOntologyTest.class);
+
+        assertTrue(parked.contains(iri(ArkarchVocabulary.ADR_CONSEQUENCES), RDF.TYPE, OWL.DATATYPEPROPERTY),
+                "arkarch:adrConsequences must be declared in the parked ontology");
+        assertTrue(parked.contains(iri(ArkarchVocabulary.ADR_ALTERNATIVES), RDF.TYPE, OWL.DATATYPEPROPERTY),
+                "arkarch:adrAlternatives must be declared in the parked ontology");
     }
 
     /**

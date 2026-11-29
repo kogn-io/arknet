@@ -1,6 +1,6 @@
 ##############################################################################
 #  arknet – Architecture Knowledge Net
-#  Actor Ontology  ·  Version 0.3.0
+#  Actor Ontology  ·  Version 0.4.0
 #
 #  Namespace  : https://w3id.org/arknet/actor#
 #  License    : CC-BY-4.0
