@@ -159,7 +159,7 @@ class LegacyLayoutMigrationReleaseDumpTest {
     void everyResourceOfTheReleasedLayoutIsMigratedAndNothingIsDroppedButTheSchemeDeclaration() {
         loadDump();
 
-        LegacyLayoutRun run = migrateDirectly();
+        LegacyLayoutRun run = migrateDirectly(vocabularyRenames());
         LegacyLayoutMigrationReport report = run.moved();
 
         assertThat(run.outcome()).isEqualTo(SchemaMigrationReport.Outcome.MIGRATED);
@@ -260,7 +260,7 @@ class LegacyLayoutMigrationReleaseDumpTest {
     @Test
     void theMigratedReleasedLayoutViolatesTheCurrentRulesOnlyWhereThisListSays() {
         loadDump();
-        migrateDirectly();
+        migrateDirectly(vocabularyRenames());
 
         Graph content;
         DatasetLifecycle raw = KognioRdfRequirementRepositoryFactory.persistentLifecycle(storageDir);
@@ -296,7 +296,7 @@ class LegacyLayoutMigrationReleaseDumpTest {
     void theSubdomainNodesOfTheReleasedLayoutBecomeAFlatFieldAfterStep0510() {
         loadDump();
 
-        LegacyLayoutRun run = migrateDirectly(new SubdomainFlatStep());
+        LegacyLayoutRun run = migrateDirectly(new SubdomainFlatStep(), vocabularyRenames());
 
         assertThat(run.schema().violations()).isEmpty();
         Model content = contentGraph();

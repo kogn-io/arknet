@@ -8,7 +8,9 @@ import de.hauschel.arknet.persistence.ArkdddVocabulary;
 import de.hauschel.arknet.persistence.ArkprocVocabulary;
 import de.hauschel.arknet.persistence.ArkreqVocabulary;
 import de.hauschel.arknet.persistence.ContentGraph;
+import de.hauschel.arknet.persistence.MappingTableStep;
 import de.hauschel.arknet.persistence.SchemaMigration;
+import de.hauschel.arknet.persistence.SchemaMigrationSteps;
 import de.hauschel.arknet.persistence.VersionedWriteFunnel;
 import io.kogn.rdf.dataset.DatasetTx;
 import io.kogn.rdf.dataset.hosting.DatasetHandle;
@@ -30,6 +32,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * Turns a dataset written by this version back into the storage layout of the earlier one, the
@@ -43,7 +46,9 @@ import java.util.UUID;
  * moves into the named graph of its component, every child fragment {@code <resource>#<kind>-<id>}
  * becomes an opaque {@code urn:uuid:} IRI of its own, the library's version graphs and the
  * retained codes are dropped, and a provenance graph with one revision and head per resource is
- * added, the way the earlier {@code WriteFunnel} recorded it.</p>
+ * added, the way the earlier {@code WriteFunnel} recorded it. The vocabulary goes back too: every IRI
+ * that step {@code 0900-vocabulary-renames} renames is written under its v0.12.0 name, read from
+ * that step's table in reverse.</p>
  */
 final class LegacyLayoutFixture {
 
@@ -56,6 +61,14 @@ final class LegacyLayoutFixture {
     static final String LEGACY_CHILD_BASE = "https://w3id.org/arknet/id/";
 
     private static final Map<String, String> GRAPH_BY_TYPE = graphByType();
+
+    private static final MappingTableStep VOCABULARY_RENAMES = (MappingTableStep) SchemaMigrationSteps
+            .fromClasspath(LegacyLayoutFixture.class.getClassLoader()).steps().stream()
+            .filter(step -> step.id().equals("0900-vocabulary-renames"))
+            .findFirst()
+            .orElseThrow();
+    private static final Map<String, String> EARLIER_NAMES = VOCABULARY_RENAMES.renames().entrySet().stream()
+            .collect(Collectors.toUnmodifiableMap(Map.Entry::getValue, Map.Entry::getKey));
 
     private final RDF rdf = new SimpleRdf();
 
@@ -97,8 +110,9 @@ final class LegacyLayoutFixture {
                 object = rdf.createLiteral(literal.getLexicalForm());
             }
             graphs.computeIfAbsent(graph, key -> rdf.createGraph())
-                    .add(child(triple.getSubject(), legacyChild, graphOfResource), triple.getPredicate(),
-                            child(object, legacyChild, graphOfResource));
+                    .add(child(triple.getSubject(), legacyChild, graphOfResource),
+                            earlierName(current, triple.getSubject(), triple.getPredicate()),
+                            child(earlierName(current, triple.getSubject(), object), legacyChild, graphOfResource));
         });
         for (IRI graph : VersioningGraphs.ALL) {
             tx.clear(graph);
@@ -235,6 +249,27 @@ final class LegacyLayoutFixture {
 
     private BlankNodeOrIRI child(BlankNodeOrIRI term, Map<String, IRI> legacyChild, Map<String, String> resources) {
         return child((RDFTerm) term, legacyChild, resources) instanceof BlankNodeOrIRI renamed ? renamed : term;
+    }
+
+    /**
+     * {@code term} under its v0.12.0 name: the reverse of step 0900's table. A row restricted to
+     * classes (the position of steps and criteria) applies only to a subject of one of them.
+     */
+    @SuppressWarnings("unchecked")
+    private <T extends RDFTerm> T earlierName(ReadableGraph current, BlankNodeOrIRI subject, T term) {
+        if (!(term instanceof IRI iri)) {
+            return term;
+        }
+        String earlier = EARLIER_NAMES.get(iri.getIRIString());
+        if (earlier == null) {
+            return term;
+        }
+        Set<String> classes = VOCABULARY_RENAMES.oldWins().get(earlier);
+        if (classes != null && current.stream(subject, VocabRdf.TYPE, null)
+                .noneMatch(typing -> classes.contains(((IRI) typing.getObject()).getIRIString()))) {
+            return term;
+        }
+        return (T) rdf.createIRI(earlier);
     }
 
     private static Map<String, String> graphByType() {

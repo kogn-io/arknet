@@ -61,6 +61,7 @@ class LanguageTagsRerunAfterBlindRunTest {
     private static final String PROJECT = "https://w3id.org/arknet/project/4b9f893b-8f34-4a34-8bd9-ee9d5a8e1eae";
     private static final String EN = "en";
     private static final String RERUN_PREFIX = "028";
+    private static final String VOCABULARY_RENAMES = "0900-vocabulary-renames";
     private static final String LEFT_UNTAGGED = "left untagged, the project has no default language";
     private static final Pattern TAGGED = Pattern.compile("^(\\d{4})-[a-z-]+: tagged (\\d+) (?:literal|label)\\(s\\) with @en$");
     private static final ValueFactory VALUES = SimpleValueFactory.getInstance();
@@ -84,7 +85,8 @@ class LanguageTagsRerunAfterBlindRunTest {
 
         // then
         assertThat(rerun.outcome()).isEqualTo(SchemaMigrationReport.Outcome.MIGRATED);
-        assertThat(rerun.steps()).allMatch(id -> id.startsWith(RERUN_PREFIX)).hasSize(6);
+        assertThat(rerun.steps()).filteredOn(id -> id.startsWith(RERUN_PREFIX)).hasSize(6);
+        assertThat(rerun.steps()).filteredOn(id -> !id.startsWith(RERUN_PREFIX)).containsExactly(VOCABULARY_RENAMES);
         assertThat(rerun.violations()).isEmpty();
         assertThat(rerun.notes()).noneMatch(note -> note.contains(LEFT_UNTAGGED));
         assertThat(taggedCount(rerun.notes())).isEqualTo(leftUntagged);
@@ -115,9 +117,15 @@ class LanguageTagsRerunAfterBlindRunTest {
         return SchemaMigrationSteps.fromClasspath(LanguageTagsRerunAfterBlindRunTest.class.getClassLoader());
     }
 
+    /**
+     * The steps of the blind daemon: every step but the reruns and the vocabulary renames, which
+     * reached {@code main} only after the reruns did - so the reruns meet the data in the old
+     * vocabulary, and step 0900 runs after them in the same start.
+     */
     private static SchemaMigrationSteps stepsWithoutTheReruns() {
         SchemaMigrationSteps all = allSteps();
         return SchemaMigrationSteps.of(all.steps().stream().filter(step -> !step.id().startsWith(RERUN_PREFIX))
+                .filter(step -> !step.id().equals(VOCABULARY_RENAMES))
                 .toList(), all.retired());
     }
 
