@@ -377,7 +377,6 @@ public class KognioRdfBoundedContextRepository implements BoundedContextReposito
      * (kogn-io/arknet#520), mirroring {@code KognioRdfConstraintRepository#replaceTriplesForUpdate}
      * exactly, sweep of a stale untagged sibling of a default-language write included.</li>
      * </ul>
-
      */
     private Graph replaceExistingTriples(DatasetTx tx, ReadableGraph draft, IRI subjectIri, String subject,
             Graph graph,

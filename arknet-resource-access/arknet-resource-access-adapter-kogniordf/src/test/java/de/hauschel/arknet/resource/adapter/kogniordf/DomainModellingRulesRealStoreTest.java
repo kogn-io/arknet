@@ -248,6 +248,20 @@ class DomainModellingRulesRealStoreTest {
         assertDoesNotThrow(() -> submit.submit(PROJECT, context + "CoreDomain .\n"));
     }
 
+    /** At most one classification: two of the three known values on one context are rejected on that field. */
+    @Test
+    void aBoundedContextWithTwoSubdomainTypesIsRejected() {
+        // when
+        SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class, () -> submit.submit(PROJECT,
+                PREFIXES + "[] a arkres:Create ; arkres:object _:bc .\n_:bc a arkddd:BoundedContext ;"
+                        + " arknet:name \"Modelling\"@en ; arkddd:domainVision \"Keeps the model consistent.\"@en ;"
+                        + " arkddd:subdomainType arkddd:CoreDomain , arkddd:GenericDomain .\n"));
+
+        // then
+        assertRejectedOn(rejected, DDD + "subdomainType");
+        assertEquals(List.of(), reader.findByIdentifier(PROJECT, "BC-1"));
+    }
+
     private String storedTerm(final String label) {
         return iriOf(submit.submit(PROJECT, PREFIXES + "[] a arkres:Create ; arkres:object _:t .\n"
                 + "_:t a skos:Concept ; skos:prefLabel \"" + label + "\"@en ; skos:definition \"Kept.\"@en .\n"),
