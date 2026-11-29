@@ -20,6 +20,7 @@ import io.kogn.rdf.shacl.ValidationOptions;
 import io.kogn.rdf.terms.Graph;
 import io.kogn.rdf.terms.IRI;
 import io.kogn.rdf.terms.RDF;
+import io.kogn.rdf.terms.RDFTerm;
 import io.kogn.rdf.terms.ReadableGraph;
 import io.kogn.rdf.terms.SimpleRdf;
 
@@ -165,6 +166,18 @@ public final class ShaclWriteGate {
      * @return one message per violation, empty if the merged data conforms
      */
     public List<String> violations(ReadableGraph candidate, ReadableGraph assertedContext) {
+        return focusedViolations(candidate, assertedContext).stream().map(Violation::description).toList();
+    }
+
+    /**
+     * {@link #violations} with the focus node of each violation, so a caller that validates several
+     * resources at once can tell which one a violation belongs to.
+     *
+     * @param candidate       the instance graph to check
+     * @param assertedContext additional triples merged into the validated data for this call only
+     * @return one entry per violation, empty if the merged data conforms
+     */
+    public List<Violation> focusedViolations(ReadableGraph candidate, ReadableGraph assertedContext) {
         Objects.requireNonNull(candidate, "candidate");
         Objects.requireNonNull(assertedContext, "assertedContext");
 
@@ -179,8 +192,17 @@ public final class ShaclWriteGate {
         }
         return report.results().stream()
                 .filter(result -> result.severity() == Severity.VIOLATION)
-                .map(this::describe)
+                .map(result -> new Violation(result.focusNode(), describe(result)))
                 .toList();
+    }
+
+    /**
+     * One violation of the shapes.
+     *
+     * @param focusNode   the node the violated shape was checked on
+     * @param description the violation as {@link #enforce(ReadableGraph, ReadableGraph)} renders it
+     */
+    public record Violation(RDFTerm focusNode, String description) {
     }
 
     private String describe(ShaclResult result) {

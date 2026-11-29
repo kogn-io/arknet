@@ -68,6 +68,10 @@ Things to raise in an issue first:
   core/adapter/wiring split (ArchUnit rules in `arknet-architecture-tests`
   enforce the dependency invariants).
 - Add or adjust tests. Bug fixes start with a failing test.
+- A change to an ontology or its shapes after which a stored resource that could be
+  written before would be rejected on its next write says what happens to such stored
+  data: a migration step heals it, the rejection names the way out, or no stored data
+  can have that form.
 - Build and test locally before pushing:
 
   ```bash

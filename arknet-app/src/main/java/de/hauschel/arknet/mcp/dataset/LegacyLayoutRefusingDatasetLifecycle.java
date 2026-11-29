@@ -122,7 +122,7 @@ public final class LegacyLayoutRefusingDatasetLifecycle implements DatasetLifecy
      * @param query the dataset's query port
      * @return {@code true} for a dataset in the earlier layout
      */
-    static boolean holdsLegacyLayout(SparqlQuery query) {
+    public static boolean holdsLegacyLayout(SparqlQuery query) {
         return query.ask(LEGACY_ASK);
     }
 

@@ -44,6 +44,13 @@ import de.hauschel.arknet.analysis.adapter.kogniordf.KognioRdfResourceHandleLook
 import de.hauschel.arknet.analysis.adapter.mcp.StoreCheckMcpTools;
 import de.hauschel.arknet.persistence.ExportMetadata;
 import de.hauschel.arknet.persistence.Prefixes;
+import de.hauschel.arknet.persistence.ContentGraph;
+import de.hauschel.arknet.persistence.MigrationBackup;
+import de.hauschel.arknet.persistence.SchemaMigration;
+import de.hauschel.arknet.persistence.SchemaMigrationSteps;
+import de.hauschel.arknet.persistence.SchemaStateRefusingDatasetLifecycle;
+import de.hauschel.arknet.persistence.ShaclWriteGate;
+import de.hauschel.arknet.persistence.StorageFolderBackup;
 import de.hauschel.arknet.mcp.version.OntologyVersions;
 import de.hauschel.arknet.mcp.version.ServerVersion;
 import de.hauschel.arknet.mcp.version.ToolErrorVersionStamp;
@@ -331,6 +338,13 @@ public class ArknetMcpConfiguration {
      * exclusively, and no tool can reach a dataset before this bean exists; a dataset whose
      * migration fails stays in its old layout and is refused by the guard.</p>
      *
+     * <p>Then {@link SchemaMigration} runs the migration steps every module on the classpath lists
+     * ({@link SchemaMigrationSteps#fromClasspath}) on each dataset that has not recorded them yet,
+     * checking each changed resource against the gate over every current shape. Both migrations back
+     * a dataset up first through the same {@link StorageFolderBackup}, whose note records the
+     * {@link ServerVersion}. Outermost, {@link SchemaStateRefusingDatasetLifecycle} refuses a dataset
+     * whose recorded steps are not this daemon's, in either direction.</p>
+     *
      * <p>{@code destroyMethod = "close"} (issue #140): {@link LockConflictReportingDatasetLifecycle}
      * is {@link AutoCloseable}, closing every dataset {@code list()} reports through the neutral
      * port so a daemon shutdown releases them in an orderly way instead of relying on crash
@@ -341,12 +355,24 @@ public class ArknetMcpConfiguration {
     @DependsOn("daemonStorageLock")
     DatasetLifecycle datasetLifecycle(
             @Value("${arknet.rdf.storage:${user.home}/.arknet/rdf}") final Path storageDir,
-            final DisplayLocale displayLocale) {
+            final DisplayLocale displayLocale, final ServerVersion serverVersion) {
         LockConflictReportingDatasetLifecycle store = new LockConflictReportingDatasetLifecycle(
                 KognioRdfRequirementRepositoryFactory.persistentLifecycle(storageDir), storageDir,
                 KognioRdfRequirementRepositoryFactory.DEFAULT_LOCK_CONFLICT);
-        LegacyLayoutMigration.over(store, displayLocale).migrateAll(store);
-        return new LegacyLayoutRefusingDatasetLifecycle(store);
+        MigrationBackup backup = new StorageFolderBackup(store.storageDir(), serverVersion.version());
+        LegacyLayoutMigration.over(store, displayLocale, backup).migrateAll(store);
+        SchemaMigrationSteps steps =
+                SchemaMigrationSteps.fromClasspath(ArknetMcpConfiguration.class.getClassLoader());
+        ShaclWriteGate currentRules = KognioRdfResourceRepositoryFactory.gate(displayLocale);
+        VersionedWriteFunnel migrationFunnel = new VersionedWriteFunnel(store, currentRules, ContentGraph.GRAPH_IRI,
+                VersionedWriteFunnel.DEFAULT_WRITE_CONFLICT);
+        // TODO(#739 M0b): temporary seam - LegacyLayoutMigration runs beside SchemaMigration and is
+        // skipped there via holdsLegacyLayout; once it runs as step 0 of SchemaMigration, drop the
+        // separate call above, the notReady predicate below and the second backup it takes today
+        new SchemaMigration(steps, migrationFunnel, currentRules, backup,
+                LegacyLayoutRefusingDatasetLifecycle::holdsLegacyLayout, Clock.systemUTC()).migrateAll(store);
+        return new SchemaStateRefusingDatasetLifecycle(new LegacyLayoutRefusingDatasetLifecycle(store), steps,
+                serverVersion.version(), Clock.systemUTC());
     }
 
     // --- Requirements hexagon --------------------------------------------------

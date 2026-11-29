@@ -4,6 +4,7 @@
 package de.hauschel.arknet.mcp.dataset;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import de.hauschel.arknet.actor.adapter.kogniordf.KognioRdfActorRepositoryFactory;
 import de.hauschel.arknet.adr.adapter.kogniordf.KognioRdfAdrRepositoryFactory;
@@ -23,6 +24,11 @@ import de.hauschel.arknet.kernel.DisplayLocale;
 import de.hauschel.arknet.kernel.ProjectId;
 import de.hauschel.arknet.mcp.ArknetMcpConfiguration;
 import de.hauschel.arknet.persistence.ContentGraph;
+import de.hauschel.arknet.persistence.SchemaMigration;
+import de.hauschel.arknet.persistence.SchemaStateException;
+import de.hauschel.arknet.persistence.ShaclWriteGate;
+import de.hauschel.arknet.persistence.Slices;
+import de.hauschel.arknet.resource.adapter.kogniordf.KognioRdfResourceRepositoryFactory;
 import de.hauschel.arknet.persistence.StorageFolderBackup;
 import de.hauschel.arknet.persistence.VersionedWriteFunnel;
 import de.hauschel.arknet.req.adapter.kogniordf.KognioRdfRequirementRepositoryFactory;
@@ -33,7 +39,11 @@ import de.hauschel.arknet.ul.application.TermService;
 import io.kogn.rdf.dataset.hosting.DatasetHandle;
 import io.kogn.rdf.dataset.hosting.DatasetId;
 import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
+import io.kogn.rdf.terms.Graph;
 import io.kogn.rdf.terms.IRI;
+import io.kogn.rdf.terms.ReadableGraph;
+import io.kogn.rdf.terms.SimpleRdf;
+import io.kogn.rdf.terms.vocab.VocabDct;
 import io.kogn.rdf.versioning.PublishState;
 import java.io.IOException;
 import java.io.InputStream;
@@ -93,6 +103,9 @@ class LegacyLayoutMigrationReleaseDumpTest {
             "https://w3id.org/arknet/ddd#partOf");
 
     private static final ValueFactory VALUES = SimpleValueFactory.getInstance();
+
+    /** Every violation of the current rules in the migrated v0.12.0 store, focus node left out, sorted; none today. */
+    private static final List<String> EXPECTED_VIOLATIONS_OF_THE_RELEASED_LAYOUT = List.of();
 
     @TempDir
     Path storageDir;
@@ -191,6 +204,66 @@ class LegacyLayoutMigrationReleaseDumpTest {
             assertThat(context.getBean(TermService.class).get(PROJECT, new TermCode("TERM-1"), "de").orElseThrow()
                     .definition()).isEqualTo("Ein versiegeltes Paket, das zur Zustellung uebergeben wird.");
         });
+    }
+
+    /**
+     * The released layout, migrated, against the current rules of every resource type - the gate the
+     * schema migration checks a changed resource against. The list below is every violation the
+     * migrated v0.12.0 store has today. A change that makes a stored resource fail a rule it passed
+     * turns this test red, and the pull request changing the list has to say what happens to such a
+     * stored resource: a step heals it, the refusal on its next write names the way out, or no stored
+     * resource can have that form.
+     *
+     * <p>Never change the list just to turn the test green: an entry added without one of those three
+     * answers is a stored resource that silently stops being writable for every user who upgrades.</p>
+     */
+    @Test
+    void theMigratedReleasedLayoutViolatesTheCurrentRulesOnlyWhereThisListSays() {
+        loadDump();
+        migrateDirectly();
+
+        Graph content;
+        DatasetLifecycle raw = KognioRdfRequirementRepositoryFactory.persistentLifecycle(storageDir);
+        try (DatasetHandle handle = raw.acquire(DATASET)) {
+            content = handle.transactor().inTransaction(tx ->
+                    Slices.copyOf(tx.snapshot(new SimpleRdf().createIRI(ContentGraph.GRAPH_IRI))));
+        } finally {
+            raw.shutDownAll();
+        }
+        ShaclWriteGate currentRules = KognioRdfResourceRepositoryFactory.gate(
+                new DisplayLocale(Locale.ENGLISH, Locale.ENGLISH));
+
+        assertThat(violations(currentRules, content)).containsExactlyElementsOf(
+                EXPECTED_VIOLATIONS_OF_THE_RELEASED_LAYOUT);
+        // the check is not vacuous: without their business codes the same resources fail the rules
+        content.stream(null, VocabDct.IDENTIFIER, null).toList().forEach(content::remove);
+        assertThat(violations(currentRules, content)).isNotEmpty();
+    }
+
+    private static List<String> violations(ShaclWriteGate gate, ReadableGraph content) {
+        return gate.focusedViolations(content, new SimpleRdf().createGraph()).stream()
+                .map(violation -> violation.description().replaceAll("^focusNode=[^,]*, ", ""))
+                .sorted()
+                .toList();
+    }
+
+    @Test
+    void theDaemonRefusesADatasetThatRecordsAMigrationStepItDoesNotKnow() {
+        loadDump();
+        migrateDirectly();
+        DatasetLifecycle raw = KognioRdfRequirementRepositoryFactory.persistentLifecycle(storageDir);
+        try (DatasetHandle handle = raw.acquire(DATASET)) {
+            handle.transactor().inTransaction(tx -> {
+                SchemaMigration.stamp(tx, List.of("9999-from-a-later-version"), java.time.Instant.now());
+                return null;
+            });
+        } finally {
+            raw.shutDownAll();
+        }
+
+        inDaemon(context -> assertThatThrownBy(() -> context.getBean(DatasetLifecycle.class).acquire(DATASET))
+                .isInstanceOf(SchemaStateException.class)
+                .hasMessageContaining("9999-from-a-later-version"));
     }
 
     /**

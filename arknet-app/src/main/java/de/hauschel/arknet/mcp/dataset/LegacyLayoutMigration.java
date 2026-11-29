@@ -11,7 +11,6 @@ import de.hauschel.arknet.bc.adapter.kogniordf.KognioRdfBoundedContextRepository
 import de.hauschel.arknet.bc.adapter.kogniordf.KognioRdfContextRelationshipRepositoryFactory;
 import de.hauschel.arknet.kernel.DisplayLocale;
 import de.hauschel.arknet.kernel.ProjectId;
-import de.hauschel.arknet.mcp.version.ServerVersion;
 import de.hauschel.arknet.persistence.ChildFragments;
 import de.hauschel.arknet.persistence.MigrationBackup;
 import de.hauschel.arknet.persistence.StorageFolderBackup;
@@ -255,24 +254,6 @@ public final class LegacyLayoutMigration {
     }
 
     /**
-     * The daemon's migration over its storage root: every dataset is backed up as a
-     * {@link StorageFolderBackup} under {@link LockConflictReportingDatasetLifecycle#storageDir()}
-     * before it is migrated.
-     *
-     * <p>The daemon version recorded with each backup is {@code ARKNET_VERSION}, the variable the
-     * container image sets and {@code arknet.version} reads first, or {@link ServerVersion#UNKNOWN}
-     * without it.</p>
-     *
-     * @param store         the daemon's lifecycle over its storage root
-     * @param displayLocale the display-language preference for SHACL violation messages
-     * @return the migration
-     */
-    public static LegacyLayoutMigration over(LockConflictReportingDatasetLifecycle store, DisplayLocale displayLocale) {
-        Objects.requireNonNull(store, "store");
-        return over(store, displayLocale, new StorageFolderBackup(store.storageDir(), daemonVersion()));
-    }
-
-    /**
      * The migration over the gates of every bounded context, built from the same repository
      * factories the composition root writes through.
      *
@@ -365,11 +346,6 @@ public final class LegacyLayoutMigration {
         } catch (RuntimeException e) {
             return LegacyLayoutMigrationReport.failed(id.value(), describe(e));
         }
-    }
-
-    private static String daemonVersion() {
-        String version = System.getenv("ARKNET_VERSION");
-        return version == null || version.isBlank() ? ServerVersion.UNKNOWN : version;
     }
 
     private LegacyLayoutMigrationReport migrate(DatasetTx tx, String dataset) {

@@ -126,6 +126,21 @@ public final class KognioRdfResourceRepositoryFactory {
     }
 
     /**
+     * The gate {@link #over} writes through, on its own: every shape file of the indexed model, with
+     * the model ontologies and subclass reasoning - the current rules of every resource type in one
+     * gate, for a caller that checks stored data against them rather than writing a submitted
+     * document.
+     *
+     * @param displayLocale the language a violation is reported in
+     * @return the gate
+     */
+    public static ShaclWriteGate gate(final DisplayLocale displayLocale) {
+        Objects.requireNonNull(displayLocale, "displayLocale");
+        return new ShaclWriteGate(new ShaclValidationRdf4j(), shapes(), union(ontologyResources()),
+                new ValidationOptions(true), displayLocale);
+    }
+
+    /**
      * The handle lookup over the same dataset lifecycle: a bare code resolves the way
      * {@code resource_get} resolves it.
      *

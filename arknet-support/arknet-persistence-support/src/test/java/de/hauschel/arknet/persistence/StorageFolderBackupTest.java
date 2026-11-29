@@ -107,6 +107,42 @@ class StorageFolderBackupTest {
     }
 
     @Test
+    void theNoteNamesTheProjectAsItsOwnDatasetRecordsIt() throws IOException {
+        DatasetLifecycle lifecycle = lifecycle(storageRoot);
+        MigrationBackup.Copy copy;
+        try {
+            try (DatasetHandle handle = lifecycle.acquire(PROJECT)) {
+                handle.transactor().inTransaction(tx -> {
+                    tx.update("INSERT DATA { GRAPH <" + ArkprjVocabulary.IDENTITY_GRAPH + "> { <urn:project> a <"
+                            + ArkprjVocabulary.PROJECT_TYPE + "> ; <http://purl.org/dc/terms/identifier> \"Shop\" } }");
+                    return null;
+                });
+            }
+            copy = backup().backUp(lifecycle, PROJECT, STEPS);
+        } finally {
+            lifecycle.shutDownAll();
+        }
+
+        String note = Files.readString(copy.directory().resolve(StorageFolderBackup.NOTE_FILE));
+        assertTrue(note.contains("project name: Shop"), note);
+    }
+
+    @Test
+    void theNoteSaysWhenTheDatasetRecordsNoName() throws IOException {
+        DatasetLifecycle lifecycle = lifecycle(storageRoot);
+        MigrationBackup.Copy copy;
+        try {
+            write(lifecycle, "<urn:s> <urn:p> \"o\"");
+            copy = backup().backUp(lifecycle, PROJECT, STEPS);
+        } finally {
+            lifecycle.shutDownAll();
+        }
+
+        String note = Files.readString(copy.directory().resolve(StorageFolderBackup.NOTE_FILE));
+        assertTrue(note.contains("project name: (not recorded in the dataset)"), note);
+    }
+
+    @Test
     void aSecondBackupInTheSameSecondGetsItsOwnDirectory() {
         DatasetLifecycle lifecycle = lifecycle(storageRoot);
         try {

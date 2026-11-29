@@ -13,8 +13,8 @@ import io.kogn.rdf.versioning.VersioningGraphs;
  * The named graphs a project dataset holds besides its {@link ContentGraph content graph}: the
  * library versioning's own graphs (published view, history, content store, configuration), the
  * retained codes of deleted resources ({@link VersionedWriteFunnel#RETAINED_CODES_GRAPH}) and the
- * project's self-description ({@link ArkprjVocabulary#IDENTITY_GRAPH}). Nobody wrote them as part of the
- * model.
+ * project's self-description ({@link ArkprjVocabulary#IDENTITY_GRAPH}) and the steps the schema
+ * migration recorded ({@link SchemaMigration#SCHEMA_GRAPH}). Nobody wrote them as part of the model.
  *
  * <p>No read path filters by this list: every read of the model names the content graph alone,
  * which is what leaves these graphs out. The list documents what a dataset holds besides the
@@ -25,7 +25,8 @@ public final class InfrastructureGraphs {
     /** The infrastructure graphs as absolute IRI strings, without angle brackets. */
     public static final List<String> IRIS = Stream.concat(
             VersioningGraphs.ALL.stream().map(IRI::getIRIString),
-            Stream.of(VersionedWriteFunnel.RETAINED_CODES_GRAPH, ArkprjVocabulary.IDENTITY_GRAPH))
+            Stream.of(VersionedWriteFunnel.RETAINED_CODES_GRAPH, ArkprjVocabulary.IDENTITY_GRAPH,
+                    SchemaMigration.SCHEMA_GRAPH))
             .toList();
 
     private InfrastructureGraphs() {
