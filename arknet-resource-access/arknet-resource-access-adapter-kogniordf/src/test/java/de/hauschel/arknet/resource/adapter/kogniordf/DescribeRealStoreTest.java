@@ -256,8 +256,8 @@ class DescribeRealStoreTest {
         // then
         assertEquals(1, status.frozenGroups().size());
         StatusRules.FieldGroup group = status.frozenGroups().get(0);
-        assertEquals(List.of("arkarch:context", "arkarch:decision", "arkarch:consequence",
-                "arkarch:consideredOption", "arkarch:decisionDate", "arknet:name"), group.fields());
+        assertEquals(List.of("arkarch:consequence", "arkarch:consideredOption", "arkarch:context",
+                "arkarch:decision", "arkarch:decisionDate", "arknet:name"), group.fields());
         assertEquals(List.of("arkarch:Proposed"), group.editableIn());
     }
 

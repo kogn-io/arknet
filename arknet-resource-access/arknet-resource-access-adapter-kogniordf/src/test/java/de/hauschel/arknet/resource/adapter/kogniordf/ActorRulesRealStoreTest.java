@@ -74,7 +74,7 @@ class ActorRulesRealStoreTest {
                 PREFIXES + CREATE + "a arkact:Actor ; arknet:name \"Somebody\"@en .\n"));
 
         // then
-        assertTrue(rejected.getMessage().contains("process#Actor"), rejected.getMessage());
+        assertTrue(rejected.getMessage().contains("actor#Actor"), rejected.getMessage());
         assertTrue(reader.findByIdentifier(PROJECT, "ACTOR-1").isEmpty());
     }
 

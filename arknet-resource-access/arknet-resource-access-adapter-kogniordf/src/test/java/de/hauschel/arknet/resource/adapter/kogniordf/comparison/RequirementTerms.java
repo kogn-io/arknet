@@ -3,7 +3,6 @@
 
 package de.hauschel.arknet.resource.adapter.kogniordf.comparison;
 
-import de.hauschel.arknet.persistence.ArknetVocabulary;
 import de.hauschel.arknet.persistence.ArkreqVocabulary;
 
 /**
@@ -14,8 +13,8 @@ import de.hauschel.arknet.persistence.ArkreqVocabulary;
  */
 final class RequirementTerms {
 
-    private static final String NAMESPACE = ArknetVocabulary.POSITION
-            .substring(0, ArknetVocabulary.POSITION.length() - "position".length());
+    private static final String NAMESPACE = ArkreqVocabulary.USES_TERM
+            .substring(0, ArkreqVocabulary.USES_TERM.length() - "usesTerm".length());
 
     static final String RATIONALE = NAMESPACE + "rationale";
     static final String PRIORITY = NAMESPACE + "priority";
