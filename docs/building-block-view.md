@@ -45,7 +45,7 @@ where the recorded relationships differ from the code.
 |------|------------------------------|---------------------------------------------------------------|--------|
 | BC-1 | Product & Requirements       | Requirement, Constraint, AcceptanceCriterion, UseCase, Steps  | ADR-10                    |
 | BC-2 | Domain Modelling             | Term (SKOS), BoundedContext, ContextRelationship              | ADR-10                    |
-| BC-3 | Architecture & Decisions     | ArchitectureDecisionRecord, Consequence, ConsideredOption     | ADR-10                    |
+| BC-3 | Architecture & Decisions     | ADR, Consequence, ConsideredOption                            | ADR-10                    |
 | BC-4 | Actor                        | Actor, Role                                                   | ADR-36, ADR-37 |
 | BC-5 | Project Registry             | Project, Anchor, language commitment -- supporting context outside the eight lifecycle contexts, upstream of every other | ADR-53 (succeeds ADR-13) |
 | BC-6 | Model Analysis               | no resource of its own; reads every other context: impact analysis, trace matrix, orphans, role/use-case matrix, term co-occurrence, `store_check`; the HTML report is its target too and still sits in the composition root | ADR-54 |
