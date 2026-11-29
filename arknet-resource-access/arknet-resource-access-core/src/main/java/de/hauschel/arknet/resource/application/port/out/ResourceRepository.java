@@ -20,7 +20,7 @@ public interface ResourceRepository {
      *
      * @param projectId  the project to write into
      * @param authorship the creator and comment every history entry of this write records
-     * @param writes        names the writes on the batch; must not keep the batch past its return
+     * @param writes     names the writes on the batch; must not keep the batch past its return
      * @throws de.hauschel.arknet.resource.domain.SubmitRejectedException if a written slice violates
      *         its shapes
      * @throws de.hauschel.arknet.resource.domain.SubmitConflictException if a concurrent write
