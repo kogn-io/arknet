@@ -1,0 +1,2 @@
+# Schema migration steps of arknet-actor-register-adapter-kogniordf (format: SchemaMigrationSteps). An id that reached a release is frozen.
+0220-actor-role-language-tags java de.hauschel.arknet.actor.adapter.kogniordf.migration.ActorRoleLanguageTagsStep
