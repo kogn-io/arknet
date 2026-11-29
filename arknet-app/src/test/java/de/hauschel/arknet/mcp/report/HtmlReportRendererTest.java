@@ -1076,8 +1076,8 @@ class HtmlReportRendererTest {
         final StoreSnapshot snapshot = StoreSnapshot.of(List.of(
                 iri(adr1, arkarch + "consequence", consequence1),
                 literal(consequence1, arknetCore + "position", "1"),
-                literalLang(consequence1, arkarch + "consequenceStatement", "Weniger Boilerplate.", "de"),
-                literalLang(consequence1, arkarch + "consequenceStatement", "Less boilerplate.", "en")));
+                literalLang(consequence1, arkarch + "statement", "Weniger Boilerplate.", "de"),
+                literalLang(consequence1, arkarch + "statement", "Less boilerplate.", "en")));
 
         final String html = renderer.render(
                 PROJECT, Optional.empty(), Optional.empty(), snapshot, "digest", views(section), DisplayLocale.DEFAULT);
@@ -1110,8 +1110,8 @@ class HtmlReportRendererTest {
                 literal(option1, arknetCore + "position", "1"),
                 literalLang(option1, arknetCore + "name", "Variante A", "de"),
                 literalLang(option1, arknetCore + "name", "Option A", "en"),
-                literalLang(option1, arkarch + "optionRationale", "Weniger Boilerplate.", "de"),
-                literalLang(option1, arkarch + "optionRationale", "Less boilerplate.", "en")));
+                literalLang(option1, arkarch + "rationale", "Weniger Boilerplate.", "de"),
+                literalLang(option1, arkarch + "rationale", "Less boilerplate.", "en")));
 
         final String html = renderer.render(
                 PROJECT, Optional.empty(), Optional.empty(), snapshot, "digest", views(section), DisplayLocale.DEFAULT);

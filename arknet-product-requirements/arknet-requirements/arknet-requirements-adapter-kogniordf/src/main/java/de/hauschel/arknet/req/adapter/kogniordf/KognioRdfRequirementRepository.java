@@ -1616,7 +1616,7 @@ public class KognioRdfRequirementRepository implements RequirementRepository {
      */
     private static final Map<String, String> REFERENCING_PREDICATES = Map.of(
             ArkarchVocabulary.ADDRESSES_REQUIREMENT, "addressesRequirement",
-            ArkreqVocabulary.STEP_REALISES, "stepRealises",
+            ArkreqVocabulary.STEP_REALISES, "realises",
             ArkreqVocabulary.SATISFIES, "satisfies",
             ArkreqVocabulary.DEPENDS_ON, "dependsOn");
 

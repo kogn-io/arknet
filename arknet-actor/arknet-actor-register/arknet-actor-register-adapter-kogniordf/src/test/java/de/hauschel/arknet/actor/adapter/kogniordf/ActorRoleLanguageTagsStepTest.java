@@ -27,6 +27,7 @@ import de.hauschel.arknet.actor.adapter.kogniordf.migration.ActorRoleLanguageTag
 import de.hauschel.arknet.kernel.DisplayLocale;
 import de.hauschel.arknet.persistence.SchemaMigrationStep;
 import de.hauschel.arknet.persistence.SchemaMigrationSteps;
+import de.hauschel.arknet.persistence.MappingTableStep;
 
 /**
  * The migration step {@code 0220-actor-role-language-tags} on an actor and a role as older
@@ -34,6 +35,10 @@ import de.hauschel.arknet.persistence.SchemaMigrationSteps;
  * v0.12.0 stored them, never read from the live vocabulary.
  */
 class ActorRoleLanguageTagsStepTest {
+
+    /** Step 0900 with this context's part of the rename table, run after this step as the migration does. */
+    private static final SchemaMigrationStep VOCABULARY_RENAMES = MappingTableStep.read("0900-vocabulary-renames",
+            ActorRoleLanguageTagsStepTest.class.getClassLoader(), "META-INF/arknet/0900-vocabulary-renames-actor.tsv");
 
     private static final String ARKPROC = "https://w3id.org/arknet/process#";
     private static final String NAME = "https://w3id.org/arknet/core#name";
@@ -139,6 +144,7 @@ class ActorRoleLanguageTagsStepTest {
 
         // when
         step.apply(work(content, Optional.of("en")));
+        VOCABULARY_RENAMES.apply(work(content, Optional.of("en")));
 
         // then
         KognioRdfActorRepositoryFactory.buildGate(DisplayLocale.DEFAULT).enforce(content);

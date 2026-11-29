@@ -143,11 +143,11 @@ public final class UseCaseMcpTools {
             + " and is not reported.";
 
     private static final String TITLE_FIELD = "title";
-    private static final String GOAL_FIELD = "useCaseGoal";
+    private static final String GOAL_FIELD = "goal";
     private static final String SCOPE_FIELD = "designScope";
     private static final String TRIGGER_FIELD = "trigger";
-    private static final String PRECONDITION_FIELD = "useCasePrecondition";
-    private static final String POSTCONDITION_FIELD = "useCasePostcondition";
+    private static final String PRECONDITION_FIELD = "precondition";
+    private static final String POSTCONDITION_FIELD = "postcondition";
     private static final String MAIN_STEP_FIELD = "mainStep";
     private static final String EXTENSION_STEP_FIELD = "extensionStep";
 

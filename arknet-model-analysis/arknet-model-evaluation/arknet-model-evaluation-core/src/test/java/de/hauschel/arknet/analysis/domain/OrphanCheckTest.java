@@ -322,7 +322,7 @@ class OrphanCheckTest {
 
         assertThat(result.unlinkedMentions()).containsExactly(new MentionFinding(
                 ID + "uc-1", "UC-1", ID + "term-9", "TERM-9", "Kunde", "usesTerm",
-                List.of("useCaseGoal", "stepText")));
+                List.of("goal", "stepText")));
         assertThat(result.weakMentions()).isEmpty();
     }
 
@@ -365,7 +365,7 @@ class OrphanCheckTest {
         assertThat(result.unlinkedMentions()).isEmpty();
         assertThat(result.weakMentions()).containsExactly(new WeakMention(
                 ID + "adr-1", "ADR-1", ID + "term-9", "TERM-9", "Kunde", "usesTerm",
-                List.of("adrDecision"), WeakReason.COVERED_BY_REFERENCE, List.of("UC-1")));
+                List.of("decision"), WeakReason.COVERED_BY_REFERENCE, List.of("UC-1")));
     }
 
     @Test

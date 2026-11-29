@@ -919,7 +919,7 @@ class UseCaseMcpToolsTest {
         UseCaseMcpTools bilingual = new UseCaseMcpTools(stub, stub, stub, stub, stub, stub, stub, stub, stub, stub,
                 resolveRoles, resolveTerms, resolveRequirements, resolveConstraints,
                 anchor -> new ResolvedProject(PROJECT, "de", List.of("de", "en")),
-                hints(Map.of("title", Set.of("de", "en"), "useCaseGoal", Set.of("de"),
+                hints(Map.of("title", Set.of("de", "en"), "goal", Set.of("de"),
                         "mainStep", Set.of("de", "en"))));
 
         String rendered = bilingual.update(null, "UC1", "Neuer Titel", "Neues Ziel", null, null, null, null,

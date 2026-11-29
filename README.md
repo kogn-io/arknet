@@ -543,6 +543,22 @@ migration fails for a technical reason is rolled back to its old layout, its
 tools refuse it with a message pointing to that log, and the next start retries. The
 registry's system dataset is not versioned and not migrated.
 
+**Upgrading to 0.13.0 (vocabulary renames):** 0.13.0 renames IRIs of the
+vocabulary (kogn-io/arknet#745, #442): the actor namespace
+`https://w3id.org/arknet/process#` becomes `https://w3id.org/arknet/actor#`, the
+class `arkarch:ArchitectureDecisionRecord` becomes `arkarch:ADR`, property names
+drop their class prefix (`arkarch:adrContext` -> `arkarch:context`,
+`arkreq:useCaseGoal` -> `arkreq:goal`, ...), and `arkreq:position` merges into
+`arknet:position`. The first start of 0.13.0 backs up every project with a
+migration due (see below) and then runs the due steps on each project dataset in
+one transaction: first the repairs of earlier forms, then the renames, so no
+triple with a retired IRI is left. The daemon log carries one report per
+project. Clients that send their own Turtle (`submit`) or SPARQL with the old
+IRIs must switch to the new ones. Once a store ran on 0.13.0, do not start
+0.12.0 or an earlier image on the same storage directory again: it does not know
+the new IRIs and would read the migrated data wrongly. The way back is the backup:
+restore the copy as described below, then start the earlier image.
+
 Before it changes a project, the daemon backs it up: a byte-exact copy of the
 project's directory in `.arknet-backups/` inside the storage directory
 (`~/.arknet/rdf/.arknet-backups/` with the documented mount, `/data/rdf/.arknet-backups/`
@@ -605,13 +621,13 @@ Active modules (consumed by a bounded context or a component). Each Maven module
 
 | Module | Maven module | Prefix | Concepts |
 |--------|--------------|--------|----------|
-| `arknet-core.ttl` | `arknet-ontology` | `arknet:` | Generic utility vocabulary (name, description, ...), reusable across every module |
+| `arknet-core.ttl` | `arknet-ontology` | `arknet:` | Generic utility vocabulary (name, description, `position` -- the order of every child resource, ...), reusable across every module |
 | `arknet-ddd.ttl` | `arknet-domain-modelling-ontology` | `arkddd:` | BoundedContext with its subdomain classification as a flat field (`subdomainType`, `SubdomainType`), ContextRelationship, RelationshipType -- the strategic-DDD concepts `arknet-bounded-context` actually writes. Namespace shared with the parked `arknet-ddd_parked.ttl` below (Domain, Subdomain, ContextMap, tactical DDD) |
-| `arknet-actor.ttl` | `arknet-actor-ontology` | `arkproc:` | Actor (a `prov:Agent` subclass), HumanActor, SystemActor, LegalActor, GroupActor -- split out of `parked/arknet-process.ttl`; the only slice of that module a BC touches -- plus Role and its occupancy edge `filledBy` (Role -> Actor, multi-valued, optional; ADR-37). `arknet-actor-register` persists both the Actor taxonomy and Role; `arknet-use-cases` only reads the latter (resolving a use case's `primaryRole`/`supportingRole` by `ROLE-N` code), never writes |
-| `arknet-requirements.ttl` | `arknet-product-requirements-ontology` | `arkreq:` | Requirement (FR/NFR), UseCase, Constraint, Priority (MoSCoW), Status, Milestone, Release |
+| `arknet-actor.ttl` | `arknet-actor-ontology` | `arkact:` | Actor (a `prov:Agent` subclass), HumanActor, SystemActor, LegalActor, GroupActor -- split out of `parked/arknet-process.ttl`; the only slice of that module a BC touches -- plus Role and its occupancy edge `filledBy` (Role -> Actor, multi-valued, optional; ADR-37). `arknet-actor-register` persists both the Actor taxonomy and Role; `arknet-use-cases` only reads the latter (resolving a use case's `primaryRole`/`supportingRole` by `ROLE-N` code), never writes. Namespace `https://w3id.org/arknet/actor#`; up to 0.12.0 `https://w3id.org/arknet/process#` |
+| `arknet-requirements.ttl` | `arknet-product-requirements-ontology` | `arkreq:` | Requirement (FR/NFR), UseCase, Constraint, Priority (MoSCoW), Status; property names without a class prefix (`goal`, `precondition`, `postcondition`, `statement`, `realises`), steps and acceptance criteria ordered by `arknet:position`, plus Milestone and Release as declared vocabulary without a write path |
 | `arknet-provenance.ttl` | `arknet-ontology` | `arkprov:` | Revision, head -- the PROV-O-based revision trail of earlier versions; no write path uses it since versioning moved to the library |
 | `arknet-project.ttl` | `arknet-project-registry-ontology` | `arkprj:` | Project, Anchor, AnchorType -- the registered store identity -- plus its two language fields: `defaultLanguage` (single-valued fallback) and `maintainedLanguage` (multi-valued commitment) |
-| `arknet-architecture.ttl` | `arknet-architecture-decisions-ontology` | `arkarch:` | ArchitectureDecisionRecord, its text properties, the supersededBy/supersedes/relatedTo/addressesRequirement/affectsContext/usesTerm relations and the five ADRStatus individuals -- the ISO-42010 slice `arknet-adr` actually writes. Namespace shared with the parked `arknet-architecture_parked.ttl` below |
+| `arknet-architecture.ttl` | `arknet-architecture-decisions-ontology` | `arkarch:` | ADR, its text properties (`context`, `decision`, `status`), consequences (`statement`) and considered options (`rationale`, `outcome`), the supersededBy/supersedes/relatedTo/addressesRequirement/affectsContext/usesTerm relations and the five ADRStatus individuals -- the ISO-42010 slice `arknet-adr` actually writes. Namespace shared with the parked `arknet-architecture_parked.ttl` below |
 | `arknet-resource.ttl` | `arknet-ontology` | `arkres:` | Activity and its kinds Create, Update, AddTo, RemoveFrom, UpdateIn, Delete with their properties, and the rule data the shape files carry for generic access (ResourceType, codePrefix, childKind, orderedBy, and the status rules initialStatus, Transition/transition with fromStatus, toStatus and condition, deletableIn, and the before/after rules FieldGroup/fieldGroup with groupField and editableIn, immutable, and Default/default with defaultField, defaultValue and today, and the reading hint labelField) -- the vocabulary of `arknet-resource-access`, not the namespace of a Bounded Context; no resource of the model is typed with one of its classes |
 
 Parked modules (under `src/main/resources/parked/` of the Maven module named, no BC consumes them yet, not published):
@@ -620,7 +636,7 @@ Parked modules (under `src/main/resources/parked/` of the Maven module named, no
 |--------|--------------|--------|----------|
 | `arknet-ddd_parked.ttl` | `arknet-domain-modelling-ontology` | `arkddd:` | Domain and Subdomain as classes with their edges (`partOf`, `hasContext`, `hasSubdomain`), ContextMap, plus the full tactical-DDD layer (Aggregate, Entity, ValueObject, DomainEvent, Command, Query, DomainService, Repository, Factory, Policy, Saga, Invariant); no BC, no Java reference. Shares its namespace with the active `arknet-ddd.ttl` above (BoundedContext, SubdomainType) |
 | `arknet-process.ttl` | `arknet-actor-ontology` | `arkproc:` | Process, Step, State, StateTransition, BusinessRule, Outcome -- `Actor` moved to `arknet-actor.ttl` above; the rest is unconsumed and `arkproc:Step` predates/duplicates the live `arkreq:Step` (different properties entirely) -- reconcile before reviving |
-| `arknet-architecture_parked.ttl` | `arknet-architecture-decisions-ontology` | `arkarch:` | Architecture, ArchitectureDescription, Stakeholder, Concern, Viewpoint, View -- the rest of the ISO-42010 architecture description; no BC, no Java reference. Shares its namespace with the active `arknet-architecture.ttl` above (ADR) |
+| `arknet-architecture_parked.ttl` | `arknet-architecture-decisions-ontology` | `arkarch:` | Architecture, ArchitectureDescription, Stakeholder, Concern, Viewpoint, View -- the rest of the ISO-42010 architecture description; no BC, no Java reference. Also the flat decision texts `adrConsequences`/`adrAlternatives` that consequences and considered options replaced, removed from stored records by the schema migration. Shares its namespace with the active `arknet-architecture.ttl` above (ADR) |
 | `arknet-privacy.ttl` | `arknet-ontology` | `arkpriv:` | DataCategory, LegalBasis, ProcessingPurpose, DataSubjectRight, TechnicalMeasure, PrivacyImpactAssessment |
 
 Not created yet (no file at all, just an intended future namespace):

@@ -2007,7 +2007,7 @@ class KognioRdfRequirementRepositoryTest {
     @Test
     void deleteRejectsARequirementStillReferencedByAUseCaseStep() {
         assertDeleteRejectedFor("https://w3id.org/arknet/model/content",
-                ArkreqVocabulary.STEP_REALISES, "stepRealises");
+                ArkreqVocabulary.STEP_REALISES, "realises");
     }
 
     /** {@code oslc_rm:satisfies}, the use case's own edge at the requirement it fulfils. */

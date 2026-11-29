@@ -93,7 +93,7 @@ public final class ConstraintMcpTools {
             + " and is not reported.";
 
     private static final String TITLE_FIELD = "title";
-    private static final String STATEMENT_FIELD = "constraintStatement";
+    private static final String STATEMENT_FIELD = "statement";
 
     /**
      * The multilingual fields {@code constraint_update} can write, as {@code FieldLanguageLookup} keys - the

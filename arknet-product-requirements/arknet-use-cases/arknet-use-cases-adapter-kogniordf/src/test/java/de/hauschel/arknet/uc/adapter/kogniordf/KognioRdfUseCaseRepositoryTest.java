@@ -988,7 +988,7 @@ class KognioRdfUseCaseRepositoryTest {
 
         WriteConstraintViolationException ex = assertThrows(WriteConstraintViolationException.class,
                 () -> gate.enforce(ModelGraphs.toGraph(twoGoals)));
-        assertTrue(ex.getMessage().contains("useCaseGoal"), ex.getMessage());
+        assertTrue(ex.getMessage().contains("goal"), ex.getMessage());
     }
 
     /**

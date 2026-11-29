@@ -28,6 +28,7 @@ import io.kogn.rdf.terms.Triple;
 import de.hauschel.arknet.kernel.DisplayLocale;
 import de.hauschel.arknet.persistence.SchemaMigrationStep;
 import de.hauschel.arknet.persistence.ShaclWriteGate;
+import de.hauschel.arknet.persistence.MappingTableStep;
 
 /**
  * Runs one migration step as a pure transformation: a content graph written as Turtle goes in, the
@@ -47,6 +48,10 @@ final class StepFixture {
             """;
 
     private static final String SHAPES_RESOURCE = "/architecture-shapes.ttl";
+
+    /** Step 0900 with this context's part of the rename table. */
+    private static final SchemaMigrationStep VOCABULARY_RENAMES = MappingTableStep.read("0900-vocabulary-renames",
+            StepFixture.class.getClassLoader(), "META-INF/arknet/0900-vocabulary-renames-architecture-decisions.tsv");
 
     private StepFixture() {
     }
@@ -135,15 +140,20 @@ final class StepFixture {
     }
 
     /**
-     * The violations the write gate over the shipped architecture shapes finds in {@code graph}.
+     * The violations the write gate over the shipped architecture shapes finds in {@code graph}, after
+     * step 0900 renamed a copy of it to the target vocabulary: the fixtures spell out the IRIs of
+     * v0.12.0, and the migration runs every step of this adapter before the renames.
      *
      * @param graph the graph
      * @return the violation descriptions, empty if it conforms
      */
     static List<String> violations(ReadableGraph graph) {
+        Graph renamed = new SimpleRdf().createGraph();
+        graph.stream().forEach(renamed::add);
+        run(VOCABULARY_RENAMES, renamed);
         ShaclWriteGate gate = new ShaclWriteGate(new ShaclValidationRdf4j(), shapes(), new SimpleRdf().createGraph(),
                 ValidationOptions.defaults(), DisplayLocale.DEFAULT);
-        return gate.violations(graph, new SimpleRdf().createGraph());
+        return gate.violations(renamed, new SimpleRdf().createGraph());
     }
 
     private static ReadableGraph shapes() {

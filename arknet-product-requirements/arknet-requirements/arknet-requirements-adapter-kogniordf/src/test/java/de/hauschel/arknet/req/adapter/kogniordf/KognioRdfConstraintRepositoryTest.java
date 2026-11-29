@@ -397,7 +397,7 @@ class KognioRdfConstraintRepositoryTest {
         WriteConstraintViolationException ex = assertThrows(WriteConstraintViolationException.class,
                 () -> KognioRdfRequirementRepositoryFactory.buildGate(DisplayLocale.DEFAULT).enforce(candidate));
 
-        assertTrue(ex.getMessage().contains("constraintStatement"), ex.getMessage());
+        assertTrue(ex.getMessage().contains("statement"), ex.getMessage());
     }
 
     // ---- delete (kogn-io/arknet#481) ----------------------------------------------------------

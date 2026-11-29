@@ -27,6 +27,7 @@ import de.hauschel.arknet.kernel.DisplayLocale;
 import de.hauschel.arknet.persistence.SchemaMigrationStep;
 import de.hauschel.arknet.persistence.SchemaMigrationSteps;
 import de.hauschel.arknet.req.adapter.kogniordf.migration.ConstraintLanguageTagsStep;
+import de.hauschel.arknet.persistence.MappingTableStep;
 
 /**
  * The migration step {@code 0210-constraint-language-tags} on a constraint as older releases
@@ -34,6 +35,10 @@ import de.hauschel.arknet.req.adapter.kogniordf.migration.ConstraintLanguageTags
  * them, never read from the live vocabulary.
  */
 class ConstraintLanguageTagsStepTest {
+
+    /** Step 0900 with this context's part of the rename table, run after this step as the migration does. */
+    private static final SchemaMigrationStep VOCABULARY_RENAMES = MappingTableStep.read("0900-vocabulary-renames",
+            ConstraintLanguageTagsStepTest.class.getClassLoader(), "META-INF/arknet/0900-vocabulary-renames-product-requirements.tsv");
 
     private static final String ARKREQ = "https://w3id.org/arknet/requirements#";
     private static final String TITLE = "http://purl.org/dc/terms/title";
@@ -133,6 +138,7 @@ class ConstraintLanguageTagsStepTest {
 
         // when
         step.apply(work(content, Optional.of("en")));
+        VOCABULARY_RENAMES.apply(work(content, Optional.of("en")));
 
         // then
         KognioRdfRequirementRepositoryFactory.buildGate(DisplayLocale.DEFAULT).enforce(content);

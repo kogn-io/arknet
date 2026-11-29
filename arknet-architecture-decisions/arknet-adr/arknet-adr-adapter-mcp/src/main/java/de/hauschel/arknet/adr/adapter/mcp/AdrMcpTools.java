@@ -163,8 +163,8 @@ public final class AdrMcpTools {
             + " and is not reported.";
 
     private static final String NAME_FIELD = "name";
-    private static final String CONTEXT_FIELD = "adrContext";
-    private static final String DECISION_FIELD = "adrDecision";
+    private static final String CONTEXT_FIELD = "context";
+    private static final String DECISION_FIELD = "decision";
     private static final String CONSEQUENCE_FIELD = "consequence";
     private static final String CONSIDERED_OPTION_FIELD = "consideredOption";
 

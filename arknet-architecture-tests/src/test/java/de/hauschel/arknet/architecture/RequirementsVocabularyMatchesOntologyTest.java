@@ -145,8 +145,13 @@ class RequirementsVocabularyMatchesOntologyTest {
                 + "read path (StoreResource) does not name individuals";
         String statusProperty = "known open duplicate: StoreResource in arknet-persistence-support keeps its own "
                 + "private copy of this IRI, so a rename would not turn that read path red";
+        String unused = "declared only: no Java code writes or reads it";
+        String planning = "milestone/release planning term; no Java code writes or reads it";
         for (String term : new String[] {"rationale", "qualityCategory"}) {
             terms.put(ARKREQ_NAMESPACE + term, owned);
+        }
+        for (String term : new String[] {"stepLabel", "stepOutcome"}) {
+            terms.put(ARKREQ_NAMESPACE + term, unused);
         }
         for (String term : new String[] {"status", "priority"}) {
             terms.put(ARKREQ_NAMESPACE + term, statusProperty);
@@ -155,6 +160,11 @@ class RequirementsVocabularyMatchesOntologyTest {
                 "RequirementStatus", "Proposed", "Accepted", "Implemented", "Verified", "Rejected",
                 "Deprecated"}) {
             terms.put(ARKREQ_NAMESPACE + term, individual);
+        }
+        for (String term : new String[] {"Milestone", "milestoneTitle", "dueDate", "MilestoneState",
+                "Open", "Closed", "milestoneState", "Release", "releaseVersion", "releaseDate", "plannedFor",
+                "deliveredIn"}) {
+            terms.put(ARKREQ_NAMESPACE + term, planning);
         }
         terms.put(ARKREQ_NAMESPACE + "realizedBy",
                 "edge no read path traverses or tests (the traversal uses arkreq:realises)");

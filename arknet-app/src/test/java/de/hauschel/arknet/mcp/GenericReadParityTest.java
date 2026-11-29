@@ -210,8 +210,8 @@ class GenericReadParityTest {
             }
             // the typed list shows code, status and name only; the generic one shows them compact and full
             assertListed(store.bean(AdrMcpTools.class).list(null, null, store.anchor()),
-                    store.list("ArchitectureDecisionRecord", null, true, null),
-                    store.list("ArchitectureDecisionRecord", null, null, null), code, "Use RDF identities",
+                    store.list("ADR", null, true, null),
+                    store.list("ADR", null, null, null), code, "Use RDF identities",
                     "Proposed", new Fact[] {Fact.same(code), Fact.same("Use RDF identities"),
                             new Fact("PROPOSED", "arkarch:Proposed")});
         });
