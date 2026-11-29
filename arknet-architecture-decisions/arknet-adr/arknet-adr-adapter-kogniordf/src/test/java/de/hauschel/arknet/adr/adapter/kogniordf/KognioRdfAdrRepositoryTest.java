@@ -270,7 +270,7 @@ class KognioRdfAdrRepositoryTest {
     }
 
     /**
-     * A store-first {@code arkarch:adrStatus} value the gate's {@code sh:in} list admits
+     * A store-first {@code arkarch:status} value the gate's {@code sh:in} list admits
      * but {@link de.hauschel.arknet.adr.adapter.kogniordf.KognioRdfAdrRepository} cannot decode
      * (there is none left, now that all five lifecycle individuals are decoded) is simulated with a
      * value the shape does not even admit, the only way left to reach the unresolvable branch: the
@@ -341,7 +341,7 @@ class KognioRdfAdrRepositoryTest {
      * The third rejection {@link Adr}'s compact constructor raises - {@code supersededBy} naming the
      * decision itself - reaches the read path too, and unlike the other two no shape stands in its
      * way at write time either ({@code ashapes:ADR-supersededBy} constrains count, node kind and
-     * class, never disjointness with the subject). Paired with {@code arkarch:adrStatus Superseded}
+     * class, never disjointness with the subject). Paired with {@code arkarch:status Superseded}
      * it even satisfies the bi-implication, so this is the one self-reference that would otherwise
      * reach the constructor and take down every read of the project (kogn-io/arknet#359).
      */
@@ -772,7 +772,7 @@ class KognioRdfAdrRepositoryTest {
      * kogn-io/arknet#376: RDF4J 6.x's ShaclSail measurably misfires the (pre-fix)
      * {@code sh:qualifiedValueShape}/{@code sh:qualifiedMaxCount 1} form of {@code
      * ashapes:ADR-consideredOption-atMostOneChosen} whenever the validated data graph carries a
-     * <em>second</em> {@code arkarch:ArchitectureDecisionRecord} focus node beside the one actually
+     * <em>second</em> {@code arkarch:ADR} focus node beside the one actually
      * being written - exactly the shape of a {@code relatedTo}/{@code supersededBy} peer's
      * validation-only {@code assertedContext} copy ({@link KognioRdfAdrRepository
      * #crossReferenceAssertedContext}), even though the peer carries zero considered options of its
@@ -1420,7 +1420,7 @@ class KognioRdfAdrRepositoryTest {
     }
 
     /**
-     * {@code ashapes:ADR-relatedTo} carries {@code sh:class arkarch:ArchitectureDecisionRecord}, so
+     * {@code ashapes:ADR-relatedTo} carries {@code sh:class arkarch:ADR}, so
      * an edge pointing at something that is not a recorded decision is refused at the gate and
      * nothing is written. The application service resolves peer codes before it ever gets here, so
      * this only fires for a caller reaching past it - which is exactly what the shape is for.
@@ -1608,7 +1608,7 @@ class KognioRdfAdrRepositoryTest {
      * concurrent {@code compareAndUpdate} landing between the two reads let the caller's stale state
      * pair with a fresher head and win a CAS it should have lost). That join must survive the
      * row-multiplication pattern this adapter otherwise tolerates: a store-first second
-     * {@code arkarch:adrContext} triple multiplies the query's rows, and the head - one triple,
+     * {@code arkarch:context} triple multiplies the query's rows, and the head - one triple,
      * repeated identically on every row of the cross product - must still collapse to the single
      * value {@link #currentHeadOf} observes, not be lost or duplicated by the extra join.
      */

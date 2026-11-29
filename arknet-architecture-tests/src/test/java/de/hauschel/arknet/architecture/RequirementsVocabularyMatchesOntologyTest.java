@@ -167,7 +167,7 @@ class RequirementsVocabularyMatchesOntologyTest {
             terms.put(ARKREQ_NAMESPACE + term, planning);
         }
         terms.put(ARKREQ_NAMESPACE + "realizedBy",
-                "edge no read path traverses or tests (the traversal uses arkreq:stepRealises)");
+                "edge no read path traverses or tests (the traversal uses arkreq:realises)");
         return terms;
     }
 }

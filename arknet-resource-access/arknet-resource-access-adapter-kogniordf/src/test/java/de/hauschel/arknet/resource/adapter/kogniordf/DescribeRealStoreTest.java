@@ -204,7 +204,7 @@ class DescribeRealStoreTest {
         FieldDescription criteria = fields.get("arkreq:acceptanceCriterion");
         assertEquals(Kind.CHILDREN, criteria.kind());
         assertEquals("AC", criteria.children().orElseThrow().kind());
-        assertEquals("arkreq:position", criteria.children().orElseThrow().orderedBy());
+        assertEquals("arknet:position", criteria.children().orElseThrow().orderedBy());
         assertFalse(criteria.children().orElseThrow().fields().isEmpty());
         assertTrue(description.example().contains("@prefix arkreq: <https://w3id.org/arknet/requirements#> ."),
                 description.example());
@@ -223,10 +223,10 @@ class DescribeRealStoreTest {
     @Test
     void anArchitectureDecisionShowsItsStatusTransitionsConditionsAndDefaults() {
         // when
-        StatusRules status = DESCRIBER.describe("arkarch:ArchitectureDecisionRecord", "en").status().orElseThrow();
+        StatusRules status = DESCRIBER.describe("arkarch:ADR", "en").status().orElseThrow();
 
         // then
-        assertEquals("arkarch:adrStatus", status.field());
+        assertEquals("arkarch:status", status.field());
         assertEquals("arkarch:Proposed", status.initialStatus());
         assertEquals(List.of("arkarch:Accepted -> arkarch:Deprecated", "arkarch:Accepted -> arkarch:Superseded",
                 "arkarch:Proposed -> arkarch:Accepted", "arkarch:Proposed -> arkarch:Rejected",
@@ -238,7 +238,7 @@ class DescribeRealStoreTest {
                 accepting.conditions().stream().map(StatusRules.Condition::shape).toList());
         assertTrue(accepting.conditions().stream().anyMatch(condition -> condition.messages().contains(
                 "A decision with considered options is accepted only when exactly one arkarch:consideredOption"
-                        + " has arkarch:optionOutcome arkarch:Chosen.")), accepting.conditions().toString());
+                        + " has arkarch:outcome arkarch:Chosen.")), accepting.conditions().toString());
         assertEquals(List.of(new StatusRules.DefaultValue("arkarch:decisionDate", "arkres:today", true)),
                 accepting.defaults());
         StatusRules.Transition superseding = transition(status, "arkarch:Accepted", "arkarch:Superseded");
@@ -251,12 +251,12 @@ class DescribeRealStoreTest {
     @Test
     void anArchitectureDecisionShowsTheFieldsFrozenOnceDecided() {
         // when
-        StatusRules status = DESCRIBER.describe("arkarch:ArchitectureDecisionRecord", "en").status().orElseThrow();
+        StatusRules status = DESCRIBER.describe("arkarch:ADR", "en").status().orElseThrow();
 
         // then
         assertEquals(1, status.frozenGroups().size());
         StatusRules.FieldGroup group = status.frozenGroups().get(0);
-        assertEquals(List.of("arkarch:adrContext", "arkarch:adrDecision", "arkarch:consequence",
+        assertEquals(List.of("arkarch:context", "arkarch:decision", "arkarch:consequence",
                 "arkarch:consideredOption", "arkarch:decisionDate", "arknet:name"), group.fields());
         assertEquals(List.of("arkarch:Proposed"), group.editableIn());
     }
@@ -264,7 +264,7 @@ class DescribeRealStoreTest {
     @Test
     void conditionNamesAndDefaultsDeclareTheirPrefixes() {
         // when
-        ResourceTypeDescription description = DESCRIBER.describe("arkarch:ArchitectureDecisionRecord", "de");
+        ResourceTypeDescription description = DESCRIBER.describe("arkarch:ADR", "de");
 
         // then
         assertTrue(description.prefixDeclarations().contains("@prefix ashapes: <"), description.prefixDeclarations());
@@ -305,7 +305,7 @@ class DescribeRealStoreTest {
     @Test
     void theDescriptionDeclaresEveryPrefixItsFieldsNameNotOnlyThoseOfTheExample() {
         // when
-        ResourceTypeDescription description = DESCRIBER.describe("arkarch:ArchitectureDecisionRecord", "en");
+        ResourceTypeDescription description = DESCRIBER.describe("arkarch:ADR", "en");
 
         // then
         assertTrue(byName(description).get("arkarch:usesTerm").valueTypes().contains("skos:Concept"));

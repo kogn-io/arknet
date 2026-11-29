@@ -20,6 +20,7 @@
 ##############################################################################
 
 @prefix arkproc: <https://w3id.org/arknet/process#> .
+@prefix arkact: <https://w3id.org/arknet/actor#> .
 @prefix arkddd:  <https://w3id.org/arknet/ddd#> .
 @prefix owl:     <http://www.w3.org/2002/07/owl#> .
 @prefix rdf:     <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
@@ -39,12 +40,12 @@
     owl:imports      <https://w3id.org/arknet/ddd> ;
     dcterms:title    "arknet Process Ontology (parked)"@en ;
     dcterms:description "Fachliche Prozesse, Zustandsmaschinen, Geschaeftsregeln und Outcomes fuer DDD. Akteure siehe arknet-actor.ttl."@de ;
-    dcterms:version  "0.2.0" ;
+    dcterms:version  "0.3.0" ;
     dcterms:created  "2026-03-23"^^xsd:date ;
     dcterms:rights   "CC-BY-4.0" ;
     vann:preferredNamespacePrefix "arkproc" ;
     vann:preferredNamespaceUri    "https://w3id.org/arknet/process#" ;
-    owl:versionInfo  "0.2.0" .
+    owl:versionInfo  "0.3.0" .
 
 
 ##############################################################################
@@ -245,7 +246,7 @@ arkproc:stepOrder a owl:DatatypeProperty ;
 
 arkproc:performedBy a owl:ObjectProperty ;
     rdfs:domain arkproc:Step ;
-    rdfs:range  arkproc:Actor ;
+    rdfs:range  arkact:Actor ;
     rdfs:label  "performed by"@en , "ausgefuehrt von"@de ;
     rdfs:comment "The actor who performs this step."@en ,
                  "Der Akteur, der diesen Schritt ausfuehrt."@de .
@@ -338,7 +339,7 @@ arkproc:triggeredByEvent a owl:ObjectProperty ;
 
 arkproc:initiatedBy a owl:ObjectProperty ;
     rdfs:domain arkproc:Process ;
-    rdfs:range  arkproc:Actor ;
+    rdfs:range  arkact:Actor ;
     rdfs:label  "initiated by"@en , "initiiert durch"@de ;
     rdfs:comment "The actor who initiates this process."@en ,
                  "Der Akteur, der diesen Prozess initiiert."@de .

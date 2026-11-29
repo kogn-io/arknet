@@ -22,6 +22,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import de.hauschel.arknet.persistence.ArknetVocabulary;
 import de.hauschel.arknet.persistence.ArkarchVocabulary;
 import de.hauschel.arknet.persistence.ArkdddVocabulary;
 import de.hauschel.arknet.persistence.ArkprocVocabulary;
@@ -78,7 +79,7 @@ class SubmitCodeAssignmentRealStoreConcurrencyTest {
                                 .with(DCT_TITLE, text(label, EN))
                                 .with(DCT_DESCRIPTION, text("Does " + label + ".", EN))
                                 .with(ArkreqVocabulary.ACCEPTANCE_CRITERION, Node.fields()
-                                        .with(ArkreqVocabulary.POSITION, integer(1))
+                                        .with(ArknetVocabulary.POSITION, integer(1))
                                         .with(ArkreqVocabulary.CRITERION_TEXT, text("Works.", EN)).value()))),
                 new CodedType("UC", fixture -> fixture.created(role(fixture.created(actor("Architect")), "Modeller")),
                         (role, label) -> document().create(Node.typed(ArkreqVocabulary.USE_CASE_TYPE)
@@ -86,7 +87,7 @@ class SubmitCodeAssignmentRealStoreConcurrencyTest {
                                 .with(ArkreqVocabulary.USE_CASE_GOAL, text(label + " is done.", EN))
                                 .with(ArkreqVocabulary.PRIMARY_ROLE, iri(role))
                                 .with(ArkreqVocabulary.MAIN_STEP, Node.fields()
-                                        .with(ArkreqVocabulary.POSITION, integer(1))
+                                        .with(ArknetVocabulary.POSITION, integer(1))
                                         .with(ArkreqVocabulary.STEP_TEXT, text("Does it.", EN)).value()))));
     }
 

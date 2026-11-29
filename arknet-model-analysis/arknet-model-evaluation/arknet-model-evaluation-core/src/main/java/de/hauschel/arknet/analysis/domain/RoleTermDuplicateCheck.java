@@ -19,7 +19,7 @@ import de.hauschel.arknet.persistence.Triple;
 import de.hauschel.arknet.persistence.ArkprocVocabulary;
 
 /**
- * Finds a role ({@code arkproc:Role}) and a glossary term ({@code skos:Concept}) that carry the
+ * Finds a role ({@code arkact:Role}) and a glossary term ({@code skos:Concept}) that carry the
  * same name (kogn-io/arknet#512).
  *
  * <p><strong>Report, never reject.</strong> The record removed by the #433 audit, ADR-39 ("a role

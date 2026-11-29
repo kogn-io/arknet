@@ -33,7 +33,7 @@ import java.util.Objects;
  *                  {@code RCON-1}); maps to {@code dcterms:identifier}
  * @param title     short human-readable summary; maps to {@code dcterms:title}
  * @param statement the constraint in one sentence ("Must run on the JVM", "Budget cap of ...");
- *                  maps to {@code arkreq:constraintStatement} and is required by the requirements
+ *                  maps to {@code arkreq:statement} and is required by the requirements
  *                  SHACL shape
  * @param type      which of the three subtypes this constraint is
  */

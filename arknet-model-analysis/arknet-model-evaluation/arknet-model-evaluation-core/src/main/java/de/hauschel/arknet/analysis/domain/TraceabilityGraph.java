@@ -42,9 +42,9 @@ import de.hauschel.arknet.persistence.ArkreqVocabulary;
  * {@code arkarch:addressesRequirement} (ADR -&gt; Requirement), {@code arkarch:affectsContext}
  * (ADR -&gt; BoundedContext), {@code arkarch:usesTerm} (ADR -&gt; Term, kogn-io/arknet#393) and
  * {@code arkarch:supersededBy} (ADR -&gt; ADR, written on the
- * superseded decision, issue #69/kogn-io/arknet#357), {@code arkproc:filledBy} (Role -&gt; Actor,
+ * superseded decision, issue #69/kogn-io/arknet#357), {@code arkact:filledBy} (Role -&gt; Actor,
  * ADR-37/kogn-io/arknet#405), and the
- * two-hop {@code arkreq:mainStep}/{@code arkreq:extensionStep} then {@code arkreq:stepRealises}
+ * two-hop {@code arkreq:mainStep}/{@code arkreq:extensionStep} then {@code arkreq:realises}
  * (UseCase -&gt; Step -&gt; Requirement). It also exposes the requirement/use-case/bounded-context/ADR
  * prose ({@code dcterms:description}/{@code arkreq:acceptanceCriterion}, {@link
  * #useCaseFieldTexts(String)}, {@code arkddd:domainVision}, {@link #adrFieldTexts(String)}, issue
@@ -54,7 +54,7 @@ import de.hauschel.arknet.persistence.ArkreqVocabulary;
  * supportingRole} edges in the <em>forward</em> direction too ({@link #rolesOf(String)}/{@link
  * #useCasesOf(String)}), plus {@code filledBy} in reverse ({@link #rolesFilledBy(String)},
  * kogn-io/arknet#524) for its "Actors" section, and {@code term_cooccurrence} reuses the same
- * prose-scanning idea for a use case's {@code arkreq:useCaseGoal} ({@link
+ * prose-scanning idea for a use case's {@code arkreq:goal} ({@link
  * #useCaseFieldTexts(String)}, issue #108).
  *
  * <p>Built once per read from a {@link StoreSnapshot} - the same generic {@code SELECT ?s ?p
@@ -113,7 +113,7 @@ public final class TraceabilityGraph {
      * Requirement) and {@code arkreq:dependsOn} (Requirement -&gt; Requirement) block
      * {@code req_delete}; {@code arkreq:includesUseCase}/{@code arkreq:extendsUseCase} (UseCase -&gt;
      * UseCase) block {@code uc_delete}. Only {@code oslc_rm:satisfies} is written by a tool today
-     * ({@code uc_add}/{@code uc_update} mint it alongside a step's {@code arkreq:stepRealises}),
+     * ({@code uc_add}/{@code uc_update} mint it alongside a step's {@code arkreq:realises}),
      * so that one was a live edge this traversal did not follow, not a precaution. The other four
      * are declared by a shipped ontology or shape all the same, which is precisely the store-first
      * shape the guards exist to catch, so this side has to see them too (see
@@ -189,7 +189,7 @@ public final class TraceabilityGraph {
      */
     private static final String SUPERSEDES = ArkarchVocabulary.SUPERSEDES;
 
-    /** {@code arkarch:ArchitectureDecisionRecord} - the type of an architecture decision (issue #406). */
+    /** {@code arkarch:ADR} - the type of an architecture decision (issue #406). */
     private static final String ADR_TYPE = ArkarchVocabulary.ADR_TYPE;
 
     /**
@@ -200,10 +200,10 @@ public final class TraceabilityGraph {
      */
     private static final String NAME = ArkarchVocabulary.NAME;
 
-    /** {@code arkarch:adrContext} - ADR -&gt; why the decision was necessary (issue #406). */
+    /** {@code arkarch:context} - ADR -&gt; why the decision was necessary (issue #406). */
     private static final String ADR_CONTEXT = ArkarchVocabulary.ADR_CONTEXT;
 
-    /** {@code arkarch:adrDecision} - ADR -&gt; what was decided (issue #406). */
+    /** {@code arkarch:decision} - ADR -&gt; what was decided (issue #406). */
     private static final String ADR_DECISION = ArkarchVocabulary.ADR_DECISION;
 
     /**
@@ -213,7 +213,7 @@ public final class TraceabilityGraph {
      */
     private static final String CONSEQUENCE = ArkarchVocabulary.CONSEQUENCE;
 
-    /** {@code arkarch:consequenceStatement} - Consequence -&gt; its multilingual text (issue #406). */
+    /** {@code arkarch:statement} - Consequence -&gt; its multilingual text (issue #406). */
     private static final String CONSEQUENCE_STATEMENT = ArkarchVocabulary.CONSEQUENCE_STATEMENT;
 
     /**
@@ -223,7 +223,7 @@ public final class TraceabilityGraph {
      */
     private static final String CONSIDERED_OPTION = ArkarchVocabulary.CONSIDERED_OPTION;
 
-    /** {@code arkarch:optionRationale} - ConsideredOption -&gt; its multilingual reasoning text (issue #406). */
+    /** {@code arkarch:rationale} - ConsideredOption -&gt; its multilingual reasoning text (issue #406). */
     private static final String OPTION_RATIONALE = ArkarchVocabulary.OPTION_RATIONALE;
 
     // arkddd:ubiquitousLanguageTerm moved to ArkdddVocabulary#UBIQUITOUS_LANGUAGE_TERM with issue
@@ -256,7 +256,7 @@ public final class TraceabilityGraph {
     private static final String BUSINESS_CONSTRAINT_TYPE = ArkreqVocabulary.BUSINESS_CONSTRAINT_TYPE;
     private static final String REGULATORY_CONSTRAINT_TYPE = ArkreqVocabulary.REGULATORY_CONSTRAINT_TYPE;
 
-    // arkproc:HumanActor/SystemActor/LegalActor/GroupActor come from ArkprocVocabulary
+    // arkact:HumanActor/SystemActor/LegalActor/GroupActor come from ArkprocVocabulary
     // (kogn-io/arknet#148): before that class existed, these four type IRIs were each an
     // adapter-private copy duplicated across this class, arknet-actor's KognioRdfActorRepository
     // (the writer) and arknet-use-cases' KognioRdfActorLookup. This class still stays free of any
@@ -268,7 +268,7 @@ public final class TraceabilityGraph {
     private static final String GROUP_ACTOR_TYPE = ArkprocVocabulary.GROUP_ACTOR_TYPE;
 
     /**
-     * {@code arkproc:Role} (ADR-37/kogn-io/arknet#405 Part B/C) - the matrix row type
+     * {@code arkact:Role} (ADR-37/kogn-io/arknet#405 Part B/C) - the matrix row type
      * {@link #roleIris()} collects, since {@code arkreq:primaryRole}/{@code supportingRole}
      * repointed the use-case edges at this type instead of {@link #HUMAN_ACTOR_TYPE} and its three
      * siblings.
@@ -276,7 +276,7 @@ public final class TraceabilityGraph {
     private static final String ROLE_TYPE = ArkprocVocabulary.ROLE_TYPE;
 
     /**
-     * {@code arkproc:filledBy} - Role -&gt; Actor (ADR-37/kogn-io/arknet#405), the same shared
+     * {@code arkact:filledBy} - Role -&gt; Actor (ADR-37/kogn-io/arknet#405), the same shared
      * constant {@code KognioRdfRoleRepository} serialises the occupancy edge with.
      */
     private static final String FILLED_BY = ArkprocVocabulary.FILLED_BY;
@@ -316,7 +316,7 @@ public final class TraceabilityGraph {
      * traversed further from there: the partner bounded context on the relationship's other end is
      * not itself reached (it carries no backward-pointing edge to the relationship) - doing so
      * would need a two-hop traversal analogous to {@code mainStep}/{@code stepRealises}, left for a
-     * follow-up if ever needed. {@code arkproc:filledBy} (Role -&gt; Actor, ADR-37/
+     * follow-up if ever needed. {@code arkact:filledBy} (Role -&gt; Actor, ADR-37/
      * kogn-io/arknet#405) joins the set backwards for the same reason and with the same
      * consistency obligation issue #293 taught: {@code KognioRdfActorRepository}'s delete guard
      * refuses to remove an actor a role still occupies, so leaving the edge out here would let
@@ -457,7 +457,7 @@ public final class TraceabilityGraph {
 
     /**
      * The use case(s) realising a requirement: hops from the requirement backwards through
-     * {@code arkreq:stepRealises} to the realising {@code arkreq:Step}(s), then backwards again
+     * {@code arkreq:realises} to the realising {@code arkreq:Step}(s), then backwards again
      * through {@code arkreq:mainStep}/{@code arkreq:extensionStep} to the owning use case(s). A
      * step is aggregate-internal (see CLAUDE.md's use-cases module note) and never itself
      * returned - only the use case that owns it.
@@ -502,7 +502,7 @@ public final class TraceabilityGraph {
     }
 
     /**
-     * @return the IRIs of every {@code arkproc:HumanActor}/{@code SystemActor}/{@code LegalActor}/
+     * @return the IRIs of every {@code arkact:HumanActor}/{@code SystemActor}/{@code LegalActor}/
      *         {@code GroupActor} in the project, sorted - independent of which named graph it
      *         lives in: since issue #336 an actor lives in {@code arknet-actor}'s own register
      *         graph rather than the ubiquitous-language graph, but this traversal is graph-agnostic
@@ -517,10 +517,10 @@ public final class TraceabilityGraph {
     }
 
     /**
-     * @return the IRIs of every {@code arkproc:Role} in the project, sorted - independent of
+     * @return the IRIs of every {@code arkact:Role} in the project, sorted - independent of
      *         whether any use case references it via {@code arkreq:primaryRole}/{@code
      *         supportingRole} (ADR-37/kogn-io/arknet#405 Part C, formerly {@link #actorIris()}'s
-     *         four concrete Actor types before this edge repointed at {@code arkproc:Role}).
+     *         four concrete Actor types before this edge repointed at {@code arkact:Role}).
      *         {@code role_usecase_matrix}'s "Roles" section unions this with
      *         {@link #rolesOf(String)}'s results so a role nobody's use case references yet still
      *         appears, instead of silently disappearing from a matrix whose own tool description
@@ -534,8 +534,8 @@ public final class TraceabilityGraph {
      * The role(s) a use case references: its {@code arkreq:primaryRole} plus every
      * {@code arkreq:supportingRole} - the forward direction of the same two edges
      * {@link #DEPENDENT_EDGE_PREDICATES} already traverses backwards for {@link #dependents(String)}
-     * (issue #108; ADR-37/kogn-io/arknet#405 Part C repointed both edges from {@code arkproc:Actor}
-     * at {@code arkproc:Role}).
+     * (issue #108; ADR-37/kogn-io/arknet#405 Part C repointed both edges from {@code arkact:Actor}
+     * at {@code arkact:Role}).
      *
      * @return the role IRIs, sorted, deduplicated
      */
@@ -568,7 +568,7 @@ public final class TraceabilityGraph {
     }
 
     /**
-     * The role(s) occupying an actor via {@code arkproc:filledBy} - the reverse lookup of that
+     * The role(s) occupying an actor via {@code arkact:filledBy} - the reverse lookup of that
      * edge (Role -&gt; filledBy -&gt; Actor), mirroring {@link #useCasesOf(String)}'s reverse
      * lookup of {@code primaryRole}/{@code supportingRole}. Since ADR-37/kogn-io/arknet#405 Part B
      * a Role and an Actor are separate resources - {@code filledBy} is the only edge connecting a
@@ -610,7 +610,7 @@ public final class TraceabilityGraph {
      *
      *         <p>No longer checks {@code arkreq:primaryRole}/{@code supportingRole}: since issue
      *         #336 an actor/role is not a glossary term, and since ADR-37/kogn-io/arknet#405 Part C
-     *         these two edges target {@code arkproc:Role} rather than a term-facetted resource, so
+     *         these two edges target {@code arkact:Role} rather than a term-facetted resource, so
      *         an incoming edge of either predicate on a {@code skos:Concept} cannot occur under a
      *         well-formed write path; the pre-#336 compatibility branch this method carried for a
      *         term-facetted actor is removed along with the edge it checked for (Vorentscheidung
@@ -693,7 +693,7 @@ public final class TraceabilityGraph {
         return subjectsOfType(BOUNDED_CONTEXT_TYPE);
     }
 
-    /** @return the IRIs of every {@code arkarch:ArchitectureDecisionRecord}, sorted (issue #406). */
+    /** @return the IRIs of every {@code arkarch:ADR}, sorted (issue #406). */
     public List<String> adrIris() {
         return subjectsOfType(ADR_TYPE);
     }
@@ -759,7 +759,7 @@ public final class TraceabilityGraph {
 
     /**
      * @return every text field of a use case that can carry ubiquitous-language prose: its
-     *         {@code arkreq:useCaseGoal}/{@code designScope}/{@code trigger}/{@code
+     *         {@code arkreq:goal}/{@code designScope}/{@code trigger}/{@code
      *         useCasePrecondition}/{@code useCasePostcondition} literals, plus the {@code
      *         arkreq:stepText} of every main-flow and extension step reached via {@code
      *         arkreq:mainStep}/{@code extensionStep} - the same two-hop read {@link
@@ -867,7 +867,7 @@ public final class TraceabilityGraph {
      * <p><strong>How far the role exemption actually reaches</strong> (kogn-io/arknet#524
      * review): {@link #rolesOf(String)} yields ROLE IRIs, and they are compared against the TERM
      * IRIs {@code LabelMentions} reports - so the exemption can only ever fire where one and the
-     * same IRI is typed both {@code skos:Concept} and {@code arkproc:Role}. Under a well-formed
+     * same IRI is typed both {@code skos:Concept} and {@code arkact:Role}. Under a well-formed
      * write path that does not happen: {@code role_add} mints a role's own identity, and ADR-37
      * keeps role and glossary term apart as separate resources. A project that names a role in a
      * goal text and keeps a same-named term therefore still gets that mention reported as

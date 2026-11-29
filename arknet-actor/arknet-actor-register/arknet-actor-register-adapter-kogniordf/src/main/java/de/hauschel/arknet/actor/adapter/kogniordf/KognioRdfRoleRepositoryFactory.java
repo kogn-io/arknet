@@ -18,7 +18,7 @@ import de.hauschel.arknet.persistence.VersionedWriteFunnel;
  * bounded context, so this factory does not build its own SHACL write-gate/write funnel: it
  * reuses whatever {@link VersionedWriteFunnel} the caller already built via
  * {@link KognioRdfActorRepositoryFactory#buildFunnel}, since both {@code actor-shapes.ttl} and
- * {@code arknet-actor.ttl} already cover {@code Role}'s shape and the {@code arkproc:filledBy}
+ * {@code arknet-actor.ttl} already cover {@code Role}'s shape and the {@code arkact:filledBy}
  * edge. Mirrors {@code KognioRdfConstraintRepositoryFactory} exactly.
  */
 public final class KognioRdfRoleRepositoryFactory {

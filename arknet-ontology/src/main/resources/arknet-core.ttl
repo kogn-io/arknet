@@ -37,12 +37,12 @@
     a owl:Ontology ;
     dcterms:title       "arknet Core Ontology"@en ;
     dcterms:description "Generic, domain-agnostic utility vocabulary, reusable across every arknet module."@en ;
-    dcterms:version     "0.2.0" ;
+    dcterms:version     "0.3.0" ;
     dcterms:created     "2026-03-23"^^xsd:date ;
     dcterms:rights      "CC-BY-4.0" ;
     vann:preferredNamespacePrefix "arknet" ;
     vann:preferredNamespaceUri    "https://w3id.org/arknet/core#" ;
-    owl:versionInfo     "0.2.0" .
+    owl:versionInfo     "0.3.0" .
 
 
 ##############################################################################
@@ -59,8 +59,8 @@ arknet:description
     a owl:DatatypeProperty ;
     rdfs:range   rdfs:Literal ;
     rdfs:label   "description"@en ;
-    rdfs:comment "A free-text description of a concept. rdfs:Literal instead of xsd:string, mirroring arknet:name above: since kogn-io/arknet#520 a consumer (e.g. arkproc:Actor) may write several language-tagged rdf:langString literals for it; a single untagged xsd:string remains a legal rdfs:Literal, so the widening is backwards-compatible."@en ,
-                 "Eine Freitext-Beschreibung eines Konzepts. rdfs:Literal statt xsd:string, analog zu arknet:name oben: seit kogn-io/arknet#520 kann ein Konsument (z.B. arkproc:Actor) dafuer mehrere sprachgetaggte rdf:langString-Literale schreiben; ein einzelnes ungetaggtes xsd:string bleibt ein legales rdfs:Literal, die Weitung ist rueckwaertskompatibel."@de .
+    rdfs:comment "A free-text description of a concept. rdfs:Literal instead of xsd:string, mirroring arknet:name above: since kogn-io/arknet#520 a consumer (e.g. arkact:Actor) may write several language-tagged rdf:langString literals for it; a single untagged xsd:string remains a legal rdfs:Literal, so the widening is backwards-compatible."@en ,
+                 "Eine Freitext-Beschreibung eines Konzepts. rdfs:Literal statt xsd:string, analog zu arknet:name oben: seit kogn-io/arknet#520 kann ein Konsument (z.B. arkact:Actor) dafuer mehrere sprachgetaggte rdf:langString-Literale schreiben; ein einzelnes ungetaggtes xsd:string bleibt ein legales rdfs:Literal, die Weitung ist rueckwaertskompatibel."@de .
 
 arknet:since
     a owl:DatatypeProperty ;
@@ -92,6 +92,6 @@ arknet:position
     a owl:DatatypeProperty ;
     rdfs:range   xsd:integer ;
     rdfs:label   "position"@en , "Position"@de ;
-    rdfs:comment "The 1-based, gap-free technical ordering of a child resource within its parent's list (never a caller-facing business identity). Deliberately carries no rdfs:domain, the same domain-agnostic shape arkreq:position already had as the only property of the requirements module without one -- this is that property's honest namespace, moved (kogn-io/arknet#357). arkreq:position itself is untouched and stays in place until the target-cut migration (issue #352); new child resources (e.g. arkarch:Consequence, arkarch:ConsideredOption) use this one instead."@en , "Die 1-basierte, luecken- und duplikatfreie technische Reihenfolge einer Kind-Ressource innerhalb der Liste ihres Elternteils (nie eine vom Aufrufer sichtbare Business-Identitaet). Bewusst ohne rdfs:domain, dieselbe domaenen-agnostische Form, die arkreq:position als einzige Property des Requirements-Moduls ohne eine solche bereits hatte -- dies ist deren ehrlicher Namespace, umgezogen (kogn-io/arknet#357). arkreq:position selbst bleibt unangetastet, bis der Zielschnitt (Issue #352) es nachzieht; neue Kind-Ressourcen (z.B. arkarch:Consequence, arkarch:ConsideredOption) nutzen stattdessen dieses hier."@de .
+    rdfs:comment "The 1-based, gap-free technical ordering of a child resource within its parent's list (never a caller-facing business identity). Deliberately carries no rdfs:domain, the same domain-agnostic shape arknet:position already had as the only property of the requirements module without one -- this is that property's honest namespace, moved (kogn-io/arknet#357). arknet:position itself is untouched and stays in place until the target-cut migration (issue #352); new child resources (e.g. arkarch:Consequence, arkarch:ConsideredOption) use this one instead."@en , "Die 1-basierte, luecken- und duplikatfreie technische Reihenfolge einer Kind-Ressource innerhalb der Liste ihres Elternteils (nie eine vom Aufrufer sichtbare Business-Identitaet). Bewusst ohne rdfs:domain, dieselbe domaenen-agnostische Form, die arknet:position als einzige Property des Requirements-Moduls ohne eine solche bereits hatte -- dies ist deren ehrlicher Namespace, umgezogen (kogn-io/arknet#357). arknet:position selbst bleibt unangetastet, bis der Zielschnitt (Issue #352) es nachzieht; neue Kind-Ressourcen (z.B. arkarch:Consequence, arkarch:ConsideredOption) nutzen stattdessen dieses hier."@de .
 
 # END OF CORE ONTOLOGY

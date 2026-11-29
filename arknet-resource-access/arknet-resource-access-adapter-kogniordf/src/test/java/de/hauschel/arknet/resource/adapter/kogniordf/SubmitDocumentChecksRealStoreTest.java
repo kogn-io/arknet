@@ -86,7 +86,7 @@ class SubmitDocumentChecksRealStoreTest {
                 PREFIXES + "[] a arkres:Create ; arkres:object _:fr .\n"
                         + "_:fr a arkreq:FunctionalRequirement ; dcterms:title \"Write\"@en ;"
                         + " dcterms:description \"Writes.\"@en ;"
-                        + " arkreq:acceptanceCriterion [ arkreq:position 1 ; arkreq:criterionText \"Works.\"@en ;"
+                        + " arkreq:acceptanceCriterion [ arknet:position 1 ; arkreq:criterionText \"Works.\"@en ;"
                         + " dcterms:title \"A title belongs to the requirement.\"@en ] .\n"));
 
         // then
@@ -177,15 +177,15 @@ class SubmitDocumentChecksRealStoreTest {
         SubmitResult result = submit.submit(PROJECT, PREFIXES + """
                 [] a arkres:Create ; arkres:object _:fr .
                 _:fr a arkreq:FunctionalRequirement ; dcterms:title "Write"@en ; dcterms:description "Writes."@en ;
-                    arkreq:acceptanceCriterion [ arkreq:position 1 ; arkreq:criterionText "Works."@en ] .
+                    arkreq:acceptanceCriterion [ arknet:position 1 ; arkreq:criterionText "Works."@en ] .
                 [] a arkres:Create ; arkres:object _:actor .
-                _:actor a arkproc:HumanActor ; arknet:name "Architect"@en .
+                _:actor a arkact:HumanActor ; arknet:name "Architect"@en .
                 [] a arkres:Create ; arkres:object _:role .
-                _:role a arkproc:Role ; arknet:name "Modeller"@en ; arkproc:filledBy _:actor .
+                _:role a arkact:Role ; arknet:name "Modeller"@en ; arkact:filledBy _:actor .
                 [] a arkres:Create ; arkres:object _:uc .
-                _:uc a arkreq:UseCase ; dcterms:title "Model"@en ; arkreq:useCaseGoal "Modelled."@en ;
+                _:uc a arkreq:UseCase ; dcterms:title "Model"@en ; arkreq:goal "Modelled."@en ;
                     arkreq:primaryRole _:role ; oslc_rm:satisfies _:fr ;
-                    arkreq:mainStep [ arkreq:position 1 ; arkreq:stepText "Writes."@en ; arkreq:stepRealises _:fr ] .
+                    arkreq:mainStep [ arknet:position 1 ; arkreq:stepText "Writes."@en ; arkreq:realises _:fr ] .
                 """);
         String fr = iriOf(result, "FR-1");
         String uc = iriOf(result, "UC1");
@@ -198,7 +198,7 @@ class SubmitDocumentChecksRealStoreTest {
         assertTrue(rejected.getMessage().contains(uc + " still points at it over " + OSLC_RM + "satisfies"),
                 rejected.getMessage());
         assertTrue(rejected.getMessage().contains(uc + "#Step-"), rejected.getMessage());
-        assertTrue(rejected.getMessage().contains(REQ + "stepRealises"), rejected.getMessage());
+        assertTrue(rejected.getMessage().contains(REQ + "realises"), rejected.getMessage());
     }
 
     /** A stored requirement using a stored term: the requirement's IRI first, the term's second. */
@@ -209,7 +209,7 @@ class SubmitDocumentChecksRealStoreTest {
                 [] a arkres:Create ; arkres:object _:fr .
                 _:fr a arkreq:FunctionalRequirement ; dcterms:title "Write"@en ; dcterms:description "Writes."@en ;
                     arkreq:usesTerm _:t ;
-                    arkreq:acceptanceCriterion [ arkreq:position 1 ; arkreq:criterionText "Works."@en ] .
+                    arkreq:acceptanceCriterion [ arknet:position 1 ; arkreq:criterionText "Works."@en ] .
                 """);
         return new String[] {iriOf(result, "FR-1"), iriOf(result, "TERM-1")};
     }

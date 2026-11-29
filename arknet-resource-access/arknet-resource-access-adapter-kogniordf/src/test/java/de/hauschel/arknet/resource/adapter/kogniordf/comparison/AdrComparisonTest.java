@@ -42,6 +42,7 @@ import de.hauschel.arknet.adr.domain.OptionOutcome;
 import de.hauschel.arknet.adr.domain.RemovedPositions;
 import de.hauschel.arknet.bc.domain.BoundedContext;
 import de.hauschel.arknet.kernel.ProjectId;
+import de.hauschel.arknet.persistence.ArknetVocabulary;
 import de.hauschel.arknet.persistence.ArkarchVocabulary;
 import de.hauschel.arknet.persistence.WriteConstraintViolationException;
 import de.hauschel.arknet.req.domain.Requirement;
@@ -99,9 +100,9 @@ class AdrComparisonTest {
     private static final String CORE_RELATED_TO_ITSELF = "must not be related to itself";
     private static final String CORE_SUPERSEDE_ITSELF = "must not supersede itself";
     private static final String SHAPE_NAME = "An ADR needs an arknet:name";
-    private static final String SHAPE_CONTEXT = "An ADR must have an arkarch:adrContext";
-    private static final String SHAPE_DECISION = "An ADR must have an arkarch:adrDecision";
-    private static final String SHAPE_STATEMENT = "needs at least one arkarch:consequenceStatement";
+    private static final String SHAPE_CONTEXT = "An ADR must have an arkarch:context";
+    private static final String SHAPE_DECISION = "An ADR must have an arkarch:decision";
+    private static final String SHAPE_STATEMENT = "needs at least one arkarch:statement";
     private static final String SHAPE_CONSEQUENCE_TYPE = "needs exactly one arkarch:consequenceType";
     private static final String SHAPE_ONE_CHOSEN = "exactly one arkarch:consideredOption";
     private static final String SHAPE_SUCCESSOR_ACCEPTED = "only by a decision that is Accepted";
@@ -1105,7 +1106,7 @@ class AdrComparisonTest {
     private static Value consequence(final Integer position, final String statement, final String type) {
         Node node = Node.fields();
         if (position != null) {
-            node.with(ArkarchVocabulary.POSITION, integer(position));
+            node.with(ArknetVocabulary.POSITION, integer(position));
         }
         return node.with(ArkarchVocabulary.CONSEQUENCE_STATEMENT, text(statement, EN))
                 .with(ArkarchVocabulary.CONSEQUENCE_TYPE_PROPERTY, Document.iri(type))
@@ -1116,7 +1117,7 @@ class AdrComparisonTest {
             final String outcome) {
         Node node = Node.fields();
         if (position != null) {
-            node.with(ArkarchVocabulary.POSITION, integer(position));
+            node.with(ArknetVocabulary.POSITION, integer(position));
         }
         return node.with(ArkarchVocabulary.NAME, text(name, EN))
                 .with(ArkarchVocabulary.OPTION_RATIONALE, text(rationale, EN))

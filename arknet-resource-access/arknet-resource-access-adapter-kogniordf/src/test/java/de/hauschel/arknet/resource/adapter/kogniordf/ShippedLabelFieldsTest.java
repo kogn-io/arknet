@@ -45,12 +45,12 @@ class ShippedLabelFieldsTest {
                 Map.entry("https://w3id.org/arknet/requirements#UseCase", TITLE),
                 Map.entry("http://www.w3.org/2004/02/skos/core#Concept",
                         "http://www.w3.org/2004/02/skos/core#prefLabel"),
-                Map.entry("https://w3id.org/arknet/architecture#ArchitectureDecisionRecord", NAME),
-                Map.entry("https://w3id.org/arknet/process#HumanActor", NAME),
-                Map.entry("https://w3id.org/arknet/process#SystemActor", NAME),
-                Map.entry("https://w3id.org/arknet/process#LegalActor", NAME),
-                Map.entry("https://w3id.org/arknet/process#GroupActor", NAME),
-                Map.entry("https://w3id.org/arknet/process#Role", NAME),
+                Map.entry("https://w3id.org/arknet/architecture#ADR", NAME),
+                Map.entry("https://w3id.org/arknet/actor#HumanActor", NAME),
+                Map.entry("https://w3id.org/arknet/actor#SystemActor", NAME),
+                Map.entry("https://w3id.org/arknet/actor#LegalActor", NAME),
+                Map.entry("https://w3id.org/arknet/actor#GroupActor", NAME),
+                Map.entry("https://w3id.org/arknet/actor#Role", NAME),
                 Map.entry("https://w3id.org/arknet/ddd#BoundedContext", NAME),
                 Map.entry("https://w3id.org/arknet/ddd#ContextRelationship", "none")), labels);
     }

@@ -23,7 +23,7 @@ import de.hauschel.arknet.persistence.ShaclWriteGate;
 import de.hauschel.arknet.persistence.WriteConstraintViolationException;
 
 /**
- * The actor gate demands a concrete actor subtype: the abstract {@code arkproc:Actor} alone is
+ * The actor gate demands a concrete actor subtype: the abstract {@code arkact:Actor} alone is
  * rejected, every one of the four subtypes passes.
  */
 class ActorShapeGateTest {

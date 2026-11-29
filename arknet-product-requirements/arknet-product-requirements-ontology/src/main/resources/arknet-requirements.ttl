@@ -34,8 +34,9 @@
 ##############################################################################
 
 @prefix arkreq:  <https://w3id.org/arknet/requirements#> .
+@prefix arknet:  <https://w3id.org/arknet/core#> .
 @prefix arkddd:  <https://w3id.org/arknet/ddd#> .
-@prefix arkproc: <https://w3id.org/arknet/process#> .
+@prefix arkact: <https://w3id.org/arknet/actor#> .
 @prefix oslc_rm: <http://open-services.net/ns/rm#> .
 @prefix doap:    <http://usefulinc.com/ns/doap#> .
 @prefix owl:     <http://www.w3.org/2002/07/owl#> .
@@ -54,17 +55,17 @@
 <https://w3id.org/arknet/requirements>
     a owl:Ontology ;
     owl:imports      <https://w3id.org/arknet/ddd> ;
-    owl:imports      <https://w3id.org/arknet/process> ;
+    owl:imports      <https://w3id.org/arknet/actor> ;
     owl:imports      <http://open-services.net/ns/rm#> ;
     owl:imports      <http://usefulinc.com/ns/doap#> ;
     dcterms:title    "arknet Requirements Ontology"@en ;
     dcterms:description "Requirements Engineering nach ISO 29148: Requirements, Constraints, Use Cases und Release-Planung; OSLC-RM-aligned und mit der DDD-Schicht verknuepft."@de ;
-    dcterms:version  "0.2.0" ;
+    dcterms:version  "0.3.0" ;
     dcterms:created  "2026-07-11"^^xsd:date ;
     dcterms:rights   "CC-BY-4.0" ;
     vann:preferredNamespacePrefix "arkreq" ;
     vann:preferredNamespaceUri    "https://w3id.org/arknet/requirements#" ;
-    owl:versionInfo  "0.2.0" .
+    owl:versionInfo  "0.3.0" .
 
 
 ##############################################################################
@@ -154,8 +155,8 @@ arkreq:usesTerm a owl:ObjectProperty ;
 
 arkreq:Constraint a owl:Class ;
     rdfs:label   "Constraint"@en , "Randbedingung"@de ;
-    rdfs:comment "A boundary on the solution space that is imposed on the project from outside - by law, contract, customer, platform, budget or organisation - and that the project cannot change by itself (ISO 29148, IREB). Not negotiable within the project. The test is 'could we decide otherwise?': if yes, it is a decision (arkarch:ArchitectureDecisionRecord) or a requirement, not a constraint - a self-chosen scope, convention or modelling rule never is. The statement names who or what imposes it. Attached to requirements or use cases via oslc_rm:constrainedBy (issue #329)."@en ,
-                 "Eine von aussen auferlegte Einschraenkung des Loesungsraums - durch Gesetz, Vertrag, Kunde, Plattform, Budget oder Organisation -, die das Projekt nicht selbst aendern kann (ISO 29148, IREB). Im Projekt nicht verhandelbar. Die Testfrage lautet 'koennten wir anders entscheiden?': wenn ja, ist es eine Entscheidung (arkarch:ArchitectureDecisionRecord) oder eine Anforderung, keine Randbedingung - ein selbst gewaehlter Scope, eine Konvention oder eine Modellierungsregel ist es nie. Das Statement benennt, wer oder was sie auferlegt. Wird ueber oslc_rm:constrainedBy an Requirements oder UseCases gehaengt (Issue #329)."@de .
+    rdfs:comment "A boundary on the solution space that is imposed on the project from outside - by law, contract, customer, platform, budget or organisation - and that the project cannot change by itself (ISO 29148, IREB). Not negotiable within the project. The test is 'could we decide otherwise?': if yes, it is a decision (arkarch:ADR) or a requirement, not a constraint - a self-chosen scope, convention or modelling rule never is. The statement names who or what imposes it. Attached to requirements or use cases via oslc_rm:constrainedBy (issue #329)."@en ,
+                 "Eine von aussen auferlegte Einschraenkung des Loesungsraums - durch Gesetz, Vertrag, Kunde, Plattform, Budget oder Organisation -, die das Projekt nicht selbst aendern kann (ISO 29148, IREB). Im Projekt nicht verhandelbar. Die Testfrage lautet 'koennten wir anders entscheiden?': wenn ja, ist es eine Entscheidung (arkarch:ADR) oder eine Anforderung, keine Randbedingung - ein selbst gewaehlter Scope, eine Konvention oder eine Modellierungsregel ist es nie. Das Statement benennt, wer oder was sie auferlegt. Wird ueber oslc_rm:constrainedBy an Requirements oder UseCases gehaengt (Issue #329)."@de .
 
 arkreq:TechnicalConstraint a owl:Class ;
     rdfs:subClassOf arkreq:Constraint ;
@@ -177,7 +178,7 @@ arkreq:RegulatoryConstraint a owl:Class ;
     rdfs:comment "Vorgabe aus Gesetz, Norm oder Vertrag."@de ;
     skos:example "DSGVO-Konformitaet; Aufbewahrungspflicht 10 Jahre."@de .
 
-arkreq:constraintStatement a owl:DatatypeProperty ;
+arkreq:statement a owl:DatatypeProperty ;
     rdfs:domain arkreq:Constraint ;
     rdfs:range  rdfs:Literal ;
     rdfs:label  "constraint statement"@en ;
@@ -195,7 +196,7 @@ arkreq:UseCase a owl:Class ;
     rdfs:comment "Ein Interaktionsszenario zwischen Akteuren und System, das ein Ziel erreicht (Cockburn). Erfuellt Requirements ueber oslc_rm:satisfies."@de ;
     skos:example "Bestellung aufgeben, Passwort zuruecksetzen"@de .
 
-arkreq:useCaseGoal a owl:DatatypeProperty ;
+arkreq:goal a owl:DatatypeProperty ;
     rdfs:domain arkreq:UseCase ;
     rdfs:range  rdfs:Literal ;
     rdfs:label  "use case goal"@en ;
@@ -219,14 +220,14 @@ arkreq:trigger a owl:DatatypeProperty ;
 # Haupt- und Ausnahmeablaeufe sind strukturiert (arkreq:mainStep / arkreq:extensionStep
 # auf arkreq:Step), nicht mehr Freitext -- siehe Abschnitt 4b.
 
-arkreq:useCasePrecondition a owl:DatatypeProperty ;
+arkreq:precondition a owl:DatatypeProperty ;
     rdfs:domain arkreq:UseCase ;
     rdfs:range  rdfs:Literal ;
     rdfs:label  "precondition"@en ;
     rdfs:comment "State that must hold before the use case. Multilingual: rdfs:Literal instead of xsd:string, because rshapes:UseCase-precondition-uniqueLang allows one own (then rdf:langString) literal per language tag (sh:uniqueLang)."@en ,
                  "Zustand, der vor dem Use Case gelten muss. Mehrsprachig: rdfs:Literal statt xsd:string, weil rshapes:UseCase-precondition-uniqueLang je Sprach-Tag ein eigenes (dann rdf:langString-) Literal erlaubt (sh:uniqueLang)."@de .
 
-arkreq:useCasePostcondition a owl:DatatypeProperty ;
+arkreq:postcondition a owl:DatatypeProperty ;
     rdfs:domain arkreq:UseCase ;
     rdfs:range  rdfs:Literal ;
     rdfs:label  "postcondition"@en ;
@@ -238,14 +239,14 @@ arkreq:useCasePostcondition a owl:DatatypeProperty ;
 
 arkreq:primaryRole a owl:ObjectProperty ;
     rdfs:domain arkreq:UseCase ;
-    rdfs:range  arkproc:Role ;
+    rdfs:range  arkact:Role ;
     rdfs:label  "primary role"@en , "primaere Rolle"@de ;
     rdfs:comment "The role whose goal the use case fulfils. The edge is named after its target: it points at a Role, not at whoever fills it. A role may remain unoccupied -- the specification never reads the occupancy."@en ,
                  "Die Rolle, deren Ziel der Use Case erfuellt. Die Kante heisst nach ihrem Ziel: sie zeigt auf eine Rolle, nicht auf deren Traeger. Eine Rolle darf unbesetzt bleiben -- die Spezifikation liest die Besetzung nie."@de .
 
 arkreq:supportingRole a owl:ObjectProperty ;
     rdfs:domain arkreq:UseCase ;
-    rdfs:range  arkproc:Role ;
+    rdfs:range  arkact:Role ;
     rdfs:label  "supporting role"@en , "unterstuetzende Rolle"@de ;
     rdfs:comment "A supporting (secondary) role that the system calls upon. The edge is named after its target: it points at a Role, not at whoever fills it. A role may remain unoccupied -- the specification never reads the occupancy."@en ,
                  "Eine unterstuetzende (sekundaere) Rolle, die das System aufruft. Die Kante heisst nach ihrem Ziel: sie zeigt auf eine Rolle, nicht auf deren Traeger. Eine Rolle darf unbesetzt bleiben -- die Spezifikation liest die Besetzung nie."@de .
@@ -273,15 +274,15 @@ arkreq:extendsUseCase a owl:ObjectProperty ;
 ##############################################################################
 #  4b. FLOW STEPS  (strukturierter Ablauf statt Freitext)
 #      Haupt- und Extension-Schritte sind Step-Ressourcen; Ordnung ueber
-#      arkreq:position. Ein Schritt kann einzelne Requirements realisieren
-#      (arkreq:stepRealises, feiner als die grobe UseCase-satisfies-Kante).
+#      arknet:position. Ein Schritt kann einzelne Requirements realisieren
+#      (arkreq:realises, feiner als die grobe UseCase-satisfies-Kante).
 ##############################################################################
 
 arkreq:mainStep a owl:ObjectProperty ;
     rdfs:domain arkreq:UseCase ;
     rdfs:range  arkreq:Step ;
     rdfs:label  "main step"@en ;
-    rdfs:comment "Ein Schritt des Hauptablaufs (main success scenario). Reihenfolge ueber arkreq:position."@de .
+    rdfs:comment "Ein Schritt des Hauptablaufs (main success scenario). Reihenfolge ueber arknet:position."@de .
 
 arkreq:extensionStep a owl:ObjectProperty ;
     rdfs:domain arkreq:UseCase ;
@@ -292,12 +293,6 @@ arkreq:extensionStep a owl:ObjectProperty ;
 arkreq:Step a owl:Class ;
     rdfs:label   "Use Case Step"@en , "Anwendungsfall-Schritt"@de ;
     rdfs:comment "Ein einzelner Schritt in einem Use-Case-Ablauf -- Hauptablauf (arkreq:mainStep) oder Ausnahme/Alternative (arkreq:extensionStep)."@de .
-
-arkreq:position a owl:DatatypeProperty ;
-    rdfs:range  xsd:integer ;
-    a owl:FunctionalProperty ;
-    rdfs:label  "position"@en ;
-    rdfs:comment "1-basierte Ordnungsposition innerhalb einer geordneten Liste -- geteilt von arkreq:Step (Ablaufschritt) und arkreq:AcceptanceCriterion (issue #266). Bewusst keine rdf:List -- Ordnung ueber eine ganzzahlige Position (einfacher zu schreiben und per SPARQL zu sortieren)."@de .
 
 arkreq:stepText a owl:DatatypeProperty ;
     rdfs:domain arkreq:Step ;
@@ -318,7 +313,7 @@ arkreq:stepOutcome a owl:DatatypeProperty ;
     rdfs:label  "step outcome"@en ;
     rdfs:comment "Optionales Ergebnis eines Extension-Schritts (was passiert, wenn der Ausnahmefall eintritt)."@de .
 
-arkreq:stepRealises a owl:ObjectProperty ;
+arkreq:realises a owl:ObjectProperty ;
     rdfs:subPropertyOf oslc_rm:satisfies ;
     rdfs:domain arkreq:Step ;
     rdfs:range  arkreq:Requirement ;

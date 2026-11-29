@@ -192,8 +192,8 @@ public interface AdrRepository {
      * @param nameLanguage              the BCP-47 tag of the currently displayed {@code arknet:name}
      *                                  literal, for pass-through into {@link #compareAndUpdate} when
      *                                  a write leaves {@code name} untouched
-     * @param contextLanguage           {@code nameLanguage}'s counterpart for {@code arkarch:adrContext}
-     * @param decisionLanguage          {@code nameLanguage}'s counterpart for {@code arkarch:adrDecision}
+     * @param contextLanguage           {@code nameLanguage}'s counterpart for {@code arkarch:context}
+     * @param decisionLanguage          {@code nameLanguage}'s counterpart for {@code arkarch:decision}
      * @param nameContextDecisionLanguages the union of every language tag currently present across
      *                                  {@code name}/{@code context}/{@code decision} (not just the
      *                                  displayed candidate) - what
@@ -201,13 +201,13 @@ public interface AdrRepository {
      *                                  write's resolved language against to decide whether it adds a
      *                                  genuinely new variant (see {@code Adr#reviseText}'s javadoc)
      * @param consequenceLanguageByPosition the BCP-47 tag of the currently displayed
-     *                                  {@code arkarch:consequenceStatement} at each existing position,
+     *                                  {@code arkarch:statement} at each existing position,
      *                                  for the same touched/pass-through purpose as {@code nameLanguage}
      * @param optionLanguageByPosition  {@code consequenceLanguageByPosition}'s counterpart for
-     *                                  {@code arknet:name}/{@code arkarch:optionRationale} of each
+     *                                  {@code arknet:name}/{@code arkarch:rationale} of each
      *                                  existing considered option
      * @param consequenceLanguagesByPosition the union of every language tag currently present on
-     *                                  {@code arkarch:consequenceStatement} at each existing position
+     *                                  {@code arkarch:statement} at each existing position
      *                                  (not just the displayed candidate {@code consequenceLanguageByPosition}
      *                                  carries) - {@code consequenceLanguageByPosition}'s counterpart to
      *                                  {@code nameContextDecisionLanguages}, what
@@ -217,7 +217,7 @@ public interface AdrRepository {
      *                                  {@code Adr#withConsequenceCorrections}'s javadoc)
      * @param optionLanguagesByPosition {@code consequenceLanguagesByPosition}'s counterpart for each
      *                                  existing considered option's {@code arknet:name}/
-     *                                  {@code arkarch:optionRationale}
+     *                                  {@code arkarch:rationale}
      */
     record CurrentAdr(Adr value, RevisionToken head, String nameLanguage, String contextLanguage,
             String decisionLanguage, Set<String> nameContextDecisionLanguages,

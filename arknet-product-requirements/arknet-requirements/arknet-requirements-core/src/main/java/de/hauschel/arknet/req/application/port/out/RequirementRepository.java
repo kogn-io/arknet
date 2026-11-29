@@ -430,7 +430,7 @@ public interface RequirementRepository {
      *
      * <p><strong>The reference check runs inside the delete's own write transaction.</strong>
      * Rejects outright, without deleting anything, if a decision
-     * ({@code arkarch:addressesRequirement}), a use-case step ({@code arkreq:stepRealises}), a use
+     * ({@code arkarch:addressesRequirement}), a use-case step ({@code arkreq:realises}), a use
      * case ({@code oslc_rm:satisfies}) or another requirement ({@code arkreq:dependsOn}) still
      * references it - see {@link RequirementReferencedException}. An implementation must run that
      * check and the delete under one atomic snapshot, not as a read beforehand: a check outside

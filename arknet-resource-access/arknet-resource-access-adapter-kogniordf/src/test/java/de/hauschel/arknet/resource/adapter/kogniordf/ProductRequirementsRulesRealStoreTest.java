@@ -56,7 +56,7 @@ class ProductRequirementsRulesRealStoreTest {
     private static final String REQ = "https://w3id.org/arknet/requirements#";
 
     private static final String CREATE_ROLE = "[] a arkres:Create ; arkres:object _:role .\n"
-            + "_:role a arkproc:Role ; arknet:name \"Modeller\"@en .\n";
+            + "_:role a arkact:Role ; arknet:name \"Modeller\"@en .\n";
 
     @TempDir
     Path storageRoot;
@@ -85,7 +85,7 @@ class ProductRequirementsRulesRealStoreTest {
         return "[] a arkres:Create ; arkres:object _:fr .\n"
                 + "_:fr a arkreq:FunctionalRequirement ; dcterms:title \"Write\"@en ;"
                 + " dcterms:description \"Writes it.\"@en ; " + extraFields
-                + " arkreq:acceptanceCriterion [ arkreq:position 1 ; arkreq:criterionText \"Works fine.\"@en ] .\n";
+                + " arkreq:acceptanceCriterion [ arknet:position 1 ; arkreq:criterionText \"Works fine.\"@en ] .\n";
     }
 
     private static String useCase(final String role, final String... fields) {
@@ -102,8 +102,8 @@ class ProductRequirementsRulesRealStoreTest {
         return document.append(" .\n").toString();
     }
 
-    private static final String GOAL = "arkreq:useCaseGoal \"A decision is recorded.\"@en";
-    private static final String STEP = "arkreq:mainStep [ arkreq:position 1 ;"
+    private static final String GOAL = "arkreq:goal \"A decision is recorded.\"@en";
+    private static final String STEP = "arkreq:mainStep [ arknet:position 1 ;"
             + " arkreq:stepText \"Writes the decision.\"@en ]";
 
     private String storedRole() {
@@ -238,7 +238,7 @@ class ProductRequirementsRulesRealStoreTest {
         String constraint = SubmitRealStoreTest.iriOf(submit.submit(SubmitRealStoreTest.PROJECT, PREFIXES
                 + "[] a arkres:Create ; arkres:object _:con .\n"
                 + "_:con a arkreq:TechnicalConstraint ; dcterms:title \"Java 25\"@en ;"
-                + " arkreq:constraintStatement \"Runs on Java 25.\"@en .\n"), "TCON-1");
+                + " arkreq:statement \"Runs on Java 25.\"@en .\n"), "TCON-1");
 
         // when / then
         for (String resource : new String[] {requirement, constraint}) {
@@ -290,7 +290,7 @@ class ProductRequirementsRulesRealStoreTest {
         return "[] a arkres:Create ; arkres:object _:nfr .\n"
                 + "_:nfr a arkreq:NonFunctionalRequirement ; dcterms:title \"Fast\"@en ;"
                 + " dcterms:description \"Within a second.\"@en ; " + extraFields
-                + " arkreq:acceptanceCriterion [ arkreq:position 1 ; arkreq:criterionText \"Below one second.\"@en ] .\n";
+                + " arkreq:acceptanceCriterion [ arknet:position 1 ; arkreq:criterionText \"Below one second.\"@en ] .\n";
     }
 
     private Set<String> statusOf(final String requirement) {
@@ -333,7 +333,7 @@ class ProductRequirementsRulesRealStoreTest {
                 + "[] a arkres:Create ; arkres:object _:nfr .\n"
                 + "_:nfr a arkreq:NonFunctionalRequirement ; dcterms:title \"Fast\"@en ;"
                 + " dcterms:description \"Within a second.\"@en ; arkreq:qualityCategory \"performance\" ;"
-                + " arkreq:acceptanceCriterion [ arkreq:position 1 ; arkreq:criterionText \"Below one second.\"@en ] .\n"));
+                + " arkreq:acceptanceCriterion [ arknet:position 1 ; arkreq:criterionText \"Below one second.\"@en ] .\n"));
     }
 
     // -- text that is only whitespace -----------------------------------------------------------
@@ -344,13 +344,13 @@ class ProductRequirementsRulesRealStoreTest {
                 Arguments.of("FR-1", "requirement title",
                         "[] a arkres:Create ; arkres:object _:fr .\n_:fr a arkreq:FunctionalRequirement ;"
                                 + " dcterms:title \"   \"@en ; dcterms:description \"Writes it.\"@en ;"
-                                + " arkreq:acceptanceCriterion [ arkreq:position 1 ;"
+                                + " arkreq:acceptanceCriterion [ arknet:position 1 ;"
                                 + " arkreq:criterionText \"Works fine.\"@en ] .\n",
                         "http://purl.org/dc/terms/title"),
                 Arguments.of("FR-1", "requirement description",
                         "[] a arkres:Create ; arkres:object _:fr .\n_:fr a arkreq:FunctionalRequirement ;"
                                 + " dcterms:title \"Write\"@en ; dcterms:description " + blank + " ;"
-                                + " arkreq:acceptanceCriterion [ arkreq:position 1 ;"
+                                + " arkreq:acceptanceCriterion [ arknet:position 1 ;"
                                 + " arkreq:criterionText \"Works fine.\"@en ] .\n",
                         "http://purl.org/dc/terms/description"),
                 Arguments.of("FR-1", "requirement rationale", functionalRequirement("arkreq:rationale " + blank + " ;"),
@@ -358,17 +358,17 @@ class ProductRequirementsRulesRealStoreTest {
                 Arguments.of("FR-1", "acceptance criterion text",
                         "[] a arkres:Create ; arkres:object _:fr .\n_:fr a arkreq:FunctionalRequirement ;"
                                 + " dcterms:title \"Write\"@en ; dcterms:description \"Writes it.\"@en ;"
-                                + " arkreq:acceptanceCriterion [ arkreq:position 1 ; arkreq:criterionText "
+                                + " arkreq:acceptanceCriterion [ arknet:position 1 ; arkreq:criterionText "
                                 + blank + " ] .\n",
                         REQ + "criterionText"),
                 Arguments.of("TCON-1", "constraint title",
                         "[] a arkres:Create ; arkres:object _:c .\n_:c a arkreq:TechnicalConstraint ;"
-                                + " dcterms:title \"   \"@en ; arkreq:constraintStatement \"Runs on Java 25.\"@en .\n",
+                                + " dcterms:title \"   \"@en ; arkreq:statement \"Runs on Java 25.\"@en .\n",
                         "http://purl.org/dc/terms/title"),
                 Arguments.of("TCON-1", "constraint statement",
                         "[] a arkres:Create ; arkres:object _:c .\n_:c a arkreq:TechnicalConstraint ;"
-                                + " dcterms:title \"Java 25\"@en ; arkreq:constraintStatement " + blank + " .\n",
-                        REQ + "constraintStatement"));
+                                + " dcterms:title \"Java 25\"@en ; arkreq:statement " + blank + " .\n",
+                        REQ + "statement"));
     }
 
     @ParameterizedTest(name = "{1}")
@@ -404,10 +404,10 @@ class ProductRequirementsRulesRealStoreTest {
         String role = storedRole();
         String[] documents = {
             useCaseTitled("   ", role, GOAL, STEP),
-            useCase(role, "arkreq:useCaseGoal \"      \"@en", STEP),
-            useCase(role, GOAL, "arkreq:mainStep [ arkreq:position 1 ; arkreq:stepText \"     \"@en ]")
+            useCase(role, "arkreq:goal \"      \"@en", STEP),
+            useCase(role, GOAL, "arkreq:mainStep [ arknet:position 1 ; arkreq:stepText \"     \"@en ]")
         };
-        String[] paths = {"http://purl.org/dc/terms/title", REQ + "useCaseGoal", REQ + "stepText"};
+        String[] paths = {"http://purl.org/dc/terms/title", REQ + "goal", REQ + "stepText"};
 
         for (int i = 0; i < documents.length; i++) {
             // when
@@ -428,8 +428,8 @@ class ProductRequirementsRulesRealStoreTest {
         SubmitRejectedException rejected = rejected("[] a arkres:Create ; arkres:object _:fr .\n"
                 + "_:fr a arkreq:FunctionalRequirement ; dcterms:title \"Write\"@en ;"
                 + " dcterms:description \"Writes it.\"@en ;"
-                + " arkreq:acceptanceCriterion [ arkreq:position 1 ; arkreq:criterionText \"Works fine.\"@en ] ,"
-                + " [ arkreq:position 2 ; arkreq:criterionText \"Works fine.\"@en ] .\n");
+                + " arkreq:acceptanceCriterion [ arknet:position 1 ; arkreq:criterionText \"Works fine.\"@en ] ,"
+                + " [ arknet:position 2 ; arkreq:criterionText \"Works fine.\"@en ] .\n");
 
         // then
         assertTrue(rejected.getMessage().contains("must not carry the same arkreq:criterionText"),
@@ -454,8 +454,8 @@ class ProductRequirementsRulesRealStoreTest {
         SubmitRejectedException rejected = rejected("[] a arkres:Create ; arkres:object _:fr .\n"
                 + "_:fr a arkreq:FunctionalRequirement ; dcterms:title \"Write\"@en ;"
                 + " dcterms:description \"Writes it.\"@en ;"
-                + " arkreq:acceptanceCriterion [ arkreq:position 1 ; arkreq:criterionText " + first + " ] ,"
-                + " [ arkreq:position 2 ; arkreq:criterionText " + second + " ] .\n");
+                + " arkreq:acceptanceCriterion [ arknet:position 1 ; arkreq:criterionText " + first + " ] ,"
+                + " [ arknet:position 2 ; arkreq:criterionText " + second + " ] .\n");
 
         // then
         assertTrue(rejected.getMessage().contains("must not carry the same arkreq:criterionText"),
@@ -469,9 +469,9 @@ class ProductRequirementsRulesRealStoreTest {
                 + "[] a arkres:Create ; arkres:object _:fr .\n"
                 + "_:fr a arkreq:FunctionalRequirement ; dcterms:title \"Write\"@en ;"
                 + " dcterms:description \"Writes it.\"@en ;"
-                + " arkreq:acceptanceCriterion [ arkreq:position 1 ; arkreq:criterionText \"Works fine.\"@en ;"
+                + " arkreq:acceptanceCriterion [ arknet:position 1 ; arkreq:criterionText \"Works fine.\"@en ;"
                 + " arkreq:criterionText \"Funktioniert.\"@de ] ,"
-                + " [ arkreq:position 2 ; arkreq:criterionText \"Reads back.\"@en ;"
+                + " [ arknet:position 2 ; arkreq:criterionText \"Reads back.\"@en ;"
                 + " arkreq:criterionText \"Liest zurueck.\"@de ] .\n"));
     }
 
@@ -537,7 +537,7 @@ class ProductRequirementsRulesRealStoreTest {
         SubmitRejectedException rejected = rejected(useCase(role, STEP));
 
         // then
-        assertTrue(rejected.getMessage().contains(REQ + "useCaseGoal"), rejected.getMessage());
+        assertTrue(rejected.getMessage().contains(REQ + "goal"), rejected.getMessage());
         assertNothingStored("UC1");
     }
 
@@ -624,8 +624,8 @@ class ProductRequirementsRulesRealStoreTest {
     // -- satisfies is the set the main steps realise -------------------------------------------------
 
     private static String realisingStep(final String requirement) {
-        return "arkreq:mainStep [ arkreq:position 1 ; arkreq:stepText \"Writes the decision.\"@en ;"
-                + " arkreq:stepRealises <" + requirement + "> ]";
+        return "arkreq:mainStep [ arknet:position 1 ; arkreq:stepText \"Writes the decision.\"@en ;"
+                + " arkreq:realises <" + requirement + "> ]";
     }
 
     @Test
@@ -675,7 +675,7 @@ class ProductRequirementsRulesRealStoreTest {
         String uc = SubmitRealStoreTest.iriOf(submit.submit(SubmitRealStoreTest.PROJECT,
                 PREFIXES + useCase(role, GOAL, STEP)), "UC1");
         String addStep = "[] a arkres:AddTo ; arkres:object <" + uc + "> ; arkres:field arkreq:mainStep ;"
-                + " arkres:value [ arkreq:stepText \"Reads it back.\"@en ; arkreq:stepRealises <" + fr + "> ] .\n";
+                + " arkres:value [ arkreq:stepText \"Reads it back.\"@en ; arkreq:realises <" + fr + "> ] .\n";
 
         // when - only the step
         SubmitRejectedException rejected = rejected(addStep);

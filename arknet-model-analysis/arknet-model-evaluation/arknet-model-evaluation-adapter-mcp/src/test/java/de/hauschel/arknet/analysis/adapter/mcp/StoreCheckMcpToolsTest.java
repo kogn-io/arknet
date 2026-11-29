@@ -253,7 +253,7 @@ class StoreCheckMcpToolsTest {
 
         assertThat(tool.description())
                 .contains("STEP_ACCEPTANCE")
-                .contains("arkreq:stepRealises")
+                .contains("arkreq:realises")
                 .contains("does NOT see")
                 .contains("extension steps");
     }

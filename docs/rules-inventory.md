@@ -162,7 +162,7 @@ Shapes in `actor-shapes.ttl`; tests in `ActorRulesRealStoreTest` unless named.
 
 | Rule | Core source | Kind | Place | Pinned by |
 |---|---|---|---|---|
-| An actor has one of the four concrete types | read path filters on the four subtypes | `shape` | `actshapes:ActorShape` (`sh:or`); `arkproc:Actor` is no resource type | `#anActorTypedOnlyAsTheAbstractSuperclassIsNoResourceType` |
+| An actor has one of the four concrete types | read path filters on the four subtypes | `shape` | `actshapes:ActorShape` (`sh:or`); `arkact:Actor` is no resource type | `#anActorTypedOnlyAsTheAbstractSuperclassIsNoResourceType` |
 | The actor type stays as created | `Actor` | `engine` | `rdf:type` is not writable by an update | `#theTypeOfAnActorStays` |
 | Actor name is not blank | `Actor` constructor | `shape` | `actshapes:Actor-name` | `#aBlankNameIsRejected` |
 | Actor description is not empty or blank | `Actor` constructor | `shape` | `actshapes:Actor-description` | `#aBlankDescriptionIsRejected`, `#anEmptyDescriptionIsRejected` |

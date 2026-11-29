@@ -117,7 +117,7 @@ public final class KognioRdfUseCaseRepositoryFactory {
      * <p>The use-case/step shapes ({@code UseCaseShape}, {@code StepShape}) target the same
      * abstract {@code arkreq:UseCase}/{@code arkreq:Step} classes this adapter types its
      * instances as, so the shapes fire directly. Reasoning plus the axioms are still supplied
-     * for the {@code arkreq:stepRealises rdfs:subPropertyOf oslc_rm:satisfies} relation and to
+     * for the {@code arkreq:realises rdfs:subPropertyOf oslc_rm:satisfies} relation and to
      * stay symmetric with the requirements adapter.</p>
      *
      * <p>Package-private (not {@code private}) so {@code KognioRdfUseCaseRepositoryTest} can

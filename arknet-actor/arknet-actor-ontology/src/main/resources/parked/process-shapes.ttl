@@ -10,6 +10,7 @@
 
 @prefix sh:      <http://www.w3.org/ns/shacl#> .
 @prefix arkproc: <https://w3id.org/arknet/process#> .
+@prefix arkact: <https://w3id.org/arknet/actor#> .
 @prefix arkddd:  <https://w3id.org/arknet/ddd#> .
 @prefix xsd:     <http://www.w3.org/2001/XMLSchema#> .
 @prefix pshapes: <https://w3id.org/arknet/shapes/process#> .
@@ -145,7 +146,7 @@ pshapes:Step-performedBy
     a sh:PropertyShape ;
     sh:path     arkproc:performedBy ;
     sh:minCount 1 ;
-    sh:class    arkproc:Actor ;
+    sh:class    arkact:Actor ;
     sh:message  "Best practice: define who/what performs this step."@en , "Best Practice: Definiere wer/was diesen Schritt ausfuehrt."@de ;
     sh:severity sh:Warning .
 

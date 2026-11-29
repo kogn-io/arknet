@@ -10,7 +10,7 @@ import de.hauschel.arknet.kernel.ProjectId;
 
 /**
  * Thrown when {@code actor_delete} is asked to remove an actor that something else in the project
- * still points at via {@code arkproc:filledBy} - a role that has this actor among its occupants
+ * still points at via {@code arkact:filledBy} - a role that has this actor among its occupants
  * (ADR-37/kogn-io/arknet#405 Part B/{@link RoleReferencedException}'s own javadoc).
  *
  * <p><strong>No longer reachable via a use case.</strong> Between issue #336 and ADR-37/
@@ -18,9 +18,9 @@ import de.hauschel.arknet.kernel.ProjectId;
  * the actor via {@code arkreq:primaryActor}/{@code supportingActor} (issue #335's original scope,
  * reachable in practice once issue #336 pointed {@code arknet-use-cases}' actor resolution at this
  * register, and since issue #343 also settable through {@code uc_update}). Part C repointed those
- * two properties at {@code arkproc:Role} instead, renaming them to {@code arkreq:primaryRole}/
+ * two properties at {@code arkact:Role} instead, renaming them to {@code arkreq:primaryRole}/
  * {@code supportingRole} in the process - no use-case edge can range over an actor any more, so
- * {@code KognioRdfActorRepository.REFERENCING_PREDICATES} carries only {@code arkproc:filledBy}
+ * {@code KognioRdfActorRepository.REFERENCING_PREDICATES} carries only {@code arkact:filledBy}
  * today.</p>
  */
 public class ActorReferencedException extends RuntimeException {

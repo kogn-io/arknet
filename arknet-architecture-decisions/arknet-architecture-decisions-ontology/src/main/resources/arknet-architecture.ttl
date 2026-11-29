@@ -57,12 +57,12 @@
     owl:imports      <https://w3id.org/arknet/requirements> ;
     dcterms:title    "arknet Architecture Ontology"@en ;
     dcterms:description "Architecture Decision Records (ISO/IEC/IEEE 42010): context, decision, consequences, considered options, lifecycle status, and the links to requirements and the DDD layer."@en ;
-    dcterms:version  "0.1.0" ;
+    dcterms:version  "0.2.0" ;
     dcterms:created  "2026-07-11"^^xsd:date ;
     dcterms:rights   "CC-BY-4.0" ;
     vann:preferredNamespacePrefix "arkarch" ;
     vann:preferredNamespaceUri    "https://w3id.org/arknet/architecture#" ;
-    owl:versionInfo  "0.1.0" .
+    owl:versionInfo  "0.2.0" .
 
 
 ##############################################################################
@@ -70,32 +70,32 @@
 #     Kern-Link: ADR -> Requirement.
 ##############################################################################
 
-arkarch:ArchitectureDecisionRecord a owl:Class ;
+arkarch:ADR a owl:Class ;
     rdfs:label   "Architecture Decision Record"@en , "Architekturentscheidung"@de ;
     rdfs:comment "Eine dokumentierte Architekturentscheidung mit Kontext, Entscheidung, Konsequenzen und erwogenen Alternativen (Nygard/MADR-Stil)."@de .
 
 # -- ADR data properties -----------------------------------------------------
 
-arkarch:adrContext a owl:DatatypeProperty ;
-    rdfs:domain arkarch:ArchitectureDecisionRecord ;
+arkarch:context a owl:DatatypeProperty ;
+    rdfs:domain arkarch:ADR ;
     rdfs:range  rdfs:Literal ;
     rdfs:label  "context"@en ;
     rdfs:comment "Warum musste diese Entscheidung getroffen werden? Kraefte und Rahmenbedingungen. rdfs:Literal statt xsd:string, mehrsprachig (kogn-io/arknet#357)."@de .
 
-arkarch:adrDecision a owl:DatatypeProperty ;
-    rdfs:domain arkarch:ArchitectureDecisionRecord ;
+arkarch:decision a owl:DatatypeProperty ;
+    rdfs:domain arkarch:ADR ;
     rdfs:range  rdfs:Literal ;
     rdfs:label  "decision"@en ;
     rdfs:comment "Die getroffene Entscheidung. rdfs:Literal statt xsd:string, mehrsprachig (kogn-io/arknet#357)."@de .
 
 arkarch:adrConsequences a owl:DatatypeProperty ;
-    rdfs:domain arkarch:ArchitectureDecisionRecord ;
+    rdfs:domain arkarch:ADR ;
     rdfs:range  xsd:string ;
     rdfs:label  "consequences"@en ;
     rdfs:comment "Positive und negative Folgen der Entscheidung, als einzelner Freitext. Die Schreibform vor kogn-io/arknet#357: kein Werkzeug schreibt dieses Praedikat mehr (siehe arkarch:consequence), aber ein Bestands-Record traegt es noch weiterhin lesend/bewahrend."@de .
 
 arkarch:adrAlternatives a owl:DatatypeProperty ;
-    rdfs:domain arkarch:ArchitectureDecisionRecord ;
+    rdfs:domain arkarch:ADR ;
     rdfs:range  xsd:string ;
     rdfs:label  "considered options"@en , "erwogene Alternativen"@de ;
     rdfs:comment "Erwogene, aber verworfene Optionen mit kurzer Begruendung (MADR: Considered Options), als einzelner Freitext. Die Schreibform vor kogn-io/arknet#357: kein Werkzeug schreibt dieses Praedikat mehr (siehe arkarch:consideredOption), aber ein Bestands-Record traegt es noch weiterhin lesend/bewahrend."@de .
@@ -107,12 +107,12 @@ arkarch:Consequence a owl:Class ;
     rdfs:comment "Eine einzelne positive, negative oder neutrale Folge einer Architekturentscheidung, mit technischer Position (analog arkreq:AcceptanceCriterion, issue #266)."@de .
 
 arkarch:consequence a owl:ObjectProperty ;
-    rdfs:domain arkarch:ArchitectureDecisionRecord ;
+    rdfs:domain arkarch:ADR ;
     rdfs:range  arkarch:Consequence ;
     rdfs:label  "consequence"@en , "Konsequenz"@de ;
     rdfs:comment "Verweist auf eine einzelne Konsequenz der Entscheidung. 0..n, optional (best practice, keine Pflicht)."@de .
 
-arkarch:consequenceStatement a owl:DatatypeProperty ;
+arkarch:statement a owl:DatatypeProperty ;
     rdfs:domain arkarch:Consequence ;
     rdfs:range  rdfs:Literal ;
     rdfs:label  "consequence statement"@en , "Konsequenz-Aussage"@de ;
@@ -148,18 +148,18 @@ arkarch:ConsideredOption a owl:Class ;
     rdfs:comment "Eine einzelne waehrend der Entscheidung erwogene Option -- gewaehlt oder verworfen -- mit technischer Position (analog arkreq:AcceptanceCriterion, issue #266). Macht auch die gewaehlte Option modellierbar (MADR Decision Outcome), nicht nur die verworfenen wie die Vorgaenger-Form arkarch:adrAlternatives."@de .
 
 arkarch:consideredOption a owl:ObjectProperty ;
-    rdfs:domain arkarch:ArchitectureDecisionRecord ;
+    rdfs:domain arkarch:ADR ;
     rdfs:range  arkarch:ConsideredOption ;
     rdfs:label  "considered option"@en , "Erwogene Option"@de ;
-    rdfs:comment "Verweist auf eine einzelne erwogene Option. 0..n, optional (best practice, keine Pflicht). Hoechstens eine je Entscheidung darf arkarch:optionOutcome arkarch:Chosen tragen."@de .
+    rdfs:comment "Verweist auf eine einzelne erwogene Option. 0..n, optional (best practice, keine Pflicht). Hoechstens eine je Entscheidung darf arkarch:outcome arkarch:Chosen tragen."@de .
 
-arkarch:optionRationale a owl:DatatypeProperty ;
+arkarch:rationale a owl:DatatypeProperty ;
     rdfs:domain arkarch:ConsideredOption ;
     rdfs:range  rdfs:Literal ;
     rdfs:label  "option rationale"@en , "Options-Begruendung"@de ;
     rdfs:comment "Die Begruendung, warum die Option gewaehlt oder verworfen wurde. Mehrsprachig (sh:uniqueLang), rdfs:Literal statt xsd:string."@de .
 
-arkarch:optionOutcome a owl:ObjectProperty ;
+arkarch:outcome a owl:ObjectProperty ;
     rdfs:domain arkarch:ConsideredOption ;
     rdfs:range  arkarch:OptionOutcome ;
     a owl:FunctionalProperty ;
@@ -184,7 +184,7 @@ arkarch:OptionRejected a owl:NamedIndividual , arkarch:OptionOutcome ;
     rdfs:comment "Eine erwogene, aber verworfene Option."@de .
 
 arkarch:decisionDate a owl:DatatypeProperty ;
-    rdfs:domain arkarch:ArchitectureDecisionRecord ;
+    rdfs:domain arkarch:ADR ;
     rdfs:range  xsd:date ;
     rdfs:label  "decision date"@en ;
     rdfs:comment "The date on which this decision was made."@en ,
@@ -193,41 +193,41 @@ arkarch:decisionDate a owl:DatatypeProperty ;
 # -- ADR relationships -------------------------------------------------------
 
 arkarch:supersedes a owl:ObjectProperty ;
-    rdfs:domain arkarch:ArchitectureDecisionRecord ;
-    rdfs:range  arkarch:ArchitectureDecisionRecord ;
+    rdfs:domain arkarch:ADR ;
+    rdfs:range  arkarch:ADR ;
     rdfs:label  "supersedes"@en , "loest ab"@de ;
     rdfs:comment "The pre-#357 write shape (kogn-io/arknet#357): no longer asserted by any tool, which writes arkarch:supersededBy on the superseded decision instead. Read back only, to keep a store-first record written before that change working."@en ,
                  "Die Schreibform vor #357 (kogn-io/arknet#357): wird von keinem Werkzeug mehr geschrieben, das stattdessen arkarch:supersededBy an der abgeloesten Entscheidung setzt. Nur noch lesbar, damit ein vor der Aenderung geschriebener Bestands-Record funktionsfaehig bleibt."@de .
 
 arkarch:supersededBy a owl:ObjectProperty ;
-    rdfs:domain arkarch:ArchitectureDecisionRecord ;
-    rdfs:range  arkarch:ArchitectureDecisionRecord ;
+    rdfs:domain arkarch:ADR ;
+    rdfs:range  arkarch:ADR ;
     owl:inverseOf arkarch:supersedes ;
     rdfs:label  "superseded by"@en , "abgeloest durch"@de ;
     rdfs:comment "The newer decision that replaces this one. Inverse of supersedes. Written on the superseded decision itself, together with its status transitioning to Superseded, in one write (kogn-io/arknet#357)."@en ,
                  "Die neuere Entscheidung, die diese ersetzt. Inverse von supersedes. Wird an der abgeloesten Entscheidung selbst gesetzt, zusammen mit ihrem Uebergang in den Status Superseded, in einem Schreibvorgang (kogn-io/arknet#357)."@de .
 
 arkarch:relatedTo a owl:ObjectProperty ;
-    rdfs:domain arkarch:ArchitectureDecisionRecord ;
-    rdfs:range  arkarch:ArchitectureDecisionRecord ;
+    rdfs:domain arkarch:ADR ;
+    rdfs:range  arkarch:ADR ;
     a owl:SymmetricProperty ;
     rdfs:label  "related to"@en ;
     rdfs:comment "Lose Querverweis-Beziehung zwischen ADRs."@de .
 
 arkarch:addressesRequirement a owl:ObjectProperty ;
-    rdfs:domain arkarch:ArchitectureDecisionRecord ;
+    rdfs:domain arkarch:ADR ;
     rdfs:range  arkreq:Requirement ;
     rdfs:label  "addresses requirement"@en ;
     rdfs:comment "Kern-Traceability: diese Entscheidung adressiert/realisiert die angegebene Anforderung."@de .
 
 arkarch:affectsContext a owl:ObjectProperty ;
-    rdfs:domain arkarch:ArchitectureDecisionRecord ;
+    rdfs:domain arkarch:ADR ;
     rdfs:range  arkddd:BoundedContext ;
     rdfs:label  "affects context"@en ;
     rdfs:comment "Welchen Bounded Context betrifft diese Entscheidung? Bruecke zur DDD-Schicht."@de .
 
 arkarch:usesTerm a owl:ObjectProperty ;
-    rdfs:domain arkarch:ArchitectureDecisionRecord ;
+    rdfs:domain arkarch:ADR ;
     rdfs:range  skos:Concept ;
     rdfs:label  "uses term"@en , "verwendet Begriff"@de ;
     rdfs:comment "An architecture decision uses a term of the ubiquitous language (skos:Concept from the glossary). May occur multiple times - one triple per term. Points at the term's identity (dcterms:identifier, e.g. TERM-1), not its skos:prefLabel, so the edge survives renaming the term. An own property rather than an extension of arkreq:usesTerm's domain: that domain is widened to Requirement/UseCase because both live in the same arkreq namespace, which does not carry over to an ADR's own arkarch namespace (kogn-io/arknet#393)."@en ,
@@ -262,8 +262,8 @@ arkarch:Superseded a owl:NamedIndividual , arkarch:ADRStatus ;
     rdfs:label "Superseded"@en ;
     rdfs:comment "Durch eine neuere Entscheidung ersetzt (siehe arkarch:supersededBy)."@de .
 
-arkarch:adrStatus a owl:ObjectProperty ;
-    rdfs:domain arkarch:ArchitectureDecisionRecord ;
+arkarch:status a owl:ObjectProperty ;
+    rdfs:domain arkarch:ADR ;
     rdfs:range  arkarch:ADRStatus ;
     a owl:FunctionalProperty ;
     rdfs:label  "status"@en ;
@@ -276,16 +276,16 @@ arkarch:adrStatus a owl:ObjectProperty ;
 ##############################################################################
 
 # Every ADR has exactly one dcterms:identifier (its number)
-arkarch:ArchitectureDecisionRecord rdfs:subClassOf [
+arkarch:ADR rdfs:subClassOf [
     a owl:Restriction ;
     owl:onProperty dcterms:identifier ;
     owl:cardinality 1
 ] .
 
 # Every ADR has exactly one status
-arkarch:ArchitectureDecisionRecord rdfs:subClassOf [
+arkarch:ADR rdfs:subClassOf [
     a owl:Restriction ;
-    owl:onProperty arkarch:adrStatus ;
+    owl:onProperty arkarch:status ;
     owl:cardinality 1
 ] .
 

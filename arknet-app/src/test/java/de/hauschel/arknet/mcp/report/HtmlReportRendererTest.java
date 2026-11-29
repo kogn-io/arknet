@@ -3,6 +3,8 @@
 
 package de.hauschel.arknet.mcp.report;
 
+import de.hauschel.arknet.persistence.ArknetVocabulary;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.charset.StandardCharsets;
@@ -30,7 +32,7 @@ class HtmlReportRendererTest {
 
     private static final ProjectId PROJECT = new ProjectId("report-test");
     private static final String ARKREQ = "https://w3id.org/arknet/requirements#";
-    private static final String ARKPROC = "https://w3id.org/arknet/process#";
+    private static final String ARKPROC = "https://w3id.org/arknet/actor#";
     private static final String ARKARCH = "https://w3id.org/arknet/architecture#";
     private static final String ARKDDD = "https://w3id.org/arknet/ddd#";
     private static final String ID = "https://w3id.org/arknet/id/";
@@ -71,7 +73,7 @@ class HtmlReportRendererTest {
      * from {@link #rendersAUseCaseAsAFlowRatherThanAsItsTriples()} (issue #118): the role chip is
      * not part of the flow, it is a card-level reference like any other. Since ADR-37/
      * kogn-io/arknet#405 Part C the chip is resolved through {@code ResolveRoles}, not
-     * {@link Glossary} - the fixture types the target {@code arkproc:Role}, not
+     * {@link Glossary} - the fixture types the target {@code arkact:Role}, not
      * {@code skos:Concept}, to match.
      */
     @Test
@@ -172,13 +174,13 @@ class HtmlReportRendererTest {
         final ModelSection section = new ModelSection("Architecture Decisions", "architecture-decisions", "",
                 List.of(new ModelCard("ADR-1", "Store first", adr, List.of(), List.of())));
         final StoreSnapshot snapshot = StoreSnapshot.of(List.of(
-                iri(adr, RDF_TYPE, ARKARCH + "ArchitectureDecisionRecord"),
+                iri(adr, RDF_TYPE, ARKARCH + "ADR"),
                 iri(adr, ARKARCH + "consequence", consequence),
                 iri(consequence, RDF_TYPE, ARKARCH + "Consequence"),
-                literal(consequence, ARKARCH + "consequenceStatement", "Weniger Kopien"),
+                literal(consequence, ARKARCH + "statement", "Weniger Kopien"),
                 iri(adr, ARKARCH + "consideredOption", option),
                 iri(option, RDF_TYPE, ARKARCH + "ConsideredOption"),
-                literal(option, ARKARCH + "optionRationale", "Zu aufwendig")));
+                literal(option, ARKARCH + "rationale", "Zu aufwendig")));
 
         final String html = renderer.render(
                 PROJECT, Optional.empty(), Optional.empty(), snapshot, "digest", views(section), DisplayLocale.DEFAULT);
@@ -200,13 +202,13 @@ class HtmlReportRendererTest {
         final String consequence = ID + "consequence-1";
         final String option = ID + "option-1";
         final StoreSnapshot snapshot = StoreSnapshot.of(List.of(
-                iri(adr, RDF_TYPE, ARKARCH + "ArchitectureDecisionRecord"),
+                iri(adr, RDF_TYPE, ARKARCH + "ADR"),
                 iri(adr, ARKARCH + "consequence", consequence),
                 iri(consequence, RDF_TYPE, ARKARCH + "Consequence"),
-                literal(consequence, ARKARCH + "consequenceStatement", "Weniger Kopien"),
+                literal(consequence, ARKARCH + "statement", "Weniger Kopien"),
                 iri(adr, ARKARCH + "consideredOption", option),
                 iri(option, RDF_TYPE, ARKARCH + "ConsideredOption"),
-                literal(option, ARKARCH + "optionRationale", "Zu aufwendig")));
+                literal(option, ARKARCH + "rationale", "Zu aufwendig")));
         final ModelViews.Views views = new ModelViews.Views(
                 List.of(), List.of("Architecture Decisions: could not be read (IllegalStateException: store closed)"));
 
@@ -823,7 +825,7 @@ class HtmlReportRendererTest {
     /**
      * Issue #319: a use case's flow steps are sub-resources of their own, so the text-match path
      * above never saw their literals - the switch stopped at the card's title and prose while the
-     * flow stayed in whatever language the render picked. The step's own {@code arkreq:position},
+     * flow stayed in whatever language the render picked. The step's own {@code arknet:position},
      * which the report model already carries on {@link FlowStep}, is what pairs the two up.
      */
     @Test
@@ -835,7 +837,7 @@ class HtmlReportRendererTest {
         final StoreSnapshot snapshot = StoreSnapshot.of(List.of(
                 iri(UC_1, ARKREQ + "mainStep", STEP_1),
                 iri(STEP_1, RDF_TYPE, ARKREQ + "Step"),
-                literal(STEP_1, ARKREQ + "position", "1"),
+                literal(STEP_1, ArknetVocabulary.POSITION, "1"),
                 literalLang(STEP_1, ARKREQ + "stepText", "Der Kunde legt Artikel in den Warenkorb.", "de"),
                 literalLang(STEP_1, ARKREQ + "stepText", "The customer adds items to the cart.", "en")));
 
@@ -864,10 +866,10 @@ class HtmlReportRendererTest {
         final StoreSnapshot snapshot = StoreSnapshot.of(List.of(
                 iri(UC_1, ARKREQ + "mainStep", STEP_1),
                 iri(UC_1, ARKREQ + "mainStep", STEP_2),
-                literal(STEP_1, ARKREQ + "position", "1"),
+                literal(STEP_1, ArknetVocabulary.POSITION, "1"),
                 literalLang(STEP_1, ARKREQ + "stepText", "Der Caller beendet seinen Zugriff.", "de"),
                 literalLang(STEP_1, ARKREQ + "stepText", "The caller closes its access.", "en"),
-                literal(STEP_2, ARKREQ + "position", "2"),
+                literal(STEP_2, ArknetVocabulary.POSITION, "2"),
                 literalLang(STEP_2, ARKREQ + "stepText", "Der Caller beendet seinen Zugriff.", "de"),
                 literalLang(STEP_2, ARKREQ + "stepText", "The caller ends its access.", "en")));
 
@@ -894,7 +896,7 @@ class HtmlReportRendererTest {
                         Block.Bullets.plain("Extensions", List.of("Der Kunde bricht ab."))))));
         final StoreSnapshot snapshot = StoreSnapshot.of(List.of(
                 iri(UC_1, ARKREQ + "extensionStep", STEP_1),
-                literal(STEP_1, ARKREQ + "position", "1"),
+                literal(STEP_1, ArknetVocabulary.POSITION, "1"),
                 literalLang(STEP_1, ARKREQ + "stepText", "Der Kunde bricht ab.", "de"),
                 literalLang(STEP_1, ARKREQ + "stepText", "The customer cancels.", "en")));
 
@@ -922,7 +924,7 @@ class HtmlReportRendererTest {
                                 List.of(new BulletItem(1, RichText.plain("Die Bestellung ist gespeichert."))))))));
         final StoreSnapshot snapshot = StoreSnapshot.of(List.of(
                 iri(FR_1, ARKREQ + "acceptanceCriterion", CRITERION_1),
-                literal(CRITERION_1, ARKREQ + "position", "1"),
+                literal(CRITERION_1, ArknetVocabulary.POSITION, "1"),
                 literalLang(CRITERION_1, ARKREQ + "criterionText", "Die Bestellung ist gespeichert.", "de"),
                 literalLang(CRITERION_1, ARKREQ + "criterionText", "The order is stored.", "en")));
 
@@ -954,11 +956,11 @@ class HtmlReportRendererTest {
                                 List.of(new BulletItem(1, RichText.plain("Die Bestellung ist gespeichert."))))))));
         final StoreSnapshot snapshot = StoreSnapshot.of(List.of(
                 iri(UC_1, ARKREQ + "extensionStep", STEP_1),
-                literal(STEP_1, ARKREQ + "position", "1"),
+                literal(STEP_1, ArknetVocabulary.POSITION, "1"),
                 literalLang(STEP_1, ARKREQ + "stepText", "Der Kunde bricht ab.", "de"),
                 literalLang(STEP_1, ARKREQ + "stepText", "The customer cancels.", "en"),
                 iri(UC_1, ARKREQ + "acceptanceCriterion", CRITERION_1),
-                literal(CRITERION_1, ARKREQ + "position", "1"),
+                literal(CRITERION_1, ArknetVocabulary.POSITION, "1"),
                 literalLang(CRITERION_1, ARKREQ + "criterionText", "Die Bestellung ist gespeichert.", "de"),
                 literalLang(CRITERION_1, ARKREQ + "criterionText", "The order is stored.", "en")));
 
@@ -990,10 +992,10 @@ class HtmlReportRendererTest {
         final StoreSnapshot snapshot = StoreSnapshot.of(List.of(
                 iri(UC_1, ARKREQ + "mainStep", STEP_1),
                 iri(UC_1, ARKREQ + "mainStep", STEP_2),
-                literal(STEP_1, ARKREQ + "position", "1"),
+                literal(STEP_1, ArknetVocabulary.POSITION, "1"),
                 literalLang(STEP_1, ARKREQ + "stepText", "Der Kunde bestellt.", "de"),
                 literalLang(STEP_1, ARKREQ + "stepText", "The customer orders.", "en"),
-                literal(STEP_2, ARKREQ + "position", "1"),
+                literal(STEP_2, ArknetVocabulary.POSITION, "1"),
                 literalLang(STEP_2, ARKREQ + "stepText", "Der Kunde bestellt.", "de"),
                 literalLang(STEP_2, ARKREQ + "stepText", "The customer buys.", "en")));
 
@@ -1018,7 +1020,7 @@ class HtmlReportRendererTest {
                         Block.Bullets.plain("Extensions", List.of("Der Kunde bricht ab."))))));
         final StoreSnapshot snapshot = StoreSnapshot.of(List.of(
                 iri(UC_1, ARKREQ + "extensionStep", STEP_1),
-                literal(STEP_1, ARKREQ + "position", "1"),
+                literal(STEP_1, ArknetVocabulary.POSITION, "1"),
                 literalLang(STEP_1, ARKREQ + "stepText", "Die Zahlung schlaegt fehl.", "de"),
                 literalLang(STEP_1, ARKREQ + "stepText", "The payment fails.", "en")));
 
@@ -1057,7 +1059,7 @@ class HtmlReportRendererTest {
      * arkarch:Consequence}/{@code arkarch:ConsideredOption} bullets (issue #382) - reached by
      * another edge again ({@code arkarch:consequence}) and positioned under {@code
      * arknet:position} (kogn-io/arknet#357's core-namespace property for new child resources,
-     * not the legacy {@code arkreq:position} the use-case/requirement bullets above carry).
+     * not the legacy {@code arknet:position} the use-case/requirement bullets above carry).
      */
     @Test
     void offersEveryLanguageVariantOfAConsequence() {
@@ -1147,7 +1149,7 @@ class HtmlReportRendererTest {
 
     /**
      * A use case with two steps, one requirement, one role and two unclaimed resources. The role
-     * is typed {@code arkproc:Role} with a language-tagged {@code arknet:name} (ADR-37/
+     * is typed {@code arkact:Role} with a language-tagged {@code arknet:name} (ADR-37/
      * kogn-io/arknet#405 Part C) - not {@code skos:Concept}, which is what an actor/role reference
      * resolved through {@link Glossary} used to require before {@link UseCaseCards} was fixed to
      * resolve {@code primaryRole}/{@code supportingRole} through {@code ResolveRoles} instead.

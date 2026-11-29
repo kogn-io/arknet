@@ -55,14 +55,14 @@ public final class ArkarchVocabulary {
 
     /**
      * {@code https://w3id.org/arknet/core#} - the generic core namespace {@link #NAME} and
-     * {@link #POSITION} below borrow from, the same cross-namespace-constant precedent
+     * {@link ArknetVocabulary#POSITION} below borrow from, the same cross-namespace-constant precedent
      * {@link ArkreqVocabulary#CONSTRAINED_BY} already sets for a single predicate this module's
      * write/read pair both need named once.
      */
     private static final String CORE_NAMESPACE = "https://w3id.org/arknet/core#";
 
-    /** {@code arkarch:ArchitectureDecisionRecord} - the type of an architecture decision record. */
-    public static final String ADR_TYPE = NAMESPACE + "ArchitectureDecisionRecord";
+    /** {@code arkarch:ADR} - the type of an architecture decision record. */
+    public static final String ADR_TYPE = NAMESPACE + "ADR";
 
     /**
      * {@code arknet:name} - an ADR's own decision name, and (kogn-io/arknet#357) a
@@ -70,20 +70,12 @@ public final class ArkarchVocabulary {
      */
     public static final String NAME = CORE_NAMESPACE + "name";
 
-    /**
-     * {@code arknet:position} - the 1-based position of a {@link #CONSEQUENCE_TYPE_CLASS} or
-     * {@link #CONSIDERED_OPTION_TYPE_CLASS} within its list (kogn-io/arknet#357) - the core
-     * namespace's own property, not {@code arkreq:position}: see {@code arknet-core.ttl}'s
-     * {@code arknet:position} comment for why new child resources use this one instead of the
-     * requirements module's older, otherwise-identical property.
-     */
-    public static final String POSITION = CORE_NAMESPACE + "position";
 
-    /** {@code arkarch:adrContext} - ADR -&gt; why the decision was necessary. */
-    public static final String ADR_CONTEXT = NAMESPACE + "adrContext";
+    /** {@code arkarch:context} - ADR -&gt; why the decision was necessary. */
+    public static final String ADR_CONTEXT = NAMESPACE + "context";
 
-    /** {@code arkarch:adrDecision} - ADR -&gt; what was decided. */
-    public static final String ADR_DECISION = NAMESPACE + "adrDecision";
+    /** {@code arkarch:decision} - ADR -&gt; what was decided. */
+    public static final String ADR_DECISION = NAMESPACE + "decision";
 
     /**
      * {@code arkarch:adrConsequences} - ADR -&gt; the decision's positive and negative consequences,
@@ -112,8 +104,8 @@ public final class ArkarchVocabulary {
     /** {@code arkarch:consequence} - ADR -&gt; one of its {@link #CONSEQUENCE_TYPE_CLASS} resources. */
     public static final String CONSEQUENCE = NAMESPACE + "consequence";
 
-    /** {@code arkarch:consequenceStatement} - Consequence -&gt; its multilingual text. */
-    public static final String CONSEQUENCE_STATEMENT = NAMESPACE + "consequenceStatement";
+    /** {@code arkarch:statement} - Consequence -&gt; its multilingual text. */
+    public static final String CONSEQUENCE_STATEMENT = NAMESPACE + "statement";
 
     /** {@code arkarch:consequenceType} - Consequence -&gt; one of the three {@link #CONSEQUENCE_TYPE} individuals. */
     public static final String CONSEQUENCE_TYPE_PROPERTY = NAMESPACE + "consequenceType";
@@ -143,11 +135,11 @@ public final class ArkarchVocabulary {
     /** {@code arkarch:consideredOption} - ADR -&gt; one of its {@link #CONSIDERED_OPTION_TYPE_CLASS} resources. */
     public static final String CONSIDERED_OPTION = NAMESPACE + "consideredOption";
 
-    /** {@code arkarch:optionRationale} - ConsideredOption -&gt; its multilingual reasoning text. */
-    public static final String OPTION_RATIONALE = NAMESPACE + "optionRationale";
+    /** {@code arkarch:rationale} - ConsideredOption -&gt; its multilingual reasoning text. */
+    public static final String OPTION_RATIONALE = NAMESPACE + "rationale";
 
-    /** {@code arkarch:optionOutcome} - ConsideredOption -&gt; one of the two {@link #OPTION_OUTCOME} individuals. */
-    public static final String OPTION_OUTCOME_PROPERTY = NAMESPACE + "optionOutcome";
+    /** {@code arkarch:outcome} - ConsideredOption -&gt; one of the two {@link #OPTION_OUTCOME} individuals. */
+    public static final String OPTION_OUTCOME_PROPERTY = NAMESPACE + "outcome";
 
     /** {@code arkarch:OptionOutcome} - the class of the two option-outcome individuals below. */
     public static final String OPTION_OUTCOME = NAMESPACE + "OptionOutcome";
@@ -218,8 +210,8 @@ public final class ArkarchVocabulary {
     /** {@code arkarch:ADRStatus} - the class of the lifecycle status individuals below. */
     public static final String ADR_STATUS_TYPE = NAMESPACE + "ADRStatus";
 
-    /** {@code arkarch:adrStatus} - ADR -&gt; its current lifecycle status individual. */
-    public static final String ADR_STATUS = NAMESPACE + "adrStatus";
+    /** {@code arkarch:status} - ADR -&gt; its current lifecycle status individual. */
+    public static final String ADR_STATUS = NAMESPACE + "status";
 
     /** {@code arkarch:Proposed} - proposed, not yet accepted. */
     public static final String PROPOSED = NAMESPACE + "Proposed";

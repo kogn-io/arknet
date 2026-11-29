@@ -21,7 +21,7 @@ class StoreResourceTest {
 
     private static final String ID = "https://w3id.org/arknet/id/";
     private static final String SKOS = "http://www.w3.org/2004/02/skos/core#";
-    private static final String ARKPROC = "https://w3id.org/arknet/process#";
+    private static final String ARKPROC = "https://w3id.org/arknet/actor#";
     private static final String ARKREQ = "https://w3id.org/arknet/requirements#";
     private static final String RDF_TYPE = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type";
 

@@ -39,7 +39,7 @@ import de.hauschel.arknet.ul.application.port.in.ResolveTerms.ResolvedTerm;
  * presenter may borrow driving ports of <em>different</em> hexagons ({@link ResolveRoles}, owned by
  * the actor register's role resource type since ADR-37/kogn-io/arknet#405 Part C - replacing this
  * same class's former {@code ResolveActors} use, from before {@code arkreq:primaryRole}/{@code
- * supportingRole} repointed those edges at {@code arkproc:Role} instead of {@code arkproc:Actor} -
+ * supportingRole} repointed those edges at {@code arkact:Role} instead of {@code arkact:Actor} -
  * and {@link ResolveTerms}, owned by the domain-modelling context) to answer that purely for
  * display; the use-cases core itself still never depends on {@code arknet-actor-register-core}/{@code
  * arknet-ubiquitous-language-core}, and {@code uc_add}'s own write path still resolves via the

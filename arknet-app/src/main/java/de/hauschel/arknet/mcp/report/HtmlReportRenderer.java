@@ -27,6 +27,7 @@ import de.hauschel.arknet.persistence.RdfNode;
 import de.hauschel.arknet.persistence.StoreResource;
 import de.hauschel.arknet.persistence.StoreSnapshot;
 import de.hauschel.arknet.persistence.Triple;
+import de.hauschel.arknet.persistence.ArknetVocabulary;
 import de.hauschel.arknet.persistence.ArkarchVocabulary;
 import de.hauschel.arknet.persistence.ArkdddVocabulary;
 import de.hauschel.arknet.persistence.ArkreqVocabulary;
@@ -81,10 +82,10 @@ public final class HtmlReportRenderer {
     private static final String STEP_TEXT = ArkreqVocabulary.STEP_TEXT;
 
     /**
-     * {@code arkreq:position} - the 1-based number a step or acceptance criterion carries, and
+     * {@code arknet:position} - the 1-based number a step or acceptance criterion carries, and
      * the key by which {@link #langSources} pairs one with the card item that shows it.
      */
-    private static final String POSITION = ArkreqVocabulary.POSITION;
+    private static final String POSITION = ArknetVocabulary.POSITION;
 
     /**
      * {@code arkreq:AcceptanceCriterion} - inlined into its requirement's card instead of shown
@@ -115,7 +116,7 @@ public final class HtmlReportRenderer {
     /** The predicate by which an ADR reaches its consequences. */
     private static final Set<String> CONSEQUENCE_EDGES = Set.of(CONSEQUENCE_EDGE);
 
-    /** {@code arkarch:consequenceStatement} - the text of one consequence. */
+    /** {@code arkarch:statement} - the text of one consequence. */
     private static final String CONSEQUENCE_STATEMENT = ArkarchVocabulary.CONSEQUENCE_STATEMENT;
 
     /**
@@ -128,7 +129,7 @@ public final class HtmlReportRenderer {
     /** The predicate by which an ADR reaches its considered options. */
     private static final Set<String> CONSIDERED_OPTION_EDGES = Set.of(CONSIDERED_OPTION_EDGE);
 
-    /** {@code arkarch:optionRationale} - the text of one considered option. */
+    /** {@code arkarch:rationale} - the text of one considered option. */
     private static final String OPTION_RATIONALE = ArkarchVocabulary.OPTION_RATIONALE;
 
     /**
@@ -748,7 +749,7 @@ public final class HtmlReportRenderer {
      *
      * <p><strong>A {@link BulletItem#caption()} is never switched (issue #382).</strong> An
      * {@code arkarch:ConsideredOption} carries two independent multilingual fields -
-     * {@code arknet:name} (the caption) and {@code arkarch:optionRationale} (the item {@code
+     * {@code arknet:name} (the caption) and {@code arkarch:rationale} (the item {@code
      * text}) - but one {@link SubResource} names only one {@code textPredicate}, and this class
      * only ever resolves variants for {@code text}. A caption therefore always shows the
      * resolved-{@code displayLocale} name with no switch offered, the same "no source, no switch"
@@ -797,10 +798,10 @@ public final class HtmlReportRenderer {
         final Map<Integer, List<SubResource>> acceptanceCriteria = new LinkedHashMap<>();
         collectPositioned(card, bySubject, ACCEPTANCE_CRITERION_EDGE, POSITION, CRITERION_TEXT, acceptanceCriteria);
         final Map<Integer, List<SubResource>> consequences = new LinkedHashMap<>();
-        collectPositioned(card, bySubject, CONSEQUENCE_EDGE, ArkarchVocabulary.POSITION, CONSEQUENCE_STATEMENT,
+        collectPositioned(card, bySubject, CONSEQUENCE_EDGE, ArknetVocabulary.POSITION, CONSEQUENCE_STATEMENT,
                 consequences);
         final Map<Integer, List<SubResource>> consideredOptions = new LinkedHashMap<>();
-        collectPositioned(card, bySubject, CONSIDERED_OPTION_EDGE, ArkarchVocabulary.POSITION, OPTION_RATIONALE,
+        collectPositioned(card, bySubject, CONSIDERED_OPTION_EDGE, ArknetVocabulary.POSITION, OPTION_RATIONALE,
                 ArkarchVocabulary.NAME, consideredOptions);
         final Map<String, Map<Integer, SubResource>> bullets = new LinkedHashMap<>();
         bullets.put(UseCaseCards.EXTENSIONS_LABEL, unambiguous(extensions));
@@ -814,7 +815,7 @@ public final class HtmlReportRenderer {
      * Adds every sub-resource {@code card} reaches through {@code edge} under its own position.
      *
      * @param positionPredicate the predicate {@code sub} carries its position under - {@code
-     *                          arkreq:position} for a use-case step/requirement acceptance
+     *                          arknet:position} for a use-case step/requirement acceptance
      *                          criterion, {@code arknet:position} for an ADR consequence/
      *                          considered option (kogn-io/arknet#357 moved new child resources to
      *                          the core namespace's own property; issue #382 is this renderer's

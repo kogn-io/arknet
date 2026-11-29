@@ -76,8 +76,8 @@ class KognioRdfActorRepositoryTest {
     private static final DatasetId DATASET_A = new DatasetId(PROJECT_A.value());
     private static final ProjectId PROJECT_B = new ProjectId("b");
     private static final String ACTOR_GRAPH = "https://w3id.org/arknet/model/content";
-    private static final String HUMAN_ACTOR_TYPE = "https://w3id.org/arknet/process#HumanActor";
-    private static final String GROUP_ACTOR_TYPE = "https://w3id.org/arknet/process#GroupActor";
+    private static final String HUMAN_ACTOR_TYPE = "https://w3id.org/arknet/actor#HumanActor";
+    private static final String GROUP_ACTOR_TYPE = "https://w3id.org/arknet/actor#GroupActor";
     private static final String IDENTIFIER_PROPERTY = "http://purl.org/dc/terms/identifier";
     private static final String NAME_PROPERTY = "https://w3id.org/arknet/core#name";
     private static final String DESCRIPTION_PROPERTY = "https://w3id.org/arknet/core#description";
@@ -164,7 +164,7 @@ class KognioRdfActorRepositoryTest {
             assertTrue(handle.sparqlQuery().ask("ASK { GRAPH <" + ACTOR_GRAPH + "> { <" + subject
                     + "> a <" + GROUP_ACTOR_TYPE + "> } }"));
             assertFalse(handle.sparqlQuery().ask("ASK { GRAPH <" + ACTOR_GRAPH + "> { <" + subject
-                    + "> a <https://w3id.org/arknet/process#Actor> } }"),
+                    + "> a <https://w3id.org/arknet/actor#Actor> } }"),
                     "the abstract superclass must not be materialised - the gate reasons it in instead");
         }
     }
@@ -294,7 +294,7 @@ class KognioRdfActorRepositoryTest {
 
     /**
      * The load-bearing check behind {@link KognioRdfActorRepositoryFactory#buildGate}'s reasoning:
-     * {@code actshapes:ActorShape} targets the abstract {@code arkproc:Actor}, but this adapter only
+     * {@code actshapes:ActorShape} targets the abstract {@code arkact:Actor}, but this adapter only
      * ever asserts a concrete subclass. Were the axioms or the reasoning missing, the shape would
      * never fire and this candidate - a {@code HumanActor} with no {@code arknet:name} at all -
      * would pass silently. The rejection is therefore the proof that the abstract target is reached
@@ -518,7 +518,7 @@ class KognioRdfActorRepositoryTest {
     // ---- findAllByIds: the batch lookup RoleService drives (ADR-37/kogn-io/arknet#405) --------
 
     /**
-     * The batch shape {@code RoleService} needs to render a role's {@code arkproc:filledBy}
+     * The batch shape {@code RoleService} needs to render a role's {@code arkact:filledBy}
      * occupants as {@code ACTOR-N (Name)}: it materialises the whole {@link Actor}, so type, name
      * and the optional description all have to survive the round-trip. An id the project does not
      * hold is simply absent from the result rather than an error - {@code RoleService} filters
@@ -704,7 +704,7 @@ class KognioRdfActorRepositoryTest {
 
     /**
      * {@link ActorReferencedException} blocks the delete while something still points at the actor
-     * via {@code arkproc:filledBy} - {@link KognioRdfActorRepository#rejectIfReferenced} searches
+     * via {@code arkact:filledBy} - {@link KognioRdfActorRepository#rejectIfReferenced} searches
      * across every named graph, so a reference living outside {@link #ACTOR_GRAPH} (as a role edge
      * would) must still be found. A hand-inserted triple, not one written through
      * {@link KognioRdfRoleRepository} - {@link #deleteRejectsAnActorStillReferencedByARolesFilledBy}
@@ -731,12 +731,12 @@ class KognioRdfActorRepositoryTest {
 
     /**
      * {@code actor_delete} no longer blocks on a use-case edge, since ADR-37/kogn-io/arknet#405
-     * Part C repointed {@code arkreq:primaryRole}/{@code supportingRole} at {@code arkproc:Role}
-     * instead of {@code arkproc:Actor} - {@link KognioRdfActorRepository#REFERENCING_PREDICATES}
+     * Part C repointed {@code arkreq:primaryRole}/{@code supportingRole} at {@code arkact:Role}
+     * instead of {@code arkact:Actor} - {@link KognioRdfActorRepository#REFERENCING_PREDICATES}
      * carries neither predicate any more. A hand-inserted {@code arkreq:primaryRole} triple
      * pointing (nonsensically, as a stand-in for stale pre-migration data) at this actor must not
      * stop the delete - only {@link #deleteRejectsAnActorStillReferencedByARolesFilledBy}'s
-     * {@code arkproc:filledBy} edge still does. Mutation check: reinstating the old
+     * {@code arkact:filledBy} edge still does. Mutation check: reinstating the old
      * {@code PRIMARY_ACTOR}/{@code SUPPORTING_ACTOR} entries in {@code REFERENCING_PREDICATES}
      * turns this test red with an unexpected {@code ActorReferencedException}.
      */
@@ -760,12 +760,12 @@ class KognioRdfActorRepositoryTest {
     }
 
     /**
-     * {@link ActorReferencedException} blocks the delete while a role's {@code arkproc:filledBy}
+     * {@link ActorReferencedException} blocks the delete while a role's {@code arkact:filledBy}
      * still points at the actor - real as of ADR-37/kogn-io/arknet#405 Part B, unlike
      * {@link #deleteRejectsAnActorStillReferencedAsPrimaryActor}'s hand-inserted triple: this test
      * writes the referencing role through {@link KognioRdfRoleRepository} itself, sharing this
      * test's own {@link VersionedWriteFunnel}, exactly the way a real {@code role_add} would. Pins
-     * {@code REFERENCING_PREDICATES}' {@code arkproc:filledBy} entry (added in Part A, ahead of a
+     * {@code REFERENCING_PREDICATES}' {@code arkact:filledBy} entry (added in Part A, ahead of a
      * real writer) now that one exists.
      */
     @Test

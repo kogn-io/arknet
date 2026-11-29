@@ -59,19 +59,19 @@ class EdgeAndRequiredFieldRulesRealStoreTest {
 
     private static final String REQUIREMENT = "a arkreq:FunctionalRequirement ; dcterms:title \"Write\"@en ;"
             + " dcterms:description \"Writes it.\"@en";
-    private static final String CRITERION = " ; arkreq:acceptanceCriterion [ arkreq:position 1 ;"
+    private static final String CRITERION = " ; arkreq:acceptanceCriterion [ arknet:position 1 ;"
             + " arkreq:criterionText \"Works fine.\"@en ]";
     private static final String USE_CASE = "a arkreq:UseCase ; dcterms:title \"Model\"@en ;"
-            + " arkreq:useCaseGoal \"A decision is recorded.\"@en";
-    private static final String STEP = " ; arkreq:mainStep [ arkreq:position 1 ;"
+            + " arkreq:goal \"A decision is recorded.\"@en";
+    private static final String STEP = " ; arkreq:mainStep [ arknet:position 1 ;"
             + " arkreq:stepText \"Writes the decision.\"@en ]";
     private static final String TERM = "a skos:Concept ; skos:prefLabel \"Model\"@en ;"
             + " skos:definition \"What the store holds.\"@en";
     private static final String CONTEXT = "a arkddd:BoundedContext ; arknet:name \"Modelling\"@en ;"
             + " arkddd:domainVision \"Keeps the model consistent.\"@en";
     private static final String RELATIONSHIP = "a arkddd:ContextRelationship";
-    private static final String DECISION = "a arkarch:ArchitectureDecisionRecord ; arknet:name \"Use RDF\"@en ;"
-            + " arkarch:adrContext \"Needs links.\"@en ; arkarch:adrDecision \"Use RDF.\"@en";
+    private static final String DECISION = "a arkarch:ADR ; arknet:name \"Use RDF\"@en ;"
+            + " arkarch:context \"Needs links.\"@en ; arkarch:decision \"Use RDF.\"@en";
 
     private DatasetLifecycle lifecycle;
     private SubmitService submit;
@@ -91,7 +91,7 @@ class EdgeAndRequiredFieldRulesRealStoreTest {
                 + "[] a arkres:Create ; arkres:object _:term .\n_:term " + TERM + " .\n"
                 + "[] a arkres:Create ; arkres:object _:fr .\n_:fr " + REQUIREMENT + CRITERION + " .\n"
                 + "[] a arkres:Create ; arkres:object _:role .\n"
-                + "_:role a arkproc:Role ; arknet:name \"Architect\"@en .\n"
+                + "_:role a arkact:Role ; arknet:name \"Architect\"@en .\n"
                 + "[] a arkres:Create ; arkres:object _:up .\n_:up " + CONTEXT + " .\n"
                 + "[] a arkres:Create ; arkres:object _:down .\n_:down " + CONTEXT + " .\n"
                 + "[] a arkres:Create ; arkres:object _:third .\n_:third " + CONTEXT + " .\n"
@@ -127,8 +127,8 @@ class EdgeAndRequiredFieldRulesRealStoreTest {
                 Arguments.of("use case constrained by a term", useCase + STEP + " ; oslc_rm:constrainedBy <TERM>",
                         OSLC_RM + "constrainedBy"),
                 Arguments.of("step realises a term", useCase + " ; oslc_rm:satisfies <TERM> ; arkreq:mainStep"
-                        + " [ arkreq:position 1 ; arkreq:stepText \"Writes it.\"@en ; arkreq:stepRealises <TERM> ]",
-                        REQ + "stepRealises"),
+                        + " [ arknet:position 1 ; arkreq:stepText \"Writes it.\"@en ; arkreq:realises <TERM> ]",
+                        REQ + "realises"),
                 // Domain Modelling
                 Arguments.of("term broader than a requirement", TERM + " ; skos:broader <FR>", SKOS + "broader"),
                 Arguments.of("term related to a requirement", TERM + " ; skos:related <FR>", SKOS + "related"),
@@ -149,10 +149,10 @@ class EdgeAndRequiredFieldRulesRealStoreTest {
                         DDD + "relationshipType"),
                 // Architecture & Decisions
                 Arguments.of("consequence without type", DECISION + " ; arkarch:consequence [ arknet:position 1 ;"
-                        + " arkarch:consequenceStatement \"Links are cheap.\"@en ]", ARCH + "consequenceType"),
+                        + " arkarch:statement \"Links are cheap.\"@en ]", ARCH + "consequenceType"),
                 Arguments.of("option without outcome", DECISION + " ; arkarch:consideredOption [ arknet:position 1 ;"
-                        + " arknet:name \"RDF\"@en ; arkarch:optionRationale \"Links are cheap.\"@en ]",
-                        ARCH + "optionOutcome"),
+                        + " arknet:name \"RDF\"@en ; arkarch:rationale \"Links are cheap.\"@en ]",
+                        ARCH + "outcome"),
                 Arguments.of("decision addresses a term", DECISION + " ; arkarch:addressesRequirement <TERM>",
                         ARCH + "addressesRequirement"),
                 Arguments.of("decision affects a term", DECISION + " ; arkarch:affectsContext <TERM>",

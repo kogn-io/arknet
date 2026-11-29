@@ -28,6 +28,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import de.hauschel.arknet.kernel.DisplayLocale;
 import de.hauschel.arknet.kernel.ProjectId;
 import de.hauschel.arknet.kernel.UuidResourceIdFactory;
+import de.hauschel.arknet.persistence.ArknetVocabulary;
 import de.hauschel.arknet.persistence.ArkreqVocabulary;
 import de.hauschel.arknet.persistence.ContentGraph;
 import de.hauschel.arknet.persistence.RdfNode;
@@ -988,7 +989,7 @@ class RequirementComparisonTest {
 
     private static Document.Value criterion(final int position, final String text, final String language) {
         return Node.fields()
-                .with(ArkreqVocabulary.POSITION, integer(position))
+                .with(ArknetVocabulary.POSITION, integer(position))
                 .with(ArkreqVocabulary.CRITERION_TEXT, text(text, language))
                 .value();
     }
@@ -1014,7 +1015,7 @@ class RequirementComparisonTest {
 
     private static int positionOf(final ProjectId project, final String child) {
         return reader.outgoing(project, child).stream()
-                .filter(triple -> ArkreqVocabulary.POSITION.equals(triple.predicate()))
+                .filter(triple -> ArknetVocabulary.POSITION.equals(triple.predicate()))
                 .map(triple -> Integer.parseInt(((RdfNode.Literal) triple.object()).lexicalForm()))
                 .findFirst().orElseThrow();
     }

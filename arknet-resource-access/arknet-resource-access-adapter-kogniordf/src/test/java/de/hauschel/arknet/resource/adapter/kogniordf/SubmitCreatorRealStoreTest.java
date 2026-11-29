@@ -47,7 +47,7 @@ class SubmitCreatorRealStoreTest {
     private static final ProjectId OTHER_PROJECT = new ProjectId("other-project");
     private static final String CLIENT = "claude-code 2.1.0";
     private static final String CLIENT_COMMENT = "client: " + CLIENT;
-    private static final String PROCESS = "https://w3id.org/arknet/process#";
+    private static final String PROCESS = "https://w3id.org/arknet/actor#";
     private static final String TERM = "[] a arkres:Create ; arkres:object _:%1$s .\n"
             + "_:%1$s a skos:Concept ; skos:prefLabel \"%1$s\"@en ; skos:definition \"Defined.\"@en .\n";
 
@@ -91,7 +91,7 @@ class SubmitCreatorRealStoreTest {
     @Test
     void aResolvableActorIsTheCreatorOfEveryEntryTheDocumentAdds() {
         // given
-        SubmittedChange actor = actor(SubmitRealStoreTest.PROJECT, "arkproc:HumanActor", "Fred");
+        SubmittedChange actor = actor(SubmitRealStoreTest.PROJECT, "arkact:HumanActor", "Fred");
 
         // when
         SubmitResult result = submit.submit(SubmitRealStoreTest.PROJECT, term("Resource") + term("Store"),
@@ -109,7 +109,7 @@ class SubmitCreatorRealStoreTest {
     @Test
     void theTombstoneOfADeleteCarriesTheCreatorToo() {
         // given
-        SubmittedChange actor = actor(SubmitRealStoreTest.PROJECT, "arkproc:SystemActor", "Agent");
+        SubmittedChange actor = actor(SubmitRealStoreTest.PROJECT, "arkact:SystemActor", "Agent");
         SubmittedChange term = single(submit.submit(SubmitRealStoreTest.PROJECT, term("Resource")));
 
         // when
@@ -145,7 +145,7 @@ class SubmitCreatorRealStoreTest {
     void theCodeOfAResourceThatIsNoActorRejectsTheDocument() {
         // given
         SubmittedChange role = single(submit.submit(SubmitRealStoreTest.PROJECT,
-                "[] a arkres:Create ; arkres:object _:r .\n_:r a arkproc:Role ; arknet:name \"Modeller\"@en .\n"));
+                "[] a arkres:Create ; arkres:object _:r .\n_:r a arkact:Role ; arknet:name \"Modeller\"@en .\n"));
 
         // when
         SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class,
@@ -163,7 +163,7 @@ class SubmitCreatorRealStoreTest {
     @Test
     void aCodeCountsOnlyInTheProjectThatAssignedIt() {
         // given
-        SubmittedChange actor = actor(SubmitRealStoreTest.PROJECT, "arkproc:LegalActor", "Fred");
+        SubmittedChange actor = actor(SubmitRealStoreTest.PROJECT, "arkact:LegalActor", "Fred");
 
         // when
         SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class,
@@ -178,7 +178,7 @@ class SubmitCreatorRealStoreTest {
     @Test
     void aDeletedActorStaysTheCreatorOfItsEntriesAndNamesNoCreatorAfterwards() {
         // given
-        SubmittedChange actor = actor(SubmitRealStoreTest.PROJECT, "arkproc:HumanActor", "Fred");
+        SubmittedChange actor = actor(SubmitRealStoreTest.PROJECT, "arkact:HumanActor", "Fred");
         SubmittedChange term = single(submit.submit(SubmitRealStoreTest.PROJECT, term("Resource"),
                 new Submitter(Optional.of(actor.code()), Optional.empty())));
         HistoryReading before = reading.history(SubmitRealStoreTest.PROJECT, term.code(), "en");
@@ -205,7 +205,7 @@ class SubmitCreatorRealStoreTest {
     @Test
     void anActorDeletedBetweenLookupAndWriteRejectsTheDocument() {
         // given
-        SubmittedChange actor = actor(SubmitRealStoreTest.PROJECT, "arkproc:HumanActor", "Fred");
+        SubmittedChange actor = actor(SubmitRealStoreTest.PROJECT, "arkact:HumanActor", "Fred");
         ResourceRepository store = KognioRdfResourceRepositoryFactory.over(lifecycle, DisplayLocale.DEFAULT);
         ResourceRepository deletingFirst = (projectId, authorship, writes) -> {
             submit.submit(projectId, "[] a arkres:Delete ; arkres:object <" + actor.code() + "> .\n");

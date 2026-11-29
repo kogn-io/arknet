@@ -464,7 +464,7 @@ class KognioRdfRequirementRepositoryTest {
     /**
      * ADR-64: a criterion's opaque fragment name survives the removal of a sibling and the position
      * shift that follows, a criterion added later gets a name never handed out before - not even
-     * that of the removed one - and the read order follows {@code arkreq:position}, not the name:
+     * that of the removed one - and the read order follows {@code arknet:position}, not the name:
      * the ids are minted in descending lexical order, against the positions.
      */
     @Test
@@ -516,7 +516,7 @@ class KognioRdfRequirementRepositoryTest {
     private Map<Integer, String> criterionFragmentsByPosition(String subject) {
         String query = "SELECT ?c ?position WHERE { GRAPH <https://w3id.org/arknet/model/content> { <" + subject
                 + "> <https://w3id.org/arknet/requirements#acceptanceCriterion> ?c . "
-                + "?c <https://w3id.org/arknet/requirements#position> ?position } }";
+                + "?c <https://w3id.org/arknet/core#position> ?position } }";
         Map<Integer, String> byPosition = new java.util.TreeMap<>();
         try (DatasetHandle handle = lifecycle.acquire(new DatasetId(PROJECT_A.value()))) {
             handle.sparqlQuery().select(query).forEach(row -> byPosition.put(
@@ -704,7 +704,7 @@ class KognioRdfRequirementRepositoryTest {
     }
 
     /**
-     * {@code rshapes:AcceptanceCriterionShape} requires exactly one {@code arkreq:position} and at
+     * {@code rshapes:AcceptanceCriterionShape} requires exactly one {@code arknet:position} and at
      * least one {@code arkreq:criterionText} - a candidate {@code arkreq:AcceptanceCriterion} node
      * missing {@code criterionText} entirely must be rejected. Mirrors
      * {@link #gateRejectsRequirementWithoutAcceptanceCriterion} one level deeper: the requirement
@@ -727,7 +727,7 @@ class KognioRdfRequirementRepositoryTest {
         candidate.add(subject, rdf.createIRI("https://w3id.org/arknet/requirements#acceptanceCriterion"), criterion);
         candidate.add(criterion, VocabRdf.TYPE,
                 rdf.createIRI("https://w3id.org/arknet/requirements#AcceptanceCriterion"));
-        candidate.add(criterion, rdf.createIRI("https://w3id.org/arknet/requirements#position"),
+        candidate.add(criterion, rdf.createIRI("https://w3id.org/arknet/core#position"),
                 rdf.createLiteral("1", VocabXsd.INTEGER));
 
         WriteConstraintViolationException ex = assertThrows(WriteConstraintViolationException.class,
@@ -877,7 +877,7 @@ class KognioRdfRequirementRepositoryTest {
 
     /**
      * Store-first regression test (issue #266): two {@code arkreq:AcceptanceCriterion} resources
-     * whose {@code arkreq:position} skips a number (1, 3 - no 2) are RDF-legal (nothing in SHACL
+     * whose {@code arknet:position} skips a number (1, 3 - no 2) are RDF-legal (nothing in SHACL
      * forbids the gap) but constructor-illegal for {@link Requirement}, which rejects
      * non-consecutive positions unconditionally. Before this would crash {@code findByCode}
      * instead of returning the requirement, exactly the way the all-empty case used to -
@@ -919,7 +919,7 @@ class KognioRdfRequirementRepositoryTest {
      * Writes a shape-legal {@code arkreq:FunctionalRequirement} straight into the requirements
      * graph with two {@code arkreq:AcceptanceCriterion} resources whose positions skip a number -
      * {@code AcceptanceCriterionShape} places no uniqueness/consecutiveness constraint on
-     * {@code arkreq:position} across sibling criteria, and {@code req_update} cannot produce a gap
+     * {@code arknet:position} across sibling criteria, and {@code req_update} cannot produce a gap
      * (append-only + in-place patch, issue #266), so this is reachable only store-first.
      */
     private void givenRequirementWithAcceptanceCriterionPositionGap(ProjectId projectId, RequirementId id,
@@ -932,9 +932,9 @@ class KognioRdfRequirementRepositoryTest {
                 + "<https://w3id.org/arknet/requirements#status> <https://w3id.org/arknet/requirements#Proposed> ; "
                 + "<https://w3id.org/arknet/requirements#acceptanceCriterion> "
                 + "<" + id.value().value() + "-c1> , <" + id.value().value() + "-c3> . "
-                + "<" + id.value().value() + "-c1> <https://w3id.org/arknet/requirements#position> 1 ; "
+                + "<" + id.value().value() + "-c1> <https://w3id.org/arknet/core#position> 1 ; "
                 + "<https://w3id.org/arknet/requirements#criterionText> \"Login succeeds with valid credentials\" . "
-                + "<" + id.value().value() + "-c3> <https://w3id.org/arknet/requirements#position> 3 ; "
+                + "<" + id.value().value() + "-c3> <https://w3id.org/arknet/core#position> 3 ; "
                 + "<https://w3id.org/arknet/requirements#criterionText> \"Third criterion, position 2 is missing\" "
                 + "} }";
         try (DatasetHandle handle = lifecycle.acquire(new DatasetId(projectId.value()))) {
@@ -965,11 +965,11 @@ class KognioRdfRequirementRepositoryTest {
                 + "<https://w3id.org/arknet/requirements#acceptanceCriterion> "
                 + "<" + id.value().value() + "-c1> , <" + id.value().value() + "-c2> , <" + id.value().value()
                 + "-c3> . "
-                + "<" + id.value().value() + "-c1> <https://w3id.org/arknet/requirements#position> 1 ; "
+                + "<" + id.value().value() + "-c1> <https://w3id.org/arknet/core#position> 1 ; "
                 + "<https://w3id.org/arknet/requirements#criterionText> \"Login succeeds with valid credentials\" . "
-                + "<" + id.value().value() + "-c2> <https://w3id.org/arknet/requirements#position> 2 ; "
+                + "<" + id.value().value() + "-c2> <https://w3id.org/arknet/core#position> 2 ; "
                 + "<https://w3id.org/arknet/requirements#criterionText> \"   \" . "
-                + "<" + id.value().value() + "-c3> <https://w3id.org/arknet/requirements#position> 3 ; "
+                + "<" + id.value().value() + "-c3> <https://w3id.org/arknet/core#position> 3 ; "
                 + "<https://w3id.org/arknet/requirements#criterionText> \"Third criterion\" "
                 + "} }";
         try (DatasetHandle handle = lifecycle.acquire(new DatasetId(projectId.value()))) {
@@ -2003,7 +2003,7 @@ class KognioRdfRequirementRepositoryTest {
                 ArkarchVocabulary.ADDRESSES_REQUIREMENT, "addressesRequirement");
     }
 
-    /** {@code arkreq:stepRealises}, written by {@code uc_add}/{@code uc_update} for a use-case step. */
+    /** {@code arkreq:realises}, written by {@code uc_add}/{@code uc_update} for a use-case step. */
     @Test
     void deleteRejectsARequirementStillReferencedByAUseCaseStep() {
         assertDeleteRejectedFor("https://w3id.org/arknet/model/content",

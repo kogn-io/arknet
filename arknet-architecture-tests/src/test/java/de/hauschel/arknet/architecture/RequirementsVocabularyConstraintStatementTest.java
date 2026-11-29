@@ -33,15 +33,15 @@ class RequirementsVocabularyConstraintStatementTest {
     @Test
     void theOntologyDeclaresTheStatementAsADatatypePropertyOfAConstraint() {
         assertTrue(ontology.contains(iri(ArkreqVocabulary.CONSTRAINT_STATEMENT), RDF.TYPE, OWL.DATATYPEPROPERTY),
-                "arkreq:constraintStatement must be declared an owl:DatatypeProperty");
+                "arkreq:statement must be declared an owl:DatatypeProperty");
         assertTrue(ontology.contains(iri(ArkreqVocabulary.CONSTRAINT_STATEMENT), RDFS.DOMAIN,
                 iri(ArkreqVocabulary.CONSTRAINT_TYPE)),
-                "arkreq:constraintStatement must have the domain arkreq:Constraint");
+                "arkreq:statement must have the domain arkreq:Constraint");
     }
 
     @Test
     void theConstraintShapesConstrainTheStatement() {
         assertTrue(shapes.contains(null, iri(SHACL_PATH), iri(ArkreqVocabulary.CONSTRAINT_STATEMENT)),
-                "requirements-shapes.ttl must name arkreq:constraintStatement as an sh:path");
+                "requirements-shapes.ttl must name arkreq:statement as an sh:path");
     }
 }

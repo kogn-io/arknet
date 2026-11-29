@@ -106,7 +106,7 @@ class SubmitOnTypedStoreDataTest {
             @prefix arkreq:  <https://w3id.org/arknet/requirements#> .
             @prefix arkarch: <https://w3id.org/arknet/architecture#> .
             @prefix arkddd:  <https://w3id.org/arknet/ddd#> .
-            @prefix arkproc: <https://w3id.org/arknet/process#> .
+            @prefix arkact: <https://w3id.org/arknet/actor#> .
             @prefix oslc_rm: <http://open-services.net/ns/rm#> .
             @prefix skos:    <http://www.w3.org/2004/02/skos/core#> .
             @prefix dcterms: <http://purl.org/dc/terms/> .
@@ -147,7 +147,7 @@ class SubmitOnTypedStoreDataTest {
 
             // when
             store.submit("[] a arkres:Update ; arkres:object <" + constraint.id().value().value() + "> ;"
-                    + " arkres:set [ arkreq:constraintStatement \"Runs on Java 25 or later.\"@en ] .\n");
+                    + " arkres:set [ arkreq:statement \"Runs on Java 25 or later.\"@en ] .\n");
 
             // then
             Constraint reloaded = store.bean(ConstraintService.class)
@@ -169,7 +169,7 @@ class SubmitOnTypedStoreDataTest {
 
             // when
             store.submit("[] a arkres:AddTo ; arkres:object <" + frIri + "> ; arkres:field arkreq:acceptanceCriterion ;"
-                    + " arkres:value [ arkreq:position 1 ; arkreq:criterionText \"New first.\"@en ] .\n"
+                    + " arkres:value [ arknet:position 1 ; arkreq:criterionText \"New first.\"@en ] .\n"
                     + "[] a arkres:RemoveFrom ; arkres:object <" + frIri + "> ;"
                     + " arkres:field arkreq:acceptanceCriterion ; arkres:position 1 .\n"
                     + "[] a arkres:Update ; arkres:object <" + frIri + "> ;"
@@ -238,7 +238,7 @@ class SubmitOnTypedStoreDataTest {
 
             // when
             store.submit("[] a arkres:AddTo ; arkres:object <" + role.role().id().value().value() + "> ;"
-                    + " arkres:field arkproc:filledBy ; arkres:value <" + actor.id().value().value() + "> .\n");
+                    + " arkres:field arkact:filledBy ; arkres:value <" + actor.id().value().value() + "> .\n");
 
             // then
             RoleDetail reloaded = store.bean(RoleService.class).get(PROJECT, role.role().code(), null).orElseThrow();
@@ -258,10 +258,10 @@ class SubmitOnTypedStoreDataTest {
 
             // when
             store.submit("[] a arkres:AddTo ; arkres:object <" + ucIri + "> ; arkres:field arkreq:mainStep ;"
-                    + " arkres:value [ arkreq:position 2 ; arkreq:stepText \"Confirms the decision.\"@en ;"
-                    + " arkreq:stepRealises <" + second.id().value().value() + "> ] .\n"
+                    + " arkres:value [ arknet:position 2 ; arkreq:stepText \"Confirms the decision.\"@en ;"
+                    + " arkreq:realises <" + second.id().value().value() + "> ] .\n"
                     + "[] a arkres:Update ; arkres:object <" + ucIri + "> ;"
-                    + " arkres:set [ arkreq:useCaseGoal \"A decision is recorded and confirmed.\"@en ] .\n"
+                    + " arkres:set [ arkreq:goal \"A decision is recorded and confirmed.\"@en ] .\n"
                     + "[] a arkres:AddTo ; arkres:object <" + ucIri + "> ; arkres:field oslc_rm:satisfies ;"
                     + " arkres:value <" + second.id().value().value() + "> .\n");
 
@@ -290,27 +290,27 @@ class SubmitOnTypedStoreDataTest {
                     + " skos:related <" + iri(term) + "> .\n"
                     + "[] a arkres:Create ; arkres:object _:con .\n"
                     + "_:con a arkreq:TechnicalConstraint ; dcterms:title \"Java 25\"@en ;"
-                    + " arkreq:constraintStatement \"Runs on Java 25.\"@en .\n"
+                    + " arkreq:statement \"Runs on Java 25.\"@en .\n"
                     + "[] a arkres:Create ; arkres:object _:fr .\n"
                     + "_:fr a arkreq:FunctionalRequirement ; dcterms:title \"Confirm an order\"@en ;"
                     + " dcterms:description \"The user confirms an order.\"@en ;"
                     + " arkreq:usesTerm <" + iri(term) + "> ; oslc_rm:constrainedBy _:con ;"
-                    + " arkreq:acceptanceCriterion [ arkreq:position 1 ; arkreq:criterionText \"Confirmed.\"@en ] .\n"
+                    + " arkreq:acceptanceCriterion [ arknet:position 1 ; arkreq:criterionText \"Confirmed.\"@en ] .\n"
                     + "[] a arkres:Create ; arkres:object _:nfr .\n"
                     + "_:nfr a arkreq:NonFunctionalRequirement ; dcterms:title \"Fast\"@en ;"
                     + " dcterms:description \"Within a second.\"@en ; arkreq:qualityCategory \"performance\" ;"
-                    + " arkreq:acceptanceCriterion [ arkreq:position 1 ; arkreq:criterionText \"Fast.\"@en ] .\n"
+                    + " arkreq:acceptanceCriterion [ arknet:position 1 ; arkreq:criterionText \"Fast.\"@en ] .\n"
                     + "[] a arkres:Create ; arkres:object _:actor .\n"
-                    + "_:actor a arkproc:SystemActor ; arknet:name \"Store\"@en .\n"
+                    + "_:actor a arkact:SystemActor ; arknet:name \"Store\"@en .\n"
                     + "[] a arkres:Create ; arkres:object _:role .\n"
-                    + "_:role a arkproc:Role ; arknet:name \"Modeller\"@en ; arkproc:filledBy <"
+                    + "_:role a arkact:Role ; arknet:name \"Modeller\"@en ; arkact:filledBy <"
                     + actor.id().value().value() + "> .\n"
                     + "[] a arkres:Create ; arkres:object _:uc .\n"
                     + "_:uc a arkreq:UseCase ; dcterms:title \"Model a decision\"@en ;"
-                    + " arkreq:useCaseGoal \"A decision is recorded.\"@en ; arkreq:primaryRole _:role ;"
+                    + " arkreq:goal \"A decision is recorded.\"@en ; arkreq:primaryRole _:role ;"
                     + " oslc_rm:satisfies <" + fr.id().value().value() + "> ;"
-                    + " arkreq:mainStep [ arkreq:position 1 ; arkreq:stepText \"Writes the decision.\"@en ;"
-                    + " arkreq:stepRealises <" + fr.id().value().value() + "> ] .\n"
+                    + " arkreq:mainStep [ arknet:position 1 ; arkreq:stepText \"Writes the decision.\"@en ;"
+                    + " arkreq:realises <" + fr.id().value().value() + "> ] .\n"
                     + "[] a arkres:Create ; arkres:object _:bc .\n"
                     + "_:bc a arkddd:BoundedContext ; arknet:name \"Export\"@en ;"
                     + " arkddd:domainVision \"Turns the model into documents.\"@en .\n"
@@ -318,9 +318,9 @@ class SubmitOnTypedStoreDataTest {
                     + "_:rel a arkddd:ContextRelationship ; arkddd:upstream <" + upstream.id().value().value() + "> ;"
                     + " arkddd:downstream _:bc ; arkddd:relationshipType arkddd:CustomerSupplier .\n"
                     + "[] a arkres:Create ; arkres:object _:adr .\n"
-                    + "_:adr a arkarch:ArchitectureDecisionRecord ; arknet:name \"Store resources as RDF\"@en ;"
-                    + " arkarch:adrStatus arkarch:Proposed ; arkarch:adrContext \"Resources need identities.\"@en ;"
-                    + " arkarch:adrDecision \"Every resource is an RDF resource.\"@en ;"
+                    + "_:adr a arkarch:ADR ; arknet:name \"Store resources as RDF\"@en ;"
+                    + " arkarch:status arkarch:Proposed ; arkarch:context \"Resources need identities.\"@en ;"
+                    + " arkarch:decision \"Every resource is an RDF resource.\"@en ;"
                     + " arkarch:addressesRequirement <" + fr.id().value().value() + "> ;"
                     + " arkarch:affectsContext <" + upstream.id().value().value() + "> .\n");
 
@@ -412,10 +412,10 @@ class SubmitOnTypedStoreDataTest {
 
             // when
             store.submit("[] a arkres:AddTo ; arkres:object <" + adrIri + "> ; arkres:field arkarch:consequence ;"
-                    + " arkres:value [ arknet:position 2 ; arkarch:consequenceStatement \"Queries get longer.\"@en ;"
+                    + " arkres:value [ arknet:position 2 ; arkarch:statement \"Queries get longer.\"@en ;"
                     + " arkarch:consequenceType arkarch:Negative ] .\n"
                     + "[] a arkres:Update ; arkres:object <" + adrIri + "> ;"
-                    + " arkres:set [ arkarch:adrDecision \"Every resource is an RDF resource with an IRI.\"@en ] .\n"
+                    + " arkres:set [ arkarch:decision \"Every resource is an RDF resource with an IRI.\"@en ] .\n"
                     + "[] a arkres:AddTo ; arkres:object <" + adrIri + "> ; arkres:field arkarch:addressesRequirement ;"
                     + " arkres:value <" + fr.id().value().value() + "> .\n");
 

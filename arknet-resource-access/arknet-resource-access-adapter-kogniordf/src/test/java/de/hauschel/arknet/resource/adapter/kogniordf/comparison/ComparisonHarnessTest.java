@@ -35,6 +35,7 @@ import de.hauschel.arknet.kernel.DisplayLocale;
 import de.hauschel.arknet.kernel.ProjectId;
 import de.hauschel.arknet.kernel.UuidResourceIdFactory;
 import de.hauschel.arknet.persistence.ArkdddVocabulary;
+import de.hauschel.arknet.persistence.ArknetVocabulary;
 import de.hauschel.arknet.persistence.ArkreqVocabulary;
 import de.hauschel.arknet.persistence.ContentGraph;
 import de.hauschel.arknet.persistence.RdfNode;
@@ -182,7 +183,7 @@ class ComparisonHarnessTest {
         List<Triple> triples = List.of(
                 new Triple(requirement, CanonicalGraph.IDENTIFIER, literal("FR-1")),
                 new Triple(requirement, ArkreqVocabulary.ACCEPTANCE_CRITERION, new RdfNode.Resource(criterion)),
-                new Triple(criterion, ArkreqVocabulary.POSITION, new RdfNode.Literal("2",
+                new Triple(criterion, ArknetVocabulary.POSITION, new RdfNode.Literal("2",
                         "http://www.w3.org/2001/XMLSchema#integer", null)),
                 new Triple(criterion, ArkreqVocabulary.CRITERION_TEXT, new RdfNode.Literal("Works.", null, EN)),
                 new Triple(requirement + "#Other", TITLE, new RdfNode.Literal("Fragment.", null, EN)));
@@ -194,7 +195,7 @@ class ComparisonHarnessTest {
         assertEquals(Set.of(
                 "code:FR-1 http://purl.org/dc/terms/identifier \"FR-1\"^^http://www.w3.org/2001/XMLSchema#string",
                 "code:FR-1 " + ArkreqVocabulary.ACCEPTANCE_CRITERION + " code:FR-1#AC@2",
-                "code:FR-1#AC@2 " + ArkreqVocabulary.POSITION
+                "code:FR-1#AC@2 " + ArknetVocabulary.POSITION
                         + " \"2\"^^http://www.w3.org/2001/XMLSchema#integer",
                 "code:FR-1#AC@2 " + ArkreqVocabulary.CRITERION_TEXT + " \"Works.\"@en",
                 "code:FR-1#Other " + TITLE + " \"Fragment.\"@en"), graph.statements());
@@ -386,8 +387,8 @@ class ComparisonHarnessTest {
                         new RdfNode.Resource(requirement + "#AC-1")),
                 new Triple(requirement, ArkreqVocabulary.ACCEPTANCE_CRITERION,
                         new RdfNode.Resource(requirement + "#AC-2")),
-                new Triple(requirement + "#AC-1", ArkreqVocabulary.POSITION, new RdfNode.Literal("1", INTEGER, null)),
-                new Triple(requirement + "#AC-2", ArkreqVocabulary.POSITION, new RdfNode.Literal("1", INTEGER, null)));
+                new Triple(requirement + "#AC-1", ArknetVocabulary.POSITION, new RdfNode.Literal("1", INTEGER, null)),
+                new Triple(requirement + "#AC-2", ArknetVocabulary.POSITION, new RdfNode.Literal("1", INTEGER, null)));
 
         // when / then
         AssertionError failure = assertThrows(AssertionError.class,
@@ -403,8 +404,8 @@ class ComparisonHarnessTest {
                 new Triple(requirement, CanonicalGraph.IDENTIFIER, literal("FR-1")),
                 new Triple(requirement, ArkreqVocabulary.ACCEPTANCE_CRITERION,
                         new RdfNode.Resource(requirement + "#AC-1")),
-                new Triple(requirement + "#AC-1", ArkreqVocabulary.POSITION, new RdfNode.Literal("1", INTEGER, null)),
-                new Triple(requirement + "#AC-1", ArkreqVocabulary.POSITION, new RdfNode.Literal("2", INTEGER, null)));
+                new Triple(requirement + "#AC-1", ArknetVocabulary.POSITION, new RdfNode.Literal("1", INTEGER, null)),
+                new Triple(requirement + "#AC-1", ArknetVocabulary.POSITION, new RdfNode.Literal("2", INTEGER, null)));
 
         // when / then
         AssertionError failure = assertThrows(AssertionError.class,
@@ -420,7 +421,7 @@ class ComparisonHarnessTest {
                 new Triple(ID + "a2", CanonicalGraph.IDENTIFIER, literal("FR-2")),
                 new Triple(ID + "a1", ArkreqVocabulary.ACCEPTANCE_CRITERION, new RdfNode.Resource(ID + "a1#AC-1")),
                 new Triple(ID + "a2", ArkreqVocabulary.ACCEPTANCE_CRITERION, new RdfNode.Resource(ID + "a1#AC-1")),
-                new Triple(ID + "a1#AC-1", ArkreqVocabulary.POSITION, new RdfNode.Literal("1", INTEGER, null)));
+                new Triple(ID + "a1#AC-1", ArknetVocabulary.POSITION, new RdfNode.Literal("1", INTEGER, null)));
 
         // when / then
         AssertionError failure = assertThrows(AssertionError.class,

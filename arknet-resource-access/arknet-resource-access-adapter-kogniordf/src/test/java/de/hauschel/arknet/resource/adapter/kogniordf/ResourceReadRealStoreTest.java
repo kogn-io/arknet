@@ -64,7 +64,7 @@ class ResourceReadRealStoreTest {
     private static final ResourceSchema SCHEMA = KognioRdfResourceRepositoryFactory.schema();
     private static final SimpleRdf RDF = new SimpleRdf();
     private static final String ARKARCH = "https://w3id.org/arknet/architecture#";
-    private static final String ADR_CLASS = ARKARCH + "ArchitectureDecisionRecord";
+    private static final String ADR_CLASS = ARKARCH + "ADR";
     private static final String CONSEQUENCE = ARKARCH + "consequence";
     private static final String RELATED_TO = ARKARCH + "relatedTo";
 
@@ -274,13 +274,13 @@ class ResourceReadRealStoreTest {
     }
 
     private static String adr(final String name, final String more) {
-        return "[] a arkres:Create ; arkres:object _:adr .\n_:adr a arkarch:ArchitectureDecisionRecord ;"
-                + " arknet:name " + name + " ; arkarch:adrContext \"Resources need identities.\"@en ;"
-                + " arkarch:adrDecision \"Every resource is RDF.\"@en ; " + more + " .\n";
+        return "[] a arkres:Create ; arkres:object _:adr .\n_:adr a arkarch:ADR ;"
+                + " arknet:name " + name + " ; arkarch:context \"Resources need identities.\"@en ;"
+                + " arkarch:decision \"Every resource is RDF.\"@en ; " + more + " .\n";
     }
 
     private static String consequence(final int position, final String text) {
-        return "[ arknet:position " + position + " ; arkarch:consequenceStatement \"" + text + "\"@en ;"
+        return "[ arknet:position " + position + " ; arkarch:statement \"" + text + "\"@en ;"
                 + " arkarch:consequenceType arkarch:Positive ]";
     }
 

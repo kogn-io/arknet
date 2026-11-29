@@ -28,6 +28,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import de.hauschel.arknet.actor.domain.Actor;
 import de.hauschel.arknet.actor.domain.Role;
 import de.hauschel.arknet.kernel.ProjectId;
+import de.hauschel.arknet.persistence.ArknetVocabulary;
 import de.hauschel.arknet.persistence.ArkreqVocabulary;
 import de.hauschel.arknet.persistence.ContentGraph;
 import de.hauschel.arknet.persistence.RdfNode;
@@ -1452,7 +1453,7 @@ class UseCaseComparisonTest {
     private static Document.Value step(final int position, final String text, final String language,
             final Requirement... realises) {
         Node node = Node.fields()
-                .with(ArkreqVocabulary.POSITION, integer(position))
+                .with(ArknetVocabulary.POSITION, integer(position))
                 .with(ArkreqVocabulary.STEP_TEXT, text(text, language));
         for (Requirement requirement : realises) {
             node.with(ArkreqVocabulary.STEP_REALISES, iri(requirementIri(requirement)));
@@ -1462,7 +1463,7 @@ class UseCaseComparisonTest {
 
     private static Document.Value stepRealising(final int position, final String text, final String target) {
         return Node.fields()
-                .with(ArkreqVocabulary.POSITION, integer(position))
+                .with(ArknetVocabulary.POSITION, integer(position))
                 .with(ArkreqVocabulary.STEP_TEXT, text(text, EN))
                 .with(ArkreqVocabulary.STEP_REALISES, iri(target))
                 .value();
@@ -1494,7 +1495,7 @@ class UseCaseComparisonTest {
 
     private static int positionOf(final ProjectId project, final String child) {
         return reader.outgoing(project, child).stream()
-                .filter(triple -> ArkreqVocabulary.POSITION.equals(triple.predicate()))
+                .filter(triple -> ArknetVocabulary.POSITION.equals(triple.predicate()))
                 .map(triple -> Integer.parseInt(((RdfNode.Literal) triple.object()).lexicalForm()))
                 .findFirst().orElseThrow();
     }

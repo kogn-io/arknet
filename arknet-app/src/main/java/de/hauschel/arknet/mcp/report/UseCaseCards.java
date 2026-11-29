@@ -33,7 +33,7 @@ import de.hauschel.arknet.uc.domain.UseCase;
  *
  * <p>This is the reason the report stopped rendering everything generically. Read as triples,
  * a use case falls apart: its flow lives in {@code n} separate {@code arkreq:Step} resources
- * under opaque IRIs whose order is an {@code arkreq:position} literal, and its roles and
+ * under opaque IRIs whose order is an {@code arknet:position} literal, and its roles and
  * realised requirements are further opaque IRIs. Read through {@link ListUseCases} it arrives
  * as what it is - a goal, roles, and an ordered flow - because the owning context already did
  * the ordering and the joining.</p>

@@ -13,17 +13,17 @@ import de.hauschel.arknet.kernel.ProjectId;
  * still points at - mirrors {@link ActorReferencedException} exactly.
  *
  * <p><strong>Built ahead of its first consumer, then reached it.</strong> Until ADR-37/
- * kogn-io/arknet#405 Part C no property carried {@code rdfs:range arkproc:Role} yet, so
+ * kogn-io/arknet#405 Part C no property carried {@code rdfs:range arkact:Role} yet, so
  * {@code KognioRdfRoleRepository.REFERENCING_PREDICATES} was empty and this exception was
  * unreachable - built early the same way {@link ActorReferencedException} predated issue #336's
  * actual referencing consumer (see that class's own javadoc). Part C repointed
  * {@code arkreq:primaryRole}/{@code supportingRole} at {@link Role} (they used to target
- * {@code arkproc:Actor} as {@code primaryActor}/{@code supportingActor}), so both now range over
- * {@code arkproc:Role} and {@code REFERENCING_PREDICATES} lists them: a role a use case still
+ * {@code arkact:Actor} as {@code primaryActor}/{@code supportingActor}), so both now range over
+ * {@code arkact:Role} and {@code REFERENCING_PREDICATES} lists them: a role a use case still
  * references as its {@code primaryRole}/{@code supportingRole} now really does reject
  * {@code role_delete}. {@code ReferenceGuardsCoverEveryOntologyEdgeTest#
  * everyPropertyRangingOverARoleBlocksTheRolesDeletion} in {@code arknet-architecture-tests} holds
- * that map against the shipped ontologies, so a future property ranging over {@code arkproc:Role}
+ * that map against the shipped ontologies, so a future property ranging over {@code arkact:Role}
  * cannot ship unnoticed either.</p>
  */
 public class RoleReferencedException extends RuntimeException {

@@ -3,6 +3,8 @@
 
 package de.hauschel.arknet.analysis.domain;
 
+import de.hauschel.arknet.persistence.ArknetVocabulary;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
@@ -109,7 +111,7 @@ class LanguageGapCheckTest {
                 literal(ID + "r1", DCTERMS + "identifier", "FR-1", null),
                 iri(ID + "r1", ARKREQ + "acceptanceCriterion", ID + "ac1"),
                 iri(ID + "ac1", RDF_TYPE, ARKREQ + "AcceptanceCriterion"),
-                literal(ID + "ac1", ARKREQ + "position", "2", null),
+                literal(ID + "ac1", ArknetVocabulary.POSITION, "2", null),
                 literal(ID + "ac1", ARKREQ + "criterionText", "Ein Kriterium", "de")));
 
         assertThat(LanguageGapCheck.run(snapshot, DE_EN))

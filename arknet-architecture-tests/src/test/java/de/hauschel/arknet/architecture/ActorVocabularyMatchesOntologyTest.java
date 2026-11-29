@@ -58,7 +58,7 @@ class ActorVocabularyMatchesOntologyTest {
     private final Model ontology = parse(ONTOLOGY_RESOURCE, ActorVocabularyMatchesOntologyTest.class);
 
     /**
-     * The set of {@code arkproc:} terms is the same on both sides - this is the assertion that
+     * The set of {@code arkact:} terms is the same on both sides - this is the assertion that
      * turns red on any rename, on either side, in either direction.
      */
     @Test
@@ -81,17 +81,17 @@ class ActorVocabularyMatchesOntologyTest {
     }
 
     /**
-     * {@code arkproc:Actor} is the abstract superclass every concrete actor type subclasses, itself
+     * {@code arkact:Actor} is the abstract superclass every concrete actor type subclasses, itself
      * a {@code prov:Agent} - the reference guard {@code ReferenceGuardsCoverEveryOntologyEdgeTest}
      * relies on this exact range to find every property pointing at an actor.
      */
     @Test
     void theOntologyDeclaresActorAsAProvAgentSubclass() {
         assertTrue(ontology.contains(iri(ArkprocVocabulary.ACTOR_TYPE), RDF.TYPE, OWL.CLASS),
-                "arkproc:Actor must be declared an owl:Class");
+                "arkact:Actor must be declared an owl:Class");
         assertTrue(ontology.contains(iri(ArkprocVocabulary.ACTOR_TYPE), RDFS.SUBCLASSOF,
                 iri("http://www.w3.org/ns/prov#Agent")),
-                "arkproc:Actor must be declared rdfs:subClassOf prov:Agent");
+                "arkact:Actor must be declared rdfs:subClassOf prov:Agent");
     }
 
     /**
@@ -101,13 +101,13 @@ class ActorVocabularyMatchesOntologyTest {
     @Test
     void theOntologyDeclaresTheFourConcreteActorTypesAsActorSubclasses() {
         assertTrue(ontology.contains(iri(ArkprocVocabulary.HUMAN_ACTOR_TYPE), RDFS.SUBCLASSOF,
-                iri(ArkprocVocabulary.ACTOR_TYPE)), "arkproc:HumanActor must be rdfs:subClassOf arkproc:Actor");
+                iri(ArkprocVocabulary.ACTOR_TYPE)), "arkact:HumanActor must be rdfs:subClassOf arkact:Actor");
         assertTrue(ontology.contains(iri(ArkprocVocabulary.SYSTEM_ACTOR_TYPE), RDFS.SUBCLASSOF,
-                iri(ArkprocVocabulary.ACTOR_TYPE)), "arkproc:SystemActor must be rdfs:subClassOf arkproc:Actor");
+                iri(ArkprocVocabulary.ACTOR_TYPE)), "arkact:SystemActor must be rdfs:subClassOf arkact:Actor");
         assertTrue(ontology.contains(iri(ArkprocVocabulary.LEGAL_ACTOR_TYPE), RDFS.SUBCLASSOF,
-                iri(ArkprocVocabulary.ACTOR_TYPE)), "arkproc:LegalActor must be rdfs:subClassOf arkproc:Actor");
+                iri(ArkprocVocabulary.ACTOR_TYPE)), "arkact:LegalActor must be rdfs:subClassOf arkact:Actor");
         assertTrue(ontology.contains(iri(ArkprocVocabulary.GROUP_ACTOR_TYPE), RDFS.SUBCLASSOF,
-                iri(ArkprocVocabulary.ACTOR_TYPE)), "arkproc:GroupActor must be rdfs:subClassOf arkproc:Actor");
+                iri(ArkprocVocabulary.ACTOR_TYPE)), "arkact:GroupActor must be rdfs:subClassOf arkact:Actor");
     }
 
     /**
@@ -128,28 +128,28 @@ class ActorVocabularyMatchesOntologyTest {
     }
 
     /**
-     * {@code arkproc:Role} (ADR-37) is a class of its own, never a subclass of
+     * {@code arkact:Role} (ADR-37) is a class of its own, never a subclass of
      * {@link ArkprocVocabulary#ACTOR_TYPE}: an actor is rigid, a role is anti-rigid, and an
      * anti-rigid type may not subclass a rigid one.
      */
     @Test
     void theOntologyDeclaresRoleAsAClassNotAnActorSubclass() {
         assertTrue(ontology.contains(iri(ArkprocVocabulary.ROLE_TYPE), RDF.TYPE, OWL.CLASS),
-                "arkproc:Role must be declared an owl:Class");
+                "arkact:Role must be declared an owl:Class");
         assertTrue(ontology.filter(iri(ArkprocVocabulary.ROLE_TYPE), RDFS.SUBCLASSOF, null).isEmpty(),
-                "arkproc:Role must not be a subclass of arkproc:Actor");
+                "arkact:Role must not be a subclass of arkact:Actor");
     }
 
-    /** {@code arkproc:filledBy} is the optional, multivalued occupancy edge from a role to its actor(s). */
+    /** {@code arkact:filledBy} is the optional, multivalued occupancy edge from a role to its actor(s). */
     @Test
     void theOntologyDeclaresFilledByAsAnObjectPropertyFromRoleToActor() {
         assertTrue(ontology.contains(iri(ArkprocVocabulary.FILLED_BY), RDF.TYPE, OWL.OBJECTPROPERTY),
-                "arkproc:filledBy must be declared an owl:ObjectProperty");
+                "arkact:filledBy must be declared an owl:ObjectProperty");
         assertTrue(ontology.contains(iri(ArkprocVocabulary.FILLED_BY), RDFS.DOMAIN,
                 iri(ArkprocVocabulary.ROLE_TYPE)),
-                "arkproc:filledBy must be scoped to arkproc:Role");
+                "arkact:filledBy must be scoped to arkact:Role");
         assertTrue(ontology.contains(iri(ArkprocVocabulary.FILLED_BY), RDFS.RANGE,
                 iri(ArkprocVocabulary.ACTOR_TYPE)),
-                "arkproc:filledBy must range over arkproc:Actor");
+                "arkact:filledBy must range over arkact:Actor");
     }
 }

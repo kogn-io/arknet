@@ -144,7 +144,7 @@ class StoreCheckRendererTest {
 
         assertThat(rendered)
                 .contains("2 main-flow steps have no acceptance criterion behind them.")
-                .contains("No requirement (arkreq:stepRealises missing):")
+                .contains("No requirement (arkreq:realises missing):")
                 .contains("| Use case | Step |")
                 .contains("| UC-1 | 1 |")
                 .contains("Requirement without an acceptance criterion:")

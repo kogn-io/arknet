@@ -77,7 +77,7 @@ public final class TraceabilityMcpTools {
     @McpTool(name = "trace_matrix",
             description = "Traceability matrix: for every requirement (FR and NFR) in the project, which"
                     + " glossary terms it uses (arkreq:usesTerm) and which use case(s) realise it (via their"
-                    + " step flow's arkreq:stepRealises). One block per requirement, headed by its business"
+                    + " step flow's arkreq:realises). One block per requirement, headed by its business"
                     + " code and title, codes not IRIs. Reports edges only, not whether a listed term or use"
                     + " case covers the requirement's content; the output says so. On a large project the"
                     + " term lists are about half of the answer: withTerms=false drops them when only the"
@@ -98,7 +98,7 @@ public final class TraceabilityMcpTools {
     @McpTool(name = "orphan_check",
             description = "Deprecated: use store_check with checks=[ORPHAN]. Kept as an alias so existing"
                     + " callers keep working; will be removed in a future release. Finds orphaned artifacts:"
-                    + " requirements no use case satisfies (oslc_rm:satisfies) or realises (arkreq:stepRealises), glossary terms never referenced (neither used by a"
+                    + " requirements no use case satisfies (oslc_rm:satisfies) or realises (arkreq:realises), glossary terms never referenced (neither used by a"
                     + " requirement, a use case or an architecture decision (arkarch:usesTerm), a bounded"
                     + " context's ubiquitous language, nor another term's skos:broader or skos:related), mentions"
                     + " without a backing edge - a requirement's, use case's, bounded context's or architecture"
@@ -149,7 +149,7 @@ public final class TraceabilityMcpTools {
     @McpTool(name = "role_usecase_matrix",
             description = "Raw bipartite view of role/use-case involvement: for every role, which use"
                     + " case(s) reference it via arkreq:primaryRole/supportingRole; for every use case, its"
-                    + " full role set; for every actor, which role(s) occupy it via arkproc:filledBy. No"
+                    + " full role set; for every actor, which role(s) occupy it via arkact:filledBy. No"
                     + " clustering, no bounded-context judgement - a shared role across"
                     + " many use cases does not by itself mean they belong to the same context."
                     + " (ADR-37/kogn-io/arknet#405 Part C, formerly actor_usecase_matrix.)",

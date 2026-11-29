@@ -57,7 +57,7 @@ class RoleComparisonTest {
     private static final String SHAPE_NAME = "needs at least one 'arknet:name'";
     private static final String SHAPE_NAME_LENGTH = "min. 2 characters";
     private static final String SHAPE_DESCRIPTION = "must not be empty or only whitespace";
-    private static final String SHAPE_FILLED_BY = "must be an IRI of an existing arkproc:Actor";
+    private static final String SHAPE_FILLED_BY = "must be an IRI of an existing arkact:Actor";
     private static final String SHAPE_UNIQUE_LANGUAGE = "sh:uniqueLang";
     private static final String ENGINE_NO_RESOURCE = "No resource found for id";
     private static final String ENGINE_STILL_POINTS = "still points at it";

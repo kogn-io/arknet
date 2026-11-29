@@ -25,6 +25,7 @@
 
 @prefix arkarch: <https://w3id.org/arknet/architecture#> .
 @prefix arkreq:  <https://w3id.org/arknet/requirements#> .
+@prefix arknet:  <https://w3id.org/arknet/core#> .
 @prefix owl:     <http://www.w3.org/2002/07/owl#> .
 @prefix rdf:     <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
 @prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .
@@ -44,12 +45,12 @@
     owl:imports      <https://w3id.org/arknet/requirements> ;
     dcterms:title    "arknet Architecture Ontology (parked)"@en ;
     dcterms:description "Architecture description per ISO/IEC/IEEE 42010: Architecture, ArchitectureDescription, Stakeholder, Concern, View and Viewpoint."@en ;
-    dcterms:version  "0.1.0" ;
+    dcterms:version  "0.2.0" ;
     dcterms:created  "2026-07-11"^^xsd:date ;
     dcterms:rights   "CC-BY-4.0" ;
     vann:preferredNamespacePrefix "arkarch" ;
     vann:preferredNamespaceUri    "https://w3id.org/arknet/architecture#" ;
-    owl:versionInfo  "0.1.0" .
+    owl:versionInfo  "0.2.0" .
 
 
 ##############################################################################
@@ -95,9 +96,9 @@ arkarch:hasView a owl:ObjectProperty ;
 
 arkarch:hasADR a owl:ObjectProperty ;
     rdfs:domain arkarch:Architecture ;
-    rdfs:range  <https://w3id.org/arknet/architecture#ArchitectureDecisionRecord> ;
+    rdfs:range  <https://w3id.org/arknet/architecture#ADR> ;
     rdfs:label  "has ADR"@en ;
-    rdfs:comment "An architecture decision record made for this architecture. Its range, arkarch:ArchitectureDecisionRecord, is defined in the active arknet-architecture.ttl."@en ,
+    rdfs:comment "An architecture decision record made for this architecture. Its range, arkarch:ADR, is defined in the active arknet-architecture.ttl."@en ,
                  "Eine Architekturentscheidung, die fuer diese Architektur getroffen wurde."@de .
 
 

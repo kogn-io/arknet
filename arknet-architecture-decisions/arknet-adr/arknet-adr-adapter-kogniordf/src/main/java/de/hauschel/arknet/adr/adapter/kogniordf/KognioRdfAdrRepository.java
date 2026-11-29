@@ -116,9 +116,9 @@ import de.hauschel.arknet.adr.application.port.out.RevisionToken;
  * so a synthesised entry never has anywhere it could be silently promoted to a real, persisted
  * literal.</p>
  *
- * <p><strong>Multilingual fields.</strong> {@code arknet:name}, {@code arkarch:adrContext},
- * {@code arkarch:adrDecision}, each consequence's {@code arkarch:consequenceStatement} and each
- * considered option's {@code arknet:name}/{@code arkarch:optionRationale} may each legally carry
+ * <p><strong>Multilingual fields.</strong> {@code arknet:name}, {@code arkarch:context},
+ * {@code arkarch:decision}, each consequence's {@code arkarch:statement} and each
+ * considered option's {@code arknet:name}/{@code arkarch:rationale} may each legally carry
  * several language-tagged variants ({@code sh:uniqueLang}). Read via {@link DisplayLocale}, written
  * one variant per call, every other variant preserved past the gate - the exact mechanism
  * {@code KognioRdfRequirementRepository} already carries for {@code title}/{@code description}/
@@ -130,7 +130,7 @@ import de.hauschel.arknet.adr.application.port.out.RevisionToken;
  *
  * <p><strong>Tolerant reads.</strong> A store-first anomaly this adapter cannot decode into
  * a legal {@link Adr} - an unrecognised status, a broken status/supersededBy bi-implication, or any
- * other {@link Adr} constructor invariant (e.g. two {@code arkarch:optionOutcome Chosen} children) -
+ * other {@link Adr} constructor invariant (e.g. two {@code arkarch:outcome Chosen} children) -
  * is logged at {@code WARN} and the one decision is skipped, never crashing {@link #findByCode}/
  * {@link #findAll} for the whole project. See {@link #toAdrOrNull}.</p>
  */
@@ -418,7 +418,7 @@ public class KognioRdfAdrRepository implements AdrRepository {
      *
      * <ul>
      * <li>{@code ashapes:ADR-relatedTo}/{@code ADR-supersededBy} target
-     * {@code arkarch:ArchitectureDecisionRecord} - {@code ashapes:ADRShape}'s own target class, so a
+     * {@code arkarch:ADR} - {@code ashapes:ADRShape}'s own target class, so a
      * bare type triple would make the peer a focus node of that shape too and fail it for missing
      * mandatory fields. For each {@code relatedTo} peer and the {@code supersededBy} target this
      * queries the real {@link #ADR_GRAPH} for its type plus the five fields
@@ -662,8 +662,8 @@ public class KognioRdfAdrRepository implements AdrRepository {
      * a removed position's texts are not carried over at all.
      *
      * @param childEdgePredicate {@code arkarch:consequence}/{@code arkarch:consideredOption}
-     * @param textPredicate      {@code arkarch:consequenceStatement}/{@code arknet:name}/
-     *                           {@code arkarch:optionRationale}
+     * @param textPredicate      {@code arkarch:statement}/{@code arknet:name}/
+     *                           {@code arkarch:rationale}
      * @param writtenTagByPosition the tag this write is about to (re)write at each position, keyed
      *                           by the post-removal position like the result
      * @param defaultTag         the target project's configured default language, canonicalized
@@ -745,7 +745,7 @@ public class KognioRdfAdrRepository implements AdrRepository {
         String subject = SparqlTerms.iriRef(subjectIri);
         String query = "SELECT ?status WHERE { GRAPH <" + ADR_GRAPH + "> { "
                 + subject + " <" + STATUS_PROPERTY + "> ?status } }";
-        // A stored record always carries exactly one arkarch:adrStatus out of the five known ones:
+        // A stored record always carries exactly one arkarch:status out of the five known ones:
         // the SHACL write gate makes it mandatory (ashapes:ADR-status, sh:minCount 1 / sh:maxCount 1
         // / sh:in, sh:severity sh:Violation), so an absent or unknown status is a broken store, not
         // a caller mistake, and gets no didactic refusal.
@@ -1114,7 +1114,7 @@ public class KognioRdfAdrRepository implements AdrRepository {
 
         AdrStatus status = readStatus(handle, subject);
         if (status == null) {
-            LOG.warn("ADR {}: unrecognised or missing arkarch:adrStatus, skipping this decision", subjectIriString);
+            LOG.warn("ADR {}: unrecognised or missing arkarch:status, skipping this decision", subjectIriString);
             return null;
         }
         NameContextDecision literals = readNameContextDecision(handle, subject);

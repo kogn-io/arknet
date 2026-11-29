@@ -8,7 +8,7 @@ import java.util.Objects;
 /**
  * One item of a {@link Block.Bullets} list, together with its 1-based position.
  *
- * <p>The position is what the store's own sub-resources carry ({@code arkreq:position} on an
+ * <p>The position is what the store's own sub-resources carry ({@code arknet:position} on an
  * {@code arkreq:Step} reached by {@code arkreq:extensionStep}, on an
  * {@code arkreq:AcceptanceCriterion} reached by {@code arkreq:acceptanceCriterion}), and it is
  * what lets a renderer find an item's other language variants without guessing from the

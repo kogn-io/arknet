@@ -41,7 +41,7 @@ class OrphanCheckTest {
     private static final String PREF_LABEL = SKOS + "prefLabel";
     private static final String IDENTIFIER = "http://purl.org/dc/terms/identifier";
     private static final String MAIN_STEP = ARKREQ + "mainStep";
-    private static final String STEP_REALISES = ARKREQ + "stepRealises";
+    private static final String STEP_REALISES = ARKREQ + "realises";
     private static final String SATISFIES = "http://open-services.net/ns/rm#satisfies";
     private static final String USE_CASE = ARKREQ + "UseCase";
     private static final String DOMAIN_VISION = ARKDDD + "domainVision";
@@ -557,7 +557,7 @@ class OrphanCheckTest {
                 iri(ID + local, RDF_TYPE, USE_CASE),
                 lit(ID + local, IDENTIFIER, code)));
         if (goal != null) {
-            triples.add(lit(ID + local, ARKREQ + "useCaseGoal", goal));
+            triples.add(lit(ID + local, ARKREQ + "goal", goal));
         }
         if (stepText != null) {
             triples.add(iri(ID + local, MAIN_STEP, ID + local + "-step"));
@@ -568,9 +568,9 @@ class OrphanCheckTest {
 
     private static List<Triple> adr(String local, String code, String decision) {
         return List.of(
-                iri(ID + local, RDF_TYPE, ARKARCH + "ArchitectureDecisionRecord"),
+                iri(ID + local, RDF_TYPE, ARKARCH + "ADR"),
                 lit(ID + local, IDENTIFIER, code),
-                lit(ID + local, ARKARCH + "adrDecision", decision));
+                lit(ID + local, ARKARCH + "decision", decision));
     }
 
     @SuppressWarnings("unchecked")

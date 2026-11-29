@@ -39,6 +39,7 @@ import de.hauschel.arknet.adr.domain.OptionOutcome;
 import de.hauschel.arknet.kernel.DisplayLocale;
 import de.hauschel.arknet.kernel.ProjectId;
 import de.hauschel.arknet.kernel.ResourceId;
+import de.hauschel.arknet.persistence.ArknetVocabulary;
 import de.hauschel.arknet.persistence.ArkarchVocabulary;
 import de.hauschel.arknet.persistence.ShaclWriteGate;
 import de.hauschel.arknet.persistence.ContentGraph;
@@ -110,8 +111,8 @@ class KognioRdfAdrRepositoryMultilingualTest {
      * A translation added via {@code compareAndUpdate} under a language {@code name} never carried
      * must not erase the language it was originally written under - the exact preservation
      * {@code KognioRdfRequirementRepository#otherLanguageLiterals} gives {@code title}/
-     * {@code description}, now for {@code arknet:name}/{@code arkarch:adrContext}/
-     * {@code arkarch:adrDecision}.
+     * {@code description}, now for {@code arknet:name}/{@code arkarch:context}/
+     * {@code arkarch:decision}.
      */
     @Test
     void compareAndUpdatePreservesOtherLanguageVariantsOfNameContextDecision() {
@@ -411,7 +412,7 @@ class KognioRdfAdrRepositoryMultilingualTest {
 
     private Map<String, String> childFragmentsByPosition(String subject, String edge) {
         String query = "SELECT ?c ?pos WHERE { GRAPH <" + ADR_GRAPH + "> { <" + subject + "> <" + edge
-                + "> ?c . ?c <" + ArkarchVocabulary.POSITION + "> ?pos } }";
+                + "> ?c . ?c <" + ArknetVocabulary.POSITION + "> ?pos } }";
         Map<String, String> byPosition = new java.util.HashMap<>();
         try (DatasetHandle handle = lifecycle.acquire(new DatasetId(PROJECT.value()))) {
             handle.sparqlQuery().select(query).forEach(row -> byPosition.put(
@@ -437,7 +438,7 @@ class KognioRdfAdrRepositoryMultilingualTest {
                         new Consequence(2, "Second wording", ConsequenceType.POSITIVE)), List.of());
         repository.create(PROJECT, original, "en");
         String selectChildren = "SELECT ?c ?pos WHERE { GRAPH <" + ADR_GRAPH + "> { <" + id.value().value() + "> <"
-                + ArkarchVocabulary.CONSEQUENCE + "> ?c . ?c <" + ArkarchVocabulary.POSITION + "> ?pos } }";
+                + ArkarchVocabulary.CONSEQUENCE + "> ?c . ?c <" + ArknetVocabulary.POSITION + "> ?pos } }";
         Map<String, String> childIriByPosition = new java.util.HashMap<>();
         try (DatasetHandle handle = lifecycle.acquire(new DatasetId(PROJECT.value()))) {
             handle.sparqlQuery().select(selectChildren).forEach(row -> childIriByPosition.put(

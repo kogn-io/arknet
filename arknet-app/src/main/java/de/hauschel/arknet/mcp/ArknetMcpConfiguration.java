@@ -238,7 +238,7 @@ import de.hauschel.arknet.uc.application.port.out.UseCaseRepository;
  *       {@code actor_list}/{@code actor_get}/{@code actor_update}/{@code actor_delete}), assembled
  *       through {@link KognioRdfActorRepositoryFactory}. The plainest wiring of the seven: no
  *       cross-BC lookup bean on the write side and no borrowed neighbour in-port on the read side,
- *       because an {@code arkproc:Actor} carries no reference to a term, a requirement or a bounded
+ *       because an {@code arkact:Actor} carries no reference to a term, a requirement or a bounded
  *       context in this scope - it exists as a resource of its own, independent of the actor facet
  *       the ubiquitous-language hexagon still sets on a {@code skos:Concept}. Its {@link
  *       VersionedWriteFunnel} is built once here as a bean of its own ({@link #actorWriteFunnel}) and
@@ -251,7 +251,7 @@ import de.hauschel.arknet.uc.application.port.out.UseCaseRepository;
  *       {@code role_get}/{@code role_update}/{@code role_delete}), assembled through
  *       {@link KognioRdfRoleRepositoryFactory} over the shared {@link #actorWriteFunnel}
  *       (ADR-37/kogn-io/arknet#405). Not an eighth hexagon but the actor hexagon's second resource
- *       type, which is why {@link RoleService} resolves an {@code arkproc:filledBy} occupant
+ *       type, which is why {@link RoleService} resolves an {@code arkact:filledBy} occupant
  *       against {@link ActorRepository} directly instead of borrowing an in-port: no bounded-context
  *       boundary is crossed here.</li>
  * </ul>
@@ -820,7 +820,7 @@ public class ArknetMcpConfiguration {
      * this bean is built once and handed to both repositories rather than each building its own,
      * functionally identical one - mirrors {@link #requirementsWriteFunnel} exactly. Its gate
      * reasons over its axioms - {@code actshapes:ActorShape} targets the abstract
-     * {@code arkproc:Actor} while an instance is typed as one of the four concrete subclasses.
+     * {@code arkact:Actor} while an instance is typed as one of the four concrete subclasses.
      */
     @Bean
     VersionedWriteFunnel actorWriteFunnel(final DatasetLifecycle datasetLifecycle, final DisplayLocale displayLocale) {
@@ -828,7 +828,7 @@ public class ArknetMcpConfiguration {
     }
 
     /**
-     * Persists {@code arkproc:Actor} resources of their own - not the actor facet the
+     * Persists {@code arkact:Actor} resources of their own - not the actor facet the
      * ubiquitous-language hexagon sets on a {@code skos:Concept}, which is untouched by this
      * hexagon and keeps running as before. Acquires datasets from the same shared
      * {@link DatasetLifecycle} as every other model hexagon, so an actor lands in the same project
@@ -859,7 +859,7 @@ public class ArknetMcpConfiguration {
     }
 
     /**
-     * Persists {@code arkproc:Role} resources - the second resource type of this hexagon
+     * Persists {@code arkact:Role} resources - the second resource type of this hexagon
      * (ADR-37/kogn-io/arknet#405 Part B), sharing {@link #actorWriteFunnel} with
      * {@link #actorRepository} rather than getting a SHACL write-gate/write-funnel pair of its own
      * (see {@code KognioRdfRoleRepositoryFactory}'s javadoc).
@@ -1013,7 +1013,7 @@ public class ArknetMcpConfiguration {
      * read In-Ports - the same In-Adapter-as-gateway role the Borrowed In-Port pattern grants {@code uc_get} when it
      * borrows {@link ResolveTerms}, here for the report rather than for a tool response. A use
      * case reconstructed from raw triples is not readable as a use case (its flow is a set of
-     * opaque {@code arkreq:Step} subjects ordered by an {@code arkreq:position} literal), so the
+     * opaque {@code arkreq:Step} subjects ordered by an {@code arknet:position} literal), so the
      * report asks the context that wrote it instead of re-deriving the answer here. The generic
      * snapshot still backs every card's raw triples and catches whatever no context claims -
      * see {@code arknet-app/CLAUDE.md} for the reasoning behind the per-bounded-context report.

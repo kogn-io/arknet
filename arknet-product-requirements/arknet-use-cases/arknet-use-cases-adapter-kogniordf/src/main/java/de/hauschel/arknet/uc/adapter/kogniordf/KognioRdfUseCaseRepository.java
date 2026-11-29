@@ -3,6 +3,8 @@
 
 package de.hauschel.arknet.uc.adapter.kogniordf;
 
+import de.hauschel.arknet.persistence.ArknetVocabulary;
+
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -82,17 +84,17 @@ import de.hauschel.arknet.uc.domain.UseCaseReferencedException;
  * <em>separate</em> {@code arkreq:Step} resources whose IRI is a fragment of the use case's IRI,
  * {@code <use case>#Step-<id>} or {@code <use case>#Extension-<id>} (ADR-64). The opaque id is
  * minted once, when the step is created, and kept across updates; it is no ordinal (the ordering
- * is carried by the integer {@code arkreq:position}, never an {@code rdf:List}) and never comes
+ * is carried by the integer {@code arknet:position}, never an {@code rdf:List}) and never comes
  * back after a removal (see {@link ChildFragments}). A step is reachable only through the
  * {@code arkreq:mainStep}/{@code arkreq:extensionStep} edges (there is no read entry point by step
  * IRI). Naming the step node is a persistence concern of this adapter, whereas the use-case root's
  * identity is minted store-neutrally above the store.</p>
  *
  * <p>The remaining properties are exactly those of the already-merged requirements/use-case
- * ontology: {@code arkreq:useCaseGoal}, {@code arkreq:designScope}, {@code arkreq:trigger},
- * {@code arkreq:useCasePrecondition}, {@code arkreq:useCasePostcondition}, {@code arkreq:primaryRole},
+ * ontology: {@code arkreq:goal}, {@code arkreq:designScope}, {@code arkreq:trigger},
+ * {@code arkreq:precondition}, {@code arkreq:postcondition}, {@code arkreq:primaryRole},
  * {@code arkreq:supportingRole}, {@code arkreq:mainStep}, {@code arkreq:extensionStep},
- * {@code arkreq:position}, {@code arkreq:stepText}, {@code arkreq:stepRealises} and
+ * {@code arknet:position}, {@code arkreq:stepText}, {@code arkreq:realises} and
  * {@code oslc_rm:satisfies}.</p>
  *
  * <p><strong>Requirement/role references arrive pre-resolved, identity-carrying.</strong>
@@ -105,7 +107,7 @@ import de.hauschel.arknet.uc.domain.UseCaseReferencedException;
  * queries the sibling requirements/role graphs nor re-verifies that a referenced subject still
  * denotes a requirement or a role; it trusts the identity it was handed, the same way it trusts
  * a use case's own scalar fields without re-resolving them. It still asserts each referenced
- * subject's type ({@code arkreq:Requirement}/{@code arkproc:Role}) in the SHACL write-gate's
+ * subject's type ({@code arkreq:Requirement}/{@code arkact:Role}) in the SHACL write-gate's
  * validation-only context (see below), because the shapes need that type to fire correctly
  * against a candidate graph that does not itself carry the referenced subject's type triple. The
  * coarse {@code UseCase oslc_rm:satisfies Requirement} edge is derived as the union of the
@@ -213,7 +215,7 @@ public class KognioRdfUseCaseRepository implements UseCaseRepository {
     private static final String SUPPORTING_ROLE_PROPERTY = ArkreqVocabulary.SUPPORTING_ROLE;
     private static final String MAIN_STEP_PROPERTY = ArkreqVocabulary.MAIN_STEP;
     private static final String EXTENSION_STEP_PROPERTY = ArkreqVocabulary.EXTENSION_STEP;
-    private static final String POSITION_PROPERTY = ARKREQ_NAMESPACE + "position";
+    private static final String POSITION_PROPERTY = ArknetVocabulary.POSITION;
 
     /** The local-name prefix of a main-flow step's fragment, {@code <use case>#Step-<id>}. */
     public static final String STEP_KIND = "Step";
@@ -249,9 +251,9 @@ public class KognioRdfUseCaseRepository implements UseCaseRepository {
      *                          not be {@code null}); used by the read paths, {@link #write}
      *                          delegates its own acquisition to {@code funnel}
      * @param displayLocale     the display-language preference selecting which {@code
-     *                          dcterms:title}/{@code arkreq:useCaseGoal}/{@code arkreq:designScope}/
-     *                          {@code arkreq:trigger}/{@code arkreq:useCasePrecondition}/
-     *                          {@code arkreq:useCasePostcondition}/each main-flow-step's and
+     *                          dcterms:title}/{@code arkreq:goal}/{@code arkreq:designScope}/
+     *                          {@code arkreq:trigger}/{@code arkreq:precondition}/
+     *                          {@code arkreq:postcondition}/each main-flow-step's and
      *                          extension-step's {@code arkreq:stepText} the read paths surface for
      *                          a multilingual use case (must not be {@code null})
      * @param funnel            the shared write funnel both {@link #create} and
@@ -375,7 +377,7 @@ public class KognioRdfUseCaseRepository implements UseCaseRepository {
             graph.add(subjectIri, rdf.createIRI(CONSTRAINED_BY_PROPERTY), constraintIri);
         }
 
-        // 6. The shapes carry sh:class constraints on primaryRole (arkproc:Role),
+        // 6. The shapes carry sh:class constraints on primaryRole (arkact:Role),
         //    stepRealises (arkreq:Requirement), usesTerm (skos:Concept) and constrainedBy
         //    (arkreq:Constraint). The type triples for those referenced nodes live in the
         //    sibling role/requirements/terms/constraints graphs, not in this candidate graph.
@@ -714,7 +716,7 @@ public class KognioRdfUseCaseRepository implements UseCaseRepository {
 
     /**
      * {@link #otherLanguageLiterals} for {@code arkreq:stepText}, keyed by {@code edgeProperty}
-     * step's {@code arkreq:position}: what survives an update is the position's
+     * step's {@code arknet:position}: what survives an update is the position's
      * <em>other-language text</em>, re-attached to the step that holds that position after the
      * write. Shared by both step flavours this adapter
      * writes - {@code edgeProperty} is {@link #MAIN_STEP_PROPERTY} for the main flow or
@@ -889,7 +891,7 @@ public class KognioRdfUseCaseRepository implements UseCaseRepository {
     /**
      * Reads every recorded use case's {@code dcterms:identifier} straight off the type triple, with
      * no join on anything {@link #buildUseCase} can refuse to materialise on - not
-     * {@code dcterms:title}, not {@code arkreq:useCaseGoal}, not the main flow. That is the whole
+     * {@code dcterms:title}, not {@code arkreq:goal}, not the main flow. That is the whole
      * point of the method (see {@link UseCaseRepository#findAllCodes}'s own javadoc, and
      * kogn-io/arknet#360): a store-first use case those reads skip keeps its {@code UCn},
      * so the code has to stay visible to the counter even while the use case itself is not listable.
@@ -937,7 +939,7 @@ public class KognioRdfUseCaseRepository implements UseCaseRepository {
      * <p>The step traversal is the same one {@code write}'s {@code deleteExisting} runs: a step's
      * IRI is opaque and sits nowhere below the use case's own, so only following
      * {@code mainStep}/{@code extensionStep} reaches it. A step's outgoing
-     * {@code arkreq:stepRealises} edge goes with the step; the requirement it named stays, since
+     * {@code arkreq:realises} edge goes with the step; the requirement it named stays, since
      * only the step's own triples are removed, never the target's.</p>
      */
     @Override
@@ -1166,7 +1168,7 @@ public class KognioRdfUseCaseRepository implements UseCaseRepository {
         return handle.sparqlQuery().select(query).map(row -> localizedLiteralOf(row, "o")).toList();
     }
 
-    /** {@link #readTitles} for {@code arkreq:useCaseGoal}. */
+    /** {@link #readTitles} for {@code arkreq:goal}. */
     private List<LocalizedLiteral> readGoals(DatasetHandle handle, String subject) {
         String query = "SELECT ?o WHERE { GRAPH <" + USE_CASES_GRAPH + "> { "
                 + subject + " <" + USE_CASE_GOAL_PROPERTY + "> ?o } }";
@@ -1187,14 +1189,14 @@ public class KognioRdfUseCaseRepository implements UseCaseRepository {
         return handle.sparqlQuery().select(query).map(row -> localizedLiteralOf(row, "o")).toList();
     }
 
-    /** {@link #readTitles} for {@code arkreq:useCasePrecondition}. */
+    /** {@link #readTitles} for {@code arkreq:precondition}. */
     private List<LocalizedLiteral> readPreconditions(DatasetHandle handle, String subject) {
         String query = "SELECT ?o WHERE { GRAPH <" + USE_CASES_GRAPH + "> { "
                 + subject + " <" + PRECONDITION_PROPERTY + "> ?o } }";
         return handle.sparqlQuery().select(query).map(row -> localizedLiteralOf(row, "o")).toList();
     }
 
-    /** {@link #readTitles} for {@code arkreq:useCasePostcondition}. */
+    /** {@link #readTitles} for {@code arkreq:postcondition}. */
     private List<LocalizedLiteral> readPostconditions(DatasetHandle handle, String subject) {
         String query = "SELECT ?o WHERE { GRAPH <" + USE_CASES_GRAPH + "> { "
                 + subject + " <" + POSTCONDITION_PROPERTY + "> ?o } }";
@@ -1213,7 +1215,7 @@ public class KognioRdfUseCaseRepository implements UseCaseRepository {
      * language-tagged variants exist.
      *
      * <p>Returns {@link Optional#empty()} if this subject carries no {@code dcterms:title}/
-     * {@code arkreq:useCaseGoal} literal at all - {@code UseCase-title}/{@code UseCase-goal} carry
+     * {@code arkreq:goal} literal at all - {@code UseCase-title}/{@code UseCase-goal} carry
      * {@code sh:minCount 1}, so this is unreachable via the MCP tools; a store-first use
      * case missing either is skipped here the same way a use case with zero main steps is.</p>
      */
@@ -1243,7 +1245,7 @@ public class KognioRdfUseCaseRepository implements UseCaseRepository {
         }
         if (!hasConsecutiveStepPositions(steps)) {
             // Nothing in SHACL forbids two arkreq:Step nodes under the same mainStep sharing an
-            // arkreq:position - uniqueness is only enforced in-process by
+            // arknet:position - uniqueness is only enforced in-process by
             // UseCase.requireConsecutiveStepPositions, and store-first data never runs
             // through that. Mirror the empty-steps guard above rather than letting the
             // constructor's IllegalArgumentException propagate out of findByCode/findAll for the
@@ -1352,7 +1354,7 @@ public class KognioRdfUseCaseRepository implements UseCaseRepository {
 
     /**
      * {@link #readMainStepAssemblies} for extension steps ({@code arkreq:extensionStep}): no
-     * {@code arkreq:stepRealises} concept applies to a free-text extension (unlike a main-flow
+     * {@code arkreq:realises} concept applies to a free-text extension (unlike a main-flow
      * step, an extension is not itself a {@link Step} value object), so every assembly's
      * {@code realises} is empty.
      */
@@ -1431,7 +1433,7 @@ public class KognioRdfUseCaseRepository implements UseCaseRepository {
     }
 
     /**
-     * Reads each main-flow step's {@code arkreq:stepRealises} edges back as requirement
+     * Reads each main-flow step's {@code arkreq:realises} edges back as requirement
      * references.
      *
      * <p><strong>No longer a join.</strong> The edge's target IRI <em>is</em> the
@@ -1442,9 +1444,9 @@ public class KognioRdfUseCaseRepository implements UseCaseRepository {
      * node, which {@link ResourceId} cannot represent - excluded here, unreachable via the MCP
      * tools.</p>
      *
-     * <p><strong>Keyed by the step's own IRI, not its derived {@code arkreq:position}.</strong>
+     * <p><strong>Keyed by the step's own IRI, not its derived {@code arknet:position}.</strong>
      * Nothing in SHACL forbids two distinct {@code arkreq:Step} nodes under the
-     * same use case's {@code arkreq:mainStep} from sharing the same {@code arkreq:position} -
+     * same use case's {@code arkreq:mainStep} from sharing the same {@code arknet:position} -
      * uniqueness is only enforced in-process by {@code UseCase.requireConsecutiveStepPositions},
      * and store-first data never runs through that. Grouping by the derived position
      * integer instead of step identity would silently merge two such steps' {@code stepRealises}
@@ -1469,7 +1471,7 @@ public class KognioRdfUseCaseRepository implements UseCaseRepository {
      * Mirrors {@code UseCase.requireConsecutiveStepPositions} as a non-throwing predicate: the
      * step at list index {@code i} must carry position {@code i + 1}. {@code steps} is built by
      * {@link #toSteps} from {@link #readMainStepAssemblies}, itself sorted by
-     * {@code arkreq:position}, so a store-first gap, duplicate or descending position is
+     * {@code arknet:position}, so a store-first gap, duplicate or descending position is
      * detected here before it ever reaches {@link UseCase}'s constructor.
      */
     private static boolean hasConsecutiveStepPositions(List<Step> steps) {

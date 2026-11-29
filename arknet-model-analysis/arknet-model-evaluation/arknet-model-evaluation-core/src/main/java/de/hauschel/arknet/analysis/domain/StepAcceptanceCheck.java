@@ -15,6 +15,7 @@ import de.hauschel.arknet.persistence.RdfNode;
 import de.hauschel.arknet.persistence.StoreResource;
 import de.hauschel.arknet.persistence.StoreSnapshot;
 import de.hauschel.arknet.persistence.Triple;
+import de.hauschel.arknet.persistence.ArknetVocabulary;
 import de.hauschel.arknet.persistence.ArkreqVocabulary;
 
 /**
@@ -54,7 +55,7 @@ public final class StepAcceptanceCheck {
     private static final String MAIN_STEP = ArkreqVocabulary.MAIN_STEP;
     private static final String STEP_REALISES = ArkreqVocabulary.STEP_REALISES;
     private static final String ACCEPTANCE_CRITERION = ArkreqVocabulary.ACCEPTANCE_CRITERION;
-    private static final String POSITION = ArkreqVocabulary.POSITION;
+    private static final String POSITION = ArknetVocabulary.POSITION;
 
     /** Which of the two gaps a finding reports. */
     public enum Kind {
@@ -71,7 +72,7 @@ public final class StepAcceptanceCheck {
      *
      * @param kind             which of the two gaps this is
      * @param useCaseCode      the owning use case's business code ({@code UC-N})
-     * @param position         the step's 1-based {@code arkreq:position}, or {@code null} when it
+     * @param position         the step's 1-based {@code arknet:position}, or {@code null} when it
      *                         carries none - the step is still reported, since a missing position
      *                         does not make it covered
      * @param requirementCodes the business codes of the requirements the step realises, empty for

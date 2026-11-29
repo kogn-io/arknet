@@ -62,7 +62,7 @@ class ConstraintComparisonTest {
     private static final String CORE_BLANK_STATEMENT = "statement must not be blank";
     private static final String SHAPE_NOT_BLANK = "must contain a non-whitespace character";
     private static final String SHAPE_TITLE = "needs at least one dcterms:title";
-    private static final String SHAPE_STATEMENT = "needs at least one arkreq:constraintStatement";
+    private static final String SHAPE_STATEMENT = "needs at least one arkreq:statement";
     private static final String ENGINE_NO_RESOURCE = "No resource found for id";
 
     private static final String NO_BREAK_SPACE = "\u00A0\u00A0";

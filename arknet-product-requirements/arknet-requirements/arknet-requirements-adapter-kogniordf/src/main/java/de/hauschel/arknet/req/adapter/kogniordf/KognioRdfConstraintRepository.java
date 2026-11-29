@@ -71,7 +71,7 @@ import de.hauschel.arknet.req.domain.ResourceAlreadyExistsException;
  * {@link #compareAndUpdate} compares against.</p>
  *
  * <p><strong>Multilingual title/statement (issue #313).</strong> {@code dcterms:title} and
- * {@code arkreq:constraintStatement} each carry one language-tagged literal per language
+ * {@code arkreq:statement} each carry one language-tagged literal per language
  * (SHACL {@code sh:uniqueLang}), exactly like {@code KognioRdfRequirementRepository}'s own
  * {@code title}/{@code description}. They are therefore read as their own follow-up queries
  * ({@link #readTitles}/{@link #readStatements}) and selected through {@link DisplayLocale}, never
@@ -87,7 +87,7 @@ import de.hauschel.arknet.req.domain.ResourceAlreadyExistsException;
  * for a constraint (see {@code UpdateConstraint}'s own javadoc), and this adapter simply
  * serialises whatever {@link Constraint} it is handed.</p>
  *
- * <p><strong>{@code arkreq:constraintStatement} stays adapter-local.</strong> Unlike
+ * <p><strong>{@code arkreq:statement} stays adapter-local.</strong> Unlike
  * {@code arkreq:usesTerm}/{@code acceptanceCriterion} (shared via {@link ArkreqVocabulary}
  * because {@code arknet-app}'s traceability read path also needs them), the constraint statement
  * text is not scanned by {@code orphan_check}'s unlinked-mention check in this scope - so this
@@ -102,10 +102,10 @@ public class KognioRdfConstraintRepository implements ConstraintRepository {
     private static final String CONSTRAINTS_GRAPH = ContentGraph.GRAPH_IRI;
 
     /**
-     * {@code arkreq:constraintStatement} - adapter-local (see class javadoc), not shared via
+     * {@code arkreq:statement} - adapter-local (see class javadoc), not shared via
      * {@link ArkreqVocabulary}.
      */
-    private static final String STATEMENT_PROPERTY = "https://w3id.org/arknet/requirements#constraintStatement";
+    private static final String STATEMENT_PROPERTY = "https://w3id.org/arknet/requirements#statement";
 
     private static final String IDENTIFIER_PROPERTY = VocabDct.IDENTIFIER.getIRIString();
     private static final String TITLE_PROPERTY = VocabDct.NAMESPACE + "title";
@@ -124,7 +124,7 @@ public class KognioRdfConstraintRepository implements ConstraintRepository {
      * @param lifecycle     the kognio-rdf dataset lifecycle to acquire datasets from - used by the
      *                      read paths (must not be {@code null})
      * @param displayLocale the display-language preference selecting which {@code dcterms:title}/
-     *                      {@code arkreq:constraintStatement} the read paths surface for a
+     *                      {@code arkreq:statement} the read paths surface for a
      *                      multilingual constraint (issue #313; must not be {@code null})
      * @param funnel        the shared write funnel both writes run through - the very
      *                      same instance {@link KognioRdfRequirementRepository} uses (must not be
@@ -666,7 +666,7 @@ public class KognioRdfConstraintRepository implements ConstraintRepository {
     }
 
     /**
-     * One constraint's selected {@code dcterms:title}/{@code arkreq:constraintStatement} literal,
+     * One constraint's selected {@code dcterms:title}/{@code arkreq:statement} literal,
      * each carrying the {@link LocalizedLiteral#languageTag()} it was chosen under - {@link
      * #constraintOf} needs only the values, but {@link #findCurrentByCode} also needs the tags, to
      * pass through unchanged into {@link CurrentConstraint#titleLanguage()}/
@@ -696,7 +696,7 @@ public class KognioRdfConstraintRepository implements ConstraintRepository {
         return readLocalizedLiterals(selectFn, subject, TITLE_PROPERTY);
     }
 
-    /** {@link #readTitles} for {@code arkreq:constraintStatement}. */
+    /** {@link #readTitles} for {@code arkreq:statement}. */
     private List<LocalizedLiteral> readStatements(Function<String, Stream<BindingSet>> selectFn, String subject) {
         return readLocalizedLiterals(selectFn, subject, STATEMENT_PROPERTY);
     }

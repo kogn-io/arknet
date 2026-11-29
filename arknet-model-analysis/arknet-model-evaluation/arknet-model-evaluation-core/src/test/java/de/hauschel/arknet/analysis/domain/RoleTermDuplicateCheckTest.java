@@ -17,7 +17,7 @@ import de.hauschel.arknet.persistence.Triple;
 
 /**
  * Unit tests for the rule behind {@code store_check ROLE_TERM_DUPLICATE} (kogn-io/arknet#512): a
- * role ({@code arkproc:Role}) and a glossary term ({@code skos:Concept}) that carry the same name
+ * role ({@code arkact:Role}) and a glossary term ({@code skos:Concept}) that carry the same name
  * are reported, never rejected - {@code role_add}/{@code term_add} stay independent of each
  * other (no new cross-context edge, ADR-39 was removed by the #433 audit for exactly that reason).
  *
@@ -27,7 +27,7 @@ import de.hauschel.arknet.persistence.Triple;
 class RoleTermDuplicateCheckTest {
 
     private static final String ID = "https://w3id.org/arknet/id/";
-    private static final String ARKPROC = "https://w3id.org/arknet/process#";
+    private static final String ARKPROC = "https://w3id.org/arknet/actor#";
     private static final String ARKNET_CORE = "https://w3id.org/arknet/core#";
     private static final String SKOS = "http://www.w3.org/2004/02/skos/core#";
     private static final String DCTERMS = "http://purl.org/dc/terms/";
@@ -85,7 +85,7 @@ class RoleTermDuplicateCheckTest {
     }
 
     /**
-     * An {@code arkproc:Actor} carrying the same {@code arknet:name} as a term must not be
+     * An {@code arkact:Actor} carrying the same {@code arknet:name} as a term must not be
      * reported - the type filter, not the predicate, decides. Actor/glossary name collisions were
      * the whole reason Actor became its own resource type (kogn-io/arknet#322/#405).
      */

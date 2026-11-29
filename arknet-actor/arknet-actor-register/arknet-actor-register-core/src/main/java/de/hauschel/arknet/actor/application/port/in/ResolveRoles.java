@@ -25,7 +25,7 @@ import de.hauschel.arknet.kernel.ResourceId;
  * name, instead of their bare subject IRI - replacing this same bounded context's now-deleted
  * {@code ResolveActors}, which the use-cases MCP adapter resolved {@code primaryActor}/
  * {@code supportingActors} against before {@code arkreq:primaryRole}/{@code supportingRole}
- * repointed those edges at {@code arkproc:Role} instead of {@code arkproc:Actor}.</p>
+ * repointed those edges at {@code arkact:Role} instead of {@code arkact:Actor}.</p>
  *
  * <p><strong>Carries a resolved name, unlike {@code ResolveActors} did.</strong> A role's
  * {@code name} is language-tagged (see {@link de.hauschel.arknet.actor.domain.Role}'s own javadoc),

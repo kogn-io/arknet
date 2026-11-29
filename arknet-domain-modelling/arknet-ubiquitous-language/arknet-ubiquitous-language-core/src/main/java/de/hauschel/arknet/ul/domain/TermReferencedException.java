@@ -16,7 +16,7 @@ import de.hauschel.arknet.kernel.ProjectId;
  * {@code arkddd:ubiquitousLanguageTerm}, or another term's {@code skos:broader} (issue #335).
  * The former pre-#336 compatibility check for a use case's {@code arkreq:primaryActor}/{@code
  * supportingActor} - back when an actor was a facette of a glossary term - is gone with ADR-37/
- * kogn-io/arknet#405 Part C: those properties were renamed and repointed at {@code arkproc:Role},
+ * kogn-io/arknet#405 Part C: those properties were renamed and repointed at {@code arkact:Role},
  * so no edge of theirs can range over a term any more.
  *
  * <p>Rejecting rather than deleting-and-leaving-the-edge-dangling follows the same line strict

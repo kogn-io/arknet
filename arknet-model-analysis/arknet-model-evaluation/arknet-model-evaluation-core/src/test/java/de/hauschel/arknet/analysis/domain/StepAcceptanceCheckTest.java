@@ -3,6 +3,8 @@
 
 package de.hauschel.arknet.analysis.domain;
 
+import de.hauschel.arknet.persistence.ArknetVocabulary;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
@@ -206,9 +208,9 @@ class StepAcceptanceCheckTest {
     private static List<Triple> step(final String name, final int position, final List<String> requirements) {
         List<Triple> triples = new ArrayList<>(List.of(
                 iri(ID + name, RDF_TYPE, ARKREQ + "Step"),
-                literal(ID + name, ARKREQ + "position", String.valueOf(position), null)));
+                literal(ID + name, ArknetVocabulary.POSITION, String.valueOf(position), null)));
         for (String requirement : requirements) {
-            triples.add(iri(ID + name, ARKREQ + "stepRealises", ID + requirement));
+            triples.add(iri(ID + name, ARKREQ + "realises", ID + requirement));
         }
         return triples;
     }
