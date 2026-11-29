@@ -1,0 +1,95 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Fred Hauschel
+
+package de.hauschel.arknet.mcp.dataset;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.nio.file.Path;
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import de.hauschel.arknet.persistence.ArkprjVocabulary;
+import de.hauschel.arknet.persistence.ContentGraph;
+import de.hauschel.arknet.persistence.SchemaMigrationReport;
+import de.hauschel.arknet.req.adapter.kogniordf.KognioRdfRequirementRepositoryFactory;
+import de.hauschel.arknet.req.adapter.kogniordf.migration.RequirementLanguageTagsStep;
+import io.kogn.rdf.dataset.hosting.DatasetHandle;
+import io.kogn.rdf.dataset.hosting.DatasetId;
+import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
+
+/**
+ * Step {@code 0000-legacy-layout} followed by {@code 0240-requirement-language-tags} on a requirement
+ * whose criterion is an untagged literal, as v0.3.8 to v0.6.0 wrote it: step 0 turns the literal
+ * into a criterion resource and keeps its text as it was, untagged, and step 0240 gives that text,
+ * with the requirement's own texts, the project's default language in the same run. The released
+ * v0.12.0 dump carries no untagged text, so the legacy form is built here from its frozen triples.
+ */
+class RequirementLanguageTagsAfterLegacyLayoutTest {
+
+    private static final DatasetId DATASET = new DatasetId("legacy-untagged-criterion");
+    private static final String REQUIREMENT = LegacyLayoutFixture.LEGACY_CHILD_BASE
+            + "6f0c1d2e-0000-4000-8000-000000000031";
+    private static final String CRITERION_TEXT = "https://w3id.org/arknet/requirements#criterionText";
+    private static final List<String> CRITERIA = List.of("Approved by the owner", "Done when it is shown");
+
+    @TempDir
+    Path storageDir;
+
+    @Test
+    void theCriterionTextStepZeroCarriesOverUntaggedGetsTheDefaultLanguage() {
+        // given
+        DatasetLifecycle raw = KognioRdfRequirementRepositoryFactory.persistentLifecycle(storageDir);
+        try {
+            update(raw, legacyRequirementWithLiteralCriteria());
+
+            // when
+            LegacyLayoutRun run = LegacyLayoutRun.migrate(raw, DATASET, storageDir, new RequirementLanguageTagsStep());
+
+            // then
+            assertThat(run.outcome()).isEqualTo(SchemaMigrationReport.Outcome.MIGRATED);
+            assertThat(run.moved().convertedCriteria()).isNotEmpty();
+            assertThat(run.schema().violations()).isEmpty();
+            assertThat(objects(raw, CRITERION_TEXT)).containsExactlyInAnyOrder(
+                    "\"" + CRITERIA.get(0) + "\"@de", "\"" + CRITERIA.get(1) + "\"@de");
+            assertThat(objects(raw, "http://purl.org/dc/terms/title"))
+                    .containsExactly("\"Legacy literal criterion\"@de");
+            assertThat(run.schema().notes()).contains("0240-requirement-language-tags: tagged 4 literal(s) with @de");
+        } finally {
+            raw.shutDownAll();
+        }
+    }
+
+    /** FR-31 with untagged texts and two untagged literal criteria, in a project whose default language is German. */
+    private static String legacyRequirementWithLiteralCriteria() {
+        String req = "https://w3id.org/arknet/requirements#";
+        String dct = "http://purl.org/dc/terms/";
+        return "INSERT DATA { GRAPH <" + LegacyLayoutFixture.BASE + "requirements> { "
+                + "<" + REQUIREMENT + "> a <" + req + "FunctionalRequirement> ; <" + req + "status> <" + req
+                + "Proposed> ; <" + dct + "identifier> \"FR-31\" ; <" + dct + "title> \"Legacy literal criterion\" ; <"
+                + dct + "description> \"Criterion as a literal.\" ; <" + req + "acceptanceCriterion> \""
+                + CRITERIA.get(0) + "\" , \"" + CRITERIA.get(1) + "\" . } "
+                + "GRAPH <" + ArkprjVocabulary.IDENTITY_GRAPH + "> { <urn:example:project> <"
+                + ArkprjVocabulary.DEFAULT_LANGUAGE + "> \"de\" . } }";
+    }
+
+    private static void update(DatasetLifecycle raw, String sparql) {
+        try (DatasetHandle handle = raw.acquire(DATASET)) {
+            handle.transactor().inTransaction(tx -> {
+                tx.update(sparql);
+                return null;
+            });
+        }
+    }
+
+    private static List<String> objects(DatasetLifecycle raw, String property) {
+        try (DatasetHandle handle = raw.acquire(DATASET)) {
+            return handle.sparqlQuery().select("SELECT ?o WHERE { GRAPH <" + ContentGraph.GRAPH_IRI + "> { ?s <"
+                    + property + "> ?o } }")
+                    .map(row -> row.getValue("o").orElseThrow().ntriplesString())
+                    .toList();
+        }
+    }
+}

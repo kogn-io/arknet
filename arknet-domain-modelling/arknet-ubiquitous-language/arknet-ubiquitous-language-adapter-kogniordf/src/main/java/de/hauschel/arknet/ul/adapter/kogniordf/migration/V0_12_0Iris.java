@@ -23,6 +23,9 @@ final class V0_12_0Iris {
     static final String IDENTIFIER = "http://purl.org/dc/terms/identifier";
 
     static final String CONCEPT = SKOS + "Concept";
+    static final String PREF_LABEL = SKOS + "prefLabel";
+    static final String DEFINITION = SKOS + "definition";
+    static final String XSD_STRING = "http://www.w3.org/2001/XMLSchema#string";
     static final String RELATED = SKOS + "related";
     static final String BROADER = SKOS + "broader";
     static final String IN_SCHEME = SKOS + "inScheme";

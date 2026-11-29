@@ -53,6 +53,11 @@ final class StepRun {
 
     /** Applies the step once; the report lines add up over several runs. */
     StepRun apply(final SchemaMigrationStep step) {
+        return apply(step, Optional.empty());
+    }
+
+    /** Applies the step once in a project with the given default language; the report lines add up. */
+    StepRun apply(final SchemaMigrationStep step, final Optional<String> defaultLanguage) {
         step.apply(new SchemaMigrationStep.Work() {
             @Override
             public Graph content() {
@@ -66,7 +71,7 @@ final class StepRun {
 
             @Override
             public Optional<String> defaultLanguage() {
-                return Optional.empty();
+                return defaultLanguage;
             }
 
             @Override
