@@ -692,15 +692,15 @@ public final class VersionedWriteFunnel {
      * {@code comment} on the one history entry it adds; a slice equal to the draft adds none. The
      * migration checks the end state of a whole dataset against the gate itself and lists every
      * violation, so a resource the gate rejects is still carried over; the next regular write of it
-     * faces the gate. Every other caller is barred by an architecture rule
-     * ({@code DependencyRulesTest}, rule 15).
+     * faces the gate. Package-private, since its one caller lives here; every other class of the
+     * package is barred by an architecture rule ({@code DependencyRulesTest}, rule 15).
      *
      * @param tx         the caller's open write transaction
      * @param subjectIri the subject's IRI, without a {@code #}
      * @param slice      the complete new slice of the subject
      * @param comment    the comment of the history entry
      */
-    public void migratePublished(DatasetTx tx, String subjectIri, ReadableGraph slice, String comment) {
+    void migratePublished(DatasetTx tx, String subjectIri, ReadableGraph slice, String comment) {
         Objects.requireNonNull(tx, "tx");
         Objects.requireNonNull(subjectIri, "subjectIri");
         Objects.requireNonNull(slice, "slice");

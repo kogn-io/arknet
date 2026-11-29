@@ -100,7 +100,10 @@ public final class SchemaMigration {
      * @param gate     the gate over every current shape a changed resource is checked against
      * @param backup   the backup taken of a dataset before its first step runs
      * @param notReady tells a dataset the steps do not apply to yet - one still in a storage layout
-     *                 an earlier migration has to move first; such a dataset is left alone
+     *                 an earlier migration has to move first; such a dataset is left alone. A
+     *                 temporary seam: it exists while the legacy layout migration runs beside this
+     *                 one instead of as its step 0, and goes once that migration runs as step 0,
+     *                 together with the second backup it takes of the same dataset today
      * @param clock    the clock the recorded steps are stamped from
      */
     public SchemaMigration(SchemaMigrationSteps steps, VersionedWriteFunnel funnel, ShaclWriteGate gate,

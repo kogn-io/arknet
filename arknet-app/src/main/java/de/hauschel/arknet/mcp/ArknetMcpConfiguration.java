@@ -365,6 +365,9 @@ public class ArknetMcpConfiguration {
         ShaclWriteGate currentRules = KognioRdfResourceRepositoryFactory.gate(displayLocale);
         VersionedWriteFunnel migrationFunnel = new VersionedWriteFunnel(store, currentRules, ContentGraph.GRAPH_IRI,
                 VersionedWriteFunnel.DEFAULT_WRITE_CONFLICT);
+        // TODO(#739 M0b): temporary seam - LegacyLayoutMigration runs beside SchemaMigration and is
+        // skipped there via holdsLegacyLayout; once it runs as step 0 of SchemaMigration, drop the
+        // separate call above, the notReady predicate below and the second backup it takes today
         new SchemaMigration(steps, migrationFunnel, currentRules, backup,
                 LegacyLayoutRefusingDatasetLifecycle::holdsLegacyLayout, Clock.systemUTC()).migrateAll(store);
         return new SchemaStateRefusingDatasetLifecycle(new LegacyLayoutRefusingDatasetLifecycle(store), steps,

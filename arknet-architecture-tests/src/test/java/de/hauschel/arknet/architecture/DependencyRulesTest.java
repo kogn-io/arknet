@@ -66,8 +66,8 @@ import com.tngtech.archunit.lang.SimpleConditionEvent;
  * trusting it. All six were confirmed to fail this way when introduced. Rule 13 is broken the
  * same way, by naming a neighbour's type in a {@code de.hauschel.arknet.analysis} class, and
  * rule 14 by naming {@code VersionedWriteFunnel} there, rule 15 by calling
- * {@code importPublishedPastGate} or {@code migratePublished} from any class but the startup
- * migration that may call it. Rule 16 is broken by
+ * {@code importPublishedPastGate} from any class but the startup migration of the earlier layout,
+ * or {@code migratePublished} from any class of its package but the schema migration. Rule 16 is broken by
  * naming a type of a bounded context in a {@code de.hauschel.arknet.resource} class, rule 17 by naming a class of that package from any
  * bounded context, rule 18 by naming an RDF4J or Spring type in its core, rule 19 by calling
  * {@code Prefixes.defaults()} from one of its classes. Rule 12 is the one
@@ -495,15 +495,17 @@ class DependencyRulesTest {
                             + "serialisation it gets on its classpath along with the read path");
 
     /**
-     * Rule 15 -- the writes past the SHACL gate are reachable from the startup migrations only.
+     * Rule 15 -- the writes past the SHACL gate are reachable from the two migrations only.
      *
      * <p>{@code VersionedWriteFunnel#importPublishedPastGate} publishes a slice without validating
      * it, so the migration of an earlier storage layout can carry over a record an earlier version
      * kept past its own gate; {@code VersionedWriteFunnel#migratePublished} does the same for the
      * schema migration, which checks the end state of a dataset against the gate itself and lists
-     * every violation. Both are public because the funnel and their callers live in different
-     * modules; this rule is what keeps them from becoming a way around the gate for any other
-     * write.</p>
+     * every violation. {@code importPublishedPastGate} is public because the funnel and the legacy
+     * layout migration live in different modules; {@code migratePublished} is package-private, its
+     * caller lives in the funnel's package. This rule is what keeps either from becoming a way around
+     * the gate for any other write - for the package-private one, from another class of that
+     * package.</p>
      */
     @ArchTest
     static final ArchRule only_the_startup_migration_imports_past_the_gate =

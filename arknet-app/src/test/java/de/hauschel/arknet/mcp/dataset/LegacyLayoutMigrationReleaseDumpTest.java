@@ -207,17 +207,15 @@ class LegacyLayoutMigrationReleaseDumpTest {
     }
 
     /**
-     * The frozen {@link LegacyLayoutMigration#OBJECT_PROPERTIES} were the set the shapes declared
-     * when the step was frozen. Should the shapes name other properties one day, the frozen set
-     * stays as it is: the migration then has to map its names onto the new ones.
-     */
-    /**
      * The released layout, migrated, against the current rules of every resource type - the gate the
      * schema migration checks a changed resource against. The list below is every violation the
      * migrated v0.12.0 store has today. A change that makes a stored resource fail a rule it passed
      * turns this test red, and the pull request changing the list has to say what happens to such a
      * stored resource: a step heals it, the refusal on its next write names the way out, or no stored
      * resource can have that form.
+     *
+     * <p>Never change the list just to turn the test green: an entry added without one of those three
+     * answers is a stored resource that silently stops being writable for every user who upgrades.</p>
      */
     @Test
     void theMigratedReleasedLayoutViolatesTheCurrentRulesOnlyWhereThisListSays() {
@@ -268,6 +266,11 @@ class LegacyLayoutMigrationReleaseDumpTest {
                 .hasMessageContaining("9999-from-a-later-version"));
     }
 
+    /**
+     * The frozen {@link LegacyLayoutMigration#OBJECT_PROPERTIES} were the set the shapes declared
+     * when the step was frozen. Should the shapes name other properties one day, the frozen set
+     * stays as it is: the migration then has to map its names onto the new ones.
+     */
     @Test
     void theFrozenObjectPropertiesAreTheOnesTheShapesDeclaredWhenTheStepWasFrozen() {
         DatasetLifecycle raw = KognioRdfRequirementRepositoryFactory.persistentLifecycle(storageDir);

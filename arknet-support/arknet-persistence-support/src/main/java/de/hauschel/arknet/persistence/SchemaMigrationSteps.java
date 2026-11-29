@@ -16,8 +16,9 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.Enumeration;
-import java.util.HashSet;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
@@ -45,7 +46,8 @@ import java.util.regex.Pattern;
  * <p><strong>Order.</strong> An id starts with a four-digit sequence number and a hyphen
  * ({@code 0120-actor-namespace}); steps run in the lexical order of their ids, whichever index names
  * them and in whatever order the class loader returns the indices. The number is what places a step
- * before or after a step of another module. An id named twice, an id outside this grammar or a line
+ * before or after a step of another module, so no two ids, retired or not, share a number. An id
+ * named twice, two ids with one number, an id outside this grammar or a line
  * of another form fails the daemon start - a broken index is a build defect, not a state of a
  * store.</p>
  */
@@ -54,7 +56,8 @@ public final class SchemaMigrationSteps {
     /** The classpath name under which a module lists its migration steps. */
     public static final String INDEX = "META-INF/arknet/migration.index";
 
-    private static final Pattern ID = Pattern.compile("[0-9]{4}-[a-z0-9][a-z0-9.-]*");
+    private static final int SEQUENCE_DIGITS = 4;
+    private static final Pattern ID = Pattern.compile("[0-9]{" + SEQUENCE_DIGITS + "}-[a-z0-9][a-z0-9.-]*");
 
     private final List<SchemaMigrationStep> steps;
     private final Set<String> retired;
@@ -62,18 +65,12 @@ public final class SchemaMigrationSteps {
     private SchemaMigrationSteps(Collection<SchemaMigrationStep> steps, Collection<String> retired) {
         List<SchemaMigrationStep> ordered = new ArrayList<>(steps);
         ordered.sort(Comparator.comparing(SchemaMigrationStep::id));
-        Set<String> seen = new HashSet<>();
+        Map<String, String> idByNumber = new HashMap<>();
         for (SchemaMigrationStep step : ordered) {
-            requireId(step.id());
-            if (!seen.add(step.id())) {
-                throw new IllegalStateException("migration step " + step.id() + " is named twice");
-            }
+            claim(idByNumber, step.id());
         }
         for (String id : retired) {
-            requireId(id);
-            if (!seen.add(id)) {
-                throw new IllegalStateException("migration step " + id + " is named twice");
-            }
+            claim(idByNumber, id);
         }
         this.steps = List.copyOf(ordered);
         this.retired = Collections.unmodifiableSet(new TreeSet<>(retired));
@@ -156,6 +153,21 @@ public final class SchemaMigrationSteps {
             throw new IllegalStateException(where + ": " + className + " has the id " + step.id() + ", not " + id);
         }
         return step;
+    }
+
+    /** An id and its sequence number are each taken once, by a step or a retired id. */
+    private static void claim(Map<String, String> idByNumber, String id) {
+        requireId(id);
+        String number = id.substring(0, SEQUENCE_DIGITS);
+        String earlier = idByNumber.putIfAbsent(number, id);
+        if (earlier == null) {
+            return;
+        }
+        if (earlier.equals(id)) {
+            throw new IllegalStateException("migration step " + id + " is named twice");
+        }
+        throw new IllegalStateException("migration steps " + earlier + " and " + id + " share the sequence number "
+                + number + "; their order would be decided by the rest of the id");
     }
 
     private static void requireId(String id) {

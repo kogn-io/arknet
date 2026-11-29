@@ -78,6 +78,20 @@ class SchemaMigrationStepsTest {
     }
 
     @Test
+    void twoIdsWithTheSameSequenceNumberFailTheStart() throws IOException {
+        Path first = module("first", "0100-heal retired", "");
+        Path second = module("second", "0100-rename retired", "");
+
+        try (URLClassLoader loader = new URLClassLoader(new URL[] {first.toUri().toURL(), second.toUri().toURL()},
+                null)) {
+            IllegalStateException failure = assertThrows(IllegalStateException.class,
+                    () -> SchemaMigrationSteps.fromClasspath(loader));
+            assertTrue(failure.getMessage().contains("0100-heal") && failure.getMessage().contains("0100-rename"),
+                    failure.getMessage());
+        }
+    }
+
+    @Test
     void anIdWithoutASequenceNumberOrALineOfAnotherFormFailsTheStart() throws IOException {
         Path unnumbered = module("unnumbered", "rename retired", "");
         Path malformed = module("malformed", "0100-x sparql update.ru", "");
