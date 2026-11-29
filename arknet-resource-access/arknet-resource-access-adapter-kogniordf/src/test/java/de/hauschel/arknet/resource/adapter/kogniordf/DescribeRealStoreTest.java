@@ -140,7 +140,8 @@ class DescribeRealStoreTest {
         assertEquals("arkres:Update", activities.get(0), description.changeExamples().toString());
         assertEquals("arkres:Delete", activities.get(activities.size() - 1));
         assertEquals(description.fields().stream().anyMatch(field -> field.kind() == Kind.CHILDREN),
-                activities.containsAll(List.of("arkres:AddTo", "arkres:RemoveFrom")), activities.toString());
+                activities.containsAll(List.of("arkres:AddTo", "arkres:UpdateIn", "arkres:RemoveFrom")),
+                activities.toString());
         results.subList(0, results.size() - 1).forEach(result -> assertEquals(
                 List.of(new SubmittedChange(SubmittedChange.Kind.UPDATED, created.iri(), created.code())),
                 result.changes().stream().filter(change -> change.iri().equals(created.iri())).toList()));
@@ -154,7 +155,7 @@ class DescribeRealStoreTest {
         ResourceTypeDescription description = DESCRIBER.describe("arkreq:FunctionalRequirement", "en");
 
         // then
-        assertEquals(List.of("arkres:Update", "arkres:AddTo", "arkres:RemoveFrom", "arkres:Delete"),
+        assertEquals(List.of("arkres:Update", "arkres:AddTo", "arkres:UpdateIn", "arkres:RemoveFrom", "arkres:Delete"),
                 description.changeExamples().stream().map(ChangeExample::activity).toList());
         assertTrue(description.changeExamples().stream()
                 .allMatch(change -> change.document().contains("arkres:object " + ChangeExample.PLACEHOLDER)

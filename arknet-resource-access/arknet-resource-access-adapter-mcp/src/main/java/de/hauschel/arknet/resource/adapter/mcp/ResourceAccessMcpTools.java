@@ -73,15 +73,15 @@ public final class ResourceAccessMcpTools {
      */
     @McpTool(name = "describe",
             description = "Describe what a Turtle document for submit may write. Without a type: every resource"
-                    + " type, the activities a document consists of (Create, Update, AddTo, RemoveFrom, Delete)"
-                    + " with their properties, and the prefix declarations behind every name. With a type"
+                    + " type, the activities a document consists of (Create, Update, AddTo, RemoveFrom, UpdateIn,"
+                    + " Delete) with their properties, and the prefix declarations behind every name. With a type"
                     + " (prefixed name as listed, or full IRI): its fields with presence, cardinality and value"
                     + " kind, the edges to other resources, the children it owns, the rules of its shapes in"
                     + " plain sentences, its status rules (initial status, the transitions a document may make"
                     + " with their conditions and default values, the statuses a resource may be deleted in,"
                     + " the fields frozen by status), an example document that creates one resource of the type and"
-                    + " runs as it stands, and documents that update, add to, remove from and delete that"
-                    + " resource after it, once their placeholder is replaced by <CODE> or <IRI> the create"
+                    + " runs as it stands, and documents that update, add to, change a child of, remove from"
+                    + " and delete that resource after it, once their placeholder is replaced by <CODE> or <IRI> the create"
                     + " returned. Call it before writing a document for a type you have not written"
                     + " yet.",
             annotations = @McpTool.McpAnnotations(readOnlyHint = true))
@@ -118,7 +118,8 @@ public final class ResourceAccessMcpTools {
                     + " code as a relative IRI such as <FR-12>. The prefixes describe lists need no"
                     + " declaration; declare any other prefix the document uses. A document writes only the"
                     + " fields describe lists for a type; a stored value outside them can still be cleared."
-                    + " Text in a multilingual field carries a language tag. A"
+                    + " Text in a multilingual field carries a language tag. UpdateIn changes a child of a"
+                    + " list in place, named by its position; the child keeps its IRI and position. A"
                     + " delete is rejected while a resource the document leaves in place still points at the"
                     + " deleted one. The document is validated against the shapes of every resource it"
                     + " touches; a rejection names what failed, declares the namespaces it mentions and"

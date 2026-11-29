@@ -8,7 +8,6 @@ import static de.hauschel.arknet.resource.adapter.kogniordf.comparison.Document.
 import static de.hauschel.arknet.resource.adapter.kogniordf.comparison.Document.iri;
 import static de.hauschel.arknet.resource.adapter.kogniordf.comparison.Document.text;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 import java.nio.file.Path;
 import java.util.List;
@@ -366,13 +365,12 @@ class RequirementComparisonTest {
     }
 
     /**
-     * Intended difference of the child identity (G-8, {@code rules-inventory.md} section 7): the core
-     * patches the text in place and keeps the criterion's IRI, {@code submit} has no child update and
-     * removes the child and adds a new one. The canonical graph names children by position, so this is
-     * the one place the identity is pinned.
+     * The identity of a corrected child: the core patches the text in place, {@code submit} changes the
+     * child in place with {@code arkres:UpdateIn}, and both keep the IRI of every criterion. The canonical
+     * graph names children by position, so this is the one place the identity is pinned.
      */
     @Test
-    void patchingACriterionTextKeepsTheCoreChildAndReplacesTheSubmitChild() {
+    void patchingACriterionTextKeepsTheChildIriOnBothSides() {
         // given
         ProjectPair pair = store.pair("patch-identity");
         Given<Requirement> requirement = pair.given(project -> addRequirementWithThreeCriteria(project));
@@ -385,13 +383,29 @@ class RequirementComparisonTest {
                         List.of(new AcceptanceCriterionTextPatch(2, "Middle.")), RemovedPositions.NONE),
                 patchCriterionAt2(requirement.submit())).assertSameGraph();
 
-        // then: the core patched in place; submit kept positions 1 and 3 and minted a new child at 2
+        // then
         assertEquals(coreBefore, criterionIris(pair.core(), requirement.core()));
-        Map<Integer, String> submitAfter = criterionIris(pair.submit(), requirement.submit());
-        assertEquals(submitBefore.get(1), submitAfter.get(1));
-        assertEquals(submitBefore.get(3), submitAfter.get(3));
-        assertNotEquals(submitBefore.get(2), submitAfter.get(2));
-        assertEquals(Set.of(1, 2, 3), submitAfter.keySet());
+        assertEquals(submitBefore, criterionIris(pair.submit(), requirement.submit()));
+    }
+
+    @Test
+    void translatingACriterionAddsTheLanguageAndKeepsTheChildIri() {
+        // given
+        ProjectPair pair = store.pair("translate-criterion");
+        Given<Requirement> requirement = pair.given(project -> addRequirementWithThreeCriteria(project));
+        Map<Integer, String> submitBefore = criterionIris(pair.submit(), requirement.submit());
+
+        // when
+        Comparison.Outcome outcome = comparison.run(pair,
+                project -> requirements.update(project, requirement.core().code(), null, null, null, List.of(),
+                        List.of(new AcceptanceCriterionTextPatch(2, "Mitte.")), RemovedPositions.NONE, null, null,
+                        DE, EN),
+                document().updateIn(handle(requirement.submit()), ArkreqVocabulary.ACCEPTANCE_CRITERION, 2,
+                        Node.fields().with(ArkreqVocabulary.CRITERION_TEXT, text("Mitte.", DE))));
+
+        // then
+        outcome.assertSameGraph();
+        assertEquals(submitBefore, criterionIris(pair.submit(), requirement.submit()));
     }
 
     @Test
@@ -955,9 +969,8 @@ class RequirementComparisonTest {
     }
 
     private static Document patchCriterionAt2(final Requirement submitSide) {
-        return document()
-                .removeFrom(handle(submitSide), ArkreqVocabulary.ACCEPTANCE_CRITERION, 2)
-                .addTo(handle(submitSide), ArkreqVocabulary.ACCEPTANCE_CRITERION, criterion(2, "Middle.", EN));
+        return document().updateIn(handle(submitSide), ArkreqVocabulary.ACCEPTANCE_CRITERION, 2,
+                Node.fields().with(ArkreqVocabulary.CRITERION_TEXT, text("Middle.", EN)));
     }
 
     private static Node functional() {

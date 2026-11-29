@@ -19,6 +19,7 @@ import java.util.OptionalInt;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 import io.kogn.rdf.terms.BlankNode;
@@ -53,6 +54,7 @@ import de.hauschel.arknet.resource.domain.SubmittedDocument.AddTo;
 import de.hauschel.arknet.resource.domain.SubmittedDocument.Create;
 import de.hauschel.arknet.resource.domain.SubmittedDocument.Delete;
 import de.hauschel.arknet.resource.domain.SubmittedDocument.RemoveFrom;
+import de.hauschel.arknet.resource.domain.SubmittedDocument.UpdateIn;
 import de.hauschel.arknet.resource.domain.SubmittedDocument.Update;
 
 /**
@@ -260,6 +262,7 @@ final class DocumentApplication {
 
     private Graph changedSlice(final IRI subject, final Graph slice, final List<Activity> activities) {
         Map<IRI, Set<Integer>> removedChildren = new HashMap<>();
+        Map<IRI, Set<Integer>> updatedChildren = new HashMap<>();
         Map<IRI, List<BlankNode>> addedChildren = new LinkedHashMap<>();
         rejectConflictingFieldWrites(subject, activities);
         for (Activity activity : activities) {
@@ -267,9 +270,15 @@ final class DocumentApplication {
                 case Update update -> applyUpdate(subject, slice, update);
                 case AddTo addTo -> applyAddTo(subject, slice, addTo, addedChildren);
                 case RemoveFrom removeFrom -> applyRemoveFrom(subject, slice, removeFrom, removedChildren);
+                case UpdateIn updateIn -> applyUpdateIn(subject, slice, updateIn, updatedChildren);
                 default -> problems.add(subject.getIRIString() + " is deleted and changed in the same document");
             }
         }
+        updatedChildren.forEach((property, positions) -> positions.stream()
+                .filter(position -> removedChildren.getOrDefault(property, Set.of()).contains(position)).sorted()
+                .forEach(position -> problems.add("the child at position " + position + " of "
+                        + property.getIRIString() + " of " + subject.getIRIString() + " is changed and removed in"
+                        + " the same document")));
         Set<IRI> touched = new HashSet<>(removedChildren.keySet());
         touched.addAll(addedChildren.keySet());
         if (!touched.isEmpty()) {
@@ -290,19 +299,7 @@ final class DocumentApplication {
         Map<IRI, List<String>> writesByField = new LinkedHashMap<>();
         for (Activity activity : activities) {
             switch (activity) {
-                case Update update -> {
-                    update.clears().forEach(field -> writesByField.computeIfAbsent(field, key -> new ArrayList<>())
-                            .add("clear"));
-                    for (BlankNode values : update.sets()) {
-                        Map<IRI, Set<String>> languages = new LinkedHashMap<>();
-                        source.stream(values, null, null).forEach(triple -> languages
-                                .computeIfAbsent(triple.getPredicate(), key -> new HashSet<>())
-                                .add(languageOf(triple.getObject()).map(tag -> "set@" + tag).orElse("set")));
-                        languages.forEach((field, tags) -> writesByField
-                                .computeIfAbsent(field, key -> new ArrayList<>())
-                                .addAll(tags.contains("set") ? Set.of("set") : tags));
-                    }
-                }
+                case Update update -> collectWrites(update.sets(), update.clears(), writesByField);
                 case AddTo addTo when schema.ownedField(addTo.field()).isEmpty() -> writesByField
                         .computeIfAbsent(addTo.field(), key -> new ArrayList<>()).add("list " + addTo.value());
                 case RemoveFrom removeFrom when removeFrom.value().isPresent() -> writesByField
@@ -312,13 +309,31 @@ final class DocumentApplication {
                 }
             }
         }
+        rejectContradictions(subject.getIRIString(), writesByField);
+    }
+
+    /** Collects the writes of sets and clears on one node, by field, as {@link #rejectContradictions} reads them. */
+    private void collectWrites(final List<BlankNode> sets, final List<IRI> clears,
+            final Map<IRI, List<String>> writesByField) {
+        clears.forEach(field -> writesByField.computeIfAbsent(field, key -> new ArrayList<>()).add("clear"));
+        for (BlankNode values : sets) {
+            Map<IRI, Set<String>> languages = new LinkedHashMap<>();
+            source.stream(values, null, null).forEach(triple -> languages
+                    .computeIfAbsent(triple.getPredicate(), key -> new HashSet<>())
+                    .add(languageOf(triple.getObject()).map(tag -> "set@" + tag).orElse("set")));
+            languages.forEach((field, tags) -> writesByField.computeIfAbsent(field, key -> new ArrayList<>())
+                    .addAll(tags.contains("set") ? Set.of("set") : tags));
+        }
+    }
+
+    private void rejectContradictions(final String node, final Map<IRI, List<String>> writesByField) {
         writesByField.forEach((field, writes) -> {
             Set<String> kinds = new HashSet<>();
             writes.forEach(write -> kinds.add(write.startsWith("set@") ? "set@" : write.startsWith("list ")
                     ? "list" : write));
             boolean repeated = new HashSet<>(writes).size() < writes.size() && !kinds.equals(Set.of("clear"));
             if (kinds.size() > 1 || repeated) {
-                problems.add("the activities on " + field.getIRIString() + " of " + subject.getIRIString()
+                problems.add("the activities on " + field.getIRIString() + " of " + node
                         + " contradict each other: a document has no order, so a field takes either one clear, or"
                         + " one set without language tag, or sets of distinct languages, or changes of distinct"
                         + " list values");
@@ -327,18 +342,50 @@ final class DocumentApplication {
     }
 
     private void applyUpdate(final IRI subject, final Graph slice, final Update update) {
-        for (IRI field : update.clears()) {
-            if (writable(subject, field)) {
+        applySetsAndClears(subject, slice, update.sets(), update.clears(), field -> writable(subject, field));
+    }
+
+    /**
+     * Changes the child an update-in names in place: its name and position stay, and only the fields
+     * the activity sets or clears change, a language-tagged value replacing only its own language.
+     */
+    private void applyUpdateIn(final IRI subject, final Graph slice, final UpdateIn updateIn,
+            final Map<IRI, Set<Integer>> updatedChildren) {
+        OwnedField field = schema.ownedField(updateIn.field()).orElseThrow();
+        if (!updatedChildren.computeIfAbsent(field.property(), key -> new HashSet<>()).add(updateIn.position())) {
+            problems.add("more than one update-in names the child at position " + updateIn.position() + " of "
+                    + field.property().getIRIString() + " of " + subject.getIRIString() + "; one update-in"
+                    + " carries every set and clear of a child");
+            return;
+        }
+        IRI child = batch.childFragments(subject, copy(slice))
+                .storedByPosition(field.property(), field.orderedBy()).get(updateIn.position());
+        if (child == null) {
+            problems.add(subject.getIRIString() + " holds no child at position " + updateIn.position() + " of "
+                    + field.property().getIRIString());
+            return;
+        }
+        Map<IRI, List<String>> writesByField = new LinkedHashMap<>();
+        collectWrites(updateIn.sets(), updateIn.clears(), writesByField);
+        rejectContradictions(child.getIRIString(), writesByField);
+        applySetsAndClears(child, slice, updateIn.sets(), updateIn.clears(),
+                property -> writableOnChild(child, field, property));
+    }
+
+    private void applySetsAndClears(final IRI subject, final Graph slice, final List<BlankNode> sets,
+            final List<IRI> clears, final Predicate<IRI> writable) {
+        for (IRI field : clears) {
+            if (writable.test(field)) {
                 removeValues(slice, subject, field, object -> true);
             }
         }
-        for (BlankNode values : update.sets()) {
+        for (BlankNode values : sets) {
             Map<IRI, List<RDFTerm>> byField = new LinkedHashMap<>();
             source.stream(values, null, null)
                     .forEach(triple -> byField.computeIfAbsent(triple.getPredicate(), key -> new ArrayList<>())
                             .add(triple.getObject()));
             byField.forEach((field, newValues) -> {
-                if (!writable(subject, field) || !known(field, typesOf(slice, subject), subject.getIRIString())) {
+                if (!writable.test(field) || !known(field, typesOf(slice, subject), subject.getIRIString())) {
                     return;
                 }
                 Set<Optional<String>> languages = new HashSet<>();
@@ -510,6 +557,21 @@ final class DocumentApplication {
             return false;
         }
         return true;
+    }
+
+    /**
+     * Whether an update-in may write {@code property} of {@code child}: not its type, not its
+     * position - the engine numbers a list, and a child moves by removing it and adding a new one -
+     * and nothing a resource may not write either. Records the rejection otherwise.
+     */
+    private boolean writableOnChild(final IRI child, final OwnedField field, final IRI property) {
+        if (field.orderedBy().equals(property)) {
+            problems.add(property.getIRIString() + " of " + child.getIRIString() + " is not changed by an"
+                    + " update-in: the engine numbers the positions of " + field.property().getIRIString()
+                    + "; a child moves by removing it and adding a new one at the position it asks for");
+            return false;
+        }
+        return writable(child, property);
     }
 
     private void addValue(final Graph slice, final BlankNodeOrIRI subject, final IRI property, final RDFTerm value) {
@@ -755,6 +817,7 @@ final class DocumentApplication {
                 }
                 case AddTo addTo -> named.add(addTo.field());
                 case RemoveFrom removeFrom -> named.add(removeFrom.field());
+                case UpdateIn updateIn -> named.add(updateIn.field());
                 default -> {
                 }
             }

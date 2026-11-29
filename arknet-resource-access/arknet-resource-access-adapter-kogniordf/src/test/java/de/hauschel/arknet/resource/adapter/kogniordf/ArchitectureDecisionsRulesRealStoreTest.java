@@ -508,6 +508,27 @@ class ArchitectureDecisionsRulesRealStoreTest {
     }
 
     @Test
+    void aKeptChildOfADecidedRecordTakesTextOnlyInANewLanguage() {
+        // given
+        String adr = proposed("arkarch:consequence " + CONSEQUENCE_OK + " ; arkarch:consideredOption " + OPTION_OK);
+        setStatus(adr, "Accepted", "");
+        String consequence = field(adr, ARKARCH + "consequence").iterator().next();
+
+        // when
+        SubmitRejectedException rewritten = assertThrows(SubmitRejectedException.class, () -> submit(
+                "[] a arkres:UpdateIn ; arkres:object <" + adr + "> ; arkres:field arkarch:consequence ;"
+                        + " arkres:position 1 ; arkres:set [ arkarch:consequenceStatement \"Links matter.\"@en ] .\n"));
+        submit("[] a arkres:UpdateIn ; arkres:object <" + adr + "> ; arkres:field arkarch:consequence ;"
+                + " arkres:position 1 ; arkres:set [ arkarch:consequenceStatement \"Verweise sind erstrangig.\"@de ] .\n");
+
+        // then
+        assertTrue(rewritten.getMessage().contains("only grow"), rewritten.getMessage());
+        assertEquals(Set.of(consequence), field(adr, ARKARCH + "consequence"));
+        assertEquals(Set.of("Links are first-class.", "Verweise sind erstrangig."),
+                field(consequence, ARKARCH + "consequenceStatement"));
+    }
+
+    @Test
     void anAcceptedDecisionWithoutAChosenOptionMayGetRejectedOptionsAppended() {
         // given: accepted with no options at all, which the core allows
         String adr = accepted();

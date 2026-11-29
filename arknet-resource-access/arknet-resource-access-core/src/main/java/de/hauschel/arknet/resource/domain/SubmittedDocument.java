@@ -91,7 +91,8 @@ public final class SubmittedDocument {
         if (creates.isEmpty() && changes.isEmpty() && problems.isEmpty()) {
             problems.add("the document states no activity: give at least one node typed "
                     + ArkresVocabulary.CREATE + ", " + ArkresVocabulary.UPDATE + ", " + ArkresVocabulary.ADD_TO
-                    + ", " + ArkresVocabulary.REMOVE_FROM + " or " + ArkresVocabulary.DELETE);
+                    + ", " + ArkresVocabulary.REMOVE_FROM + ", " + ArkresVocabulary.UPDATE_IN + " or "
+                    + ArkresVocabulary.DELETE);
         }
         Set<BlankNode> createObjects = new HashSet<>();
         creates.forEach(create -> {
@@ -169,6 +170,7 @@ public final class SubmittedDocument {
             case ArkresVocabulary.UPDATE -> readUpdate(graph, node, target, problems);
             case ArkresVocabulary.ADD_TO -> readAddTo(graph, node, target, problems);
             case ArkresVocabulary.REMOVE_FROM -> readRemoveFrom(graph, schema, node, target, problems);
+            case ArkresVocabulary.UPDATE_IN -> readUpdateIn(graph, schema, node, target, problems);
             case ArkresVocabulary.DELETE -> Optional.of(new Delete(target));
             default -> {
                 problems.add(kind + " is no activity this document can carry");
@@ -198,30 +200,71 @@ public final class SubmittedDocument {
 
     private static Optional<Activity> readUpdate(final ReadableGraph graph, final BlankNodeOrIRI node,
             final IRI target, final List<String> problems) {
-        List<BlankNode> sets = new ArrayList<>();
-        for (RDFTerm set : values(graph, node, SET)) {
-            if (set instanceof BlankNode values) {
-                sets.add(values);
-            } else {
-                problems.add("the " + ArkresVocabulary.SET + " of an update on " + target.getIRIString()
-                        + " is a blank node carrying the new values, not " + set);
-            }
-        }
-        List<IRI> clears = new ArrayList<>();
-        for (RDFTerm clear : values(graph, node, CLEAR)) {
-            if (clear instanceof IRI field) {
-                clears.add(field);
-            } else {
-                problems.add("the " + ArkresVocabulary.CLEAR + " of an update on " + target.getIRIString()
-                        + " names a field by its property IRI, not " + clear);
-            }
-        }
+        List<BlankNode> sets = sets(graph, node, "an update on " + target.getIRIString(), problems);
+        List<IRI> clears = clears(graph, node, "an update on " + target.getIRIString(), problems);
         if (sets.isEmpty() && clears.isEmpty()) {
             problems.add("an update on " + target.getIRIString() + " names at least one " + ArkresVocabulary.SET
                     + " or " + ArkresVocabulary.CLEAR);
             return Optional.empty();
         }
         return Optional.of(new Update(target, sets, clears));
+    }
+
+    private static Optional<Activity> readUpdateIn(final ReadableGraph graph, final ResourceSchema schema,
+            final BlankNodeOrIRI node, final IRI target, final List<String> problems) {
+        Optional<IRI> field = field(graph, node, target, ArkresVocabulary.UPDATE_IN, problems);
+        if (field.isEmpty()) {
+            return Optional.empty();
+        }
+        String activity = "an update-in on " + field.get().getIRIString() + " of " + target.getIRIString();
+        if (schema.ownedField(field.get()).isEmpty()) {
+            problems.add(activity + " names a field that owns its children; " + field.get().getIRIString()
+                    + " owns no children, so change it with " + ArkresVocabulary.UPDATE + ", "
+                    + ArkresVocabulary.ADD_TO + " or " + ArkresVocabulary.REMOVE_FROM);
+            return Optional.empty();
+        }
+        List<RDFTerm> positions = values(graph, node, POSITION);
+        OptionalInt position = positions.size() == 1 ? positionOf(positions.get(0)) : OptionalInt.empty();
+        if (position.isEmpty() || !values(graph, node, VALUE).isEmpty()) {
+            problems.add(activity + " names the child by exactly one " + ArkresVocabulary.POSITION
+                    + " (a positive integer, counted before the document) and no " + ArkresVocabulary.VALUE);
+            return Optional.empty();
+        }
+        List<BlankNode> sets = sets(graph, node, activity, problems);
+        List<IRI> clears = clears(graph, node, activity, problems);
+        if (sets.isEmpty() && clears.isEmpty()) {
+            problems.add(activity + " names at least one " + ArkresVocabulary.SET + " or " + ArkresVocabulary.CLEAR);
+            return Optional.empty();
+        }
+        return Optional.of(new UpdateIn(target, field.get(), position.getAsInt(), sets, clears));
+    }
+
+    private static List<BlankNode> sets(final ReadableGraph graph, final BlankNodeOrIRI node, final String activity,
+            final List<String> problems) {
+        List<BlankNode> sets = new ArrayList<>();
+        for (RDFTerm set : values(graph, node, SET)) {
+            if (set instanceof BlankNode values) {
+                sets.add(values);
+            } else {
+                problems.add("the " + ArkresVocabulary.SET + " of " + activity
+                        + " is a blank node carrying the new values, not " + set);
+            }
+        }
+        return sets;
+    }
+
+    private static List<IRI> clears(final ReadableGraph graph, final BlankNodeOrIRI node, final String activity,
+            final List<String> problems) {
+        List<IRI> clears = new ArrayList<>();
+        for (RDFTerm clear : values(graph, node, CLEAR)) {
+            if (clear instanceof IRI field) {
+                clears.add(field);
+            } else {
+                problems.add("the " + ArkresVocabulary.CLEAR + " of " + activity
+                        + " names a field by its property IRI, not " + clear);
+            }
+        }
+        return clears;
     }
 
     private static Optional<Activity> readAddTo(final ReadableGraph graph, final BlankNodeOrIRI node,
@@ -342,7 +385,7 @@ public final class SubmittedDocument {
     }
 
     /** One activity of the document. */
-    public sealed interface Activity permits Create, Update, AddTo, RemoveFrom, Delete {
+    public sealed interface Activity permits Create, Update, AddTo, RemoveFrom, UpdateIn, Delete {
 
         /**
          * The resource the activity acts on: the blank node of a create, the IRI otherwise.
@@ -403,6 +446,34 @@ public final class SubmittedDocument {
      */
     public record RemoveFrom(IRI object, IRI field, Optional<RDFTerm> value, OptionalInt position)
             implements Activity {
+    }
+
+    /**
+     * Replaces or removes values of fields of one owned child in place: the child keeps its name and
+     * its position.
+     *
+     * @param object   the resource
+     * @param field    the field that owns the child
+     * @param position the position of the child before the document
+     * @param sets     the blank nodes carrying new values of the child
+     * @param clears   the fields of the child whose values go
+     */
+    public record UpdateIn(IRI object, IRI field, int position, List<BlankNode> sets, List<IRI> clears)
+            implements Activity {
+
+        /**
+         * Copies the lists.
+         *
+         * @param object   the resource
+         * @param field    the field that owns the child
+         * @param position the position of the child before the document
+         * @param sets     the blank nodes carrying new values of the child
+         * @param clears   the fields of the child whose values go
+         */
+        public UpdateIn {
+            sets = List.copyOf(sets);
+            clears = List.copyOf(clears);
+        }
     }
 
     /**

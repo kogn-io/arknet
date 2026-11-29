@@ -53,6 +53,7 @@ class ResourceVocabularyMatchesOntologyTest {
                 ArkresVocabulary.UPDATE,
                 ArkresVocabulary.ADD_TO,
                 ArkresVocabulary.REMOVE_FROM,
+                ArkresVocabulary.UPDATE_IN,
                 ArkresVocabulary.DELETE,
                 ArkresVocabulary.OBJECT,
                 ArkresVocabulary.SET,
@@ -91,7 +92,8 @@ class ResourceVocabularyMatchesOntologyTest {
         assertTrue(ontology.contains(iri(ArkresVocabulary.ACTIVITY), RDF.TYPE, OWL.CLASS),
                 "arkres:Activity must be declared an owl:Class");
         for (final String activity : Set.of(ArkresVocabulary.CREATE, ArkresVocabulary.UPDATE,
-                ArkresVocabulary.ADD_TO, ArkresVocabulary.REMOVE_FROM, ArkresVocabulary.DELETE)) {
+                ArkresVocabulary.ADD_TO, ArkresVocabulary.REMOVE_FROM, ArkresVocabulary.UPDATE_IN,
+                ArkresVocabulary.DELETE)) {
             assertTrue(ontology.contains(iri(activity), RDF.TYPE, OWL.CLASS),
                     activity + " must be declared an owl:Class");
             assertTrue(ontology.contains(iri(activity), RDFS.SUBCLASSOF, iri(ArkresVocabulary.ACTIVITY)),

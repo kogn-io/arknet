@@ -7,9 +7,9 @@ import de.hauschel.arknet.kernel.ProjectId;
 
 /**
  * Applies a submitted Turtle document of activities ({@code arkres:Create}, {@code arkres:Update},
- * {@code arkres:AddTo}, {@code arkres:RemoveFrom}, {@code arkres:Delete}) to the resources of one
- * project: all of it in one transaction, or nothing (ADR-59). Every resource the document changes
- * gets one revision (ADR-66).
+ * {@code arkres:AddTo}, {@code arkres:RemoveFrom}, {@code arkres:UpdateIn}, {@code arkres:Delete}) to the
+ * resources of one project: all of it in one transaction, or nothing (ADR-59). Every resource the
+ * document changes gets one revision (ADR-66).
  *
  * <p>The port carries strings and kernel types only: the driving adapter that calls it knows no
  * RDF technology.</p>

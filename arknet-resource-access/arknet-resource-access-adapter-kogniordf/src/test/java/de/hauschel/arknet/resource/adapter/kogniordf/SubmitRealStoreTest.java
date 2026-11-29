@@ -300,6 +300,79 @@ class SubmitRealStoreTest {
     }
 
     @Test
+    void anUpdateInChangesAChildInPlaceAndAddsALanguage() {
+        // given
+        String fr = iriOf(submit.submit(PROJECT, PREFIXES + """
+                [] a arkres:Create ; arkres:object _:fr .
+                _:fr a arkreq:FunctionalRequirement ; dcterms:title "Write"@en ; dcterms:description "Writes it."@en ;
+                    arkreq:acceptanceCriterion [ arkreq:position 1 ; arkreq:criterionText "First one."@en ] ,
+                                               [ arkreq:position 2 ; arkreq:criterionText "Second one."@en ] .
+                """), "FR-1");
+        Map<String, String> before = criterionIriByText(fr);
+        String second = before.get("Second one.@en");
+
+        // when
+        submit.submit(PROJECT, PREFIXES + "[] a arkres:UpdateIn ; arkres:object <" + fr + "> ;"
+                + " arkres:field arkreq:acceptanceCriterion ; arkres:position 2 ;"
+                + " arkres:set [ arkreq:criterionText \"Second, corrected.\"@en ] .\n");
+        submit.submit(PROJECT, PREFIXES + "[] a arkres:UpdateIn ; arkres:object <" + fr + "> ;"
+                + " arkres:field arkreq:acceptanceCriterion ; arkres:position 2 ;"
+                + " arkres:set [ arkreq:criterionText \"Zweitens.\"@de ] .\n");
+
+        // then
+        assertEquals(Set.of(before.get("First one.@en"), second), fields(fr).get(REQ + "acceptanceCriterion"));
+        assertEquals(Set.of("Second, corrected.@en", "Zweitens.@de"), fields(second).get(REQ + "criterionText"));
+        assertEquals("2", single(fields(second), REQ + "position"));
+        assertEquals("First one.@en", single(fields(before.get("First one.@en")), REQ + "criterionText"));
+        assertEquals(3, history(fr).size());
+    }
+
+    static Stream<Arguments> rejectedUpdatesIn() {
+        String criteria = " arkres:field arkreq:acceptanceCriterion ;";
+        return Stream.of(
+                Arguments.of(criteria + " arkres:position 3 ; arkres:set [ arkreq:criterionText \"Third.\"@en ]",
+                        "holds no child at position 3"),
+                Arguments.of(" arkres:field dcterms:title ; arkres:position 1 ;"
+                        + " arkres:set [ arkreq:criterionText \"First.\"@en ]", "owns no children"),
+                Arguments.of(criteria + " arkres:set [ arkreq:criterionText \"First.\"@en ]", "position"),
+                Arguments.of(criteria + " arkres:position 1", "at least one"),
+                Arguments.of(criteria + " arkres:position 1 ; arkres:set [ arkreq:position 2 ]", "numbers"),
+                Arguments.of(criteria + " arkres:position 1 ; arkres:set [ dcterms:title \"First.\"@en ]",
+                        "is no field of"),
+                Arguments.of(criteria + " arkres:position 1 ; arkres:set [ arkreq:criterionText \"First.\" ]",
+                        "language tag"),
+                Arguments.of(criteria + " arkres:position 1 ; arkres:set [ arkreq:criterionText \"First.\"@en ] ."
+                        + "\n[] a arkres:RemoveFrom ; arkres:object <FR> ;" + criteria + " arkres:position 1",
+                        "changed and removed"),
+                Arguments.of(criteria + " arkres:position 1 ; arkres:set [ arkreq:criterionText \"First.\"@en ] ."
+                        + "\n[] a arkres:UpdateIn ; arkres:object <FR> ;" + criteria + " arkres:position 1 ;"
+                        + " arkres:set [ arkreq:criterionText \"Erstens.\"@de ]", "names the child at position 1"),
+                Arguments.of(criteria + " arkres:position 1 ; arkres:clear arkreq:criterionText ;"
+                        + " arkres:set [ arkreq:criterionText \"First.\"@en ]", "contradict"));
+    }
+
+    @ParameterizedTest
+    @MethodSource("rejectedUpdatesIn")
+    void anUpdateInNamingNoChildOrWritingNoFieldOfItIsRejected(final String rest, final String reason) {
+        // given
+        String fr = iriOf(submit.submit(PROJECT, PREFIXES + """
+                [] a arkres:Create ; arkres:object _:fr .
+                _:fr a arkreq:FunctionalRequirement ; dcterms:title "Write"@en ; dcterms:description "Writes it."@en ;
+                    arkreq:acceptanceCriterion [ arkreq:position 1 ; arkreq:criterionText "First one."@en ] ,
+                                               [ arkreq:position 2 ; arkreq:criterionText "Second one."@en ] .
+                """), "FR-1");
+
+        // when
+        SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class, () -> submit.submit(PROJECT,
+                PREFIXES + ("[] a arkres:UpdateIn ; arkres:object <FR> ;" + rest + " .\n").replace("<FR>",
+                        "<" + fr + ">")));
+
+        // then
+        assertTrue(rejected.getMessage().contains(reason), rejected.getMessage());
+        assertEquals(1, history(fr).size());
+    }
+
+    @Test
     void aDeletedCodeIsNeverAssignedAgain() {
         // given
         String term = iriOf(submit.submit(PROJECT, PREFIXES
