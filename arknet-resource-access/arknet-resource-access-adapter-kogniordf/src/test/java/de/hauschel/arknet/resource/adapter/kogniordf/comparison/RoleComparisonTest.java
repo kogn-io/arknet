@@ -495,6 +495,29 @@ class RoleComparisonTest {
                 Rejection.submit(SHAPE_UNIQUE_LANGUAGE));
     }
 
+    @Test
+    void anUpdateFillingARoleWithAnActorBreakingTheActorShapesIsRejectedByBoth() {
+        // given: an unfilled role and an actor stored past the gate with two names in one language
+        ProjectPair pair = store.pair("legacy-actor-update");
+        Given<RoleDetail> role = pair.given(project -> addRole(project, "Reviewer"));
+        Given<Actor> actor = pair.given(project -> {
+            Actor added = addActor(project, ActorType.HUMAN, "Clerk");
+            cores.seedSecondNameInTheSameLanguage(project, actorIri(added), EN);
+            return added;
+        });
+
+        // when
+        Comparison.Outcome outcome = comparison.run(pair,
+                project -> roles.update(project, code(role.core()), null, null,
+                        List.of(actor.core().code().value()), EN, EN),
+                document().addTo(roleIri(role.submit()), ArkprocVocabulary.FILLED_BY,
+                        Document.iri(actorIri(actor.submit()))));
+
+        // then
+        outcome.assertBothReject(Rejection.core(WriteConstraintViolationException.class, SHAPE_UNIQUE_LANGUAGE),
+                Rejection.submit(SHAPE_UNIQUE_LANGUAGE));
+    }
+
     private static Actor addActor(final ProjectId project, final ActorType type, final String name) {
         return actors.add(project, new NewActor(type, name, "Files the orders.", EN), EN);
     }

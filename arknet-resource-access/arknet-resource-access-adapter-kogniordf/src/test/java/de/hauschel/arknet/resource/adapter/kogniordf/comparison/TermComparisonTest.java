@@ -38,7 +38,7 @@ import de.hauschel.arknet.ul.domain.TermNotRelatedException;
 /**
  * The glossary term written through {@link TermService} and through {@code submit}: the same
  * steps leave the same content graph, and the same broken step is rejected by both sides
- * (kogn-io/arknet#744, {@code docs/rules-inventory.md} section 1.4 of the triage).
+ * (kogn-io/arknet#744; rules in {@code docs/rules-inventory.md} section 2, differences in section 7).
  *
  * <p>Edges between terms run through {@code linkRelated}/{@code unlinkRelated}, which read both
  * terms before they write ({@code TermService#linkRelated}, {@code #unlinkRelated}); the
@@ -54,7 +54,7 @@ class TermComparisonTest {
     private static final String SKOS = "http://www.w3.org/2004/02/skos/core#";
     private static final String PREF_LABEL = SKOS + "prefLabel";
     private static final String IN_SCHEME = SKOS + "inScheme";
-    private static final String ENGINE_HOLDS_NO = "holds no";
+    private static final String ENGINE_HOLDS_NO = " holds no ";
     private static final String FIRST_TERM = CanonicalGraph.CODE_SCHEME + "TERM-1";
     private static final String SECOND_TERM = CanonicalGraph.CODE_SCHEME + "TERM-2";
 
@@ -64,14 +64,14 @@ class TermComparisonTest {
      * X-2 ({@code rules-inventory.md} section 6): {@code skos:inScheme} is written by the core
      * only. Narrow: the one property, on the term the case adds (the second of its project).
      *
-     * <p>D-2 (finding, kogn-io/arknet#744): {@code linkRelated(A, B)} is a no-op when B already
+     * <p>F-ul-1 (open finding, {@code rules-inventory.md} section 7): {@code linkRelated(A, B)} is a no-op when B already
      * points at A ({@code TermService#linkRelated}, the {@code peer.related().contains(code)}
      * branch), while {@code submit} AddTo writes the opposite direction as well, so the glossary
      * then holds the pair twice. Dropped: the statement only {@code submit} writes and the history entry of
      * the first term that comes with it. To flip when
      * a shape forbids {@code skos:related} in both directions.</p>
      *
-     * <p>D-3 (intended difference G-10, assumption): {@code unlinkRelated(A, B)} removes the edge
+     * <p>G-10 (intended difference, {@code rules-inventory.md} section 7): {@code unlinkRelated(A, B)} removes the edge
      * from whichever side holds it ({@code TermService#unlinkRelated}); a document names the
      * holder, and RemoveFrom on the other term finds nothing to remove.</p>
      */
@@ -79,12 +79,12 @@ class TermComparisonTest {
             "rules-inventory.md section 6", "skos:inScheme is written by the typed core only",
             line -> line.startsWith(SECOND_TERM + " " + IN_SCHEME + " "));
     private static final Deviation RELATED_BOTH_WAYS = Deviation.inGraph("F-ul-1",
-            "triage 744 D-2; TermService.linkRelated (#598)",
+            "rules-inventory.md section 7; TermService.linkRelated (#598)",
             "linkRelated(A, B) is a no-op when B already points at A; submit AddTo writes A to B as well",
             line -> line.equals(FIRST_TERM + " " + ArkreqVocabulary.RELATED + " " + SECOND_TERM)
                     || line.startsWith("ledger " + FIRST_TERM + " history "));
     private static final Deviation UNLINK_FROM_EITHER_SIDE = Deviation.onlyCoreAccepts("G-10",
-            "triage 744 D-3; TermService.unlinkRelated",
+            "rules-inventory.md section 7; TermService.unlinkRelated",
             "unlinkRelated(A, B) removes the edge from whichever term holds it; RemoveFrom names the holder");
 
     private static final DeviationList DEVIATIONS = DeviationList.of(SCHEME_ONLY_FROM_CORE, RELATED_BOTH_WAYS,
@@ -296,7 +296,7 @@ class TermComparisonTest {
                 document().removeFrom(iri(second.submit()), ArkreqVocabulary.RELATED, Document.iri(iri(first.submit()))));
 
         // then
-        outcome.assertDeviation("G-10", Rejection.submit(ENGINE_HOLDS_NO));
+        outcome.assertDeviation("G-10", Rejection.submit(holdsNo(second.submit())));
     }
 
     @Test
@@ -400,7 +400,7 @@ class TermComparisonTest {
 
         // then
         outcome.assertBothReject(Rejection.core(TermNotRelatedException.class, null),
-                Rejection.submit(ENGINE_HOLDS_NO));
+                Rejection.submit(holdsNo(first.submit())));
     }
 
     @Test
@@ -415,5 +415,10 @@ class TermComparisonTest {
 
     private static String iri(final Term term) {
         return term.id().value().value();
+    }
+
+    /** The engine's refusal of a RemoveFrom, naming the term the document asked as the one holding nothing. */
+    private static String holdsNo(final Term holder) {
+        return iri(holder) + ENGINE_HOLDS_NO;
     }
 }

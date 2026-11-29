@@ -46,7 +46,7 @@ import de.hauschel.arknet.resource.adapter.kogniordf.comparison.Document.Node;
  * <p>A relationship has no code, so the canonical graph names it by its content
  * ({@link CanonicalGraph}); a graph deviation may therefore never drop its statements
  * ({@code Comparison.Outcome#assertDeviation}), and this class lists no deviation. The one finding
- * (F-bc-1, D-1 of the triage) is pinned by a case that states the difference directly.</p>
+ * (F-bc-1, {@code rules-inventory.md} section 7) is pinned by a case that states the difference directly.</p>
  */
 class ContextRelationshipComparisonTest {
 
@@ -197,7 +197,7 @@ class ContextRelationshipComparisonTest {
     }
 
     /**
-     * F-bc-1 (D-1 of the triage): the same triple linked twice. {@code linkContext} returns the
+     * F-bc-1 ({@code rules-inventory.md} section 7): the same triple linked twice. {@code linkContext} returns the
      * relationship that exists ({@code BoundedContextService#linkContext}, idempotent since #565);
      * {@code submit} creates a second one, because no shape limits a triple to one relationship.
      * The case states the difference itself: the graphs differ by exactly one resource, the core
