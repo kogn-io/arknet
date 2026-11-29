@@ -17,13 +17,13 @@
 #  glossary obligations, required. A resource may still separately be
 #  registered as a glossary term (term_add) - the two identities are
 #  independent since issue #336, when the glossary's own actor facet
-#  (arkact:*Actor set on a skos:Concept) was removed without replacement.
+#  (arkproc:*Actor set on a skos:Concept) was removed without replacement.
 #
-#  Namespace note: this module lives under process#, not actor#, because
-#  arkact:HumanActor/arkact:SystemActor were originally introduced as
-#  types on existing skos:Concept individuals - changing the namespace
-#  would still require a data migration for any store-first resource
-#  minted under the old facet.
+#  Namespace note: up to 0.12.0 this vocabulary lived under
+#  https://w3id.org/arknet/process#, which it shared with the parked
+#  process vocabulary. Since 0.13.0 it has a namespace of its own (#442,
+#  #745); the schema migration renames stored data at start (step
+#  0900-vocabulary-renames).
 #
 #  NOT included here (separate module):
 #    - Process, Step, State Machine, BusinessRule, Outcome → parked/arknet-process.ttl

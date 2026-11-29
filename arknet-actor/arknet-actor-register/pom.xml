@@ -12,7 +12,7 @@
 
     <artifactId>arknet-actor-register</artifactId>
     <packaging>pom</packaging>
-    <description>Actor Register component (hexagonal): arkproc:Actor mintable store-first (actor_add/actor_get/actor_list/actor_update) as its own hexagon, independent of the glossary-term facet</description>
+    <description>Actor Register component (hexagonal): arkact:Actor mintable store-first (actor_add/actor_get/actor_list/actor_update) as its own hexagon, independent of the glossary-term facet</description>
 
     <modules>
         <module>arknet-actor-register-core</module>
