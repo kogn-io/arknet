@@ -43,14 +43,14 @@ How to read a row:
 
 | Kind | Rules in sections 1-5 |
 |---|---|
-| `shape` | 58 |
+| `shape` | 59 |
 | `rule data` | 15 |
 | `engine` | 33 |
-| `exception` | 3 |
+| `exception` | 2 |
 | **total** | **109** |
 
-Section 6 holds 8 documented exceptions (the 3 rows above and 5 without a row of their own),
-section 7 holds 11 intended differences and 2 open findings, section 8 holds 11 items that are no
+Section 6 holds 7 documented exceptions (the 2 rows above and 5 without a row of their own),
+section 7 holds 12 intended differences and 1 open finding, section 8 holds 11 items that are no
 rule.
 
 ## 1. Product & Requirements (BC-1)
