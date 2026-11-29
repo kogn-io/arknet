@@ -5,7 +5,7 @@ schema: Bounded Context > Component > Maven module. It is transitional: arknet's
 metamodel does not yet hold this view itself (kogn-io/arknet#77, milestone 0.12.0).
 Once it does, this file goes away.
 
-Decisions do **not** live here; they are records in the arknet store (`adr_get ADR-n`,
+Decisions do **not** live here; they are records in the arknet store (`resource_get ADR-n`,
 rendered in `docs/adr-export/`), and so is their status. This file states the shape
 as built and the target shape, and points at the record each part rests on -- where a
 part rests on no record but on the module schema alone, it says so. It repeats
@@ -36,7 +36,7 @@ nothing the store already holds (glossary, records, context map).
 ## 2. Context view
 
 The Bounded Contexts, their context map and their glossary links live in the store:
-`bc_list` shows BC-1 to BC-6 with name, domain vision, subdomain and linked terms;
+`resource_list arkddd:BoundedContext full=true` shows BC-1 to BC-6 with name, domain vision, subdomain and linked terms;
 `resource_get BC-n` shows a context's relationships. This section keeps only what the
 store does not hold: the resource types each context owns, the record it rests on, and
 where the recorded relationships differ from the code.
@@ -82,8 +82,13 @@ Context map as recorded in the store, against the code:
 
 ## 3. Building blocks
 
-Eight Components, three modules each (`core`, `adapter-kogniordf`, `adapter-mcp`), no
-`api` module (see Component, section 1). Every Bounded Context is a Maven parent
+Eight Components with a `core` and an `adapter-kogniordf` module each, no `api` module
+(see Component, section 1). A driving `adapter-mcp` belongs to the three Components that
+offer tools - Project Registry, Model Analysis and generic resource access - and to
+`arknet-adr`, whose one tool is `adr_check` (moves with #747). The six model Components
+have no tools of their own: their resources are written through `submit` and read through
+the generic read tools; their cores stay for the store report and the comparison tests of
+`submit` until #747. Every Bounded Context is a Maven parent
 above its Component(s) -- module schema, no record behind it. The two Bounded
 Contexts with more than one Component, Product &
 Requirements and Domain Modelling, additionally carry a `<bc>-shared` vocabulary
@@ -120,9 +125,8 @@ Bounded Context (ADR-69); its parent hangs directly off the root. It reads every
 type at runtime from the ontology and the shapes and names no namespace of a context in its
 code; its own vocabulary is `arkres:` (`ArkresVocabulary` in its core, `arknet-resource.ttl`).
 Its core works on triples, so ADR-8 and ADR-45 do not bind it (ADR-69, consequence 4).
-Its read tools `resource_get`, `resource_history`, `resource_list` and `text_search` are
-offered by every daemon; its tools `describe` (the type description) and `submit` (the write path) only with
-`arknet.resource-access.enabled=true`, which is off by default.
+Its tools `describe` (the type description) and `submit` are the one write path of the
+model; `resource_get`, `resource_history`, `resource_list` and `text_search` its read path.
 
 The three technical-library modules (`arknet-persistence-support`,
 `arknet-mcp-support`, `arknet-persistence-test-support`) sit under the aggregator
@@ -130,17 +134,17 @@ The three technical-library modules (`arknet-persistence-support`,
 
 | Bounded Context               | Component                          | Modules                                   |
 |---------------------------------|--------------------------------------|----------------------------------------------|
-| Product & Requirements          | arknet-requirements                   | -core, -adapter-kogniordf, -adapter-mcp     |
-| Product & Requirements          | arknet-use-cases                      | -core, -adapter-kogniordf, -adapter-mcp     |
+| Product & Requirements          | arknet-requirements                   | -core, -adapter-kogniordf                   |
+| Product & Requirements          | arknet-use-cases                      | -core, -adapter-kogniordf                   |
 | Product & Requirements          | (vocabulary module, no Component)     | arknet-product-requirements-shared          |
 | Product & Requirements          | (ontology module, no Component)       | arknet-product-requirements-ontology        |
-| Domain Modelling                | arknet-ubiquitous-language            | -core, -adapter-kogniordf, -adapter-mcp     |
-| Domain Modelling                | arknet-bounded-context                | -core, -adapter-kogniordf, -adapter-mcp     |
+| Domain Modelling                | arknet-ubiquitous-language            | -core, -adapter-kogniordf                   |
+| Domain Modelling                | arknet-bounded-context                | -core, -adapter-kogniordf                   |
 | Domain Modelling                | (vocabulary module, no Component)     | arknet-domain-modelling-shared              |
 | Domain Modelling                | (ontology module, no Component)       | arknet-domain-modelling-ontology            |
-| Architecture & Decisions        | arknet-adr (Maven parent: `arknet-architecture-decisions`) | -core, -adapter-kogniordf, -adapter-mcp |
+| Architecture & Decisions        | arknet-adr (Maven parent: `arknet-architecture-decisions`) | -core, -adapter-kogniordf, -adapter-mcp (only `adr_check`) |
 | Architecture & Decisions        | (ontology module, no Component)       | arknet-architecture-decisions-ontology      |
-| Actor                            | arknet-actor-register (Maven parent: `arknet-actor`) | -core, -adapter-kogniordf, -adapter-mcp |
+| Actor                            | arknet-actor-register (Maven parent: `arknet-actor`) | -core, -adapter-kogniordf |
 | Actor                            | (ontology module, no Component)       | arknet-actor-ontology                       |
 | Project Registry                | arknet-project (Maven parent: `arknet-project-registry`) | -core, -adapter-kogniordf, -adapter-mcp (the project tools and the backup `project_export`) |
 | Project Registry                | (ontology module)                     | arknet-project-registry-ontology            |
@@ -176,14 +180,8 @@ As built (from the POMs):
   by SPARQL in the neighbour's graph (Published Language).
 - Every `-adapter-mcp` and `arknet-app` depend on `arknet-mcp-support`; it is not
   reachable transitively, because no core depends on it.
-- `-adapter-mcp` depends on neighbouring cores (Borrowed In-Port), except between the
-  Components of one and the same Bounded Context, where the edge is gone (ADR-49):
-  - requirements-mcp -> ubiquitous-language-core
-  - use-cases-mcp -> ubiquitous-language-core, actor-core
-  - bounded-context-mcp: none since #441 -- it asks its own `ResolveLinkedTerms`
-    in-port, served by `TermLookup#codesById` over the glossary's Published Language
-  - adr-mcp -> requirements-core, ubiquitous-language-core, bounded-context-core
-  - actor-mcp, project-mcp, ubiquitous-language-mcp, model-analysis-mcp: none
+- No `-adapter-mcp` depends on a neighbouring core: the tools that borrowed a neighbour's
+  in-port to render its codes went with the type-specific tools.
 - The modules of `arknet-resource-access` depend on their own core and on no module of a
   Bounded Context; it reads their resource types at runtime from ontology and shapes, found
   through the `META-INF/arknet/ontology.index` of every ontology module on the classpath (ADR-69,
@@ -195,8 +193,8 @@ Target (ADR-49): one mechanism for every edge, inside and across context boundar
 The core defines its own out-port for whatever it needs from a neighbour; the
 `adapter-kogniordf` serves it through the neighbour's Published Language in both
 directions (code to identity when writing, identity to code when reading), and
-in-port results carry foreign codes themselves. Every `-adapter-mcp` then depends on
-its own core only; no module of a Component depends on a module of another.
+in-port results carry foreign codes themselves. No module of a Component then depends on
+a module of another; for the driving adapters this already holds.
 
 ## 5. Check against the schema's mandatory parts
 
@@ -229,13 +227,6 @@ its own core only; no module of a Component depends on a module of another.
   `-adapter-html` of Model Analysis, with its read model separated from its rendering,
   which is what ends the report's borrowed in-ports into every context (ADR-49,
   ADR-70). Sections 3 to 5 then describe one shape instead of two.
-- #746: the Component for generic resource access is built outside every Bounded
-  Context. Its `submit` engine and `describe` (core and kognio-rdf out-adapter), the
-  MCP tools for both and their wiring in the composition root
-  (`ArknetMcpConfiguration.ResourceAccessConfiguration`) exist. That wiring is conditional on
-  `arknet.resource-access.enabled=true`, which is off by default, so `describe` and `submit`
-  are not offered before #746. The component's read tools `resource_get`,
-  `resource_history`, `resource_list` and `text_search` (#743) are wired unconditionally.
 - #77: the building-block view moves into the store; this file goes away. Before
   that, a successor of ADR-46 (components move from "outside" to "not yet built"),
   see the comment on #77.

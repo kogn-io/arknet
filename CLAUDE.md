@@ -94,7 +94,7 @@ Wie die Module zu Komponenten und Bounded Contexts gehoeren (Bausteinsicht), ste
 - **arknet-model-analysis**: Kontext-Parent (packaging pom, kein Code) des Bounded Context Modellanalyse (BC-6); kein Vokabularmodul (ADR-57), darunter die eine Komponente arknet-model-evaluation. `arknet-model-analysis/CLAUDE.md`
 - **arknet-model-evaluation**: einzige, rein lesende Komponente des Bounded Context Modellanalyse (BC-6) (`-core`, `-adapter-kogniordf`, `-adapter-mcp`, Package `de.hauschel.arknet.analysis`) -- die fuenf kontextuebergreifenden Auswertungen (`impact_analysis`, `trace_matrix`, `orphan_check`, `role_usecase_matrix`, `term_cooccurrence`) und `store_check`; besitzt keine Ressource und liest jeden anderen Kontext ueber dessen Published Language. `arknet-model-analysis/arknet-model-evaluation/CLAUDE.md`
 - **arknet-resource-access**: Komponente ausserhalb jedes Bounded Context (ADR-69), Maven-Parent direkt unter dem Root (`-core`, `-adapter-kogniordf`, `-adapter-mcp`, Package `de.hauschel.arknet.resource`) -- generischer Zugriff auf die Ressourcen aller Kontexte, liest jeden Ressourcentyp zur Laufzeit aus Ontologie und Shapes und nennt im Code keinen Namespace eines Kontexts; eigenes Vokabular `arkres:` (`ArkresVocabulary`); Kern ist die `submit`-Engine, die ein Turtle-Dokument aus Aktivitaeten ganz oder gar nicht in einer Transaktion anwendet, daneben `describe`, das einen Ressourcentyp samt lauffaehigem Beispiel aus Shapes und Ontologie beschreibt. `arknet-resource-access/CLAUDE.md`
-- **arknet-app**: MCP-Server (geteilter lokaler Daemon, `127.0.0.1:47331`) + Composition Root, verdrahtet alle acht Komponenten-Hexagons der Bounded Contexts, die Komponente arknet-resource-access (`resource_get`/`resource_history`/`resource_list`/`text_search` immer, `describe`/`submit` nur bei `arknet.resource-access.enabled=true`), die Anker-Aufloesung, und den Store-Ueberblick `store_overview`. `arknet-app/CLAUDE.md`
+- **arknet-app**: MCP-Server (geteilter lokaler Daemon, `127.0.0.1:47331`) + Composition Root, verdrahtet Kerne und Store-Adapter aller acht Komponenten-Hexagons der Bounded Contexts (die Modellkomponenten ohne eigene MCP-Werkzeuge; ihre Kerne liest der Store-Bericht), die Komponente arknet-resource-access (`describe`/`submit` als einziger Schreibweg des Modells, `resource_get`/`resource_history`/`resource_list`/`text_search` als Lesepfad), die Anker-Aufloesung, und den Store-Ueberblick `store_overview`. `arknet-app/CLAUDE.md`
 - **arknet-shared-kernel**: DDD Shared Kernel -- ProjectId, ResourceId, CodeCounter/CodeAssignment, LanguageTag, DisplayLocale/LocalizedLiteral; Aufnahme je Begriff entschieden (ADR-56), die zugelassene Liste steht als ArchUnit-Regel. `arknet-shared-kernel/CLAUDE.md`
 - **arknet-ontology**: nur .ttl-Ressourcen der Ontologien ausserhalb jedes Bounded Context -- `arknet-core.ttl`, `arknet-resource.ttl`, `arknet-provenance.ttl` -- plus `META-INF/arknet/ontology.index`; die Regeln fuer alle Ontologiemodule. `arknet-ontology/CLAUDE.md`
 - **arknet-support**: Aggregator (packaging pom, kein Code), kein Bounded Context; buendelt die drei technischen Support-Bibliotheken zwischen den Kontexten. `arknet-support/CLAUDE.md`
@@ -123,7 +123,7 @@ Wie die Module zu Komponenten und Bounded Contexts gehoeren (Bausteinsicht), ste
 
 Die Begriffsdefinitionen des Projekts (Metamodell, Architekturmodell, Projekt, Anker, ...) leben
 als Glossar im arknet-Store selbst, nicht hier -- Zweitpflege in Markdown wuerde vom Store
-abdriften. Abfragbar ueber `term_list`/`term_get` (arknet-ubiquitous-language BC).
+abdriften. Abfragbar ueber `resource_list skos:Concept`/`resource_get TERM-n`.
 
 ## Konventionen
 
@@ -131,7 +131,7 @@ abdriften. Abfragbar ueber `term_list`/`term_get` (arknet-ubiquitous-language BC
 - GroupId: `de.hauschel.arknet`
 - Modulverzeichnis == artifactId (ausnahmslos), und **jedes** Modul traegt das
   `arknet-`-Prefix -- auch BC-Submodule (`arknet-adr`, `arknet-requirements`,
-  `arknet-requirements-core`, `arknet-ubiquitous-language-adapter-mcp`).
+  `arknet-requirements-core`, `arknet-ubiquitous-language-adapter-kogniordf`).
   Keine Abkuerzungen im Modulnamen: der BC-Name wird ausgeschrieben
   (`arknet-ubiquitous-language-core`, nicht `ul-core`). Java-Packages duerfen
   weiterhin kuerzen (`de.hauschel.arknet.ul.*`) -- die Regel gilt fuer Modul-
@@ -155,45 +155,38 @@ gewachsen, und Konsistenz innerhalb einer Datei wiegt hier schwerer als die
 Englisch-Regel. Neue Beschriftungen also immer `@en` **und** `@de` anlegen;
 vorhandene einsprachige nicht nachtraeglich vereinheitlichen. Was **in den Store**
 geschrieben wird, ist fuer die zentralen benannten/beschreibenden Felder nativ
-**mehrsprachig**: Glossarbegriffe (`term_add`/`term_update`), die optionale
+**mehrsprachig**: Glossarbegriffe (`prefLabel`/`definition`), die optionale
 Projektbeschreibung (`project_add`/`project_update`), Requirement-`title`/
-`description`/`rationale`/AcceptanceCriterion-`text` (`req_add`/`req_update`),
+`description`/`rationale`/AcceptanceCriterion-`text`,
 UseCase-`title`/`goal`/`scope`/`trigger`/`precondition`/`postcondition`/
-Step-`text`/Extension-`text` (`uc_add`/`uc_update`), Constraint-`title`/
-`constraintStatement` (`constraint_add`/`constraint_update`), Role-`name`/
-`description` (`role_add`/`role_update`), BoundedContext-`name`/
-`domainVision` (`bc_add`/`bc_update`) sowie Actor-`name`/`description`
-(`actor_add`/`actor_update`, kogn-io/arknet#520) sowie die
-ADR-Felder `name`/`context`/`decision` samt Consequence- und
-ConsideredOption-Texten (`adr_add`/`adr_update`) tragen jeweils
-mehrere sprachgetaggte RDF-Literale je Ressource, ueber ein optionales
-`language`-Argument beim Schreiben gesetzt und beim Lesen ueber die
-`DisplayLocale`-Fallback-Kette aufgeloest. Ausgenommen von der Uebersetzung
+Step-`text`/Extension-`text`, Constraint-`title`/`statement`, Role-`name`/
+`description`, BoundedContext-`name`/`domainVision`, Actor-`name`/`description`
+sowie die ADR-Felder `name`/`context`/`decision` samt Consequence- und
+ConsideredOption-Texten tragen jeweils mehrere sprachgetaggte RDF-Literale je
+Ressource. Ein `submit`-Dokument schreibt jedes Literal eines solchen Felds mit
+Sprachtag (ohne Tag lehnt die Engine es ab), und ein gesetztes getaggtes Literal
+ersetzt nur seine Sprache; beim Lesen loest die `DisplayLocale`-Fallback-Kette
+auf. Ausgenommen von der Uebersetzung
 ist das `prefLabel` eines Glossarbegriffs: es traegt unter jedem Sprachtag
 dasselbe Wort, uebersetzt wird allein die Definition -- zwei Woerter fuer
-denselben Begriff heben auf, wozu ein Glossar da ist. `term_update` erzwingt
-das: ein abweichendes `label` unter explizitem `language` wird abgelehnt,
-ein `label` ohne `language` benennt den Begriff dagegen unter allen bereits
-vorhandenen Sprachtags gleichzeitig um. Arknets **eigenes**
+denselben Begriff heben auf, wozu ein Glossar da ist. Die Shape
+`ulshapes:Term-prefLabel-oneWord` erzwingt das; eine Umbenennung schreibt
+das neue Wort unter jedem vorhandenen Sprachtag. Arknets **eigenes**
 Modell in diesem Store -- Glossar, Requirements, Constraints, Use Cases und
 die eigenen ADRs -- wird in **beiden** Sprachen gefuehrt, Deutsch und Englisch
 gleichrangig: eine inhaltliche Aenderung an einem mehrsprachigen Feld ist erst
-vollstaendig, wenn beide Sprachen sie tragen (ein Schreibaufruf traegt genau
-eine Sprache, also zwei Aufrufe je Aenderung). Das ist eine Projektregel fuer
+vollstaendig, wenn beide Sprachen sie tragen. Das ist eine Projektregel fuer
 diesen Bestand, keine Werkzeugregel -- andere Projekte im selben Store duerfen
 einsprachig bleiben. Die Werkzeugseite dieses Umstands ist ein Signal, kein
-Zwang: jedes `*_update`, das ein mehrsprachiges Feld schreibt, haengt an seine
-Antwort, welche der vom Projekt gefuehrten Sprachen (`arkprj:maintainedLanguage`)
-das geschriebene Feld noch traegt, ohne dass dieser Aufruf sie geschrieben haette
--- also moeglicherweise veraltet ist. Ein Feld, das die geschriebene Sprache
-vorher nicht trug, wird uebersetzt, nicht korrigiert, und bekommt keinen
-Hinweis; darum wird der Bestand vor dem Schreiben nachgeschlagen. Der
-Mechanismus dahinter (`StaleTranslationHint`
-+ `FieldLanguageLookup` in arknet-mcp-support, im Composition Root ueber den
-generischen Store-Lesepfad bedient) ist einer fuer alle neun Tools; er blockt
+Zwang und sitzt allein an `project_update`: es haengt an seine Antwort, welche der
+vom Projekt gefuehrten Sprachen (`arkprj:maintainedLanguage`) die geschriebene
+Projektbeschreibung noch traegt, ohne dass dieser Aufruf sie geschrieben haette
+-- also moeglicherweise veraltet ist (`StaleTranslationHint` + `FieldLanguageLookup`
+in arknet-mcp-support, im Composition Root ueber den generischen Store-Lesepfad
+bedient); `submit` meldet keinen solchen Hinweis. Der Mechanismus blockt
 nie und behauptet keinen Stand je Sprachvariante -- die Versionierung fuehrt
 Drafts und Versionen je Ressource, nicht je Literal. Das Gegenstueck dazu ist
-`store_check LANGUAGE`: dort fehlt eine Sprache ganz, hier ist sie da, aber
+`store_check LANGUAGE`: dort fehlt eine Sprache ganz, beim Hinweis ist sie da, aber
 alt. Quer dazu akzeptiert **jedes**
 Prosa-Feld ein enges Markdown-Subset (`**fett**`, `*kursiv*`, `` `code` ``,
 `- `-Listen, Absaetze an Leerzeilen); Links, Ueberschriften, Tabellen und HTML

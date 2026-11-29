@@ -1,6 +1,8 @@
 # arknet-use-cases
 
-Dritte hexagonale BC (Bauart 1:1 zu requirements) -- arknet-use-cases-core + arknet-use-cases-adapter-kogniordf (Out) + arknet-use-cases-adapter-mcp (In).
+Dritte hexagonale BC (Bauart 1:1 zu requirements) -- arknet-use-cases-core + arknet-use-cases-adapter-kogniordf (Out).
+Einen eigenen MCP-Adapter hat die Komponente nicht: ihre Ressourcen schreibt `submit` (arknet-resource-access) und liest `resource_get`/`resource_list`/`text_search`; Kern und Out-Adapter bleiben, weil der Store-Bericht (`store_overview`) ueber den Kern liest und die Vergleichstests (`..kogniordf.comparison`) `submit` an ihm messen, und fallen mit kogn-io/arknet#747.
+Wo diese Datei eine Operation mit einem Werkzeugnamen (`uc_*`) nennt, ist die gleichnamige Operation des Kerns gemeint.
 Flow-orientierte Cockburn-Use-Cases als `arkreq:UseCase` mit strukturiertem Step-Flow (`uc_add`/`uc_list`/`uc_get`/`uc_delete`); coarse-grained write (ein `uc_add`-Call) / fine-grained read.
 Opake Identitaet: `UseCaseId` wrapt eine vom Kernel gemintete `ResourceId` (Subject-IRI, unveraenderlich), `UseCaseCode` traegt die `UCn`-Semantik als reines Business-Label (`dcterms:identifier`) -- der MCP-Nutzer tippt den Code (`uc_get UC1`), nie die IRI.
 `save` zerfaellt in `create` (Identitaet darf noch nicht existieren -> `ResourceAlreadyExistsException`; Code-Eindeutigkeit -> `DuplicateUseCaseCodeException`) und `compareAndUpdate` (Identitaet muss existieren -> `UseCaseNotFoundException`) -- eine unbedingte `update`-Methode gibt es auf dem Out-Port nicht: jede Korrektur eines bereits angelegten Use Case laeuft ueber die bedingte `compareAndUpdate`; der Out-Adapter prueft beides per `DatasetTx#contains` **innerhalb** der Schreibtransaktion (kein TOCTOU; `contains` statt SPARQL-`ASK`, weil ein `ASK`-Guard auf noch unbekannte IRIs unter SERIALIZABLE nicht konfliktgeschuetzt ist), replace-by-identity bleibt.

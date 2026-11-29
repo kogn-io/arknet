@@ -1,6 +1,8 @@
 # arknet-requirements
 
-Erste hexagonale BC -- arknet-requirements-core (Domaene/In-/Out-Ports) + arknet-requirements-adapter-kogniordf (Out) + arknet-requirements-adapter-mcp (In, Spring AI `@McpTool`).
+Erste hexagonale BC -- arknet-requirements-core (Domaene/In-/Out-Ports) + arknet-requirements-adapter-kogniordf (Out).
+Einen eigenen MCP-Adapter hat die Komponente nicht: ihre Ressourcen schreibt `submit` (arknet-resource-access) und liest `resource_get`/`resource_list`/`text_search`; Kern und Out-Adapter bleiben, weil der Store-Bericht (`store_overview`) ueber den Kern liest und die Vergleichstests (`..kogniordf.comparison`) `submit` an ihm messen, und fallen mit kogn-io/arknet#747.
+Wo diese Datei eine Operation mit einem Werkzeugnamen (`req_*`, `constraint_*`) nennt, ist die gleichnamige Operation des Kerns gemeint.
 Requirement-Lifecycle.
 Ein Requirement traegt `arkreq:usesTerm`-Kanten auf Glossar-Begriffe (`req_link_term`): die Kante gehoert bewusst der requirements-BC, damit die Abhaengigkeit requirements -> ubiquitous-language zeigt und nicht umgekehrt -- seit Issue #329 ist ihre `rdfs:domain` eine Union aus `arkreq:Requirement` und `arkreq:UseCase` (letzteres wohnt im selben `arkreq`-Namespace), sodass auch die use-cases-BC (`uc_link_term`) dieselbe Kante schreibt, ohne dass sie die BC wechselt.
 Sie steckt **im** `Requirement`-Record, nicht daneben -- der Out-Adapter schreibt replace-by-identity, eine Kante ausserhalb des Aggregats wuerde der naechste `req_set_status` still loeschen.

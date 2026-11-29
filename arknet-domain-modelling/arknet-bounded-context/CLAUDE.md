@@ -1,6 +1,8 @@
 # arknet-bounded-context
 
-Komponente des Bounded Context Domain Modelling (Maven-Parent `arknet-domain-modelling`), Bauart 1:1 zu requirements -- arknet-bounded-context-core + arknet-bounded-context-adapter-kogniordf (Out) + arknet-bounded-context-adapter-mcp (In).
+Komponente des Bounded Context Domain Modelling (Maven-Parent `arknet-domain-modelling`), Bauart 1:1 zu requirements -- arknet-bounded-context-core + arknet-bounded-context-adapter-kogniordf (Out).
+Einen eigenen MCP-Adapter hat die Komponente nicht: ihre Ressourcen schreibt `submit` (arknet-resource-access) und liest `resource_get`/`resource_list`/`text_search`; Kern und Out-Adapter bleiben, weil der Store-Bericht (`store_overview`) ueber den Kern liest und die Vergleichstests (`..kogniordf.comparison`) `submit` an ihm messen, und fallen mit kogn-io/arknet#747.
+Wo diese Datei eine Operation mit einem Werkzeugnamen (`bc_*`) nennt, ist die gleichnamige Operation des Kerns gemeint.
 Macht `arkddd:BoundedContext` store-first mintbar (`bc_add`/`bc_list`/`bc_get`/`bc_update`/`bc_link_term`/`bc_unlink_term`/`bc_link_context`/`bc_unlink_context`/`bc_delete`), damit die Zuordnung Term<->BoundedContext gezogen werden kann (Glossar bleibt projektweit, kein Scheme-pro-BC).
 `BoundedContext` lag urspruenglich unter `arknet:` (`core#`, generisches Utility-Vokabular); PR #57 hat es in die aktive `arknet-ddd.ttl` (`arkddd#`) verschoben -- konsistent mit Evans' zusammengehoeriger strategischer-DDD-Taxonomie; `Domain`/`Subdomain` als Klassen samt `partOf`/`hasContext`/`hasSubdomain` liegen geparkt in `parked/arknet-ddd_parked.ttl` (neben Context Map und taktischem DDD), weil kein Adapter sie schreibt.
 `arknet:name` bleibt generisch unter `core#`; `domainVision`/`subdomainType`/`ownedBy`/`hasAggregate`/`ubiquitousLanguageTerm`/`delimitsTerm` liegen unter `arkddd#`.

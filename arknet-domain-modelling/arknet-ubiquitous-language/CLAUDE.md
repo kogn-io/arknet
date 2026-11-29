@@ -1,6 +1,8 @@
 # arknet-ubiquitous-language
 
-Komponente des Bounded Context Domain Modelling (Maven-Parent `arknet-domain-modelling`), Bauart 1:1 zu requirements -- arknet-ubiquitous-language-core + arknet-ubiquitous-language-adapter-kogniordf (Out) + arknet-ubiquitous-language-adapter-mcp (In).
+Komponente des Bounded Context Domain Modelling (Maven-Parent `arknet-domain-modelling`), Bauart 1:1 zu requirements -- arknet-ubiquitous-language-core + arknet-ubiquitous-language-adapter-kogniordf (Out).
+Einen eigenen MCP-Adapter hat die Komponente nicht: ihre Ressourcen schreibt `submit` (arknet-resource-access) und liest `resource_get`/`resource_list`/`text_search`; Kern und Out-Adapter bleiben, weil der Store-Bericht (`store_overview`) ueber den Kern liest und die Vergleichstests (`..kogniordf.comparison`) `submit` an ihm messen, und fallen mit kogn-io/arknet#747.
+Wo diese Datei eine Operation mit einem Werkzeugnamen (`term_*`) nennt, ist die gleichnamige Operation des Kerns gemeint.
 Glossar-Begriffe als SKOS-Concepts (`term_add`/`term_list`/`term_get`); `arkddd:ubiquitousLanguageTerm` ist ein `skos:Concept`.
 Bis Issue #336 konnte ein Term optional eine Actor-Facette tragen; die ist ersatzlos entfernt -- Akteure leben seitdem ausschliesslich im Actor-Register (`arknet-actor`), ein Term ist wieder ein reines SKOS-Concept.
 Opake Identitaet: `TermId` wrapt eine vom Kernel gemintete `ResourceId` (Subject-IRI, unveraenderlich), `TermCode` traegt die `TERM-N`-Semantik als reines Business-Label (`dcterms:identifier`) und liegt seit kogn-io/arknet#441 im Vokabularmodul des Kontexts (`arknet-domain-modelling-shared`, Package `de.hauschel.arknet.dm.shared`), weil beide Komponenten des Kontexts ihn sprechen (ADR-57) -- der MCP-Nutzer tippt den Code, nie die IRI.
