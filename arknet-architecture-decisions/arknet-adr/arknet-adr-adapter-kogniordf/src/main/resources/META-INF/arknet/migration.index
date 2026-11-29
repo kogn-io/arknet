@@ -1,3 +1,4 @@
 # Schema migration steps of arknet-adr-adapter-kogniordf (format: SchemaMigrationSteps). An id that reached a release is frozen.
 0110-adr-supersedes-direction java de.hauschel.arknet.adr.adapter.kogniordf.migration.AdrSupersedesDirectionStep
 0120-adr-proposed-date java de.hauschel.arknet.adr.adapter.kogniordf.migration.AdrProposedDateStep
+0130-adr-flat-consequences java de.hauschel.arknet.adr.adapter.kogniordf.migration.AdrFlatConsequencesStep
