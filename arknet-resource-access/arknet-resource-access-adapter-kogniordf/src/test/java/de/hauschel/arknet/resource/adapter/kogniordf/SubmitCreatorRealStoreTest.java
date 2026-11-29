@@ -163,7 +163,7 @@ class SubmitCreatorRealStoreTest {
     @Test
     void aCodeCountsOnlyInTheProjectThatAssignedIt() {
         // given
-        SubmittedChange actor = actor(SubmitRealStoreTest.PROJECT, "arkproc:Actor", "Fred");
+        SubmittedChange actor = actor(SubmitRealStoreTest.PROJECT, "arkproc:LegalActor", "Fred");
 
         // when
         SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class,

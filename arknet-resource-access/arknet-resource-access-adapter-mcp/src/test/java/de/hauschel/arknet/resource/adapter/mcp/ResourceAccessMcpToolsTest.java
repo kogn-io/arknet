@@ -90,7 +90,8 @@ class ResourceAccessMcpToolsTest {
         return new ResolvedProject(PROJECT, "de");
     };
 
-    private final ResourceAccessMcpTools tools = new ResourceAccessMcpTools(describer, (projectId, document, submitter) -> {
+    private final ResourceAccessMcpTools tools = new ResourceAccessMcpTools(describer,
+            (projectId, document, submitter) -> {
         submitted.add(projectId.value() + ":" + document);
         submitters.add(submitter);
         return new SubmitResult(List.of(new SubmittedChange(SubmittedChange.Kind.CREATED, "https://x/1", "T-1"),

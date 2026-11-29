@@ -8,6 +8,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -163,7 +164,7 @@ public final class SubmitService implements SubmitDocument {
         try {
             return new Creator(code, RDF_FACTORY.createIRI(handles.resolve(projectId, code)));
         } catch (IllegalArgumentException e) {
-            throw new SubmitRejectedException(noActor(projectId, code, e.getMessage()));
+            throw new SubmitRejectedException(noActor(projectId, code, "it names no single resource"));
         }
     }
 
@@ -187,13 +188,29 @@ public final class SubmitService implements SubmitDocument {
     }
 
     private String noActor(final ProjectId projectId, final String code, final String reason) {
-        String actorTypes = schema.resourceTypes().stream()
-                .filter(type -> schema.superclasses(RDF_FACTORY.createIRI(type)).contains(AGENT))
-                .sorted().map(type -> "<" + type + ">").collect(Collectors.joining(" or "));
         return "the actor " + code + " this call names as its creator is no actor of project " + projectId.value()
                 + ": " + reason + ". A code counts only in the project that assigned it; resource_list with type "
-                + actorTypes + " lists the actors of this project. Name one of them, or name no actor to"
+                + actorListing() + " lists the actors of this project. Name one of them, or name no actor to"
                 + " write without a creator - do not guess a code and do not create an actor just for this";
+    }
+
+    /**
+     * The class to list the actors of a project by: the most specific class every agent resource type
+     * shares below {@code prov:Agent}, or the agent types themselves if they share none.
+     */
+    private String actorListing() {
+        List<IRI> agentTypes = schema.resourceTypes().stream().map(RDF_FACTORY::createIRI)
+                .filter(type -> schema.superclasses(type).contains(AGENT)).toList();
+        Set<IRI> shared = new HashSet<>(
+                agentTypes.isEmpty() ? Set.of() : schema.superclasses(agentTypes.get(0)));
+        agentTypes.forEach(type -> shared.retainAll(schema.superclasses(type)));
+        shared.removeAll(schema.superclasses(AGENT));
+        List<IRI> named = shared.isEmpty() ? agentTypes : shared.stream()
+                .filter(candidate -> shared.stream().noneMatch(other -> !other.equals(candidate)
+                        && schema.superclasses(other).contains(candidate)))
+                .toList();
+        return named.stream().map(type -> "<" + type.getIRIString() + ">").sorted()
+                .collect(Collectors.joining(" or "));
     }
 
     private Graph resolveHandles(final ProjectId projectId, final Graph graph) {
