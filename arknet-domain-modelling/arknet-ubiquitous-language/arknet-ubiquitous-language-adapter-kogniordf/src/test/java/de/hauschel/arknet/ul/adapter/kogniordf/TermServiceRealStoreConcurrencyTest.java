@@ -20,7 +20,9 @@ import java.util.concurrent.BrokenBarrierException;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
@@ -91,6 +93,10 @@ import de.hauschel.arknet.ul.domain.TermLabelMismatchException;
  * (kogn-io/arknet#458); the interleaving itself normally resolves in well under a second.</p>
  */
 class TermServiceRealStoreConcurrencyTest {
+
+    /** One update attempt opens three transactions; the third is its write. */
+    private static final int WRITE_TRANSACTION_OF_AN_UPDATE = 3;
+    private static final long RACE_WAIT_SECONDS = 10;
 
     private static final ProjectId WS = new ProjectId("test-project");
 
@@ -357,12 +363,15 @@ class TermServiceRealStoreConcurrencyTest {
 
     /**
      * Two {@code term_update} calls racing to relate two terms to each other, one direction each
-     * ({@code ulshapes:Term-related-oneDirection}, kogn-io/arknet#745). Each call's pre-transaction
-     * read of the peer's edge back sees nothing while the other has not committed, so the gate alone
-     * would let both through. Racer-A is paused right after its in-transaction read of TERM-B's edge
-     * back at TERM-A, racer-B relates TERM-B to TERM-A and commits, then racer-A resumes: its read
-     * set is invalidated, its commit loses, and the retry's fresh read hands TERM-B's edge to the
-     * gate, which rejects racer-A.
+     * ({@code ulshapes:Term-related-oneDirection}, kogn-io/arknet#745). Racer-A reads TERM-B's edge
+     * back before its write transaction and finds nothing; it is then paused right before that
+     * write transaction opens ({@link GuardedLifecycle}'s {@code beforeTransaction}, the third
+     * transaction of one update attempt), racer-B relates TERM-B to TERM-A and commits, and racer-A
+     * resumes. Its write transaction starts after racer-B's commit, so no commit conflict can catch
+     * it, and the gate still holds the empty pre-transaction read: only the in-transaction re-check
+     * of {@link KognioRdfTermRepository} sees TERM-B's edge and rejects racer-A. Without it, both
+     * directions are stored. (A peer committing while the write transaction is already open loses to
+     * the commit conflict instead.)
      */
     @Test
     void concurrentUpdatesRelatingTwoTermsBothWays_racerAIsRejectedAndOneDirectionIsStored()
@@ -375,16 +384,21 @@ class TermServiceRealStoreConcurrencyTest {
         straightThrough.create(WS, new Term(idA, codeA, "Begriff A", "Erste Definition.", null), "de");
         straightThrough.create(WS, new Term(idB, codeB, "Begriff B", "Zweite Definition.", null), "de");
 
-        CountDownLatch racerAReachedReCheck = new CountDownLatch(1);
+        CountDownLatch racerABeforeWrite = new CountDownLatch(1);
         CountDownLatch racerBCommitted = new CountDownLatch(1);
-        TermRepository racerARepository = pausingAfterSelectRepository(
-                PausingOnSecondSelectTx.REVERSE_RELATED_READ, () -> {
-                    racerAReachedReCheck.countDown();
-                    awaitLatch(racerBCommitted);
-                });
+        AtomicInteger transactions = new AtomicInteger();
+        AtomicBoolean racerAWaitedForRacerB = new AtomicBoolean();
+        TermRepository racerARepository = KognioRdfTermRepositoryFactory.over(new GuardedLifecycle(realLifecycle,
+                tx -> tx, () -> {
+                    if (transactions.incrementAndGet() == WRITE_TRANSACTION_OF_AN_UPDATE) {
+                        racerABeforeWrite.countDown();
+                        racerAWaitedForRacerB.set(awaitBriefly(racerBCommitted));
+                    }
+                }));
 
         AtomicReference<Throwable> racerAFailure = new AtomicReference<>();
         AtomicReference<Throwable> racerBFailure = new AtomicReference<>();
+        AtomicBoolean racerBWaitedForRacerA = new AtomicBoolean();
         Thread racerAThread = new Thread(() -> {
             try {
                 racerARepository.update(WS, codeA, null, null, "de", null, null, List.of(codeB));
@@ -394,7 +408,7 @@ class TermServiceRealStoreConcurrencyTest {
         }, "racer-A");
         Thread racerBThread = new Thread(() -> {
             try {
-                awaitLatch(racerAReachedReCheck);
+                racerBWaitedForRacerA.set(awaitBriefly(racerABeforeWrite));
                 straightThrough.update(WS, codeB, null, null, "de", null, null, List.of(codeA));
             } catch (Throwable t) {
                 racerBFailure.set(t);
@@ -408,6 +422,8 @@ class TermServiceRealStoreConcurrencyTest {
         racerAThread.join();
         racerBThread.join();
 
+        assertTrue(racerBWaitedForRacerA.get(), "racer-A never reached its write transaction");
+        assertTrue(racerAWaitedForRacerB.get(), "racer-B did not commit while racer-A was paused");
         assertNull(racerBFailure.get(), "racer-B runs and commits unobstructed");
         assertInstanceOf(WriteConstraintViolationException.class, racerAFailure.get(),
                 "racer-A must not store the reverse direction once racer-B has committed its edge");
@@ -526,7 +542,7 @@ class TermServiceRealStoreConcurrencyTest {
         return KognioRdfTermRepositoryFactory.over(guarded);
     }
 
-    /** Whether {@code subject} carries a {@code skos:broader} edge to exactly {@code target}. */
+    /** Whether {@code subject} carries a {@code skos:related} edge to exactly {@code target}. */
     private boolean subjectHasRelated(TermId subject, TermId target) {
         String query = "ASK { GRAPH <https://w3id.org/arknet/model/content> { <"
                 + subject.value().value() + "> <" + ArkreqVocabulary.RELATED + "> <" + target.value().value() + "> } }";
@@ -535,6 +551,7 @@ class TermServiceRealStoreConcurrencyTest {
         }
     }
 
+    /** Whether {@code subject} carries a {@code skos:broader} edge to exactly {@code target}. */
     private boolean subjectHasBroader(TermId subject, TermId target) {
         String query = "ASK { GRAPH <https://w3id.org/arknet/model/content> { <"
                 + subject.value().value() + "> <" + ArkreqVocabulary.BROADER + "> <" + target.value().value() + "> } }";
@@ -552,16 +569,11 @@ class TermServiceRealStoreConcurrencyTest {
      * attempt on the same repository instance runs unimpeded.
      */
     private TermRepository pausingAfterSecondSelectRepository(Runnable afterChainRead) {
-        return pausingAfterSelectRepository(PausingOnSecondSelectTx.CHAIN_READ, afterChainRead);
-    }
-
-    /** {@link #pausingAfterSecondSelectRepository} for the first in-transaction read starting with {@code queryStart}. */
-    private TermRepository pausingAfterSelectRepository(String queryStart, Runnable afterRead) {
         AtomicBoolean armed = new AtomicBoolean(true);
         DatasetLifecycle guarded = new GuardedLifecycle(realLifecycle,
-                tx -> new PausingOnSecondSelectTx(tx, queryStart, () -> {
+                tx -> new PausingOnSecondSelectTx(tx, () -> {
                     if (armed.compareAndSet(true, false)) {
-                        afterRead.run();
+                        afterChainRead.run();
                     }
                 }));
         return KognioRdfTermRepositoryFactory.over(guarded);
@@ -575,25 +587,20 @@ class TermServiceRealStoreConcurrencyTest {
      */
     private static final class PausingOnSecondSelectTx implements DatasetTx {
 
-        /** How {@code KognioRdfTermRepository#readBroaderSubjectIri} starts its query. */
-        static final String CHAIN_READ = "SELECT ?broader WHERE";
-        /** How {@code KognioRdfTermRepository#holdsReverseRelatedEdge} starts its query. */
-        static final String REVERSE_RELATED_READ = "SELECT ?peer WHERE";
-
         private final DatasetTx delegate;
-        private final String queryStart;
         private final Runnable afterSecondSelect;
+        /** How {@code KognioRdfTermRepository#readBroaderSubjectIri} starts its query. */
+        private static final String CHAIN_READ = "SELECT ?broader WHERE";
 
-        PausingOnSecondSelectTx(DatasetTx delegate, String queryStart, Runnable afterSecondSelect) {
+        PausingOnSecondSelectTx(DatasetTx delegate, Runnable afterSecondSelect) {
             this.delegate = delegate;
-            this.queryStart = queryStart;
             this.afterSecondSelect = afterSecondSelect;
         }
 
         @Override
         public Stream<BindingSet> select(String query) {
             Stream<BindingSet> result = delegate.select(query);
-            if (query.startsWith(queryStart)) {
+            if (query.startsWith(CHAIN_READ)) {
                 afterSecondSelect.run();
             }
             return result;
@@ -943,6 +950,16 @@ class TermServiceRealStoreConcurrencyTest {
             Thread.currentThread().interrupt();
             throw new IllegalStateException(e);
         } catch (BrokenBarrierException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** @return whether {@code latch} opened within {@link #RACE_WAIT_SECONDS}, so a missed pause fails fast */
+    private static boolean awaitBriefly(CountDownLatch latch) {
+        try {
+            return latch.await(RACE_WAIT_SECONDS, TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
             throw new IllegalStateException(e);
         }
     }
