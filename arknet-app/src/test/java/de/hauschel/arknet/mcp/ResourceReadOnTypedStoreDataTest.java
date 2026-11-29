@@ -24,6 +24,13 @@ import io.kogn.rdf.terms.Graph;
 import io.kogn.rdf.terms.RDF;
 import io.kogn.rdf.terms.SimpleRdf;
 
+import de.hauschel.arknet.actor.application.ActorService;
+import de.hauschel.arknet.actor.application.RoleService;
+import de.hauschel.arknet.actor.application.port.in.AddActor.NewActor;
+import de.hauschel.arknet.actor.application.port.in.AddRole.NewRole;
+import de.hauschel.arknet.actor.application.port.in.RoleDetail;
+import de.hauschel.arknet.actor.domain.Actor;
+import de.hauschel.arknet.actor.domain.ActorType;
 import de.hauschel.arknet.adr.application.AdrService;
 import de.hauschel.arknet.adr.application.port.in.AddAdr.NewAdr;
 import de.hauschel.arknet.adr.application.port.in.AdrDetail;
@@ -41,8 +48,12 @@ import de.hauschel.arknet.persistence.ContentGraph;
 import de.hauschel.arknet.prj.application.ProjectService;
 import de.hauschel.arknet.prj.domain.Anchor;
 import de.hauschel.arknet.prj.domain.AnchorType;
+import de.hauschel.arknet.req.application.ConstraintService;
 import de.hauschel.arknet.req.application.RequirementService;
+import de.hauschel.arknet.req.application.port.in.AddConstraint.NewConstraint;
 import de.hauschel.arknet.req.application.port.in.AddRequirement.NewRequirement;
+import de.hauschel.arknet.req.domain.Constraint;
+import de.hauschel.arknet.req.domain.ConstraintType;
 import de.hauschel.arknet.req.domain.Requirement;
 import de.hauschel.arknet.req.domain.RequirementType;
 import de.hauschel.arknet.resource.adapter.mcp.ResourceListMcpTools;
@@ -53,8 +64,8 @@ import de.hauschel.arknet.ul.application.port.in.AddTerm.NewTerm;
 import de.hauschel.arknet.ul.domain.Term;
 
 /**
- * {@code resource_get} and {@code resource_history} over data the typed cores wrote and over data
- * written past them, through the beans of {@link ArknetMcpConfiguration} without
+ * {@code resource_get}, {@code resource_history}, {@code resource_list} and {@code text_search} over
+ * data the typed cores wrote and over data written past them, through the beans of {@link ArknetMcpConfiguration} without
  * {@code arknet.resource-access.enabled}: what {@code store_overview}'s drill-down, an agent
  * checking context relationships and an earlier store layout rely on.
  *
@@ -434,6 +445,10 @@ class ResourceReadOnTypedStoreDataTest {
             return project;
         }
 
+        String anchor() {
+            return anchor;
+        }
+
         /** Writes triples straight into the content graph, past every repository and the versioning. */
         void seed(final Consumer<Graph> triples) {
             Graph graph = rdf.createGraph();
@@ -454,6 +469,21 @@ class ResourceReadOnTypedStoreDataTest {
             return bean(RequirementService.class).add(project, new NewRequirement("Customer can order",
                     "The system shall let a customer place an order.", null, RequirementType.FUNCTIONAL, null, null,
                     List.of("First.", "Second."), null), LANGUAGE);
+        }
+
+        Constraint addConstraint() {
+            return bean(ConstraintService.class).add(project, new NewConstraint("Use Java",
+                    "The system runs on Java.", ConstraintType.TECHNICAL, null), LANGUAGE);
+        }
+
+        Actor addActor(final String name, final String description) {
+            return bean(ActorService.class).add(project, new NewActor(ActorType.HUMAN, name, description, null),
+                    LANGUAGE);
+        }
+
+        RoleDetail addRole(final String name, final String description, final Actor filledBy) {
+            return bean(RoleService.class).add(project,
+                    new NewRole(name, description, List.of(filledBy.code().value()), null), LANGUAGE);
         }
 
         BoundedContext addBoundedContext(final String name) {

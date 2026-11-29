@@ -44,6 +44,7 @@ import de.hauschel.arknet.persistence.VersionedWriteFunnel;
 import de.hauschel.arknet.resource.application.DescribeService;
 import de.hauschel.arknet.resource.application.ReadService;
 import de.hauschel.arknet.resource.application.port.in.DescribeResourceType;
+import de.hauschel.arknet.resource.application.port.in.FindText;
 import de.hauschel.arknet.resource.application.port.in.ListResources;
 import de.hauschel.arknet.resource.application.port.in.ReadResources;
 import de.hauschel.arknet.resource.application.port.in.ResourceHistory;
@@ -149,8 +150,8 @@ public final class KognioRdfResourceRepositoryFactory {
      *
      * @param lifecycle     the dataset lifecycle every project dataset is acquired from
      * @param displayLocale the display language when a call names none
-     * @return the read service, which is {@link ReadResources}, {@link ResourceHistory} and
-     *         {@link ListResources} at once
+     * @return the read service, which is {@link ReadResources}, {@link ResourceHistory},
+     *         {@link ListResources} and {@link FindText} at once
      */
     public static ReadService reading(final DatasetLifecycle lifecycle, final DisplayLocale displayLocale) {
         Objects.requireNonNull(lifecycle, "lifecycle");
