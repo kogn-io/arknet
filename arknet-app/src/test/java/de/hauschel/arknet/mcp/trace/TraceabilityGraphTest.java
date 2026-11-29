@@ -844,7 +844,7 @@ class TraceabilityGraphTest {
         /**
          * Registers a fresh actor of {@code type} via the real {@link ActorRepository} - no use
          * case can reference it at all any more since ADR-37/kogn-io/arknet#405 Part C repointed
-         * {@code primaryRole}/{@code supportingRole} at {@code arkproc:Role} - for {@link
+         * {@code primaryRole}/{@code supportingRole} at {@code arkact:Role} - for {@link
          * #actorIrisIncludesAnActorNoUseCaseReferencesYet()} and its GROUP/LEGAL siblings.
          */
         private void seedActor(String actorIri, ActorCode code, ActorType type, String name) {
@@ -876,7 +876,7 @@ class TraceabilityGraphTest {
          * its two bounded contexts changes.
          */
         /**
-         * Regression test for the {@code arkproc:filledBy} edge (ADR-37/kogn-io/arknet#405): the
+         * Regression test for the {@code arkact:filledBy} edge (ADR-37/kogn-io/arknet#405): the
          * same consistency obligation issue #293 pinned for {@code arkddd:upstream}/{@code
          * downstream}. {@code KognioRdfActorRepository}'s delete guard refuses to remove an actor a
          * role still occupies, so {@code impact_analysis} must report that role as affected - a
@@ -908,7 +908,7 @@ class TraceabilityGraphTest {
         /**
          * Regression test for kogn-io/arknet#524 (P2 review finding): {@link
          * TraceabilityGraph#rolesFilledBy(String)} must find every role occupying an actor via
-         * {@code arkproc:filledBy}, not just one - two roles seeded through the real {@link
+         * {@code arkact:filledBy}, not just one - two roles seeded through the real {@link
          * RoleRepository}, both naming {@link #ACTOR_IRI}, must both come back.
          */
         @Test
@@ -1025,7 +1025,7 @@ class TraceabilityGraphTest {
 
         /**
          * Regression test for issue #147: {@link TraceabilityGraph#actorIris()} must find an actor
-         * from its {@code arkproc:HumanActor}/{@code SystemActor} type alone - since ADR-37/
+         * from its {@code arkact:HumanActor}/{@code SystemActor} type alone - since ADR-37/
          * kogn-io/arknet#405 Part C no use case can reference an actor at all any more (see
          * {@link #roleIrisContainsTheRegisteredRole} for the sibling regression on the role side).
          */
@@ -1055,7 +1055,7 @@ class TraceabilityGraphTest {
 
         /**
          * Same regression as {@link #actorIrisIncludesAnActorNoUseCaseReferencesYet()}, for the
-         * fourth actor kind ({@code GROUP}, issue #336) - {@code arkproc:GroupActor} was missing from
+         * fourth actor kind ({@code GROUP}, issue #336) - {@code arkact:GroupActor} was missing from
          * {@link TraceabilityGraph#actorIris()}'s type filter before this fix, since it did not exist
          * yet when #147 first pinned the human/system/legal cases.
          */
@@ -1157,7 +1157,7 @@ class TraceabilityGraphTest {
         /**
          * The only constellation in which {@link TraceabilityGraph#rolesOf(String)}'s exemption
          * actually fires (kogn-io/arknet#524 review): the role IRI and the term IRI are the very
-         * same resource, multi-typed {@code arkproc:Role} and {@code skos:Concept} at once with a
+         * same resource, multi-typed {@code arkact:Role} and {@code skos:Concept} at once with a
          * matching {@code skos:prefLabel} - the "still legal" case the predecessor test's javadoc
          * named but never pinned. A regular {@code role_add} never produces this multi-typing on
          * its own (a role's name lives under {@code arknet:name}, not {@code skos:prefLabel}), so

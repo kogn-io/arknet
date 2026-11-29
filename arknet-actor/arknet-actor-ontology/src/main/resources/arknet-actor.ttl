@@ -1,8 +1,8 @@
 ##############################################################################
 #  arknet – Architecture Knowledge Net
-#  Actor Ontology  ·  Version 0.3.0
+#  Actor Ontology  ·  Version 0.4.0
 #
-#  Namespace  : https://w3id.org/arknet/process#
+#  Namespace  : https://w3id.org/arknet/actor#
 #  License    : CC-BY-4.0
 #
 #  Scope: the Actor taxonomy - HumanActor, SystemActor, LegalActor,
@@ -19,17 +19,17 @@
 #  independent since issue #336, when the glossary's own actor facet
 #  (arkproc:*Actor set on a skos:Concept) was removed without replacement.
 #
-#  Namespace note: this module lives under process#, not actor#, because
-#  arkproc:HumanActor/arkproc:SystemActor were originally introduced as
-#  types on existing skos:Concept individuals - changing the namespace
-#  would still require a data migration for any store-first resource
-#  minted under the old facet.
+#  Namespace note: up to 0.12.0 this vocabulary lived under
+#  https://w3id.org/arknet/process#, which it shared with the parked
+#  process vocabulary. Since 0.13.0 it has a namespace of its own (#442,
+#  #745); the schema migration renames stored data at start (step
+#  0900-vocabulary-renames).
 #
 #  NOT included here (separate module):
 #    - Process, Step, State Machine, BusinessRule, Outcome → parked/arknet-process.ttl
 ##############################################################################
 
-@prefix arkproc: <https://w3id.org/arknet/process#> .
+@prefix arkact: <https://w3id.org/arknet/actor#> .
 @prefix owl:     <http://www.w3.org/2002/07/owl#> .
 @prefix prov:    <http://www.w3.org/ns/prov#> .
 @prefix rdf:     <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
@@ -44,16 +44,16 @@
 #  Ontology Metadata
 # ============================================================
 
-<https://w3id.org/arknet/process>
+<https://w3id.org/arknet/actor>
     a owl:Ontology ;
     dcterms:title    "arknet Actor Ontology"@en ;
     dcterms:description "Human, system, legal and group actors that act in, or hold an interest in, the system under description."@en ;
-    dcterms:version  "0.3.0" ;
+    dcterms:version  "0.4.0" ;
     dcterms:created  "2026-07-29"^^xsd:date ;
     dcterms:rights   "CC-BY-4.0" ;
-    vann:preferredNamespacePrefix "arkproc" ;
-    vann:preferredNamespaceUri    "https://w3id.org/arknet/process#" ;
-    owl:versionInfo  "0.3.0" .
+    vann:preferredNamespacePrefix "arkact" ;
+    vann:preferredNamespaceUri    "https://w3id.org/arknet/actor#" ;
+    owl:versionInfo  "0.4.0" .
 
 
 ##############################################################################
@@ -72,35 +72,35 @@
 # als Creator nennen, der Server traegt ihn als Creator der Historieneintraege
 # ein und nimmt nur einen Code an, dessen Ressource ueber diese Ontologie ein
 # prov:Agent ist. Selbstauskunft, nicht verifiziert; ohne Angabe erlaubt.)
-arkproc:Actor a owl:Class ;
+arkact:Actor a owl:Class ;
     rdfs:subClassOf prov:Agent ;
     rdfs:label "Actor"@en , "Akteur"@de ;
-    rdfs:comment "Someone or something that can act on the system under description, or hold an interest in it, or both. Acting covers filling a role that participates in a use case (arkproc:filledBy on a Role referenced via arkreq:primaryRole/supportingRole) as much as any other interaction; holding an interest covers a regulator, a funder or a business unit that never touches the system at all. Filling a role is therefore one thing an actor may do, not what makes it an actor."@en ,
-                 "Jemand oder etwas, das auf das beschriebene System einwirken kann, ein Interesse daran hat, oder beides. Einwirken schliesst das Besetzen einer Rolle ein, die an einem Use Case teilnimmt (arkproc:filledBy auf einer ueber arkreq:primaryRole/supportingRole referenzierten Rolle), ebenso wie jede andere Interaktion; ein Interesse zu haben deckt eine Aufsichtsbehoerde, einen Geldgeber oder einen Fachbereich ab, der das System nie beruehrt. Eine Rolle zu besetzen ist damit eine von mehreren Dingen, die ein Akteur tun kann, nicht das, was ihn zum Akteur macht."@de .
+    rdfs:comment "Someone or something that can act on the system under description, or hold an interest in it, or both. Acting covers filling a role that participates in a use case (arkact:filledBy on a Role referenced via arkreq:primaryRole/supportingRole) as much as any other interaction; holding an interest covers a regulator, a funder or a business unit that never touches the system at all. Filling a role is therefore one thing an actor may do, not what makes it an actor."@en ,
+                 "Jemand oder etwas, das auf das beschriebene System einwirken kann, ein Interesse daran hat, oder beides. Einwirken schliesst das Besetzen einer Rolle ein, die an einem Use Case teilnimmt (arkact:filledBy auf einer ueber arkreq:primaryRole/supportingRole referenzierten Rolle), ebenso wie jede andere Interaktion; ein Interesse zu haben deckt eine Aufsichtsbehoerde, einen Geldgeber oder einen Fachbereich ab, der das System nie beruehrt. Eine Rolle zu besetzen ist damit eine von mehreren Dingen, die ein Akteur tun kann, nicht das, was ihn zum Akteur macht."@de .
 
-arkproc:HumanActor a owl:Class ;
-    rdfs:subClassOf arkproc:Actor ;
+arkact:HumanActor a owl:Class ;
+    rdfs:subClassOf arkact:Actor ;
     rdfs:label "Human Actor"@en , "Menschlicher Akteur"@de ;
     rdfs:comment "An actor representing a natural person who participates in the process."@en ,
                  "Ein Akteur, der eine natuerliche Person repraesentiert, die am Prozess beteiligt ist."@de ;
     skos:example "Kunde, Sachbearbeiter, Administrator" .
 
-arkproc:SystemActor a owl:Class ;
-    rdfs:subClassOf arkproc:Actor ;
+arkact:SystemActor a owl:Class ;
+    rdfs:subClassOf arkact:Actor ;
     rdfs:label "System Actor"@en , "Systemakteur"@de ;
     rdfs:comment "An actor representing an external system or service that participates in the process."@en ,
                  "Ein Akteur, der ein externes System oder einen externen Dienst repraesentiert, der am Prozess beteiligt ist."@de ;
     skos:example "PaymentService, InventoryService, EmailService" .
 
-arkproc:LegalActor a owl:Class ;
-    rdfs:subClassOf arkproc:Actor ;
+arkact:LegalActor a owl:Class ;
+    rdfs:subClassOf arkact:Actor ;
     rdfs:label "Legal Actor"@en , "Juristische Person"@de ;
     rdfs:comment "An actor representing a legal person (an organization, company or association) that participates in the process, as opposed to a natural person acting on its behalf."@en ,
                  "Ein Akteur, der eine juristische Person (eine Organisation, ein Unternehmen oder ein Verein) repraesentiert, die am Prozess beteiligt ist, im Unterschied zu einer fuer sie handelnden natuerlichen Person."@de ;
     skos:example "Kunde GmbH, Zulieferer AG, Standardisierungsgremium" .
 
-arkproc:GroupActor a owl:Class ;
-    rdfs:subClassOf arkproc:Actor ;
+arkact:GroupActor a owl:Class ;
+    rdfs:subClassOf arkact:Actor ;
     rdfs:label "Group Actor"@en , "Gruppenakteur"@de ;
     rdfs:comment "A group without a legal form of its own - a department, a committee, a team - acting or holding an interest collectively rather than through one identifiable natural or legal person."@en ,
                  "Eine Gruppe ohne eigene Rechtsform - ein Fachbereich, ein Gremium, ein Team -, die gemeinsam handelt oder ein Interesse hat, statt durch eine einzelne benennbare natuerliche oder juristische Person."@de ;
@@ -114,17 +114,17 @@ arkproc:GroupActor a owl:Class ;
 # an Actor is rigid (a person does not stop being a person), a Role is
 # anti-rigid (an architect stops being an architect once nobody plays that
 # part), and an anti-rigid type may not be a subclass of a rigid one. Role
-# therefore does not subclass arkproc:Actor, and carries no filler of its
+# therefore does not subclass arkact:Actor, and carries no filler of its
 # own identity - only filledBy, an optional, multivalued edge to whichever
 # Actors currently occupy it.
-arkproc:Role a owl:Class ;
+arkact:Role a owl:Class ;
     rdfs:label "Role"@en , "Rolle"@de ;
     rdfs:comment "A named function in which someone or something acts or holds an interest - named independently of who fills it. A role may remain unfilled, and who fills it can change without the role becoming a different one."@en ,
                  "Eine benannte Funktion, in der gehandelt oder ein Interesse vertreten wird - benannt unabhaengig davon, wer sie ausfuellt. Eine Rolle darf unbesetzt bleiben, und wer sie ausfuellt, kann wechseln, ohne dass die Rolle eine andere wird."@de .
 
-arkproc:filledBy a owl:ObjectProperty ;
-    rdfs:domain arkproc:Role ;
-    rdfs:range  arkproc:Actor ;
+arkact:filledBy a owl:ObjectProperty ;
+    rdfs:domain arkact:Role ;
+    rdfs:range  arkact:Actor ;
     rdfs:label  "filled by"@en , "besetzt durch"@de ;
     rdfs:comment "The specification never reads who fills a role; only evaluating views (such as the actor/use-case matrix) display the current occupancy."@en ,
                  "Die Spezifikation liest die Besetzung einer Rolle nie; nur auswertende Sichten (etwa die Actor/Use-Case-Matrix) zeigen die aktuelle Besetzung an."@de .

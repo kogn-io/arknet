@@ -39,9 +39,9 @@ import de.hauschel.arknet.uc.domain.UseCaseId;
 import de.hauschel.arknet.persistence.ContentGraph;
 
 /**
- * Integration tests for the multilingual {@code dcterms:title}/{@code arkreq:useCaseGoal}/
- * {@code arkreq:designScope}/{@code arkreq:trigger}/{@code arkreq:useCasePrecondition}/
- * {@code arkreq:useCasePostcondition}/{@code arkreq:stepText} (main-flow and extension steps)
+ * Integration tests for the multilingual {@code dcterms:title}/{@code arkreq:goal}/
+ * {@code arkreq:designScope}/{@code arkreq:trigger}/{@code arkreq:precondition}/
+ * {@code arkreq:postcondition}/{@code arkreq:stepText} (main-flow and extension steps)
  * behaviour of {@link KognioRdfUseCaseRepository}: language-scoped writes on
  * {@link UseCaseRepository#create}/{@link UseCaseRepository#compareAndUpdate}, and
  * {@link DisplayLocale}-selected reads on {@link UseCaseRepository#findByCode}. Mirrors
@@ -83,7 +83,7 @@ class KognioRdfUseCaseRepositoryMultilingualTest {
             handle.transactor().inTransaction(tx -> {
                 tx.update("INSERT DATA { GRAPH <" + ContentGraph.GRAPH_IRI + "> { "
                         + "<https://w3id.org/arknet/model/role/customer> "
-                        + "a <https://w3id.org/arknet/process#Role> ; "
+                        + "a <https://w3id.org/arknet/actor#Role> ; "
                         + "<http://purl.org/dc/terms/identifier> \"ROLE-customer\" ; "
                         + "<https://w3id.org/arknet/core#name> \"Customer\"@en . } }");
                 return null;
@@ -314,7 +314,7 @@ class KognioRdfUseCaseRepositoryMultilingualTest {
         repository.create(PROJECT_A, useCase(id, code, "Place order", "Order is placed", original), "en");
         String selectSteps = "SELECT ?s ?pos WHERE { GRAPH <https://w3id.org/arknet/model/content> { <"
                 + id.value().value() + "> <https://w3id.org/arknet/requirements#mainStep> ?s . "
-                + "?s <https://w3id.org/arknet/requirements#position> ?pos } }";
+                + "?s <https://w3id.org/arknet/core#position> ?pos } }";
         Map<String, String> stepIriByPosition = new LinkedHashMap<>();
         try (DatasetHandle handle = lifecycle.acquire(new DatasetId(PROJECT_A.value()))) {
             handle.sparqlQuery().select(selectSteps).forEach(row -> stepIriByPosition.put(
@@ -923,11 +923,11 @@ class KognioRdfUseCaseRepositoryMultilingualTest {
                 + "<" + id.value().value() + "> a <https://w3id.org/arknet/requirements#UseCase> ; "
                 + "<http://purl.org/dc/terms/identifier> \"" + code + "\" ; "
                 + "<http://purl.org/dc/terms/title> \"Place order\"@" + titleLanguageTag + " ; "
-                + "<https://w3id.org/arknet/requirements#useCaseGoal> \"Order is placed\" ; "
+                + "<https://w3id.org/arknet/requirements#goal> \"Order is placed\" ; "
                 + "<https://w3id.org/arknet/requirements#primaryRole> <" + CUSTOMER.value().value() + "> ; "
                 + "<https://w3id.org/arknet/requirements#mainStep> <" + stepIri + "> . "
                 + "<" + stepIri + "> a <https://w3id.org/arknet/requirements#Step> ; "
-                + "<https://w3id.org/arknet/requirements#position> \"1\"^^<http://www.w3.org/2001/XMLSchema#integer> ; "
+                + "<https://w3id.org/arknet/core#position> \"1\"^^<http://www.w3.org/2001/XMLSchema#integer> ; "
                 + "<https://w3id.org/arknet/requirements#stepText> \"Customer selects items\" "
                 + "} }";
         try (DatasetHandle handle = lifecycle.acquire(new DatasetId(projectId.value()))) {
@@ -949,11 +949,11 @@ class KognioRdfUseCaseRepositoryMultilingualTest {
                 + "<" + id.value().value() + "> a <https://w3id.org/arknet/requirements#UseCase> ; "
                 + "<http://purl.org/dc/terms/identifier> \"" + code + "\" ; "
                 + "<http://purl.org/dc/terms/title> \"Place order\" ; "
-                + "<https://w3id.org/arknet/requirements#useCaseGoal> \"Order is placed\" ; "
+                + "<https://w3id.org/arknet/requirements#goal> \"Order is placed\" ; "
                 + "<https://w3id.org/arknet/requirements#primaryRole> <" + CUSTOMER.value().value() + "> ; "
                 + "<https://w3id.org/arknet/requirements#mainStep> <" + stepIri + "> . "
                 + "<" + stepIri + "> a <https://w3id.org/arknet/requirements#Step> ; "
-                + "<https://w3id.org/arknet/requirements#position> \"1\"^^<http://www.w3.org/2001/XMLSchema#integer> ; "
+                + "<https://w3id.org/arknet/core#position> \"1\"^^<http://www.w3.org/2001/XMLSchema#integer> ; "
                 + "<https://w3id.org/arknet/requirements#stepText> \"Customer selects items\" "
                 + "} }";
         try (DatasetHandle handle = lifecycle.acquire(new DatasetId(projectId.value()))) {
@@ -977,11 +977,11 @@ class KognioRdfUseCaseRepositoryMultilingualTest {
                 + "<" + id.value().value() + "> a <https://w3id.org/arknet/requirements#UseCase> ; "
                 + "<http://purl.org/dc/terms/identifier> \"" + code + "\" ; "
                 + "<http://purl.org/dc/terms/title> \"Place order\" ; "
-                + "<https://w3id.org/arknet/requirements#useCaseGoal> \"Order is placed\" ; "
+                + "<https://w3id.org/arknet/requirements#goal> \"Order is placed\" ; "
                 + "<https://w3id.org/arknet/requirements#primaryRole> <" + CUSTOMER.value().value() + "> ; "
                 + "<https://w3id.org/arknet/requirements#mainStep> <" + stepIri + "> . "
                 + "<" + stepIri + "> a <https://w3id.org/arknet/requirements#Step> ; "
-                + "<https://w3id.org/arknet/requirements#position> \"1\"^^<http://www.w3.org/2001/XMLSchema#integer> ; "
+                + "<https://w3id.org/arknet/core#position> \"1\"^^<http://www.w3.org/2001/XMLSchema#integer> ; "
                 + "<https://w3id.org/arknet/requirements#stepText> \"Customer selects items\" "
                 + "} }";
         try (DatasetHandle handle = lifecycle.acquire(new DatasetId(projectId.value()))) {
@@ -1002,12 +1002,12 @@ class KognioRdfUseCaseRepositoryMultilingualTest {
                 + "<" + id.value().value() + "> a <https://w3id.org/arknet/requirements#UseCase> ; "
                 + "<http://purl.org/dc/terms/identifier> \"" + code + "\" ; "
                 + "<http://purl.org/dc/terms/title> \"Place order\" ; "
-                + "<https://w3id.org/arknet/requirements#useCaseGoal> \"Order is placed\" ; "
+                + "<https://w3id.org/arknet/requirements#goal> \"Order is placed\" ; "
                 + "<https://w3id.org/arknet/requirements#designScope> \"Webshop\" ; "
                 + "<https://w3id.org/arknet/requirements#primaryRole> <" + CUSTOMER.value().value() + "> ; "
                 + "<https://w3id.org/arknet/requirements#mainStep> <" + stepIri + "> . "
                 + "<" + stepIri + "> a <https://w3id.org/arknet/requirements#Step> ; "
-                + "<https://w3id.org/arknet/requirements#position> \"1\"^^<http://www.w3.org/2001/XMLSchema#integer> ; "
+                + "<https://w3id.org/arknet/core#position> \"1\"^^<http://www.w3.org/2001/XMLSchema#integer> ; "
                 + "<https://w3id.org/arknet/requirements#stepText> \"Customer selects items\" "
                 + "} }";
         try (DatasetHandle handle = lifecycle.acquire(new DatasetId(projectId.value()))) {
@@ -1030,15 +1030,15 @@ class KognioRdfUseCaseRepositoryMultilingualTest {
                 + "<" + id.value().value() + "> a <https://w3id.org/arknet/requirements#UseCase> ; "
                 + "<http://purl.org/dc/terms/identifier> \"" + code + "\" ; "
                 + "<http://purl.org/dc/terms/title> \"Place order\" ; "
-                + "<https://w3id.org/arknet/requirements#useCaseGoal> \"Order is placed\" ; "
+                + "<https://w3id.org/arknet/requirements#goal> \"Order is placed\" ; "
                 + "<https://w3id.org/arknet/requirements#primaryRole> <" + CUSTOMER.value().value() + "> ; "
                 + "<https://w3id.org/arknet/requirements#mainStep> <" + stepIri + "> ; "
                 + "<https://w3id.org/arknet/requirements#extensionStep> <" + extensionStepIri + "> . "
                 + "<" + stepIri + "> a <https://w3id.org/arknet/requirements#Step> ; "
-                + "<https://w3id.org/arknet/requirements#position> \"1\"^^<http://www.w3.org/2001/XMLSchema#integer> ; "
+                + "<https://w3id.org/arknet/core#position> \"1\"^^<http://www.w3.org/2001/XMLSchema#integer> ; "
                 + "<https://w3id.org/arknet/requirements#stepText> \"Customer selects items\" . "
                 + "<" + extensionStepIri + "> a <https://w3id.org/arknet/requirements#Step> ; "
-                + "<https://w3id.org/arknet/requirements#position> \"1\"^^<http://www.w3.org/2001/XMLSchema#integer> ; "
+                + "<https://w3id.org/arknet/core#position> \"1\"^^<http://www.w3.org/2001/XMLSchema#integer> ; "
                 + "<https://w3id.org/arknet/requirements#stepText> \"2a. Payment declined -> abort\" "
                 + "} }";
         try (DatasetHandle handle = lifecycle.acquire(new DatasetId(projectId.value()))) {
@@ -1088,13 +1088,13 @@ class KognioRdfUseCaseRepositoryMultilingualTest {
     /**
      * Counts {@code arkreq:stepText} literals on whichever step subject currently sits at
      * {@code position} - a step's own subject is re-minted on every write (class-level note), so
-     * this looks the current subject up via {@code arkreq:mainStep}/{@code arkreq:position} rather
+     * this looks the current subject up via {@code arkreq:mainStep}/{@code arknet:position} rather
      * than addressing a step by IRI.
      */
     private long countStepTextLiterals(UseCaseId id, int position) {
         String query = "SELECT ?text WHERE { GRAPH <https://w3id.org/arknet/model/content> { "
                 + "<" + id.value().value() + "> <https://w3id.org/arknet/requirements#mainStep> ?step . "
-                + "?step <https://w3id.org/arknet/requirements#position> \"" + position
+                + "?step <https://w3id.org/arknet/core#position> \"" + position
                 + "\"^^<http://www.w3.org/2001/XMLSchema#integer> ; "
                 + "<https://w3id.org/arknet/requirements#stepText> ?text } }";
         try (DatasetHandle handle = lifecycle.acquire(new DatasetId(PROJECT_A.value()))) {
@@ -1106,7 +1106,7 @@ class KognioRdfUseCaseRepositoryMultilingualTest {
     private long countExtensionTextLiterals(UseCaseId id, int position) {
         String query = "SELECT ?text WHERE { GRAPH <https://w3id.org/arknet/model/content> { "
                 + "<" + id.value().value() + "> <https://w3id.org/arknet/requirements#extensionStep> ?step . "
-                + "?step <https://w3id.org/arknet/requirements#position> \"" + position
+                + "?step <https://w3id.org/arknet/core#position> \"" + position
                 + "\"^^<http://www.w3.org/2001/XMLSchema#integer> ; "
                 + "<https://w3id.org/arknet/requirements#stepText> ?text } }";
         try (DatasetHandle handle = lifecycle.acquire(new DatasetId(PROJECT_A.value()))) {

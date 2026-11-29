@@ -70,7 +70,7 @@ class RoleTest {
     }
 
     /**
-     * {@code arkproc:filledBy} is an RDF edge: two identical triples read back as one, so the
+     * {@code arkact:filledBy} is an RDF edge: two identical triples read back as one, so the
      * aggregate's own equality should not depend on whether a caller happened to name the same
      * actor twice.
      */
@@ -82,7 +82,7 @@ class RoleTest {
     }
 
     /**
-     * {@code arkproc:filledBy} is a set in the store, read back without a promised solution order,
+     * {@code arkact:filledBy} is a set in the store, read back without a promised solution order,
      * so the order a caller happened to name the occupants in must not survive into the aggregate -
      * otherwise re-stating the same occupancy differently ordered would read as a change and cost a
      * version history entry behind which nothing changed ({@code RoleService}'s no-op contract).

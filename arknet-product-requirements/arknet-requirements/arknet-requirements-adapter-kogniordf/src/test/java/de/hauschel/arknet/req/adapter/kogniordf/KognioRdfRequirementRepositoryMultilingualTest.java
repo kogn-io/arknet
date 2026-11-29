@@ -279,7 +279,7 @@ class KognioRdfRequirementRepositoryMultilingualTest {
         repository.create(PROJECT_A, created, "en");
         String selectCriteria = "SELECT ?c ?pos WHERE { GRAPH <https://w3id.org/arknet/model/content> { <"
                 + created.id().value().value() + "> <https://w3id.org/arknet/requirements#acceptanceCriterion> ?c . "
-                + "?c <https://w3id.org/arknet/requirements#position> ?pos } }";
+                + "?c <https://w3id.org/arknet/core#position> ?pos } }";
         Map<String, String> criterionIriByPosition = new LinkedHashMap<>();
         try (DatasetHandle handle = lifecycle.acquire(new DatasetId(PROJECT_A.value()))) {
             handle.sparqlQuery().select(selectCriteria).forEach(row -> criterionIriByPosition.put(
@@ -398,7 +398,7 @@ class KognioRdfRequirementRepositoryMultilingualTest {
                 + "<http://purl.org/dc/terms/description> \"The system shall authenticate a user.\" ; "
                 + "<https://w3id.org/arknet/requirements#status> <https://w3id.org/arknet/requirements#Proposed> ; "
                 + "<https://w3id.org/arknet/requirements#acceptanceCriterion> <" + id.value().value() + "-c1> . "
-                + "<" + id.value().value() + "-c1> <https://w3id.org/arknet/requirements#position> 1 ; "
+                + "<" + id.value().value() + "-c1> <https://w3id.org/arknet/core#position> 1 ; "
                 + "<https://w3id.org/arknet/requirements#criterionText> \"Login succeeds with valid credentials\" "
                 + "} }";
         try (DatasetHandle handle = lifecycle.acquire(new DatasetId(projectId.value()))) {

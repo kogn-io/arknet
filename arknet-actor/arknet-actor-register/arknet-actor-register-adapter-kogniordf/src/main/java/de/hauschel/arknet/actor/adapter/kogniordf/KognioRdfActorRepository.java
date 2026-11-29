@@ -66,7 +66,7 @@ import de.hauschel.arknet.persistence.VersionedWriteFunnel;
  * <p>Maps an {@link Actor} to its opaque {@link ActorId} as the subject IRI (minted once by a
  * {@link de.hauschel.arknet.kernel.ResourceIdFactory}, never derived from the business code),
  * stored in one named graph shared by all actors: the concrete type triple (one of
- * {@code arkproc:HumanActor}/{@code SystemActor}/{@code LegalActor}/{@code GroupActor}), the
+ * {@code arkact:HumanActor}/{@code SystemActor}/{@code LegalActor}/{@code GroupActor}), the
  * mandatory {@code dcterms:identifier} (the business code {@code ACTOR-1}), one or more
  * language-tagged {@code arknet:name} literals and zero or more language-tagged
  * {@code arknet:description} literals. This class depends only on the neutral kognio-rdf ports
@@ -74,7 +74,7 @@ import de.hauschel.arknet.persistence.VersionedWriteFunnel;
  * ({@link DatasetLifecycle} implementation) is supplied by the composition root.</p>
  *
  * <p><strong>Only the concrete type is written.</strong> {@link #typeIriFor} maps the
- * {@link ActorType} to exactly one {@code rdf:type}; the abstract {@code arkproc:Actor} superclass
+ * {@link ActorType} to exactly one {@code rdf:type}; the abstract {@code arkact:Actor} superclass
  * is never asserted, mirroring {@code KognioRdfConstraintRepository}'s treatment of
  * {@code arkreq:Constraint}. That is precisely why the gate this adapter writes through reasons
  * over the ontology axioms - see {@link KognioRdfActorRepositoryFactory#buildGate}.</p>
@@ -377,7 +377,7 @@ public class KognioRdfActorRepository implements ActorRepository {
 
     /**
      * The predicates that, if found pointing at an actor, block its deletion (issue #335):
-     * a role's {@code arkproc:filledBy}.
+     * a role's {@code arkact:filledBy}.
      */
     private static final Map<String, String> REFERENCING_PREDICATES = Map.of(
             ArkprocVocabulary.FILLED_BY, "filledBy");
@@ -609,7 +609,7 @@ public class KognioRdfActorRepository implements ActorRepository {
     /**
      * Finds every actor in a project whose identity is among {@code ids}, in one store
      * round-trip, returning the full {@link Actor} aggregate - used by {@code RoleService}
-     * (ADR-37/kogn-io/arknet#405) to resolve a role's {@code arkproc:filledBy} occupants for
+     * (ADR-37/kogn-io/arknet#405) to resolve a role's {@code arkact:filledBy} occupants for
      * display, under the caller's {@code displayLocale} override exactly as {@link #findAll} applies
      * it - the same selection {@code KognioRdfRoleRepository#findByIds} makes for a role's name.
      */

@@ -23,7 +23,7 @@ class StoreSnapshotTest {
     private static final String TERM = "https://w3id.org/arknet/model/term/";
     private static final String ID = "https://w3id.org/arknet/id/";
     private static final String ARKREQ = "https://w3id.org/arknet/requirements#";
-    private static final String ARKPROC = "https://w3id.org/arknet/process#";
+    private static final String ARKPROC = "https://w3id.org/arknet/actor#";
     private static final String SKOS = "http://www.w3.org/2004/02/skos/core#";
     private static final String RDF_TYPE = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type";
 
@@ -43,7 +43,7 @@ class StoreSnapshotTest {
 
     @Test
     void picksAlphabeticallySmallestTypeAsPrimarySoMultiTypedResourceIsCountedOnce() {
-        // A term that is also an actor: skos:Concept (http) sorts before arkproc (https),
+        // A term that is also an actor: skos:Concept (http) sorts before arkact (https),
         // so it lands in the skos:Concept bucket and is counted exactly once.
         StoreSnapshot snapshot = StoreSnapshot.of(List.of(
                 iri(TERM + "nutzer", RDF_TYPE, SKOS + "Concept"),

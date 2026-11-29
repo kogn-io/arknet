@@ -3,6 +3,8 @@
 
 package de.hauschel.arknet.req.adapter.kogniordf;
 
+import de.hauschel.arknet.persistence.ArknetVocabulary;
+
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -223,12 +225,12 @@ public class KognioRdfRequirementRepository implements RequirementRepository {
     private static final String ACCEPTANCE_CRITERION_TYPE = ARKREQ_NAMESPACE + "AcceptanceCriterion";
 
     /**
-     * {@code arkreq:position} (issue #266) - shared with {@code arkreq:Step}'s own ordinal, see
+     * {@code arknet:position} (issue #266) - shared with {@code arkreq:Step}'s own ordinal, see
      * that ontology term's comment. Adapter-private for the same reason
      * {@code KognioRdfUseCaseRepository}'s own {@code POSITION_PROPERTY} is: nothing outside the
      * two out-adapters that write it needs the IRI.
      */
-    private static final String POSITION_PROPERTY = ARKREQ_NAMESPACE + "position";
+    private static final String POSITION_PROPERTY = ArknetVocabulary.POSITION;
 
     /** The local-name prefix of an acceptance criterion's fragment, {@code <requirement>#AC-<id>}. */
     public static final String CRITERION_KIND = "AC";
@@ -417,7 +419,7 @@ public class KognioRdfRequirementRepository implements RequirementRepository {
      * Builds the candidate graph for one requirement's triples: five mandatory triples
      * (identifier, type, title, description, status), one or more mandatory
      * {@code arkreq:acceptanceCriterion} edges to the {@code arkreq:AcceptanceCriterion} fragments
-     * named in {@code criterionIris} (issue #266, ADR-64; own {@code arkreq:position}/{@code arkreq:criterionText} triples each,
+     * named in {@code criterionIris} (issue #266, ADR-64; own {@code arknet:position}/{@code arkreq:criterionText} triples each,
      * mirroring {@code arkreq:mainStep}/{@code arkreq:Step}), up to three optional triples
      * ({@code rationale}, {@code priority}, {@code qualityCategory}), zero or
      * more
@@ -542,7 +544,7 @@ public class KognioRdfRequirementRepository implements RequirementRepository {
      * {@link ChildFragments}), so its triples are replaced in place. {@code criteriaTagByPosition}/
      * {@code newCriterionIriByPosition} extend the very same capture-before-delete/reattach-after-
      * write mechanism to each criterion's {@code arkreq:criterionText}, keyed by
-     * {@code arkreq:position} - exactly
+     * {@code arknet:position} - exactly
      * {@code KognioRdfAdrRepository#otherLanguageChildTexts}'s own reasoning. A position <em>can</em>
      * shift since kogn-io/arknet#513: {@code req_update} may remove an existing criterion, and the
      * survivors after it renumber consecutively from 1 - {@code removedAcceptanceCriterionPositions}
@@ -686,7 +688,7 @@ public class KognioRdfRequirementRepository implements RequirementRepository {
 
     /**
      * {@link #otherLanguageLiterals} for {@code arkreq:criterionText}, keyed by acceptance-criterion
-     * {@code arkreq:position} (issue #266): what survives an update is the position's
+     * {@code arknet:position} (issue #266): what survives an update is the position's
      * <em>other-language text</em>, re-attached to the criterion that holds that position after the
      * write. Mirrors
      * {@code KognioRdfAdrRepository#otherLanguageChildTexts} exactly, plus the re-keying a removal
@@ -1598,7 +1600,7 @@ public class KognioRdfRequirementRepository implements RequirementRepository {
      * (kogn-io/arknet#566) - every property a shipped ontology gives
      * {@code rdfs:range arkreq:Requirement}, or a shipped SHACL property shape gives
      * {@code sh:class arkreq:Requirement}: {@code arkarch:addressesRequirement} (a decision,
-     * {@code adr_add}/{@code adr_update}), {@code arkreq:stepRealises} (a use-case step,
+     * {@code adr_add}/{@code adr_update}), {@code arkreq:realises} (a use-case step,
      * {@code uc_add}/{@code uc_update}), {@code oslc_rm:satisfies} (a use case, same tools) and
      * {@code arkreq:dependsOn} (another requirement - declared by the ontology, written by no tool
      * today, and listed anyway: a store-first edge is exactly as real as a tool-written one).
@@ -1614,7 +1616,7 @@ public class KognioRdfRequirementRepository implements RequirementRepository {
      */
     private static final Map<String, String> REFERENCING_PREDICATES = Map.of(
             ArkarchVocabulary.ADDRESSES_REQUIREMENT, "addressesRequirement",
-            ArkreqVocabulary.STEP_REALISES, "stepRealises",
+            ArkreqVocabulary.STEP_REALISES, "realises",
             ArkreqVocabulary.SATISFIES, "satisfies",
             ArkreqVocabulary.DEPENDS_ON, "dependsOn");
 
@@ -1885,7 +1887,7 @@ public class KognioRdfRequirementRepository implements RequirementRepository {
      * lives in a different {@code .ttl} file the requirements gate never loads, so asserting only
      * {@code skos:Concept} is enough to satisfy {@code Requirement-usesTerm}'s {@code sh:class}.
      * {@code Constraint}'s own shape ({@code rshapes:ConstraintShape}, requiring
-     * {@code arkreq:constraintStatement}), by contrast, lives in this <em>same</em> shapes file -
+     * {@code arkreq:statement}), by contrast, lives in this <em>same</em> shapes file -
      * asserting only the abstract {@code arkreq:Constraint} type would make that constraint node a
      * target of its own shape and fail it (no statement in the merged validation graph). Copying
      * the constraint's real triples avoids that: {@code ConstraintShape} then validates against

@@ -115,7 +115,7 @@ class TraceabilityGraphAdrEdgesTest {
                 "Wir verarbeiten Bestellungen.", null, null, List.of()), "en");
 
         // ADR-2 (the successor) must exist before ADR-1 is written: ashapes:ADR-supersededBy
-        // carries sh:class arkarch:ArchitectureDecisionRecord, and the write gate's asserted
+        // carries sh:class arkarch:ADR, and the write gate's asserted
         // context for that constraint is read from the store, not from the candidate being
         // written - so the successor has to be committed first.
         adrs.create(PROJECT, new Adr(

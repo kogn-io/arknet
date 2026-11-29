@@ -98,7 +98,7 @@ public final class KognioRdfAdrRepositoryFactory {
     /**
      * Builds the ADR write-gate.
      *
-     * <p>{@code ashapes:ADRShape} targets {@code arkarch:ArchitectureDecisionRecord} directly - the
+     * <p>{@code ashapes:ADRShape} targets {@code arkarch:ADR} directly - the
      * type every decision already carries - so no RDFS reasoning or ontology axioms are needed
      * (unlike the requirements adapter, whose shape targets the abstract {@code arkreq:Requirement}
      * superclass): an empty {@code axioms} graph and {@link ValidationOptions#defaults()} suffice,

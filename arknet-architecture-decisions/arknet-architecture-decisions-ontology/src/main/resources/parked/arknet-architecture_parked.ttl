@@ -1,6 +1,6 @@
 ##############################################################################
 #  arknet - Architecture Knowledge Net
-#  Architecture Ontology (parked)  :  Version 0.1.0
+#  Architecture Ontology (parked)  :  Version 0.2.0
 #
 #  Namespace  : https://w3id.org/arknet/architecture#
 #  License    : CC-BY-4.0
@@ -8,7 +8,7 @@
 #  Scope: Die Architekturbeschreibung nach ISO/IEC/IEEE 42010 -- Architecture,
 #  ArchitectureDescription, Stakeholder, Concern, Viewpoint, View. Not
 #  currently in active use, and not published under w3id.org/arknet/.
-#  ArchitectureDecisionRecord und der ADR-Lebenszyklus teilen sich diesen
+#  ADR und der ADR-Lebenszyklus teilen sich diesen
 #  Namespace, haben aber einen aktiven Konsumenten -- siehe
 #  arknet-architecture.ttl.
 #
@@ -44,12 +44,12 @@
     owl:imports      <https://w3id.org/arknet/requirements> ;
     dcterms:title    "arknet Architecture Ontology (parked)"@en ;
     dcterms:description "Architecture description per ISO/IEC/IEEE 42010: Architecture, ArchitectureDescription, Stakeholder, Concern, View and Viewpoint."@en ;
-    dcterms:version  "0.1.0" ;
+    dcterms:version  "0.2.0" ;
     dcterms:created  "2026-07-11"^^xsd:date ;
     dcterms:rights   "CC-BY-4.0" ;
     vann:preferredNamespacePrefix "arkarch" ;
     vann:preferredNamespaceUri    "https://w3id.org/arknet/architecture#" ;
-    owl:versionInfo  "0.1.0" .
+    owl:versionInfo  "0.2.0" .
 
 
 ##############################################################################
@@ -95,9 +95,9 @@ arkarch:hasView a owl:ObjectProperty ;
 
 arkarch:hasADR a owl:ObjectProperty ;
     rdfs:domain arkarch:Architecture ;
-    rdfs:range  <https://w3id.org/arknet/architecture#ArchitectureDecisionRecord> ;
+    rdfs:range  <https://w3id.org/arknet/architecture#ADR> ;
     rdfs:label  "has ADR"@en ;
-    rdfs:comment "An architecture decision record made for this architecture. Its range, arkarch:ArchitectureDecisionRecord, is defined in the active arknet-architecture.ttl."@en ,
+    rdfs:comment "An architecture decision record made for this architecture. Its range, arkarch:ADR, is defined in the active arknet-architecture.ttl."@en ,
                  "Eine Architekturentscheidung, die fuer diese Architektur getroffen wurde."@de .
 
 
@@ -196,5 +196,27 @@ arkarch:renderedAs a owl:DatatypeProperty ;
     rdfs:range  xsd:anyURI ;
     rdfs:label  "rendered as"@en ;
     rdfs:comment "Verweis auf das erzeugte Artefakt (HTML/PDF/PlantUML)."@de .
+
+
+
+##############################################################################
+#  FLAT ADR TEXTS (pre-#357, parked with kogn-io/arknet#745)
+#  The free-text forms that the structured arkarch:Consequence and
+#  arkarch:ConsideredOption of arknet-architecture.ttl replace. No tool
+#  writes them; migration step 0130-adr-flat-consequences removes them from a
+#  stored record and keeps their text in the migration report.
+##############################################################################
+
+arkarch:adrConsequences a owl:DatatypeProperty ;
+    rdfs:domain arkarch:ADR ;
+    rdfs:range  xsd:string ;
+    rdfs:label  "consequences"@en ;
+    rdfs:comment "Positive und negative Folgen der Entscheidung, als einzelner Freitext. Die Schreibform vor kogn-io/arknet#357: kein Werkzeug schreibt dieses Praedikat mehr (siehe arkarch:consequence), aber ein Bestands-Record traegt es noch weiterhin lesend/bewahrend."@de .
+
+arkarch:adrAlternatives a owl:DatatypeProperty ;
+    rdfs:domain arkarch:ADR ;
+    rdfs:range  xsd:string ;
+    rdfs:label  "considered options"@en , "erwogene Alternativen"@de ;
+    rdfs:comment "Erwogene, aber verworfene Optionen mit kurzer Begruendung (MADR: Considered Options), als einzelner Freitext. Die Schreibform vor kogn-io/arknet#357: kein Werkzeug schreibt dieses Praedikat mehr (siehe arkarch:consideredOption), aber ein Bestands-Record traegt es noch weiterhin lesend/bewahrend."@de .
 
 # END OF ARCHITECTURE ONTOLOGY (PARKED)

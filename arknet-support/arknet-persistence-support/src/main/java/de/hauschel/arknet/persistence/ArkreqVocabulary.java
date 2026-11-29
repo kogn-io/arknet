@@ -6,7 +6,7 @@ package de.hauschel.arknet.persistence;
 /**
  * The absolute IRIs of the {@code arkreq:} object properties that carry cross-resource edges in
  * the store, plus the literal-valued properties reached one hop past such an edge
- * ({@code arkreq:criterionText}, {@code arkreq:stepText}, {@code arkreq:position}) that the same
+ * ({@code arkreq:criterionText}, {@code arkreq:stepText}, {@code arknet:position}) that the same
  * readers scan on the resource at its far end, plus the type IRIs the traceability traversal
  * tests those edges' endpoints against, as Java {@code String} constants - the single source of
  * truth shared by the code that <em>writes</em> them (the {@code *-adapter-kogniordf}
@@ -49,15 +49,15 @@ public final class ArkreqVocabulary {
 
     /**
      * {@code arkreq:primaryRole} - UseCase -&gt; the role whose goal it fulfils (an
-     * {@code arkproc:Role}; ADR-37/kogn-io/arknet#405 Part C - formerly {@code arkreq:primaryActor}
-     * targeting an {@code arkproc:Actor}; renamed without a compatibility read path).
+     * {@code arkact:Role}; ADR-37/kogn-io/arknet#405 Part C - formerly {@code arkreq:primaryActor}
+     * targeting an {@code arkact:Actor}; renamed without a compatibility read path).
      */
     public static final String PRIMARY_ROLE = NAMESPACE + "primaryRole";
 
     /**
      * {@code arkreq:supportingRole} - UseCase -&gt; a supporting role the system calls upon (an
-     * {@code arkproc:Role}; ADR-37/kogn-io/arknet#405 Part C - formerly {@code arkreq:supportingActor}
-     * targeting an {@code arkproc:Actor}; renamed without a compatibility read path).
+     * {@code arkact:Role}; ADR-37/kogn-io/arknet#405 Part C - formerly {@code arkreq:supportingActor}
+     * targeting an {@code arkact:Actor}; renamed without a compatibility read path).
      */
     public static final String SUPPORTING_ROLE = NAMESPACE + "supportingRole";
 
@@ -67,8 +67,8 @@ public final class ArkreqVocabulary {
     /** {@code arkreq:extensionStep} - UseCase -&gt; an extension (alternative/exception) Step. */
     public static final String EXTENSION_STEP = NAMESPACE + "extensionStep";
 
-    /** {@code arkreq:stepRealises} - Step -&gt; the Requirement it realises. */
-    public static final String STEP_REALISES = NAMESPACE + "stepRealises";
+    /** {@code arkreq:realises} - Step -&gt; the Requirement it realises. */
+    public static final String STEP_REALISES = NAMESPACE + "realises";
 
     /**
      * {@code arkreq:scopedTo} - Requirement -&gt; the BoundedContext it is realised in. Declared in
@@ -138,13 +138,6 @@ public final class ArkreqVocabulary {
      */
     public static final String CRITERION_TEXT = NAMESPACE + "criterionText";
 
-    /**
-     * {@code arkreq:position} - the 1-based number a Step or an AcceptanceCriterion carries.
-     * Shared here since issue #319, when it became the key by which the HTML report pairs a
-     * rendered flow step or bullet with the sub-resource it came from - text equality cannot,
-     * because two identically worded steps are realistic.
-     */
-    public static final String POSITION = NAMESPACE + "position";
 
     /**
      * {@code oslc_rm:constrainedBy} - Requirement/UseCase -&gt; Constraint (issue #329). Reused
@@ -155,11 +148,11 @@ public final class ArkreqVocabulary {
     public static final String CONSTRAINED_BY = OSLC_RM_NAMESPACE + "constrainedBy";
 
     /**
-     * {@code arkreq:useCaseGoal} - the goal a use case's primary actor pursues; the closest thing
+     * {@code arkreq:goal} - the goal a use case's primary actor pursues; the closest thing
      * a use case has to a description, so this is one of the fields the term-co-occurrence read
      * path (issue #108) and the unlinked-mention scan (issue #333) treat as use-case prose text.
      */
-    public static final String USE_CASE_GOAL = NAMESPACE + "useCaseGoal";
+    public static final String USE_CASE_GOAL = NAMESPACE + "goal";
 
     /**
      * {@code arkreq:designScope} - the system/boundary under design a use case is scoped to;
@@ -175,16 +168,16 @@ public final class ArkreqVocabulary {
     public static final String TRIGGER = NAMESPACE + "trigger";
 
     /**
-     * {@code arkreq:useCasePrecondition} - what must hold before a use case runs; optional.
+     * {@code arkreq:precondition} - what must hold before a use case runs; optional.
      * Shared here since issue #333, for the same reason as {@link #DESIGN_SCOPE}.
      */
-    public static final String USE_CASE_PRECONDITION = NAMESPACE + "useCasePrecondition";
+    public static final String USE_CASE_PRECONDITION = NAMESPACE + "precondition";
 
     /**
-     * {@code arkreq:useCasePostcondition} - what holds after a successful use-case run;
+     * {@code arkreq:postcondition} - what holds after a successful use-case run;
      * optional. Shared here since issue #333, for the same reason as {@link #DESIGN_SCOPE}.
      */
-    public static final String USE_CASE_POSTCONDITION = NAMESPACE + "useCasePostcondition";
+    public static final String USE_CASE_POSTCONDITION = NAMESPACE + "postcondition";
 
     /** {@code arkreq:FunctionalRequirement} - the type of a functional requirement. */
     public static final String FUNCTIONAL_REQUIREMENT_TYPE = NAMESPACE + "FunctionalRequirement";
@@ -248,8 +241,8 @@ public final class ArkreqVocabulary {
     /** {@code arkreq:RegulatoryConstraint} - the type of a regulatory constraint. */
     public static final String REGULATORY_CONSTRAINT_TYPE = NAMESPACE + "RegulatoryConstraint";
 
-    /** {@code arkreq:constraintStatement} - the statement of a constraint, multilingual. */
-    public static final String CONSTRAINT_STATEMENT = NAMESPACE + "constraintStatement";
+    /** {@code arkreq:statement} - the statement of a constraint, multilingual. */
+    public static final String CONSTRAINT_STATEMENT = NAMESPACE + "statement";
 
     private ArkreqVocabulary() {
     }

@@ -32,6 +32,7 @@ import de.hauschel.arknet.persistence.ContentGraph;
 import de.hauschel.arknet.persistence.SchemaMigration;
 import de.hauschel.arknet.persistence.SchemaMigrationReport;
 import de.hauschel.arknet.persistence.SchemaMigrationStep;
+import de.hauschel.arknet.persistence.SchemaMigrationSteps;
 import de.hauschel.arknet.persistence.StorageFolderBackup;
 import de.hauschel.arknet.persistence.VersionedWriteFunnel;
 import de.hauschel.arknet.pr.shared.RequirementCode;
@@ -364,7 +365,7 @@ class LegacyLayoutMigrationTest {
         Model before = legacyStoreWithLegacyOnlyForms();
         DatasetLifecycle raw = KognioRdfRequirementRepositoryFactory.persistentLifecycle(storageDir);
         try {
-            LegacyLayoutRun run = migrate(raw);
+            LegacyLayoutRun run = migrate(raw, vocabularyRenames());
             LegacyLayoutMigrationReport report = run.moved();
 
             assertThat(run.outcome()).isEqualTo(SchemaMigrationReport.Outcome.MIGRATED);
@@ -605,7 +606,7 @@ class LegacyLayoutMigrationTest {
         legacyStoreWithLegacyOnlyForms();
         DatasetLifecycle raw = KognioRdfRequirementRepositoryFactory.persistentLifecycle(storageDir);
         try {
-            LegacyLayoutRun run = migrate(raw);
+            LegacyLayoutRun run = migrate(raw, vocabularyRenames());
             LegacyLayoutMigrationReport report = run.moved();
 
             assertThat(report.droppedEdges()).filteredOn(edge -> "FR-12".equals(edge.code())).singleElement()
@@ -885,6 +886,14 @@ class LegacyLayoutMigrationTest {
             assertThat(context).hasNotFailed();
             work.accept(context);
         });
+    }
+
+    /** Step 0900 as the daemon finds it on its classpath; the end state is checked in the target vocabulary. */
+    private static SchemaMigrationStep vocabularyRenames() {
+        return SchemaMigrationSteps.fromClasspath(LegacyLayoutMigrationTest.class.getClassLoader()).steps().stream()
+                .filter(step -> step.id().equals("0900-vocabulary-renames"))
+                .findFirst()
+                .orElseThrow();
     }
 
     private LegacyLayoutRun migrate(DatasetLifecycle raw, SchemaMigrationStep... later) {

@@ -60,7 +60,7 @@ public final class TraceabilityRenderer {
      */
     static final String TRACE_MATRIX_SCOPE =
             "Checked here: which glossary terms (arkreq:usesTerm) each requirement uses and which use "
-                    + "cases realise it through arkreq:stepRealises on any of their steps "
+                    + "cases realise it through arkreq:realises on any of their steps "
                     + "(main flow or extension).\n"
                     + TRACE_MATRIX_NOT_SEEN;
 
@@ -69,7 +69,7 @@ public final class TraceabilityRenderer {
      * left out on request, so their absence does not read as "no requirement uses a term".
      */
     static final String TRACE_MATRIX_SCOPE_WITHOUT_TERMS =
-            "Checked here: which use cases realise each requirement through arkreq:stepRealises on any "
+            "Checked here: which use cases realise each requirement through arkreq:realises on any "
                     + "of their steps (main flow or extension). The glossary terms each requirement uses "
                     + "(arkreq:usesTerm) are left out (withTerms=false).\n"
                     + TRACE_MATRIX_NOT_SEEN;
@@ -189,13 +189,13 @@ public final class TraceabilityRenderer {
      * missing from an inventory whose own description promises "for every role" (issue #147). The
      * "Actors" section applies the same promise one hop further out, to the carrier side: since
      * ADR-37/kogn-io/arknet#405 Part B a Role and an Actor are separate resources, connected only
-     * by {@code arkproc:filledBy} (Role -&gt; Actor), so this section is not the "Roles" section
+     * by {@code arkact:filledBy} (Role -&gt; Actor), so this section is not the "Roles" section
      * under a different name - it lists <em>every</em> actor in the project ({@link
      * TraceabilityGraph#actorIris()}) with the role(s) that occupy it ({@link
      * TraceabilityGraph#rolesFilledBy(String)}), including an actor no role fills yet. Re-wires
      * {@link TraceabilityGraph#actorIris()}, which lost its last production caller when Part C
-     * repointed {@code primaryRole}/{@code supportingRole} away from {@code arkproc:Actor} at
-     * {@code arkproc:Role} (kogn-io/arknet#524 review finding).
+     * repointed {@code primaryRole}/{@code supportingRole} away from {@code arkact:Actor} at
+     * {@code arkact:Role} (kogn-io/arknet#524 review finding).
      *
      * @param projectId the project the graph was read from
      * @param graph       the traceability graph to report on

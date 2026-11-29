@@ -52,16 +52,16 @@ class ArchitectureDecisionsRulesRealStoreTest {
 
     private static final ProjectId PROJECT = new ProjectId("test-project");
     private static final String ARKARCH = "https://w3id.org/arknet/architecture#";
-    private static final String STATUS = ARKARCH + "adrStatus";
+    private static final String STATUS = ARKARCH + "status";
     private static final String DECISION_DATE = ARKARCH + "decisionDate";
     private static final String TODAY = "2026-11-24";
     private static final String PREFIXES = SubmitRealStoreTest.PREFIXES + "@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .\n";
-    private static final String CONSEQUENCE_OK = "[ arknet:position 1 ; arkarch:consequenceStatement \"Links are first-class.\"@en ;"
+    private static final String CONSEQUENCE_OK = "[ arknet:position 1 ; arkarch:statement \"Links are first-class.\"@en ;"
             + " arkarch:consequenceType arkarch:Positive ]";
     private static final String OPTION_OK = "[ arknet:position 1 ; arknet:name \"RDF\"@en ;"
-            + " arkarch:optionRationale \"Links are first-class.\"@en ; arkarch:optionOutcome arkarch:Chosen ]";
+            + " arkarch:rationale \"Links are first-class.\"@en ; arkarch:outcome arkarch:Chosen ]";
     private static final String OPTION_REJECTED = "[ arknet:position 2 ; arknet:name \"JSON\"@en ;"
-            + " arkarch:optionRationale \"No links at all.\"@en ; arkarch:optionOutcome arkarch:OptionRejected ]";
+            + " arkarch:rationale \"No links at all.\"@en ; arkarch:outcome arkarch:OptionRejected ]";
 
     @TempDir
     Path storageRoot;
@@ -87,8 +87,8 @@ class ArchitectureDecisionsRulesRealStoreTest {
     }
 
     private static String adr(final String name, final String context, final String decision, final String more) {
-        return "[] a arkres:Create ; arkres:object _:adr .\n_:adr a arkarch:ArchitectureDecisionRecord ;"
-                + " arknet:name " + name + " ; arkarch:adrContext " + context + " ; arkarch:adrDecision " + decision
+        return "[] a arkres:Create ; arkres:object _:adr .\n_:adr a arkarch:ADR ;"
+                + " arknet:name " + name + " ; arkarch:context " + context + " ; arkarch:decision " + decision
                 + " ; " + more + " .\n";
     }
 
@@ -103,18 +103,18 @@ class ArchitectureDecisionsRulesRealStoreTest {
                 Arguments.of("empty name", adr("\"\"@en", "\"Needs links.\"@en", "\"Use RDF.\"@en",
                         "arkarch:consequence " + CONSEQUENCE_OK), "arknet:name"),
                 Arguments.of("blank context", adr("\"Use RDF\"@en", "\"        \"@en", "\"Use RDF.\"@en",
-                        "arkarch:consequence " + CONSEQUENCE_OK), "arkarch:adrContext"),
+                        "arkarch:consequence " + CONSEQUENCE_OK), "arkarch:context"),
                 Arguments.of("blank decision", adr("\"Use RDF\"@en", "\"Needs links.\"@en", "\"        \"@en",
-                        "arkarch:consequence " + CONSEQUENCE_OK), "arkarch:adrDecision"),
+                        "arkarch:consequence " + CONSEQUENCE_OK), "arkarch:decision"),
                 Arguments.of("blank consequence statement", valid("arkarch:consequence [ arknet:position 1 ;"
-                        + " arkarch:consequenceStatement \"        \"@en ; arkarch:consequenceType arkarch:Positive ]"),
-                        "arkarch:consequenceStatement"),
+                        + " arkarch:statement \"        \"@en ; arkarch:consequenceType arkarch:Positive ]"),
+                        "arkarch:statement"),
                 Arguments.of("blank option name", valid("arkarch:consideredOption [ arknet:position 1 ;"
-                        + " arknet:name \" \"@en ; arkarch:optionRationale \"Links are first-class.\"@en ;"
-                        + " arkarch:optionOutcome arkarch:Chosen ]"), "arknet:name"),
+                        + " arknet:name \" \"@en ; arkarch:rationale \"Links are first-class.\"@en ;"
+                        + " arkarch:outcome arkarch:Chosen ]"), "arknet:name"),
                 Arguments.of("blank option rationale", valid("arkarch:consideredOption [ arknet:position 1 ;"
-                        + " arknet:name \"RDF\"@en ; arkarch:optionRationale \"        \"@en ;"
-                        + " arkarch:optionOutcome arkarch:Chosen ]"), "arkarch:optionRationale"),
+                        + " arknet:name \"RDF\"@en ; arkarch:rationale \"        \"@en ;"
+                        + " arkarch:outcome arkarch:Chosen ]"), "arkarch:rationale"),
                 Arguments.of("self relatedTo", valid("arkarch:relatedTo _:adr"), "itself"),
                 Arguments.of("self supersededBy", valid("arkarch:supersededBy _:adr"), "itself"),
                 Arguments.of("a proposed decision with a date", valid("arkarch:decisionDate \"2026-01-01\"^^xsd:date"),
@@ -161,13 +161,13 @@ class ArchitectureDecisionsRulesRealStoreTest {
             cases.add(Arguments.of("context " + escape, adr("\"Use RDF\"@en", blank, "\"Use RDF.\"@en", "")));
             cases.add(Arguments.of("decision " + escape, adr("\"Use RDF\"@en", "\"Needs links.\"@en", blank, "")));
             cases.add(Arguments.of("statement " + escape, valid("arkarch:consequence [ arknet:position 1 ;"
-                    + " arkarch:consequenceStatement " + blank + " ; arkarch:consequenceType arkarch:Positive ]")));
+                    + " arkarch:statement " + blank + " ; arkarch:consequenceType arkarch:Positive ]")));
             cases.add(Arguments.of("option name " + escape, valid("arkarch:consideredOption [ arknet:position 1 ;"
-                    + " arknet:name " + blank + " ; arkarch:optionRationale \"Links.\"@en ;"
-                    + " arkarch:optionOutcome arkarch:Chosen ]")));
+                    + " arknet:name " + blank + " ; arkarch:rationale \"Links.\"@en ;"
+                    + " arkarch:outcome arkarch:Chosen ]")));
             cases.add(Arguments.of("rationale " + escape, valid("arkarch:consideredOption [ arknet:position 1 ;"
-                    + " arknet:name \"RDF\"@en ; arkarch:optionRationale " + blank
-                    + " ; arkarch:optionOutcome arkarch:Chosen ]")));
+                    + " arknet:name \"RDF\"@en ; arkarch:rationale " + blank
+                    + " ; arkarch:outcome arkarch:Chosen ]")));
         }
         return cases.build();
     }
@@ -193,7 +193,7 @@ class ArchitectureDecisionsRulesRealStoreTest {
     void aDecisionIsNotCreatedDecided() {
         // when
         SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class,
-                () -> submit(valid("arkarch:adrStatus arkarch:Accepted")));
+                () -> submit(valid("arkarch:status arkarch:Accepted")));
 
         // then
         assertTrue(rejected.getMessage().contains("starts in the status " + ARKARCH + "Proposed"),
@@ -261,7 +261,7 @@ class ArchitectureDecisionsRulesRealStoreTest {
 
         // when
         SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class, () -> submit(
-                "[] a arkres:Update ; arkres:object <" + adr + "> ; arkres:set [ arkarch:adrStatus arkarch:" + status
+                "[] a arkres:Update ; arkres:object <" + adr + "> ; arkres:set [ arkarch:status arkarch:" + status
                         + " ] ; arkres:clear arkarch:decisionDate .\n"));
 
         // then
@@ -309,7 +309,7 @@ class ArchitectureDecisionsRulesRealStoreTest {
         submit("[] a arkres:RemoveFrom ; arkres:object <" + adr + "> ; arkres:field arkarch:consideredOption ;"
                 + " arkres:position 1 .\n[] a arkres:AddTo ; arkres:object <" + adr + "> ;"
                 + " arkres:field arkarch:consideredOption ; arkres:value " + OPTION_OK.replace("arknet:position 1 ; ", "")
-                + " .\n[] a arkres:Update ; arkres:object <" + adr + "> ; arkres:set [ arkarch:adrStatus arkarch:Accepted ] .\n");
+                + " .\n[] a arkres:Update ; arkres:object <" + adr + "> ; arkres:set [ arkarch:status arkarch:Accepted ] .\n");
 
         // then
         assertEquals(Set.of(ARKARCH + "Accepted"), field(adr, STATUS));
@@ -372,7 +372,7 @@ class ArchitectureDecisionsRulesRealStoreTest {
         SubmitRejectedException keepingEdge = assertThrows(SubmitRejectedException.class,
                 () -> setStatus(superseded, "Accepted", ""));
         submit("[] a arkres:Update ; arkres:object <" + superseded + "> ;"
-                + " arkres:set [ arkarch:adrStatus arkarch:Accepted ] ; arkres:clear arkarch:supersededBy .\n");
+                + " arkres:set [ arkarch:status arkarch:Accepted ] ; arkres:clear arkarch:supersededBy .\n");
 
         // then
         assertTrue(keepingEdge.getMessage().contains("clears arkarch:supersededBy"), keepingEdge.getMessage());
@@ -396,7 +396,7 @@ class ArchitectureDecisionsRulesRealStoreTest {
 
         // then: a later write on the start of the chain still passes its superseded successor
         assertDoesNotThrow(() -> submit("[] a arkres:AddTo ; arkres:object <" + first + "> ;"
-                + " arkres:field arkarch:consequence ; arkres:value [ arkarch:consequenceStatement \"Found later.\"@en ;"
+                + " arkres:field arkarch:consequence ; arkres:value [ arkarch:statement \"Found later.\"@en ;"
                 + " arkarch:consequenceType arkarch:Neutral ] .\n"));
         assertEquals(Set.of(ARKARCH + "Superseded"), field(second, STATUS));
     }
@@ -464,8 +464,8 @@ class ArchitectureDecisionsRulesRealStoreTest {
         SubmitRejectedException rewritten = assertThrows(SubmitRejectedException.class, () -> submit(
                 "[] a arkres:Update ; arkres:object <" + adr + "> ; arkres:set [ arknet:name \"Use RDF 1.2\"@en ] .\n"));
         submit("[] a arkres:Update ; arkres:object <" + adr + "> ; arkres:set [ arknet:name \"RDF nutzen\"@de ;"
-                + " arkarch:adrContext \"Ressourcen brauchen Identitaeten.\"@de ;"
-                + " arkarch:adrDecision \"Jede Ressource ist RDF.\"@de ] .\n");
+                + " arkarch:context \"Ressourcen brauchen Identitaeten.\"@de ;"
+                + " arkarch:decision \"Jede Ressource ist RDF.\"@de ] .\n");
 
         // then
         assertTrue(rewritten.getMessage().contains("https://w3id.org/arknet/resource#fieldGroup"),
@@ -517,15 +517,15 @@ class ArchitectureDecisionsRulesRealStoreTest {
         // when
         SubmitRejectedException rewritten = assertThrows(SubmitRejectedException.class, () -> submit(
                 "[] a arkres:UpdateIn ; arkres:object <" + adr + "> ; arkres:field arkarch:consequence ;"
-                        + " arkres:position 1 ; arkres:set [ arkarch:consequenceStatement \"Links matter.\"@en ] .\n"));
+                        + " arkres:position 1 ; arkres:set [ arkarch:statement \"Links matter.\"@en ] .\n"));
         submit("[] a arkres:UpdateIn ; arkres:object <" + adr + "> ; arkres:field arkarch:consequence ;"
-                + " arkres:position 1 ; arkres:set [ arkarch:consequenceStatement \"Verweise sind erstrangig.\"@de ] .\n");
+                + " arkres:position 1 ; arkres:set [ arkarch:statement \"Verweise sind erstrangig.\"@de ] .\n");
 
         // then
         assertTrue(rewritten.getMessage().contains("only grow"), rewritten.getMessage());
         assertEquals(Set.of(consequence), field(adr, ARKARCH + "consequence"));
         assertEquals(Set.of("Links are first-class.", "Verweise sind erstrangig."),
-                field(consequence, ARKARCH + "consequenceStatement"));
+                field(consequence, ARKARCH + "statement"));
     }
 
     @Test
@@ -536,7 +536,7 @@ class ArchitectureDecisionsRulesRealStoreTest {
         // when
         SubmitResult appended = submit("[] a arkres:AddTo ; arkres:object <" + adr + "> ;"
                 + " arkres:field arkarch:consideredOption ; arkres:value [ arknet:name \"JSON\"@en ;"
-                + " arkarch:optionRationale \"No links.\"@en ; arkarch:optionOutcome arkarch:OptionRejected ] .\n");
+                + " arkarch:rationale \"No links.\"@en ; arkarch:outcome arkarch:OptionRejected ] .\n");
 
         // then
         assertEquals(1, appended.changes().size());
@@ -553,7 +553,7 @@ class ArchitectureDecisionsRulesRealStoreTest {
     }
 
     private void setStatus(final String adr, final String status, final String more) {
-        submit("[] a arkres:Update ; arkres:object <" + adr + "> ; arkres:set [ arkarch:adrStatus arkarch:" + status
+        submit("[] a arkres:Update ; arkres:object <" + adr + "> ; arkres:set [ arkarch:status arkarch:" + status
                 + (more.isEmpty() ? "" : " ; " + more) + " ] .\n");
     }
 

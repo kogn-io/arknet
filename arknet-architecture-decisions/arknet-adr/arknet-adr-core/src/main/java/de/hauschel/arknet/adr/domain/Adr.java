@@ -17,7 +17,7 @@ import de.hauschel.arknet.kernel.ProjectId;
 /**
  * A single architecture decision under management: a documented decision with its context, the
  * decision itself, its consequences and the options that were considered
- * ({@code arkarch:ArchitectureDecisionRecord}, Nygard/MADR style).
+ * ({@code arkarch:ADR}, Nygard/MADR style).
  *
  * <p>Value object of the ADR component. All invariants are enforced in the compact constructor;
  * instances are immutable and their collections are defensively copied.</p>

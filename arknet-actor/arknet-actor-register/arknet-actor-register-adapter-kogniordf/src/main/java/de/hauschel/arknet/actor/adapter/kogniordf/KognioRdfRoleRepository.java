@@ -66,10 +66,10 @@ import de.hauschel.arknet.persistence.VersionedWriteFunnel;
  * {@code actor-shapes.ttl}/{@code arknet-actor.ttl}. Both write into the one content graph
  * ({@link ContentGraph#GRAPH_IRI}) every component of a project shares.
  *
- * <p>Maps a {@link Role} to its opaque {@link RoleId} as the subject IRI: {@code arkproc:Role},
+ * <p>Maps a {@link Role} to its opaque {@link RoleId} as the subject IRI: {@code arkact:Role},
  * the mandatory {@code dcterms:identifier} (the business code {@code ROLE-1}), one or more
  * language-tagged {@code arknet:name} literals, zero or more language-tagged
- * {@code arknet:description} literals, and zero or more {@code arkproc:filledBy} edges to whichever
+ * {@code arknet:description} literals, and zero or more {@code arkact:filledBy} edges to whichever
  * actors occupy the role.</p>
  *
  * <p><strong>Multilingual {@code name}/{@code description}, mirroring
@@ -83,7 +83,7 @@ import de.hauschel.arknet.persistence.VersionedWriteFunnel;
  * including the issue #258 sweep of a stale untagged sibling of a default-language write. See
  * {@link Role}'s own javadoc for why this hexagon's two resource types disagree on tagging.</p>
  *
- * <p><strong>{@code arkproc:filledBy} is validated by {@code sh:class arkproc:Actor}.</strong> The
+ * <p><strong>{@code arkact:filledBy} is validated by {@code sh:class arkact:Actor}.</strong> The
  * occupants' own triples live in their slices, not in this role's candidate graph, so
  * {@link #occupantContext} hands every occupant's full slice to the gate as validation-only asserted
  * context (never persisted here) - the whole slice, not a bare type triple, because {@code
@@ -120,11 +120,11 @@ public class KognioRdfRoleRepository implements RoleRepository {
     /**
      * The predicates that, if found pointing at a role, block its deletion: a use case's
      * {@code arkreq:primaryRole}/{@code supportingRole} (ADR-37/kogn-io/arknet#405 Part C, which
-     * repointed both edges here from {@code arkproc:Actor}). {@code
+     * repointed both edges here from {@code arkact:Actor}). {@code
      * ReferenceGuardsCoverEveryOntologyEdgeTest#
      * everyPropertyRangingOverARoleBlocksTheRolesDeletion} in {@code arknet-architecture-tests}
      * holds this map against every property the shipped ontologies declare with
-     * {@code rdfs:range arkproc:Role}, so a future one cannot ship unnoticed either.
+     * {@code rdfs:range arkact:Role}, so a future one cannot ship unnoticed either.
      */
     private static final Map<String, String> REFERENCING_PREDICATES = Map.of(
             ArkreqVocabulary.PRIMARY_ROLE, "primaryRole",
@@ -173,7 +173,7 @@ public class KognioRdfRoleRepository implements RoleRepository {
 
     /**
      * The validation-only asserted context for {@code actshapes:Role-filledBy}'s
-     * {@code sh:class arkproc:Actor}: every occupant's full slice as it stands in the content graph,
+     * {@code sh:class arkact:Actor}: every occupant's full slice as it stands in the content graph,
      * never persisted here. The whole slice, not a bare type triple, because {@code ActorShape}
      * targets the same class and demands a name and a concrete subtype of it. An occupant with no
      * triples contributes nothing and so fails the class check.
@@ -242,7 +242,7 @@ public class KognioRdfRoleRepository implements RoleRepository {
     /**
      * Builds the candidate graph for one role's triples: the type, the identifier, the name (tagged
      * {@code nameTag}), the optional description (tagged {@code descriptionTag}) and every
-     * {@code arkproc:filledBy} edge. Shared by {@link #create} and {@link #compareAndUpdate} -
+     * {@code arkact:filledBy} edge. Shared by {@link #create} and {@link #compareAndUpdate} -
      * never more than one {@code name}/{@code description} each, since preserving every other
      * language variant is {@link #replaceTriplesForUpdate}'s job.
      */
@@ -682,7 +682,7 @@ public class KognioRdfRoleRepository implements RoleRepository {
     }
 
     /**
-     * Reads the {@code arkproc:filledBy} edges of one role back as opaque actor identities.
+     * Reads the {@code arkact:filledBy} edges of one role back as opaque actor identities.
      * {@code FILTER(isIRI(?a))} mirrors {@code KognioRdfUseCaseRepository#readSupportingActors}:
      * the property carries no {@code sh:class}/{@code sh:nodeKind} it does not itself declare
      * beyond IRI-ness, so a store-first edge may in principle target a blank node, which

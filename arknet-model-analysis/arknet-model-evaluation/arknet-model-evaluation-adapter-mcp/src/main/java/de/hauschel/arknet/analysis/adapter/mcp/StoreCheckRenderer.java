@@ -146,7 +146,7 @@ public final class StoreCheckRenderer {
                 .append(findings.size() == 1 ? " main-flow step has" : " main-flow steps have")
                 .append(" no acceptance criterion behind them.");
         if (!unrealised.isEmpty()) {
-            rendered.append("\n\nNo requirement (arkreq:stepRealises missing):")
+            rendered.append("\n\nNo requirement (arkreq:realises missing):")
                     .append("\n\n| Use case | Step |\n| --- | --- |");
             for (final StepAcceptanceCheck.Finding finding : unrealised) {
                 rendered.append("\n| ").append(finding.useCaseCode())

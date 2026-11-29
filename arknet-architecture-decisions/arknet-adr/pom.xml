@@ -12,7 +12,7 @@
 
     <artifactId>arknet-adr</artifactId>
     <packaging>pom</packaging>
-    <description>Architecture decision record component (hexagonal): arkarch:ArchitectureDecisionRecord mintable store-first (adr_add/adr_list/adr_get/adr_set_status/adr_supersede) as its own hexagon</description>
+    <description>Architecture decision record component (hexagonal): arkarch:ADR mintable store-first (adr_add/adr_list/adr_get/adr_set_status/adr_supersede) as its own hexagon</description>
 
     <modules>
         <module>arknet-adr-core</module>

@@ -1,2 +1,6 @@
 # Schema migration steps of arknet-app (format: SchemaMigrationSteps). An id that reached a release is frozen.
 0000-legacy-layout java de.hauschel.arknet.mcp.dataset.LegacyLayoutMigration
+# The vocabulary renames of 0.13.0 (#745, #442): one table in three parts, each shipped by the ontology module
+# whose vocabulary it renames; listed here, where every ontology module is on the classpath, so a missing part
+# fails the start instead of leaving its renames out.
+0900-vocabulary-renames table META-INF/arknet/0900-vocabulary-renames-actor.tsv META-INF/arknet/0900-vocabulary-renames-architecture-decisions.tsv META-INF/arknet/0900-vocabulary-renames-product-requirements.tsv

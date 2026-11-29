@@ -63,7 +63,7 @@ class TextSearchRealStoreTest {
         submit.submit(SubmitRealStoreTest.PROJECT, SubmitRealStoreTest.PREFIXES + """
                 [] a arkres:Create ; arkres:object _:fr .
                 _:fr a arkreq:FunctionalRequirement ; dcterms:title "Login"@en ; dcterms:description "Logs in."@en ;
-                    arkreq:acceptanceCriterion [ arkreq:position 1 ; arkreq:criterionText "Needs a zzzvalidcredential."@en ] .
+                    arkreq:acceptanceCriterion [ arknet:position 1 ; arkreq:criterionText "Needs a zzzvalidcredential."@en ] .
                 """);
 
         // when
@@ -81,16 +81,16 @@ class TextSearchRealStoreTest {
                 [] a arkres:Create ; arkres:object _:fr .
                 _:fr a arkreq:FunctionalRequirement ; dcterms:title "Model zzzshared"@en ;
                     dcterms:description "Writes."@en ;
-                    arkreq:acceptanceCriterion [ arkreq:position 1 ; arkreq:criterionText "Works."@en ] .
+                    arkreq:acceptanceCriterion [ arknet:position 1 ; arkreq:criterionText "Works."@en ] .
                 [] a arkres:Create ; arkres:object _:actor .
-                _:actor a arkproc:HumanActor ; arknet:name "Architect"@en .
+                _:actor a arkact:HumanActor ; arknet:name "Architect"@en .
                 [] a arkres:Create ; arkres:object _:role .
-                _:role a arkproc:Role ; arknet:name "Modeller"@en ; arkproc:filledBy _:actor .
+                _:role a arkact:Role ; arknet:name "Modeller"@en ; arkact:filledBy _:actor .
                 [] a arkres:Create ; arkres:object _:uc .
-                _:uc a arkreq:UseCase ; dcterms:title "Model"@en ; arkreq:useCaseGoal "Modelled."@en ;
+                _:uc a arkreq:UseCase ; dcterms:title "Model"@en ; arkreq:goal "Modelled."@en ;
                     arkreq:primaryRole _:role ; oslc_rm:satisfies _:fr ;
-                    arkreq:mainStep [ arkreq:position 1 ; arkreq:stepText "Writes zzzshared."@en ;
-                        arkreq:stepRealises _:fr ] .
+                    arkreq:mainStep [ arknet:position 1 ; arkreq:stepText "Writes zzzshared."@en ;
+                        arkreq:realises _:fr ] .
                 """);
 
         // when

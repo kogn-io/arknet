@@ -9,7 +9,7 @@ import java.util.Objects;
 
 /**
  * A named function in which someone or something acts or holds an interest, named independently
- * of who fills it ({@code arkproc:Role}, ADR-37/kogn-io/arknet#405).
+ * of who fills it ({@code arkact:Role}, ADR-37/kogn-io/arknet#405).
  *
  * <p>Value object of the actor component, mirroring {@link Actor}'s own shape: all invariants are
  * enforced in the compact constructor; instances are immutable. Unlike {@link Actor}, a role is
@@ -33,7 +33,7 @@ import java.util.Objects;
  * FR-10 label-equality rule, not the tagging - see {@link Actor}'s own javadoc.</p>
  *
  * <p><strong>{@link #filledBy()} carries opaque identity, not a business code.</strong> The
- * occupancy edge ({@code arkproc:filledBy}) survives an occupant being relabelled, and reading it
+ * occupancy edge ({@code arkact:filledBy}) survives an occupant being relabelled, and reading it
  * back needs no join against a business-label index. It reuses {@link ActorId} directly rather than
  * introducing a distinct {@code ActorRef} wrapper (the shape {@code ConstraintRef} adds over
  * {@code ConstraintId} in the requirements component): {@link Actor} is this hexagon's only other
@@ -53,7 +53,7 @@ import java.util.Objects;
  *                    Optional (may be {@code null}), but never blank when present
  * @param filledBy    the actors currently occupying this role, deduplicated and canonically
  *                    ordered by identity (the edge is an RDF set, so the caller's order carries no
- *                    meaning and must not reach equality); maps to {@code arkproc:filledBy}. Never
+ *                    meaning and must not reach equality); maps to {@code arkact:filledBy}. Never
  *                    {@code null}, may be empty - an unfilled role
  */
 public record Role(
@@ -77,7 +77,7 @@ public record Role(
         if (filledBy.stream().anyMatch(Objects::isNull)) {
             throw new IllegalArgumentException("filledBy must not contain a null actor identity");
         }
-        // Deduplicated and canonically ordered (not merely defensively copied): arkproc:filledBy
+        // Deduplicated and canonically ordered (not merely defensively copied): arkact:filledBy
         // is an RDF edge, i.e. an unordered set, so neither a repeated mention nor the order a
         // caller happened to name the occupants in may reach this record's equality - otherwise
         // re-stating the same occupancy in a different order would read as a change and cost a

@@ -11,7 +11,7 @@
     </parent>
 
     <artifactId>arknet-adr-adapter-kogniordf</artifactId>
-    <description>Out-adapter: implements AdrRepository on top of kognio-rdf (embeddable RDF substrate). Architecture decisions are persisted as arkarch:ArchitectureDecisionRecord.</description>
+    <description>Out-adapter: implements AdrRepository on top of kognio-rdf (embeddable RDF substrate). Architecture decisions are persisted as arkarch:ADR.</description>
 
     <dependencies>
         <dependency>

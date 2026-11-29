@@ -67,7 +67,7 @@ public final class Prefixes {
 
     /**
      * The default arknet bindings: instance namespaces (requirement, term, actor) plus the
-     * standard vocabularies the bounded contexts write (arkreq, arkproc, arkarch, arkddd,
+     * standard vocabularies the bounded contexts write (arkreq, arkact, arkarch, arkddd,
      * arknet core, skos, dcterms, rdf, rdfs, xsd).
      *
      * <p>No binding for the library versioning's vocabulary: {@code StoreReader} reads the
@@ -83,7 +83,7 @@ public final class Prefixes {
                 new Prefix("act", MODEL_INSTANCE_BASE + "actor/"),
                 new Prefix("arknet", "https://w3id.org/arknet/core#"),
                 new Prefix("arkreq", "https://w3id.org/arknet/requirements#"),
-                new Prefix("arkproc", "https://w3id.org/arknet/process#"),
+                new Prefix("arkact", "https://w3id.org/arknet/actor#"),
                 new Prefix("arkarch", "https://w3id.org/arknet/architecture#"),
                 new Prefix("arkddd", "https://w3id.org/arknet/ddd#"),
                 new Prefix("skos", "http://www.w3.org/2004/02/skos/core#"),

@@ -190,8 +190,8 @@ import de.hauschel.arknet.ul.domain.TermReferencedException;
  * with one shared {@link DisplayLocale} instance.</p>
  *
  * <p><strong>No actor facet (since issue #336).</strong> A term used to be optionally
- * double-typed as an {@code arkproc:Actor} subtype ({@code HumanActor}/{@code SystemActor}/
- * {@code LegalActor}) with an optional {@code arkproc:actorRole} literal - that facet has been
+ * double-typed as an {@code arkact:Actor} subtype ({@code HumanActor}/{@code SystemActor}/
+ * {@code LegalActor}) with an optional {@code arkact:actorRole} literal - that facet has been
  * removed without replacement. Actors now live in {@code arknet-actor}'s own register, one
  * ungoverned resource type in its own named graph; a glossary term is a {@code skos:Concept}
  * and nothing more.</p>
@@ -628,7 +628,7 @@ public class KognioRdfTermRepository implements TermRepository {
      * supportingActor} - kept only because a store filled before issue #336 moved actor resolution
      * off glossary terms could still carry such an edge - is gone with ADR-37/kogn-io/arknet#405
      * Part C: those two properties were renamed to {@code arkreq:primaryRole}/{@code supportingRole}
-     * and now range over {@code arkproc:Role}, not {@code skos:Concept}, so no edge of theirs can
+     * and now range over {@code arkact:Role}, not {@code skos:Concept}, so no edge of theirs can
      * ever point at a term again, compatibility or not. Keys
      * are the absolute predicate IRIs this adapter and its siblings write; values are the
      * human-readable shorthand {@link de.hauschel.arknet.ul.domain.TermReferencedException} names

@@ -18,6 +18,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import de.hauschel.arknet.persistence.ArknetVocabulary;
 import de.hauschel.arknet.persistence.ArkarchVocabulary;
 import de.hauschel.arknet.persistence.ArkdddVocabulary;
 import de.hauschel.arknet.persistence.ArkprocVocabulary;
@@ -125,7 +126,7 @@ class SubmitLostUpdateRealStoreConcurrencyTest {
                 .with(ArkreqVocabulary.USE_CASE_GOAL, text("A decision is recorded.", EN))
                 .with(ArkreqVocabulary.PRIMARY_ROLE, iri(role))
                 .with(ArkreqVocabulary.MAIN_STEP, Node.fields()
-                        .with(ArkreqVocabulary.POSITION, integer(1))
+                        .with(ArknetVocabulary.POSITION, integer(1))
                         .with(ArkreqVocabulary.STEP_TEXT, text("Writes the decision.", EN)).value())));
 
         // when

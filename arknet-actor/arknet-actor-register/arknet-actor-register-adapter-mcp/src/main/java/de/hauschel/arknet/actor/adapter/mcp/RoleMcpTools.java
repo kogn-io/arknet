@@ -88,7 +88,7 @@ public final class RoleMcpTools {
 
     /**
      * The model name of the occupancy edge {@code role_update}'s {@code filledBy} replaces - the
-     * local name of {@code arkproc:filledBy}, the same vocabulary {@code store_check} names fields
+     * local name of {@code arkact:filledBy}, the same vocabulary {@code store_check} names fields
      * in. Names the field in the diff line {@code role_update} prepends when the write leaves the
      * occupancy holding a different set than before (kogn-io/arknet#598).
      */

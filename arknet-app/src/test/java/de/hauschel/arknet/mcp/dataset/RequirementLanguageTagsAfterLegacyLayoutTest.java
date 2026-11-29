@@ -17,6 +17,8 @@ import de.hauschel.arknet.persistence.ContentGraph;
 import de.hauschel.arknet.persistence.SchemaMigrationReport;
 import de.hauschel.arknet.req.adapter.kogniordf.KognioRdfRequirementRepositoryFactory;
 import de.hauschel.arknet.req.adapter.kogniordf.migration.RequirementLanguageTagsStep;
+import de.hauschel.arknet.persistence.SchemaMigrationStep;
+import de.hauschel.arknet.persistence.SchemaMigrationSteps;
 import io.kogn.rdf.dataset.hosting.DatasetHandle;
 import io.kogn.rdf.dataset.hosting.DatasetId;
 import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
@@ -52,7 +54,8 @@ class RequirementLanguageTagsAfterLegacyLayoutTest {
             update(raw, SYSTEM, registryRecordWithGermanDefaultLanguage());
 
             // when
-            LegacyLayoutRun run = LegacyLayoutRun.migrate(raw, DATASET, storageDir, new RequirementLanguageTagsStep());
+            LegacyLayoutRun run = LegacyLayoutRun.migrate(raw, DATASET, storageDir, new RequirementLanguageTagsStep(),
+                    vocabularyRenames());
 
             // then
             assertThat(run.outcome()).isEqualTo(SchemaMigrationReport.Outcome.MIGRATED);
@@ -103,5 +106,14 @@ class RequirementLanguageTagsAfterLegacyLayoutTest {
                     .map(row -> row.getValue("o").orElseThrow().ntriplesString())
                     .toList();
         }
+    }
+
+    /** Step 0900 as the daemon finds it on its classpath; the end state is checked in the target vocabulary. */
+    private static SchemaMigrationStep vocabularyRenames() {
+        return SchemaMigrationSteps.fromClasspath(RequirementLanguageTagsAfterLegacyLayoutTest.class.getClassLoader())
+                .steps().stream()
+                .filter(step -> step.id().equals("0900-vocabulary-renames"))
+                .findFirst()
+                .orElseThrow();
     }
 }

@@ -28,11 +28,11 @@ import de.hauschel.arknet.kernel.ProjectId;
  * their own referenced resources.</p>
  *
  * <p><strong>The type check the SHACL shape cannot do.</strong> {@code arkreq:primaryRole}'s
- * {@code sh:class arkproc:Role} constraint is asserted by the out-adapter as validation-only
+ * {@code sh:class arkact:Role} constraint is asserted by the out-adapter as validation-only
  * context for whichever identity this port resolves - the shape trusts that assertion rather
  * than verifying it against the store, so <em>this</em> lookup is where a use case actually gets
  * rejected for naming an {@code ACTOR-N} code (or any other non-role resource) instead of a
- * {@code ROLE-N} one; a resolved identity that is not really an {@code arkproc:Role} would
+ * {@code ROLE-N} one; a resolved identity that is not really an {@code arkact:Role} would
  * otherwise reach the out-adapter unchecked.</p>
  *
  * <p>Called once, at the moment a use case is written - not on every subsequent read. An
@@ -50,7 +50,7 @@ public interface RoleLookup {
      * @param roleCode  the role's human-readable business code, e.g. {@code ROLE-4}
      * @return the resolved role's opaque subject identity
      * @throws RuntimeException if {@code roleCode} is unknown within {@code projectId}, or names
-     *                          a resource that is not an {@code arkproc:Role} (e.g. an
+     *                          a resource that is not an {@code arkact:Role} (e.g. an
      *                          {@code ACTOR-N} code). The concrete signal type is deliberately not
      *                          fixed by this port: a real implementation's {@code
      *                          UnresolvedReferenceException} lives in {@code

@@ -27,7 +27,7 @@ class OntologyVersionsTest {
         assertThat(versions).containsOnlyKeys(
                 "https://w3id.org/arknet/core",
                 "https://w3id.org/arknet/ddd",
-                "https://w3id.org/arknet/process",
+                "https://w3id.org/arknet/actor",
                 "https://w3id.org/arknet/requirements",
                 "https://w3id.org/arknet/architecture",
                 "https://w3id.org/arknet/provenance",
@@ -52,14 +52,14 @@ class OntologyVersionsTest {
     }
 
     /**
-     * The scan reads the ontology header, not the first version literal it can find: the actor
-     * module's ontology IRI is {@code .../process}, not {@code .../actor}, so a scan that guessed
-     * the IRI from the file name would mislabel it.
+     * The scan reads the ontology header, not the first version literal it can find: the module is
+     * named by the IRI its {@code owl:Ontology} declares, which for the actor module is
+     * {@code .../actor} since the namespace moved from {@code process#} (kogn-io/arknet#745).
      */
     @Test
     void namesTheModuleByItsOwnOntologyIriNotByItsFileName() {
         assertThat(OntologyVersions.read("/arknet-actor.ttl"))
                 .hasValueSatisfying(module ->
-                        assertThat(module.iri()).isEqualTo("https://w3id.org/arknet/process"));
+                        assertThat(module.iri()).isEqualTo("https://w3id.org/arknet/actor"));
     }
 }

@@ -177,7 +177,7 @@ class KognioRdfUseCaseRepositoryTest {
     private void seedRole(ProjectId project, String slug, String name) {
         seed(project, ROLE_GRAPH,
                 "<https://w3id.org/arknet/model/role/" + slug + "> "
-                        + "a <https://w3id.org/arknet/process#Role> ; "
+                        + "a <https://w3id.org/arknet/actor#Role> ; "
                         + "<http://purl.org/dc/terms/identifier> \"ROLE-" + slug + "\" ; "
                         + "<https://w3id.org/arknet/core#name> \"" + name + "\"@en .");
     }
@@ -200,7 +200,7 @@ class KognioRdfUseCaseRepositoryTest {
                 "<https://w3id.org/arknet/model/constraint/" + slug + "> "
                         + "a <https://w3id.org/arknet/requirements#TechnicalConstraint> ; "
                         + "<http://purl.org/dc/terms/title> \"" + slug + "\" ; "
-                        + "<https://w3id.org/arknet/requirements#constraintStatement> \"Must hold.\" .");
+                        + "<https://w3id.org/arknet/requirements#statement> \"Must hold.\" .");
     }
 
     private static UseCase placeOrder() {
@@ -221,7 +221,7 @@ class KognioRdfUseCaseRepositoryTest {
     /**
      * ADR-64: a step keeps its opaque fragment name when a sibling is removed, an unchanged
      * extension keeps its name when another is inserted before it, a new child gets a name never
-     * handed out before, and the read order follows {@code arkreq:position}, not the name: the ids
+     * handed out before, and the read order follows {@code arknet:position}, not the name: the ids
      * are minted in descending lexical order, against the positions.
      */
     @Test
@@ -270,7 +270,7 @@ class KognioRdfUseCaseRepositoryTest {
     private java.util.Map<String, String> childFragmentsByPosition(String subject, String edgeLocalName) {
         String query = "SELECT ?c ?pos WHERE { GRAPH <https://w3id.org/arknet/model/content> { <" + subject
                 + "> <https://w3id.org/arknet/requirements#" + edgeLocalName + "> ?c . "
-                + "?c <https://w3id.org/arknet/requirements#position> ?pos } }";
+                + "?c <https://w3id.org/arknet/core#position> ?pos } }";
         java.util.Map<String, String> byPosition = new java.util.HashMap<>();
         try (DatasetHandle handle = lifecycle.acquire(new DatasetId(PROJECT_A.value()))) {
             handle.sparqlQuery().select(query).forEach(row -> byPosition.put(
@@ -557,12 +557,12 @@ class KognioRdfUseCaseRepositoryTest {
                 "<https://w3id.org/arknet/id/uc-orphan> "
                         + "a <https://w3id.org/arknet/requirements#UseCase> ; "
                         + "<http://purl.org/dc/terms/title> \"Orphan use case\" ; "
-                        + "<https://w3id.org/arknet/requirements#useCaseGoal> \"Some goal\" ; "
+                        + "<https://w3id.org/arknet/requirements#goal> \"Some goal\" ; "
                         + "<https://w3id.org/arknet/requirements#primaryRole> _:orphanRole ; "
                         + "<https://w3id.org/arknet/requirements#mainStep> <https://w3id.org/arknet/id/uc-orphan-s1> ; "
                         + "<http://purl.org/dc/terms/identifier> \"" + orphanCode.value() + "\" . "
                         + "<https://w3id.org/arknet/id/uc-orphan-s1> a <https://w3id.org/arknet/requirements#Step> ; "
-                        + "<https://w3id.org/arknet/requirements#position> 1 ; "
+                        + "<https://w3id.org/arknet/core#position> 1 ; "
                         + "<https://w3id.org/arknet/requirements#stepText> \"Do it\" .");
 
         List<UseCase> all = repository.findAll(PROJECT_A, null);
@@ -589,11 +589,11 @@ class KognioRdfUseCaseRepositoryTest {
                 "<https://w3id.org/arknet/id/uc-legacy> "
                         + "a <https://w3id.org/arknet/requirements#UseCase> ; "
                         + "<http://purl.org/dc/terms/title> \"Legacy use case\" ; "
-                        + "<https://w3id.org/arknet/requirements#useCaseGoal> \"Some goal\" ; "
+                        + "<https://w3id.org/arknet/requirements#goal> \"Some goal\" ; "
                         + "<https://w3id.org/arknet/requirements#mainStep> <https://w3id.org/arknet/id/uc-legacy-s1> ; "
                         + "<http://purl.org/dc/terms/identifier> \"" + legacyCode.value() + "\" . "
                         + "<https://w3id.org/arknet/id/uc-legacy-s1> a <https://w3id.org/arknet/requirements#Step> ; "
-                        + "<https://w3id.org/arknet/requirements#position> 1 ; "
+                        + "<https://w3id.org/arknet/core#position> 1 ; "
                         + "<https://w3id.org/arknet/requirements#stepText> \"Do it\" .");
 
         UseCase legacy = repository.findByCode(PROJECT_A, legacyCode, null).orElseThrow();
@@ -624,7 +624,7 @@ class KognioRdfUseCaseRepositoryTest {
                 "<https://w3id.org/arknet/id/uc-no-steps> "
                         + "a <https://w3id.org/arknet/requirements#UseCase> ; "
                         + "<http://purl.org/dc/terms/title> \"No steps use case\" ; "
-                        + "<https://w3id.org/arknet/requirements#useCaseGoal> \"Some goal\" ; "
+                        + "<https://w3id.org/arknet/requirements#goal> \"Some goal\" ; "
                         + "<https://w3id.org/arknet/requirements#primaryRole> "
                         + "<" + CUSTOMER.value().value() + "> ; "
                         + "<http://purl.org/dc/terms/identifier> \"" + noStepsCode.value() + "\" .");
@@ -725,9 +725,9 @@ class KognioRdfUseCaseRepositoryTest {
     /**
      * Regression test: nothing in SHACL prevents two distinct
      * {@code arkreq:Step} nodes under the same use case's {@code arkreq:mainStep} from sharing
-     * the same {@code arkreq:position} - uniqueness is only enforced in-process by
+     * the same {@code arknet:position} - uniqueness is only enforced in-process by
      * {@code UseCase.requireConsecutiveStepPositions}, and store-first data never runs
-     * through that. Correlating a step's {@code arkreq:stepRealises} edges by the derived
+     * through that. Correlating a step's {@code arkreq:realises} edges by the derived
      * position integer instead of the step's own IRI would silently merge the two steps'
      * requirement references under one key, then throw a duplicate-position
      * {@link IllegalArgumentException} out of {@link UseCase}'s constructor - crashing the rest
@@ -744,7 +744,7 @@ class KognioRdfUseCaseRepositoryTest {
                 "<https://w3id.org/arknet/id/uc-dup-position> "
                         + "a <https://w3id.org/arknet/requirements#UseCase> ; "
                         + "<http://purl.org/dc/terms/title> \"Duplicate position use case\" ; "
-                        + "<https://w3id.org/arknet/requirements#useCaseGoal> \"Some goal\" ; "
+                        + "<https://w3id.org/arknet/requirements#goal> \"Some goal\" ; "
                         + "<https://w3id.org/arknet/requirements#primaryRole> "
                         + "<" + CUSTOMER.value().value() + "> ; "
                         + "<https://w3id.org/arknet/requirements#mainStep> "
@@ -754,14 +754,14 @@ class KognioRdfUseCaseRepositoryTest {
         seed(PROJECT_A, USE_CASES_GRAPH,
                 "<https://w3id.org/arknet/id/uc-dup-position-step-1> "
                         + "a <https://w3id.org/arknet/requirements#Step> ; "
-                        + "<https://w3id.org/arknet/requirements#position> \"1\"^^<"
+                        + "<https://w3id.org/arknet/core#position> \"1\"^^<"
                         + XSD.INTEGER + "> ; "
                         + "<https://w3id.org/arknet/requirements#stepText> \"Customer selects items\" ; "
-                        + "<https://w3id.org/arknet/requirements#stepRealises> <" + FR_1.value() + "> .");
+                        + "<https://w3id.org/arknet/requirements#realises> <" + FR_1.value() + "> .");
         seed(PROJECT_A, USE_CASES_GRAPH,
                 "<https://w3id.org/arknet/id/uc-dup-position-step-2> "
                         + "a <https://w3id.org/arknet/requirements#Step> ; "
-                        + "<https://w3id.org/arknet/requirements#position> \"1\"^^<"
+                        + "<https://w3id.org/arknet/core#position> \"1\"^^<"
                         + XSD.INTEGER + "> ; "
                         + "<https://w3id.org/arknet/requirements#stepText> \"Customer confirms and pays\" .");
 
@@ -801,7 +801,7 @@ class KognioRdfUseCaseRepositoryTest {
         IRI role1 = vf.createIRI("https://w3id.org/arknet/model/role/role-1");
         IRI role2 = vf.createIRI("https://w3id.org/arknet/model/role/role-2");
         IRI useCaseClass = vf.createIRI("https://w3id.org/arknet/requirements#UseCase");
-        IRI roleClass = vf.createIRI("https://w3id.org/arknet/process#Role");
+        IRI roleClass = vf.createIRI("https://w3id.org/arknet/actor#Role");
         IRI primaryRole = vf.createIRI("https://w3id.org/arknet/requirements#primaryRole");
 
         Model twoPrimaryRoles = new LinkedHashModel();
@@ -846,10 +846,10 @@ class KognioRdfUseCaseRepositoryTest {
 
     /**
      * Belegs the other half of the plan's Beleg 1: the same gate accepts a {@code primaryRole}
-     * edge whose target actually carries {@code a arkproc:Role} - confirmation (not the decision
+     * edge whose target actually carries {@code a arkact:Role} - confirmation (not the decision
      * basis, see {@code KognioRdfUseCaseRepositoryFactory#loadUseCaseShapes}'s own javadoc) that
-     * {@code sh:class arkproc:Role} fires through this adapter's filtered gate the same way
-     * {@code sh:class arkproc:Actor} did before Part C. {@link #createsAndFindsUseCaseByCodeWithStepsAndReferences}
+     * {@code sh:class arkact:Role} fires through this adapter's filtered gate the same way
+     * {@code sh:class arkact:Actor} did before Part C. {@link #createsAndFindsUseCaseByCodeWithStepsAndReferences}
      * already proves this end-to-end through the real repository; this pins it directly against
      * the gate, mirroring {@link #gateRejectsUseCaseWithNoPrimaryRole}'s synthetic graph shape.
      */
@@ -859,12 +859,12 @@ class KognioRdfUseCaseRepositoryTest {
         IRI useCase = vf.createIRI("https://w3id.org/arknet/id/uc-with-primary-role");
         IRI role = vf.createIRI("https://w3id.org/arknet/model/role/role-1");
         IRI useCaseClass = vf.createIRI("https://w3id.org/arknet/requirements#UseCase");
-        IRI roleClass = vf.createIRI("https://w3id.org/arknet/process#Role");
+        IRI roleClass = vf.createIRI("https://w3id.org/arknet/actor#Role");
         IRI primaryRole = vf.createIRI("https://w3id.org/arknet/requirements#primaryRole");
-        IRI useCaseGoal = vf.createIRI("https://w3id.org/arknet/requirements#useCaseGoal");
+        IRI useCaseGoal = vf.createIRI("https://w3id.org/arknet/requirements#goal");
         IRI mainStep = vf.createIRI("https://w3id.org/arknet/requirements#mainStep");
         IRI stepClass = vf.createIRI("https://w3id.org/arknet/requirements#Step");
-        IRI position = vf.createIRI("https://w3id.org/arknet/requirements#position");
+        IRI position = vf.createIRI("https://w3id.org/arknet/core#position");
         IRI stepText = vf.createIRI("https://w3id.org/arknet/requirements#stepText");
         IRI step = vf.createIRI("https://w3id.org/arknet/id/uc-with-primary-role-step-1");
 
@@ -901,7 +901,7 @@ class KognioRdfUseCaseRepositoryTest {
         IRI useCase = vf.createIRI("https://w3id.org/arknet/id/" + UUID.randomUUID());
         IRI role = vf.createIRI("https://w3id.org/arknet/model/role/role-1");
         IRI useCaseClass = vf.createIRI("https://w3id.org/arknet/requirements#UseCase");
-        IRI roleClass = vf.createIRI("https://w3id.org/arknet/process#Role");
+        IRI roleClass = vf.createIRI("https://w3id.org/arknet/actor#Role");
         IRI primaryRole = vf.createIRI("https://w3id.org/arknet/requirements#primaryRole");
 
         Model twoTitles = new LinkedHashModel();
@@ -933,7 +933,7 @@ class KognioRdfUseCaseRepositoryTest {
         IRI useCase = vf.createIRI("https://w3id.org/arknet/id/" + UUID.randomUUID());
         IRI role = vf.createIRI("https://w3id.org/arknet/model/role/role-1");
         IRI useCaseClass = vf.createIRI("https://w3id.org/arknet/requirements#UseCase");
-        IRI roleClass = vf.createIRI("https://w3id.org/arknet/process#Role");
+        IRI roleClass = vf.createIRI("https://w3id.org/arknet/actor#Role");
         IRI primaryRole = vf.createIRI("https://w3id.org/arknet/requirements#primaryRole");
 
         Model twoTitles = new LinkedHashModel();
@@ -971,9 +971,9 @@ class KognioRdfUseCaseRepositoryTest {
         IRI useCase = vf.createIRI("https://w3id.org/arknet/id/" + UUID.randomUUID());
         IRI role = vf.createIRI("https://w3id.org/arknet/model/role/role-1");
         IRI useCaseClass = vf.createIRI("https://w3id.org/arknet/requirements#UseCase");
-        IRI roleClass = vf.createIRI("https://w3id.org/arknet/process#Role");
+        IRI roleClass = vf.createIRI("https://w3id.org/arknet/actor#Role");
         IRI primaryRole = vf.createIRI("https://w3id.org/arknet/requirements#primaryRole");
-        IRI useCaseGoal = vf.createIRI("https://w3id.org/arknet/requirements#useCaseGoal");
+        IRI useCaseGoal = vf.createIRI("https://w3id.org/arknet/requirements#goal");
 
         Model twoGoals = new LinkedHashModel();
         twoGoals.add(useCase, RDF.TYPE, useCaseClass);
@@ -988,7 +988,7 @@ class KognioRdfUseCaseRepositoryTest {
 
         WriteConstraintViolationException ex = assertThrows(WriteConstraintViolationException.class,
                 () -> gate.enforce(ModelGraphs.toGraph(twoGoals)));
-        assertTrue(ex.getMessage().contains("useCaseGoal"), ex.getMessage());
+        assertTrue(ex.getMessage().contains("goal"), ex.getMessage());
     }
 
     /**
@@ -1004,7 +1004,7 @@ class KognioRdfUseCaseRepositoryTest {
         ValueFactory vf = SimpleValueFactory.getInstance();
         IRI step = vf.createIRI("https://w3id.org/arknet/id/" + UUID.randomUUID());
         IRI stepClass = vf.createIRI("https://w3id.org/arknet/requirements#Step");
-        IRI position = vf.createIRI("https://w3id.org/arknet/requirements#position");
+        IRI position = vf.createIRI("https://w3id.org/arknet/core#position");
         IRI stepText = vf.createIRI("https://w3id.org/arknet/requirements#stepText");
 
         Model twoTexts = new LinkedHashModel();
@@ -1267,7 +1267,7 @@ class KognioRdfUseCaseRepositoryTest {
     }
 
     /**
-     * A step's {@code arkreq:stepRealises} edge points away from the use case, so it goes with the
+     * A step's {@code arkreq:realises} edge points away from the use case, so it goes with the
      * step - but the requirement at the far end is a resource of another bounded context and must
      * survive untouched.
      */

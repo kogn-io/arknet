@@ -11,7 +11,7 @@
     </parent>
 
     <artifactId>arknet-actor-register-adapter-kogniordf</artifactId>
-    <description>Out-adapter: implements ActorRepository on top of kognio-rdf (embeddable RDF substrate). Actors are persisted as arkproc:HumanActor/SystemActor/LegalActor/GroupActor.</description>
+    <description>Out-adapter: implements ActorRepository on top of kognio-rdf (embeddable RDF substrate). Actors are persisted as arkact:HumanActor/SystemActor/LegalActor/GroupActor.</description>
 
     <dependencies>
         <dependency>

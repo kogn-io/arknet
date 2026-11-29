@@ -301,7 +301,7 @@ public interface UseCaseRepository {
      * Returns the business code of every use case recorded in a project, read independently of
      * whether that use case can currently be materialised into a {@link UseCase} - unlike
      * {@link #findAll}, a use case this hexagon's own read-time tolerance skips (store-first
-     * data with no {@code dcterms:title} or no {@code arkreq:useCaseGoal} literal, with an
+     * data with no {@code dcterms:title} or no {@code arkreq:goal} literal, with an
      * empty main flow, or with main-flow positions the domain type refuses) still counts here.
      *
      * <p><strong>Why this exists (kogn-io/arknet#360).</strong>
@@ -343,7 +343,7 @@ public interface UseCaseRepository {
      * predicates the check looks for. Every other edge a use case carries -
      * {@code oslc_rm:satisfies}, {@code arkreq:usesTerm}, {@code oslc_rm:constrainedBy},
      * {@code arkreq:primaryRole}/{@code arkreq:supportingRole}, a step's own
-     * {@code arkreq:stepRealises} - points away from it and simply disappears with it; the
+     * {@code arkreq:realises} - points away from it and simply disappears with it; the
      * requirement, term, constraint or role at the far end is left untouched.</p>
      *
      * @param projectId the project (architecture model) the use case lives in

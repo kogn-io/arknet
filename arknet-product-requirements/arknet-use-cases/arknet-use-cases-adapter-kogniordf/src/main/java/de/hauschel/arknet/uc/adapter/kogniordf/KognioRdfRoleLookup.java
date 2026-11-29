@@ -30,15 +30,15 @@ import de.hauschel.arknet.uc.application.port.out.RoleLookup;
  * Before this class, {@code KognioRdfActorLookup} resolved {@code arkreq:primaryActor}/
  * {@code supportingActor} against {@code arknet-actor}'s actor register (graph
  * {@code .../model/actors}), matching an untagged {@code arknet:name} literal. Since Part C the
- * edges instead target {@code arkproc:Role}, a second, independent resource type of the very same
+ * edges instead target {@code arkact:Role}, a second, independent resource type of the very same
  * hexagon (ADR-37/Part B), living in its own named graph, {@link #ROLE_GRAPH}
  * ({@code .../model/roles}). This adapter looks a code up by {@code dcterms:identifier} among
- * that graph's {@code arkproc:Role}-typed subjects - <strong>both</strong> the type and the
+ * that graph's {@code arkact:Role}-typed subjects - <strong>both</strong> the type and the
  * identifier are matched, since the type check of the reference lives here and nowhere else
  * (the shape asserting {@code arkreq:primaryRole}'s {@code sh:class} cannot verify it, see
  * {@code KognioRdfUseCaseRepository}'s class-level note): an unknown code, or a code that names
  * some other resource entirely (e.g. an {@code ACTOR-N} code, which never carries
- * {@code a arkproc:Role}), aborts with a didactic {@link UnresolvedReferenceException}. This is
+ * {@code a arkact:Role}), aborts with a didactic {@link UnresolvedReferenceException}. This is
  * called once, from the application service, at the moment a use case is written -
  * {@code KognioRdfUseCaseRepository} no longer performs this lookup itself; it just persists the
  * {@link ResourceId} it is handed.</p>
@@ -59,7 +59,7 @@ import de.hauschel.arknet.uc.application.port.out.RoleLookup;
  * enforce uniqueness on across the whole project (see {@code RoleService}), so two distinct roles
  * legitimately sharing a code cannot occur via the MCP tools. This adapter therefore takes the
  * first match rather than counting and rejecting on more than one - a store-first anomaly
- * (two subjects both typed {@code arkproc:Role} and both carrying the identical
+ * (two subjects both typed {@code arkact:Role} and both carrying the identical
  * {@code dcterms:identifier}) is out of this adapter's scope, not a case it is built to detect.</p>
  *
  * <p>This class depends only on the neutral kognio-rdf ports ({@code terms} + {@code dataset}) -

@@ -12,8 +12,9 @@
 
 @prefix sh:      <http://www.w3.org/ns/shacl#> .
 @prefix arkreq:  <https://w3id.org/arknet/requirements#> .
+@prefix arknet:  <https://w3id.org/arknet/core#> .
 @prefix arkres:  <https://w3id.org/arknet/resource#> .
-@prefix arkproc: <https://w3id.org/arknet/process#> .
+@prefix arkact: <https://w3id.org/arknet/actor#> .
 @prefix oslc_rm: <http://open-services.net/ns/rm#> .
 @prefix dcterms: <http://purl.org/dc/terms/> .
 @prefix skos:    <http://www.w3.org/2004/02/skos/core#> .
@@ -229,11 +230,11 @@ rshapes:Constraint-title
 
 rshapes:Constraint-statement
     a sh:PropertyShape ;
-    sh:path     arkreq:constraintStatement ;
+    sh:path     arkreq:statement ;
     sh:minCount 1 ;
     sh:minLength 5 ;
     sh:uniqueLang true ;
-    sh:message  "A Constraint needs at least one arkreq:constraintStatement (min. 5 characters). sh:uniqueLang allows at most one arkreq:constraintStatement per non-empty language tag - two statements sharing the same tag are not allowed, but DIFFERENT language tags are (a constraint may be stated in several languages)."@en , "Constraint braucht mindestens eine arkreq:constraintStatement (min. 5 Zeichen). sh:uniqueLang erlaubt hoechstens eine arkreq:constraintStatement je nicht-leerem Sprach-Tag - zwei Statements mit demselben Tag sind nicht erlaubt, VERSCHIEDENE Sprach-Tags dagegen schon (eine Constraint darf mehrsprachig formuliert sein)."@de ;
+    sh:message  "A Constraint needs at least one arkreq:statement (min. 5 characters). sh:uniqueLang allows at most one arkreq:statement per non-empty language tag - two statements sharing the same tag are not allowed, but DIFFERENT language tags are (a constraint may be stated in several languages)."@en , "Constraint braucht mindestens eine arkreq:statement (min. 5 Zeichen). sh:uniqueLang erlaubt hoechstens eine arkreq:statement je nicht-leerem Sprach-Tag - zwei Statements mit demselben Tag sind nicht erlaubt, VERSCHIEDENE Sprach-Tags dagegen schon (eine Constraint darf mehrsprachig formuliert sein)."@de ;
     sh:severity sh:Violation .
 
 rshapes:Constraint-title-notBlank
@@ -245,9 +246,9 @@ rshapes:Constraint-title-notBlank
 
 rshapes:Constraint-statement-notBlank
     a sh:PropertyShape ;
-    sh:path     arkreq:constraintStatement ;
+    sh:path     arkreq:statement ;
     sh:pattern  "[^\\s\\p{Z}\\p{Cc}]" ;
-    sh:message  "A Constraint arkreq:constraintStatement must contain a non-whitespace character."@en , "Constraint-arkreq:constraintStatement muss ein Zeichen ausser Leerraum enthalten."@de ;
+    sh:message  "A Constraint arkreq:statement must contain a non-whitespace character."@en , "Constraint-arkreq:statement muss ein Zeichen ausser Leerraum enthalten."@de ;
     sh:severity sh:Violation .
 
 
@@ -301,16 +302,16 @@ rshapes:UseCase-title
 
 rshapes:UseCase-goal
     a sh:PropertyShape ;
-    sh:path     arkreq:useCaseGoal ;
+    sh:path     arkreq:goal ;
     sh:minCount 1 ;
-    sh:message  "A Use Case needs an arkreq:useCaseGoal (goal-in-context)."@en , "Use Case braucht ein arkreq:useCaseGoal (goal-in-context)."@de ;
+    sh:message  "A Use Case needs an arkreq:goal (goal-in-context)."@en , "Use Case braucht ein arkreq:goal (goal-in-context)."@de ;
     sh:severity sh:Violation .
 
 rshapes:UseCase-goal-uniqueLang
     a sh:PropertyShape ;
-    sh:path     arkreq:useCaseGoal ;
+    sh:path     arkreq:goal ;
     sh:uniqueLang true ;
-    sh:message  "sh:uniqueLang allows at most one arkreq:useCaseGoal per non-empty language tag - two goals sharing the same tag are not allowed, but DIFFERENT language tags are (the goal may be stated in several languages). Formerly a plain sh:maxCount 1 (the domain field is single-valued)."@en , "sh:uniqueLang erlaubt hoechstens ein arkreq:useCaseGoal je nicht-leerem Sprach-Tag - zwei Goals mit demselben Tag sind nicht erlaubt, VERSCHIEDENE Sprach-Tags dagegen schon (das Goal darf mehrsprachig formuliert sein). Vormals ein einfaches sh:maxCount 1 (Domain-Feld ist einwertig)."@de ;
+    sh:message  "sh:uniqueLang allows at most one arkreq:goal per non-empty language tag - two goals sharing the same tag are not allowed, but DIFFERENT language tags are (the goal may be stated in several languages). Formerly a plain sh:maxCount 1 (the domain field is single-valued)."@en , "sh:uniqueLang erlaubt hoechstens ein arkreq:goal je nicht-leerem Sprach-Tag - zwei Goals mit demselben Tag sind nicht erlaubt, VERSCHIEDENE Sprach-Tags dagegen schon (das Goal darf mehrsprachig formuliert sein). Vormals ein einfaches sh:maxCount 1 (Domain-Feld ist einwertig)."@de ;
     sh:severity sh:Violation .
 
 rshapes:UseCase-scope-uniqueLang
@@ -329,16 +330,16 @@ rshapes:UseCase-trigger-uniqueLang
 
 rshapes:UseCase-precondition-uniqueLang
     a sh:PropertyShape ;
-    sh:path     arkreq:useCasePrecondition ;
+    sh:path     arkreq:precondition ;
     sh:uniqueLang true ;
-    sh:message  "sh:uniqueLang allows at most one arkreq:useCasePrecondition per non-empty language tag - two preconditions sharing the same tag are not allowed, but DIFFERENT language tags are (the precondition, itself optional, may be stated in several languages)."@en , "sh:uniqueLang erlaubt hoechstens eine arkreq:useCasePrecondition je nicht-leerem Sprach-Tag - zwei Preconditions mit demselben Tag sind nicht erlaubt, VERSCHIEDENE Sprach-Tags dagegen schon (die optionale Precondition darf mehrsprachig formuliert sein)."@de ;
+    sh:message  "sh:uniqueLang allows at most one arkreq:precondition per non-empty language tag - two preconditions sharing the same tag are not allowed, but DIFFERENT language tags are (the precondition, itself optional, may be stated in several languages)."@en , "sh:uniqueLang erlaubt hoechstens eine arkreq:precondition je nicht-leerem Sprach-Tag - zwei Preconditions mit demselben Tag sind nicht erlaubt, VERSCHIEDENE Sprach-Tags dagegen schon (die optionale Precondition darf mehrsprachig formuliert sein)."@de ;
     sh:severity sh:Violation .
 
 rshapes:UseCase-postcondition-uniqueLang
     a sh:PropertyShape ;
-    sh:path     arkreq:useCasePostcondition ;
+    sh:path     arkreq:postcondition ;
     sh:uniqueLang true ;
-    sh:message  "sh:uniqueLang allows at most one arkreq:useCasePostcondition per non-empty language tag - two postconditions sharing the same tag are not allowed, but DIFFERENT language tags are (the postcondition, itself optional, may be stated in several languages)."@en , "sh:uniqueLang erlaubt hoechstens eine arkreq:useCasePostcondition je nicht-leerem Sprach-Tag - zwei Postconditions mit demselben Tag sind nicht erlaubt, VERSCHIEDENE Sprach-Tags dagegen schon (die optionale Postcondition darf mehrsprachig formuliert sein)."@de ;
+    sh:message  "sh:uniqueLang allows at most one arkreq:postcondition per non-empty language tag - two postconditions sharing the same tag are not allowed, but DIFFERENT language tags are (the postcondition, itself optional, may be stated in several languages)."@en , "sh:uniqueLang erlaubt hoechstens eine arkreq:postcondition je nicht-leerem Sprach-Tag - zwei Postconditions mit demselben Tag sind nicht erlaubt, VERSCHIEDENE Sprach-Tags dagegen schon (die optionale Postcondition darf mehrsprachig formuliert sein)."@de ;
     sh:severity sh:Violation .
 
 rshapes:UseCase-primaryRole
@@ -346,7 +347,7 @@ rshapes:UseCase-primaryRole
     sh:path     arkreq:primaryRole ;
     sh:minCount 1 ;
     sh:maxCount 1 ;
-    sh:class    arkproc:Role ;
+    sh:class    arkact:Role ;
     sh:message  "A Use Case needs exactly one arkreq:primaryRole."@en , "Use Case braucht genau eine arkreq:primaryRole."@de ;
     sh:severity sh:Violation .
 
@@ -375,17 +376,17 @@ rshapes:UseCase-title-notBlank
 
 rshapes:UseCase-goal-notBlank
     a sh:PropertyShape ;
-    sh:path     arkreq:useCaseGoal ;
+    sh:path     arkreq:goal ;
     sh:pattern  "[^\\s\\p{Z}\\p{Cc}]" ;
-    sh:message  "A Use Case arkreq:useCaseGoal must contain a non-whitespace character."@en , "Use-Case-arkreq:useCaseGoal muss ein Zeichen ausser Leerraum enthalten."@de ;
+    sh:message  "A Use Case arkreq:goal must contain a non-whitespace character."@en , "Use-Case-arkreq:goal muss ein Zeichen ausser Leerraum enthalten."@de ;
     sh:severity sh:Violation .
 
 rshapes:UseCase-supportingRole
     a sh:PropertyShape ;
     sh:path     arkreq:supportingRole ;
     sh:nodeKind sh:IRI ;
-    sh:class    arkproc:Role ;
-    sh:message  "arkreq:supportingRole must reference a role (arkproc:Role, IRI)."@en , "arkreq:supportingRole muss auf eine Rolle verweisen (arkproc:Role, IRI)."@de ;
+    sh:class    arkact:Role ;
+    sh:message  "arkreq:supportingRole must reference a role (arkact:Role, IRI)."@en , "arkreq:supportingRole muss auf eine Rolle verweisen (arkact:Role, IRI)."@de ;
     sh:severity sh:Violation .
 
 rshapes:UseCase-includesUseCase
@@ -405,12 +406,12 @@ rshapes:UseCase-extendsUseCase
     sh:severity sh:Violation .
 
 # oslc_rm:satisfies is the coarse edge the core used to derive on every write: exactly the union
-# of the requirements the main steps realise (arkreq:stepRealises). With the typed tools gone the
+# of the requirements the main steps realise (arkreq:realises). With the typed tools gone the
 # author writes both, and this keeps the edge the traceability and orphan evaluations read from
 # drifting away from the steps. Extension steps carry no stepRealises, so they do not take part.
 rshapes:UseCase-satisfies-isWhatTheStepsRealise
     a sh:SPARQLConstraint ;
-    sh:message  "oslc_rm:satisfies of a Use Case must be exactly the set of requirements its main steps realise via arkreq:stepRealises."@en , "oslc_rm:satisfies eines Use Case muss genau die Menge der Requirements sein, die seine Hauptschritte per arkreq:stepRealises realisieren."@de ;
+    sh:message  "oslc_rm:satisfies of a Use Case must be exactly the set of requirements its main steps realise via arkreq:realises."@en , "oslc_rm:satisfies eines Use Case muss genau die Menge der Requirements sein, die seine Hauptschritte per arkreq:realises realisieren."@de ;
     sh:severity sh:Violation ;
     sh:select   """
         PREFIX arkreq:  <https://w3id.org/arknet/requirements#>
@@ -419,7 +420,7 @@ rshapes:UseCase-satisfies-isWhatTheStepsRealise
         WHERE {
             {
                 $this arkreq:mainStep ?step .
-                ?step arkreq:stepRealises ?requirement .
+                ?step arkreq:realises ?requirement .
                 FILTER NOT EXISTS { $this oslc_rm:satisfies ?requirement }
             }
             UNION
@@ -427,7 +428,7 @@ rshapes:UseCase-satisfies-isWhatTheStepsRealise
                 $this oslc_rm:satisfies ?requirement .
                 FILTER NOT EXISTS {
                     $this arkreq:mainStep ?step .
-                    ?step arkreq:stepRealises ?requirement .
+                    ?step arkreq:realises ?requirement .
                 }
             }
         }
@@ -472,12 +473,12 @@ rshapes:StepShape
 
 rshapes:Step-position
     a sh:PropertyShape ;
-    sh:path     arkreq:position ;
+    sh:path     arknet:position ;
     sh:minCount 1 ;
     sh:maxCount 1 ;
     sh:datatype xsd:integer ;
     sh:minInclusive 1 ;
-    sh:message  "A Step needs exactly one arkreq:position (1-based order, >= 1)."@en , "Step braucht genau eine arkreq:position (1-basierte Ordnung, >= 1)."@de ;
+    sh:message  "A Step needs exactly one arknet:position (1-based order, >= 1)."@en , "Step braucht genau eine arknet:position (1-basierte Ordnung, >= 1)."@de ;
     sh:severity sh:Violation .
 
 rshapes:Step-text
@@ -498,9 +499,9 @@ rshapes:Step-text-notBlank
 
 rshapes:Step-realises
     a sh:PropertyShape ;
-    sh:path     arkreq:stepRealises ;
+    sh:path     arkreq:realises ;
     sh:class    arkreq:Requirement ;
-    sh:message  "arkreq:stepRealises must point to an arkreq:Requirement."@en , "arkreq:stepRealises muss auf ein arkreq:Requirement zeigen."@de ;
+    sh:message  "arkreq:realises must point to an arkreq:Requirement."@en , "arkreq:realises muss auf ein arkreq:Requirement zeigen."@de ;
     sh:severity sh:Violation .
 
 
@@ -518,12 +519,12 @@ rshapes:AcceptanceCriterionShape
 
 rshapes:AcceptanceCriterion-position
     a sh:PropertyShape ;
-    sh:path     arkreq:position ;
+    sh:path     arknet:position ;
     sh:minCount 1 ;
     sh:maxCount 1 ;
     sh:datatype xsd:integer ;
     sh:minInclusive 1 ;
-    sh:message  "An AcceptanceCriterion needs exactly one arkreq:position (1-based order, >= 1)."@en , "AcceptanceCriterion braucht genau eine arkreq:position (1-basierte Ordnung, >= 1)."@de ;
+    sh:message  "An AcceptanceCriterion needs exactly one arknet:position (1-based order, >= 1)."@en , "AcceptanceCriterion braucht genau eine arknet:position (1-basierte Ordnung, >= 1)."@de ;
     sh:severity sh:Violation .
 
 rshapes:AcceptanceCriterion-text
@@ -555,8 +556,8 @@ arkreq:BusinessConstraint        a arkres:ResourceType ; arkres:codePrefix "BCON
 arkreq:RegulatoryConstraint      a arkres:ResourceType ; arkres:codePrefix "RCON-" .
 arkreq:UseCase                   a arkres:ResourceType ; arkres:codePrefix "UC" .
 
-rshapes:Requirement-acceptanceCriterion arkres:childKind "AC" ;        arkres:orderedBy arkreq:position .
-rshapes:UseCase-mainStep                arkres:childKind "Step" ;      arkres:orderedBy arkreq:position .
-rshapes:UseCase-extensionStep           arkres:childKind "Extension" ; arkres:orderedBy arkreq:position .
+rshapes:Requirement-acceptanceCriterion arkres:childKind "AC" ;        arkres:orderedBy arknet:position .
+rshapes:UseCase-mainStep                arkres:childKind "Step" ;      arkres:orderedBy arknet:position .
+rshapes:UseCase-extensionStep           arkres:childKind "Extension" ; arkres:orderedBy arknet:position .
 
 # END OF REQUIREMENTS SHAPES

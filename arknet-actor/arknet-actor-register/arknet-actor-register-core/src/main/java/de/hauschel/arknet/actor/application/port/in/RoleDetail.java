@@ -11,7 +11,7 @@ import de.hauschel.arknet.actor.domain.Role;
 
 /**
  * What every driving port of the role resource type hands back: the role itself plus its
- * {@code arkproc:filledBy} occupants already resolved to their business code and name - mirrors
+ * {@code arkact:filledBy} occupants already resolved to their business code and name - mirrors
  * {@code AdrDetail}'s "resolve once, render everywhere" shape.
  *
  * <p><strong>Why the resolution happens here and not at the caller.</strong> {@link Role#filledBy()}

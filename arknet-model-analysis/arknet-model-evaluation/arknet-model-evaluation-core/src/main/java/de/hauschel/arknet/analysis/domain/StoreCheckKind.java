@@ -31,7 +31,7 @@ public enum StoreCheckKind {
                     + "shows a resource's raw literals."),
 
     /**
-     * Which role ({@code arkproc:Role}) and glossary term ({@code skos:Concept}) carry the same
+     * Which role ({@code arkact:Role}) and glossary term ({@code skos:Concept}) carry the same
      * name (kogn-io/arknet#512) - reported, never rejected: {@code role_add}/{@code term_add}
      * stay independent of each other.
      */
@@ -45,9 +45,9 @@ public enum StoreCheckKind {
      * either because the step realises no requirement at all, or because no requirement it
      * realises carries an {@code arkreq:acceptanceCriterion}.
      */
-    STEP_ACCEPTANCE("per main-flow step, whether the path step -> arkreq:stepRealises -> requirement -> "
+    STEP_ACCEPTANCE("per main-flow step, whether the path step -> arkreq:realises -> requirement -> "
             + "arkreq:acceptanceCriterion exists.",
-            "extension steps - they carry no arkreq:stepRealises edge at tool level "
+            "extension steps - they carry no arkreq:realises edge at tool level "
                     + "(kogn-io/arknet#317), so they are out of scope rather than reported as a missing "
                     + "edge; whether a criterion actually covers the step it is reached from, which is a "
                     + "reading and not a check; and a use case without a business code of its own, which "
@@ -60,7 +60,7 @@ public enum StoreCheckKind {
      * naming a term without the matching edge, and a constraint no requirement or use case is
      * bound by. See {@link OrphanCheck}.
      */
-    ORPHAN("the presence of edges: requirements no use case satisfies (oslc_rm:satisfies) or realises (arkreq:stepRealises), terms never referenced, text naming a "
+    ORPHAN("the presence of edges: requirements no use case satisfies (oslc_rm:satisfies) or realises (arkreq:realises), terms never referenced, text naming a "
             + "term without the matching edge (reported with the field(s) it was found in; a term named only in an "
             + "acceptance criterion, or only in a sentence (. ! ? ; : or line break; the dot of a common abbreviation such as \"lt.\" or \"vgl.\" does not end it) "
             + "with a reference to a resource that already carries the edge, is "

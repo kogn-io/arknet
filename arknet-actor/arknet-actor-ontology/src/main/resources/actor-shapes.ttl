@@ -2,7 +2,7 @@
 #  arknet - Architecture Knowledge Net
 #  Actor SHACL Shapes  :  Version 0.1.0
 #
-#  Validates the arknet-actor bounded context: an arkproc:Actor minted as a
+#  Validates the arknet-actor bounded context: an arkact:Actor minted as a
 #  resource of its own (actor_add), NOT as a facet of a glossary term.
 #
 #  Its own minCount regime, deliberately: an actor written through this
@@ -11,7 +11,7 @@
 #  and being a glossary term are two independent claims about a resource.
 #  A resource that IS both simply satisfies both shape sets.
 #
-#  ActorShape targets the ABSTRACT arkproc:Actor, while an instance is only
+#  ActorShape targets the ABSTRACT arkact:Actor, while an instance is only
 #  ever typed as one of the four concrete subclasses (HumanActor,
 #  SystemActor, LegalActor, GroupActor) - the arknet-actor out-adapter never
 #  writes the superclass itself. The shape therefore only fires because its
@@ -20,7 +20,7 @@
 #  KognioRdfActorRepositoryFactory#buildGate), exactly as the requirements
 #  gate does for arkreq:Requirement. Enumerating the four concrete classes
 #  as targets instead would silently stop covering a fifth subclass added
-#  later, and would leave a bare "a arkproc:Actor" resource unvalidated.
+#  later, and would leave a bare "a arkact:Actor" resource unvalidated.
 #
 #  arknet:name/arknet:description are MULTILINGUAL here since kogn-io/
 #  arknet#520 (sh:uniqueLang), the same mechanism RoleShape below already
@@ -36,7 +36,7 @@
 
 @prefix sh:       <http://www.w3.org/ns/shacl#> .
 @prefix arknet:   <https://w3id.org/arknet/core#> .
-@prefix arkproc:  <https://w3id.org/arknet/process#> .
+@prefix arkact:  <https://w3id.org/arknet/actor#> .
 @prefix arkres:  <https://w3id.org/arknet/resource#> .
 @prefix xsd:      <http://www.w3.org/2001/XMLSchema#> .
 @prefix actshapes: <https://w3id.org/arknet/shapes/actor#> .
@@ -48,12 +48,12 @@
 
 actshapes:ActorShape
     a sh:NodeShape ;
-    sh:targetClass arkproc:Actor ;
-    sh:or ( [ sh:class arkproc:HumanActor ]
-            [ sh:class arkproc:SystemActor ]
-            [ sh:class arkproc:LegalActor ]
-            [ sh:class arkproc:GroupActor ] ) ;
-    sh:message  "An Actor must be typed as one of the concrete subtypes arkproc:HumanActor, arkproc:SystemActor, arkproc:LegalActor or arkproc:GroupActor - arkproc:Actor alone is an abstract superclass and stays invisible to every read path."@en , "Ein Actor muss als einer der konkreten Untertypen arkproc:HumanActor, arkproc:SystemActor, arkproc:LegalActor oder arkproc:GroupActor getypt sein - arkproc:Actor allein ist ein abstrakter Obertyp und bleibt fuer jeden Lesepfad unsichtbar."@de ;
+    sh:targetClass arkact:Actor ;
+    sh:or ( [ sh:class arkact:HumanActor ]
+            [ sh:class arkact:SystemActor ]
+            [ sh:class arkact:LegalActor ]
+            [ sh:class arkact:GroupActor ] ) ;
+    sh:message  "An Actor must be typed as one of the concrete subtypes arkact:HumanActor, arkact:SystemActor, arkact:LegalActor or arkact:GroupActor - arkact:Actor alone is an abstract superclass and stays invisible to every read path."@en , "Ein Actor muss als einer der konkreten Untertypen arkact:HumanActor, arkact:SystemActor, arkact:LegalActor oder arkact:GroupActor getypt sein - arkact:Actor allein ist ein abstrakter Obertyp und bleibt fuer jeden Lesepfad unsichtbar."@de ;
     sh:severity sh:Violation ;
     sh:property actshapes:Actor-name ;
     sh:property actshapes:Actor-description .
@@ -82,7 +82,7 @@ actshapes:Actor-description
 #  ROLE SHAPE  (ADR-37 / kogn-io/arknet#405 Part B)
 ##############################################################################
 
-#  RoleShape targets the CONCRETE arkproc:Role directly - unlike ActorShape,
+#  RoleShape targets the CONCRETE arkact:Role directly - unlike ActorShape,
 #  Role carries no subclass hierarchy, so no rdfs:subClassOf reasoning is
 #  needed for this shape to fire; it is validated by the very same
 #  reasoning write-gate ActorShape already requires, since both shapes now
@@ -96,7 +96,7 @@ actshapes:Actor-description
 
 actshapes:RoleShape
     a sh:NodeShape ;
-    sh:targetClass arkproc:Role ;
+    sh:targetClass arkact:Role ;
     sh:property actshapes:Role-name ;
     sh:property actshapes:Role-description ;
     sh:property actshapes:Role-filledBy .
@@ -121,19 +121,19 @@ actshapes:Role-description
     sh:message  "A Role's 'arknet:description' is optional, but when present it must not be empty or only whitespace. sh:uniqueLang allows at most one arknet:description per non-empty language tag - two descriptions sharing the same tag are not allowed, but DIFFERENT language tags are (a role may be described in several languages)."@en , "Die 'arknet:description' einer Rolle ist optional, darf aber, wenn vorhanden, nicht leer und nicht nur Leerraum sein. sh:uniqueLang erlaubt hoechstens eine arknet:description je nicht-leerem Sprach-Tag - zwei Beschreibungen mit demselben Tag sind nicht erlaubt, VERSCHIEDENE Sprach-Tags dagegen schon (eine Rolle darf mehrsprachig beschrieben sein)."@de ;
     sh:severity sh:Violation .
 
-#  sh:class arkproc:Actor: the target must be an actor. The type triples of the target live
+#  sh:class arkact:Actor: the target must be an actor. The type triples of the target live
 #  in its own slice, not in the role's candidate graph, so the typed write path hands the
 #  occupant's full slice to the gate as validation-only asserted context
 #  (KognioRdfRoleRepository); the generic submit path does the same for every neighbour. The
 #  gate reasons over arknet-actor.ttl's rdfs:subClassOf chain, so a HumanActor/SystemActor/...
-#  target satisfies sh:class arkproc:Actor. The whole slice, not a bare type triple, because
+#  target satisfies sh:class arkact:Actor. The whole slice, not a bare type triple, because
 #  ActorShape targets the same class and demands a name and a concrete subtype of it.
 actshapes:Role-filledBy
     a sh:PropertyShape ;
-    sh:path     arkproc:filledBy ;
+    sh:path     arkact:filledBy ;
     sh:nodeKind sh:IRI ;
-    sh:class    arkproc:Actor ;
-    sh:message  "Every 'arkproc:filledBy' target of a Role must be an IRI of an existing arkproc:Actor - a role may only be filled by an actor, addressed by its identity, and may legally be filled by none at all."@en , "Jedes Ziel von 'arkproc:filledBy' einer Rolle muss die IRI eines vorhandenen arkproc:Actor sein - eine Rolle darf nur durch einen Actor besetzt werden, adressiert ueber seine Identitaet, und darf auch unbesetzt bleiben."@de ;
+    sh:class    arkact:Actor ;
+    sh:message  "Every 'arkact:filledBy' target of a Role must be an IRI of an existing arkact:Actor - a role may only be filled by an actor, addressed by its identity, and may legally be filled by none at all."@en , "Jedes Ziel von 'arkact:filledBy' einer Rolle muss die IRI eines vorhandenen arkact:Actor sein - eine Rolle darf nur durch einen Actor besetzt werden, adressiert ueber seine Identitaet, und darf auch unbesetzt bleiben."@de ;
     sh:severity sh:Violation .
 
 ##############################################################################
@@ -142,12 +142,12 @@ actshapes:Role-filledBy
 #  business codes, which edges own their children and how those are ordered.
 ##############################################################################
 
-#  arkproc:Actor is no resource type: it is the abstract superclass, only the four concrete
+#  arkact:Actor is no resource type: it is the abstract superclass, only the four concrete
 #  subtypes below can be created.
-arkproc:HumanActor  a arkres:ResourceType ; arkres:codePrefix "ACTOR-" .
-arkproc:SystemActor a arkres:ResourceType ; arkres:codePrefix "ACTOR-" .
-arkproc:LegalActor  a arkres:ResourceType ; arkres:codePrefix "ACTOR-" .
-arkproc:GroupActor  a arkres:ResourceType ; arkres:codePrefix "ACTOR-" .
-arkproc:Role        a arkres:ResourceType ; arkres:codePrefix "ROLE-" .
+arkact:HumanActor  a arkres:ResourceType ; arkres:codePrefix "ACTOR-" .
+arkact:SystemActor a arkres:ResourceType ; arkres:codePrefix "ACTOR-" .
+arkact:LegalActor  a arkres:ResourceType ; arkres:codePrefix "ACTOR-" .
+arkact:GroupActor  a arkres:ResourceType ; arkres:codePrefix "ACTOR-" .
+arkact:Role        a arkres:ResourceType ; arkres:codePrefix "ROLE-" .
 
 # END OF ACTOR SHAPES

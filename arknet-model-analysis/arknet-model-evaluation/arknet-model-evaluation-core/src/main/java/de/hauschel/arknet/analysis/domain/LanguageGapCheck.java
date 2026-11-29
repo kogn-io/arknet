@@ -52,7 +52,7 @@ public final class LanguageGapCheck {
 
     /**
      * The local name every positioned child resource carries its 1-based position under -
-     * {@code arkreq:position} in the requirements/use-cases vocabulary, {@code arknet:position} in
+     * {@code arknet:position} in the requirements/use-cases vocabulary, {@code arknet:position} in
      * the core one. Matched by local name rather than by full IRI so a further namespace minting
      * its own {@code position} needs no change here; the concept is the same one either way.
      */

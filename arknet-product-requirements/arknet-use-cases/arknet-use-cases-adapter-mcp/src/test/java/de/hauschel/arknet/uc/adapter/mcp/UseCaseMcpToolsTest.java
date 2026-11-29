@@ -69,7 +69,7 @@ import de.hauschel.arknet.mcpsupport.StaleTranslationHint;
  * human-typed strings), the {@code uc_get}/{@code uc_list} response shape - including
  * the role/requirement display-resolution contract borrowed from {@link ResolveRoles}/
  * {@link ResolveRequirements} (ADR-37/kogn-io/arknet#405 Part C: role resolution repointed from
- * {@code arkproc:Actor} to {@code arkproc:Role}, mirroring issue #336's own move from
+ * {@code arkact:Actor} to {@code arkact:Role}, mirroring issue #336's own move from
  * {@link ResolveTerms} to the actor register's driving port) - and verbatim
  * propagation of a didactic in-port error (which Spring AI turns into a tool error result).
  *
@@ -919,7 +919,7 @@ class UseCaseMcpToolsTest {
         UseCaseMcpTools bilingual = new UseCaseMcpTools(stub, stub, stub, stub, stub, stub, stub, stub, stub, stub,
                 resolveRoles, resolveTerms, resolveRequirements, resolveConstraints,
                 anchor -> new ResolvedProject(PROJECT, "de", List.of("de", "en")),
-                hints(Map.of("title", Set.of("de", "en"), "useCaseGoal", Set.of("de"),
+                hints(Map.of("title", Set.of("de", "en"), "goal", Set.of("de"),
                         "mainStep", Set.of("de", "en"))));
 
         String rendered = bilingual.update(null, "UC1", "Neuer Titel", "Neues Ziel", null, null, null, null,

@@ -256,11 +256,11 @@ public interface ActorRepository {
     /**
      * Finds every actor in a project whose identity is among {@code ids}, in one store
      * round-trip, returning the full {@link Actor} aggregate - added for {@code RoleService}
-     * (ADR-37/kogn-io/arknet#405), which resolves a role's {@code arkproc:filledBy} occupants to
+     * (ADR-37/kogn-io/arknet#405), which resolves a role's {@code arkact:filledBy} occupants to
      * their current name for display. The narrower, code-only batch lookup this hexagon carried
      * before Part C ({@code findByIds}/{@code ActorProjection}, backing the since-deleted driving
      * port {@code ResolveActors}) was removed rather than kept alongside this one once Part C
-     * repointed a use case's {@code primaryActor}/{@code supportingActor} at {@code arkproc:Role}
+     * repointed a use case's {@code primaryActor}/{@code supportingActor} at {@code arkact:Role}
      * and left it with no consumer at all, inside this hexagon or outside it.
      *
      * <p>Not a per-id existence check: an id absent from the project (or not an actor at all) is

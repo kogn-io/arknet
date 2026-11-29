@@ -347,11 +347,11 @@ class ConstraintMcpToolsTest {
     void updateReportsTheOtherMaintainedLanguageTheCorrectedFieldsStillCarry() {
         ConstraintMcpTools bilingual = new ConstraintMcpTools(stub, stub, stub, stub, stub, stub,
                 anchor -> new ResolvedProject(PROJECT, "en", List.of("en", "de")),
-                hints(Map.of("constraintStatement", Set.of("en", "de"), "title", Set.of("en"))));
+                hints(Map.of("statement", Set.of("en", "de"), "title", Set.of("en"))));
 
         String rendered = bilingual.update(null, "TCON-1", "JVM only", "Must run on the JVM.", "en", null);
 
-        assertTrue(rendered.contains("de: constraintStatement"), rendered);
+        assertTrue(rendered.contains("de: statement"), rendered);
     }
 
     /**
@@ -364,7 +364,7 @@ class ConstraintMcpToolsTest {
     void updateStaysSilentWhenTheCallAddsATranslation() {
         ConstraintMcpTools bilingual = new ConstraintMcpTools(stub, stub, stub, stub, stub, stub,
                 anchor -> new ResolvedProject(PROJECT, "en", List.of("en", "de")),
-                new StaleTranslationHint(lookupBeforeTheWrite(Map.of("constraintStatement", Set.of("en")))));
+                new StaleTranslationHint(lookupBeforeTheWrite(Map.of("statement", Set.of("en")))));
 
         String rendered = bilingual.update(null, "TCON-1", null, "Muss auf der JVM laufen.", "de", null);
 
@@ -376,7 +376,7 @@ class ConstraintMcpToolsTest {
     void updateStaysSilentForASingleLanguageProject() {
         ConstraintMcpTools monolingual = new ConstraintMcpTools(stub, stub, stub, stub, stub, stub,
                 anchor -> new ResolvedProject(PROJECT, "en", List.of("en")),
-                hints(Map.of("constraintStatement", Set.of("en", "de"))));
+                hints(Map.of("statement", Set.of("en", "de"))));
 
         String rendered = monolingual.update(null, "TCON-1", null, "Must run on the JVM.", "en", null);
 

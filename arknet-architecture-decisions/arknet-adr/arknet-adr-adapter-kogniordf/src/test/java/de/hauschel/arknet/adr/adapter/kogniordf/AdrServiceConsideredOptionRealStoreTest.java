@@ -51,7 +51,7 @@ import de.hauschel.arknet.kernel.UuidResourceIdFactory;
  * that does not name one. The actual bug is a genuine RDF4J 6.x ShaclSail misfire on the
  * pre-fix {@code sh:qualifiedValueShape}/{@code sh:qualifiedMaxCount 1} form of {@code
  * ashapes:ADR-consideredOption-atMostOneChosen} whenever the merged SHACL validation data carries a
- * <em>second</em> {@code arkarch:ArchitectureDecisionRecord} focus node beside the one being
+ * <em>second</em> {@code arkarch:ADR} focus node beside the one being
  * written - exactly what a {@code relatedTo} peer's validation-only {@code assertedContext} copy
  * is (see {@link KognioRdfAdrRepositoryTest
  * #gateConformsWithExactlyOneChosenAmongSeveralWhenARelatedToPeerIsAlsoAFocusNode} for the direct-gate
@@ -170,7 +170,7 @@ class AdrServiceConsideredOptionRealStoreTest {
     /**
      * Same 2-option decision, but {@code accept()} alone - no peer, no {@code relatedTo}, so
      * {@link KognioRdfAdrRepository#crossReferenceAssertedContext} contributes nothing and the
-     * merged SHACL validation data graph carries only ONE {@code arkarch:ArchitectureDecisionRecord}
+     * merged SHACL validation data graph carries only ONE {@code arkarch:ADR}
      * focus node. Confirms the second focus node (the peer) is what was load-bearing for the flake.
      */
     @Test

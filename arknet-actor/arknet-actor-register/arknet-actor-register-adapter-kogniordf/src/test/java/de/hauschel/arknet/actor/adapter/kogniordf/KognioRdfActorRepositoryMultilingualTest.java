@@ -63,7 +63,7 @@ class KognioRdfActorRepositoryMultilingualTest {
     private static final String ACTOR_GRAPH = "https://w3id.org/arknet/model/content";
     private static final String NAME_PROPERTY = "https://w3id.org/arknet/core#name";
     private static final String DESCRIPTION_PROPERTY = "https://w3id.org/arknet/core#description";
-    private static final String HUMAN_ACTOR_TYPE = "https://w3id.org/arknet/process#HumanActor";
+    private static final String HUMAN_ACTOR_TYPE = "https://w3id.org/arknet/actor#HumanActor";
     private static final ProjectId PROJECT_A = new ProjectId("a");
 
     @TempDir

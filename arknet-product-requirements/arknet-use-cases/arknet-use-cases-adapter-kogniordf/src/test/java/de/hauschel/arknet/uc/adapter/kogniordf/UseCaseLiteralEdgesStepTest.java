@@ -27,6 +27,7 @@ import de.hauschel.arknet.persistence.SchemaMigrationStep;
 import de.hauschel.arknet.persistence.SchemaMigrationSteps;
 import de.hauschel.arknet.persistence.ShaclWriteGate;
 import de.hauschel.arknet.uc.adapter.kogniordf.migration.UseCaseLiteralEdgesStep;
+import de.hauschel.arknet.persistence.MappingTableStep;
 
 /**
  * The migration step {@code 0420-use-case-literal-edges-dropped}: a literal as object of
@@ -34,6 +35,10 @@ import de.hauschel.arknet.uc.adapter.kogniordf.migration.UseCaseLiteralEdgesStep
  * v0.12.0 stored them.
  */
 class UseCaseLiteralEdgesStepTest {
+
+    /** Step 0900 with this context's part of the rename table, run after this step as the migration does. */
+    private static final SchemaMigrationStep VOCABULARY_RENAMES = MappingTableStep.read("0900-vocabulary-renames",
+            UseCaseLiteralEdgesStepTest.class.getClassLoader(), "META-INF/arknet/0900-vocabulary-renames-product-requirements.tsv");
 
     private static final String ARKREQ = "https://w3id.org/arknet/requirements#";
     private static final String SUPPORTING_ROLE = ARKREQ + "supportingRole";
@@ -116,8 +121,9 @@ class UseCaseLiteralEdgesStepTest {
         Graph content = legacyUseCase();
         Graph references = rdf.createGraph();
         references.add(requirement, VocabRdf.TYPE, rdf.createIRI(ARKREQ + "FunctionalRequirement"));
-        references.add(role, VocabRdf.TYPE, rdf.createIRI("https://w3id.org/arknet/process#Role"));
-        references.add(otherRole, VocabRdf.TYPE, rdf.createIRI("https://w3id.org/arknet/process#Role"));
+        // the roles belong to the actor context, whose own part of the table renames them
+        references.add(role, VocabRdf.TYPE, rdf.createIRI("https://w3id.org/arknet/actor#Role"));
+        references.add(otherRole, VocabRdf.TYPE, rdf.createIRI("https://w3id.org/arknet/actor#Role"));
         List<ShaclWriteGate> gate = List.of(KognioRdfUseCaseRepositoryFactory.buildGate(DisplayLocale.DEFAULT));
         assertTrue(violationsOf(gate.getFirst(), content, references).stream()
                 .anyMatch(violation -> violation.contains("supportingRole") || violation.contains("extensionStep")),
@@ -125,6 +131,7 @@ class UseCaseLiteralEdgesStepTest {
 
         // when
         step.apply(new StepWork(content, notes));
+        VOCABULARY_RENAMES.apply(new StepWork(content, notes));
 
         // then
         assertEquals(List.of(), violationsOf(gate.getFirst(), content, references));

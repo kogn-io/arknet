@@ -2,7 +2,7 @@
 
 Ontologiemodul des Bounded Context "Architektur & Entscheidungen" (BC-3 im Store): die Published Language des Kontexts als Turtle, nur `.ttl`-Ressourcen, kein Java.
 Live sind `arknet-architecture.ttl` (Ontologie) und `architecture-shapes.ttl` (Shapes des Architecture Decision Record, seiner Konsequenzen und erwogenen Optionen).
-`parked/` haelt `arknet-architecture_parked.ttl` (uebrige ISO-42010-Architekturbeschreibung) und `architecture-shapes_parked.ttl`: ohne lebenden Konsumenten, nicht veroeffentlicht, nicht im Index.
+`parked/` haelt `arknet-architecture_parked.ttl` (uebrige ISO-42010-Architekturbeschreibung und die flachen ADR-Texte `adrConsequences`/`adrAlternatives` vor #357, die Schritt `0130-adr-flat-consequences` aus gespeicherten Records entfernt) und `architecture-shapes_parked.ttl`: ohne lebenden Konsumenten, nicht veroeffentlicht, nicht im Index.
 `META-INF/arknet/ontology.index` nennt die live Dateien mit absolutem Classpath-Namen, eine je Zeile; `OntologyIndexListsEveryShippedFileTest` haelt ihn gegen den Modulinhalt fest.
 Die Classpath-Namen sind Vertrag und haengen nicht daran, welches Modul eine Datei liefert.
 Im Compile-Scope haengen allein `arknet-adr-adapter-kogniordf` daran, die ihre Dateien per Classpath-Namen in ihr SHACL-Gate laden.

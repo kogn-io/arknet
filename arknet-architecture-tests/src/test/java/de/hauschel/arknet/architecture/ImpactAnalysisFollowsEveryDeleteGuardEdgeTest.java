@@ -34,7 +34,7 @@ import de.hauschel.arknet.ul.adapter.kogniordf.KognioRdfTermRepository;
  * set) naming the edges {@code impact_analysis} traverses. An edge in the first list but not the
  * second produces exactly the contradiction issue #293 named when it put
  * {@code arkddd:upstream}/{@code arkddd:downstream} into both, and kogn-io/arknet#405 repeated for
- * {@code arkproc:filledBy}: {@code impact_analysis} answers "nothing depends on this" for exactly
+ * {@code arkact:filledBy}: {@code impact_analysis} answers "nothing depends on this" for exactly
  * the resource whose delete is then refused with "still referenced".</p>
  *
  * <p>{@code orphan_check} is deliberately out of scope here: it does not read this set at all, but

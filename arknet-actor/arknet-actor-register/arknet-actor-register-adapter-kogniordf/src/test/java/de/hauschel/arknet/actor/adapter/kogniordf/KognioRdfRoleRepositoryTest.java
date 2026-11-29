@@ -79,8 +79,8 @@ class KognioRdfRoleRepositoryTest {
     private static final DatasetId DATASET_A = new DatasetId(PROJECT_A.value());
     private static final ProjectId PROJECT_B = new ProjectId("b");
     private static final String ROLE_GRAPH = ContentGraph.GRAPH_IRI;
-    private static final String ROLE_TYPE = "https://w3id.org/arknet/process#Role";
-    private static final String FILLED_BY_PROPERTY = "https://w3id.org/arknet/process#filledBy";
+    private static final String ROLE_TYPE = "https://w3id.org/arknet/actor#Role";
+    private static final String FILLED_BY_PROPERTY = "https://w3id.org/arknet/actor#filledBy";
     private static final String IDENTIFIER_PROPERTY = "http://purl.org/dc/terms/identifier";
     private static final String NAME_PROPERTY = "https://w3id.org/arknet/core#name";
     private static final String DESCRIPTION_PROPERTY = "https://w3id.org/arknet/core#description";
@@ -131,7 +131,7 @@ class KognioRdfRoleRepositoryTest {
 
     /**
      * An actor that really exists in the store, written through the sibling actor repository over
-     * the shared funnel: {@code actshapes:Role-filledBy} demands an {@code arkproc:Actor} target.
+     * the shared funnel: {@code actshapes:Role-filledBy} demands an {@code arkact:Actor} target.
      */
     private ActorId storedActor() {
         ActorRepository actors = KognioRdfActorRepositoryFactory.over(lifecycle, DisplayLocale.DEFAULT, funnel);
@@ -166,7 +166,7 @@ class KognioRdfRoleRepositoryTest {
         assertNull(found.description());
     }
 
-    /** Only {@code arkproc:Role} is written - never the abstract {@code arkproc:Actor}. */
+    /** Only {@code arkact:Role} is written - never the abstract {@code arkact:Actor}. */
     @Test
     void writesOnlyTheRoleType() {
         Role stored = role(new RoleCode("ROLE-1"), null, List.of());
@@ -255,7 +255,7 @@ class KognioRdfRoleRepositoryTest {
                 .orElseThrow().name(), "the rejected write must not have changed anything");
     }
 
-    // ---- arkproc:filledBy round trip ------------------------------------------------------
+    // ---- arkact:filledBy round trip ------------------------------------------------------
 
     @Test
     void filledByRoundTripsAsOpaqueActorIdentities() {

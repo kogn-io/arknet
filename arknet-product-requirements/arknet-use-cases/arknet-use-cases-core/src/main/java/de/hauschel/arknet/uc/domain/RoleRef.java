@@ -22,7 +22,7 @@ import de.hauschel.arknet.kernel.ResourceId;
  *
  * <p><strong>Identity, not a re-derived value, the use-cases analogue of
  * requirements' own equivalent.</strong> Before ADR-37/kogn-io/arknet#405 Part C, this reference
- * targeted an {@code arkproc:Actor} instead, resolved by the actor's human-typed, untagged name -
+ * targeted an {@code arkact:Actor} instead, resolved by the actor's human-typed, untagged name -
  * itself a replacement (issue #336) for an even older design where the reference carried the
  * actor's {@code skos:prefLabel} as a bare string, re-derived from the IRI on read via an inner
  * join back into the terms graph that silently dropped the whole use case whenever the label was

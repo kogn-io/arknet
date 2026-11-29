@@ -71,15 +71,15 @@ class ActorRulesRealStoreTest {
     void anActorTypedOnlyAsTheAbstractSuperclassIsNoResourceType() {
         // when
         SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class, () -> submit.submit(PROJECT,
-                PREFIXES + CREATE + "a arkproc:Actor ; arknet:name \"Somebody\"@en .\n"));
+                PREFIXES + CREATE + "a arkact:Actor ; arknet:name \"Somebody\"@en .\n"));
 
         // then
-        assertTrue(rejected.getMessage().contains("process#Actor"), rejected.getMessage());
+        assertTrue(rejected.getMessage().contains("actor#Actor"), rejected.getMessage());
         assertTrue(reader.findByIdentifier(PROJECT, "ACTOR-1").isEmpty());
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"arkproc:HumanActor", "arkproc:SystemActor", "arkproc:LegalActor", "arkproc:GroupActor"})
+    @ValueSource(strings = {"arkact:HumanActor", "arkact:SystemActor", "arkact:LegalActor", "arkact:GroupActor"})
     void everyConcreteActorSubtypeIsAccepted(final String type) {
         // when
         SubmitResult result = submit.submit(PROJECT, PREFIXES + CREATE + "a " + type + " ; arknet:name \"Somebody\"@en .\n");
@@ -91,7 +91,7 @@ class ActorRulesRealStoreTest {
     /** Every text made only of whitespace, separators or control characters, as a Turtle string escape. */
     static Stream<Arguments> blankTexts() {
         final Stream.Builder<Arguments> out = Stream.builder();
-        for (final String type : new String[] {"arkproc:HumanActor", "arkproc:Role"}) {
+        for (final String type : new String[] {"arkact:HumanActor", "arkact:Role"}) {
             for (final String blank : new String[] {"   ", "\\u2003\\u2003", "\\u3000\\u3000", "\\u00A0\\u00A0",
                 "\\u001F\\u001F", "\\t\\t", "\\n\\n"}) {
                 out.add(Arguments.of(type, blank));
@@ -124,7 +124,7 @@ class ActorRulesRealStoreTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"arkproc:HumanActor", "arkproc:Role"})
+    @ValueSource(strings = {"arkact:HumanActor", "arkact:Role"})
     void anEmptyDescriptionIsRejected(final String type) {
         // when
         SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class, () -> submit.submit(PROJECT,
@@ -138,11 +138,11 @@ class ActorRulesRealStoreTest {
     void aRoleFilledByAnActorIsAccepted() {
         // given
         String actor = SubmitRealStoreTest.iriOf(submit.submit(PROJECT,
-                PREFIXES + CREATE + "a arkproc:HumanActor ; arknet:name \"Architect\"@en .\n"), "ACTOR-1");
+                PREFIXES + CREATE + "a arkact:HumanActor ; arknet:name \"Architect\"@en .\n"), "ACTOR-1");
 
         // when
         SubmitResult result = submit.submit(PROJECT, PREFIXES + CREATE
-                + "a arkproc:Role ; arknet:name \"Modeller\"@en ; arkproc:filledBy <" + actor + "> .\n");
+                + "a arkact:Role ; arknet:name \"Modeller\"@en ; arkact:filledBy <" + actor + "> .\n");
 
         // then
         assertEquals("ROLE-1", result.changes().get(0).code());
@@ -156,7 +156,7 @@ class ActorRulesRealStoreTest {
 
         // when
         SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class, () -> submit.submit(PROJECT,
-                PREFIXES + CREATE + "a arkproc:Role ; arknet:name \"Modeller\"@en ; arkproc:filledBy <" + term + "> .\n"));
+                PREFIXES + CREATE + "a arkact:Role ; arknet:name \"Modeller\"@en ; arkact:filledBy <" + term + "> .\n"));
 
         // then
         assertTrue(rejected.getMessage().contains("filledBy"), rejected.getMessage());
@@ -167,13 +167,13 @@ class ActorRulesRealStoreTest {
     void theTypeOfAnActorStays() {
         // given
         SubmitResult created = submit.submit(PROJECT,
-                PREFIXES + CREATE + "a arkproc:HumanActor ; arknet:name \"Architect\"@en .\n");
+                PREFIXES + CREATE + "a arkact:HumanActor ; arknet:name \"Architect\"@en .\n");
         String actor = SubmitRealStoreTest.iriOf(created, "ACTOR-1");
 
         // when
         SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class, () -> submit.submit(PROJECT,
                 PREFIXES + "[] a arkres:Update ; arkres:object <" + actor
-                        + "> ; arkres:set [ a arkproc:SystemActor ] .\n"));
+                        + "> ; arkres:set [ a arkact:SystemActor ] .\n"));
 
         // then
         assertTrue(rejected.getMessage().contains("the type stays"), rejected.getMessage());

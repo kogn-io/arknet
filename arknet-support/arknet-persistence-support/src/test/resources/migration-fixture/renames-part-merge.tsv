@@ -1,0 +1,2 @@
+# Fixture part of a two-part table (MappingTableStepTest): a property merged into a shared one that a step keeps.
+https://example.org/fixture-old#position  https://example.org/shared#position  old-wins  https://example.org/fixture-old#Step

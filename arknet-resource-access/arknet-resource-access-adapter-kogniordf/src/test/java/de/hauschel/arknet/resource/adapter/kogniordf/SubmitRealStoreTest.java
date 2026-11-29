@@ -3,6 +3,8 @@
 
 package de.hauschel.arknet.resource.adapter.kogniordf;
 
+import de.hauschel.arknet.persistence.ArknetVocabulary;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -61,7 +63,7 @@ class SubmitRealStoreTest {
             @prefix arkreq:  <https://w3id.org/arknet/requirements#> .
             @prefix arkarch: <https://w3id.org/arknet/architecture#> .
             @prefix arkddd:  <https://w3id.org/arknet/ddd#> .
-            @prefix arkproc: <https://w3id.org/arknet/process#> .
+            @prefix arkact: <https://w3id.org/arknet/actor#> .
             @prefix oslc_rm: <http://open-services.net/ns/rm#> .
             @prefix skos:    <http://www.w3.org/2004/02/skos/core#> .
             @prefix dcterms: <http://purl.org/dc/terms/> .
@@ -108,28 +110,28 @@ class SubmitRealStoreTest {
                 _:term a skos:Concept ; skos:prefLabel "Resource"@en ; skos:definition "Kept under an identity."@en .
                 [] a arkres:Create ; arkres:object _:con .
                 _:con a arkreq:TechnicalConstraint ; dcterms:title "Java 25"@en ;
-                    arkreq:constraintStatement "Runs on Java 25."@en .
+                    arkreq:statement "Runs on Java 25."@en .
                 [] a arkres:Create ; arkres:object _:fr .
                 _:fr a arkreq:FunctionalRequirement ; dcterms:title "Write a resource"@en ;
                     dcterms:description "The user writes a resource."@en ;
                     arkreq:usesTerm _:term ; oslc_rm:constrainedBy _:con ;
-                    arkreq:acceptanceCriterion [ arkreq:position 2 ; arkreq:criterionText "Readable afterwards."@en ] ,
-                                               [ arkreq:position 1 ; arkreq:criterionText "Accepted at once."@en ] .
+                    arkreq:acceptanceCriterion [ arknet:position 2 ; arkreq:criterionText "Readable afterwards."@en ] ,
+                                               [ arknet:position 1 ; arkreq:criterionText "Accepted at once."@en ] .
                 [] a arkres:Create ; arkres:object _:nfr .
                 _:nfr a arkreq:NonFunctionalRequirement ; dcterms:title "Fast"@en ;
                     dcterms:description "Within a second."@en ; arkreq:qualityCategory "performance" ;
-                    arkreq:acceptanceCriterion [ arkreq:position 1 ; arkreq:criterionText "Below one second."@en ] .
+                    arkreq:acceptanceCriterion [ arknet:position 1 ; arkreq:criterionText "Below one second."@en ] .
                 [] a arkres:Create ; arkres:object _:actor .
-                _:actor a arkproc:HumanActor ; arknet:name "Architect"@en .
+                _:actor a arkact:HumanActor ; arknet:name "Architect"@en .
                 [] a arkres:Create ; arkres:object _:role .
-                _:role a arkproc:Role ; arknet:name "Modeller"@en ; arkproc:filledBy _:actor .
+                _:role a arkact:Role ; arknet:name "Modeller"@en ; arkact:filledBy _:actor .
                 [] a arkres:Create ; arkres:object _:uc .
                 _:uc a arkreq:UseCase ; dcterms:title "Model a decision"@en ;
-                    arkreq:useCaseGoal "A decision is recorded."@en ; arkreq:primaryRole _:role ;
+                    arkreq:goal "A decision is recorded."@en ; arkreq:primaryRole _:role ;
                     oslc_rm:satisfies _:fr ;
-                    arkreq:mainStep [ arkreq:position 1 ; arkreq:stepText "Writes the decision."@en ;
-                                      arkreq:stepRealises _:fr ] ;
-                    arkreq:extensionStep [ arkreq:position 1 ; arkreq:stepText "The store is down."@en ] .
+                    arkreq:mainStep [ arknet:position 1 ; arkreq:stepText "Writes the decision."@en ;
+                                      arkreq:realises _:fr ] ;
+                    arkreq:extensionStep [ arknet:position 1 ; arkreq:stepText "The store is down."@en ] .
                 [] a arkres:Create ; arkres:object _:bc1 .
                 _:bc1 a arkddd:BoundedContext ; arknet:name "Modelling"@en ;
                     arkddd:domainVision "Keeps the model consistent."@en .
@@ -140,16 +142,16 @@ class SubmitRealStoreTest {
                 _:rel a arkddd:ContextRelationship ; arkddd:upstream _:bc1 ; arkddd:downstream _:bc2 ;
                     arkddd:relationshipType arkddd:CustomerSupplier .
                 [] a arkres:Create ; arkres:object _:adr .
-                _:adr a arkarch:ArchitectureDecisionRecord ; arknet:name "Store resources as RDF"@en ;
-                    arkarch:adrStatus arkarch:Proposed ;
-                    arkarch:adrContext "Resources need identities."@en ;
-                    arkarch:adrDecision "Every resource is an RDF resource."@en ;
+                _:adr a arkarch:ADR ; arknet:name "Store resources as RDF"@en ;
+                    arkarch:status arkarch:Proposed ;
+                    arkarch:context "Resources need identities."@en ;
+                    arkarch:decision "Every resource is an RDF resource."@en ;
                     arkarch:addressesRequirement _:fr ; arkarch:affectsContext _:bc1 ; arkarch:usesTerm _:term ;
-                    arkarch:consequence [ arknet:position 1 ; arkarch:consequenceStatement "Links are first-class."@en ;
+                    arkarch:consequence [ arknet:position 1 ; arkarch:statement "Links are first-class."@en ;
                                           arkarch:consequenceType arkarch:Positive ] ;
                     arkarch:consideredOption [ arknet:position 1 ; arknet:name "RDF"@en ;
-                                               arkarch:optionRationale "Links are first-class."@en ;
-                                               arkarch:optionOutcome arkarch:Chosen ] .
+                                               arkarch:rationale "Links are first-class."@en ;
+                                               arkarch:outcome arkarch:Chosen ] .
                 """);
 
         // then
@@ -170,7 +172,7 @@ class SubmitRealStoreTest {
         assertEquals(2, criteria.size());
         assertTrue(criteria.stream().allMatch(child -> child.startsWith(fr + "#AC-")), criteria.toString());
         Map<Integer, String> textByPosition = criteria.stream().collect(Collectors.toMap(
-                child -> Integer.valueOf(single(fields(child), REQ + "position")),
+                child -> Integer.valueOf(single(fields(child), ArknetVocabulary.POSITION)),
                 child -> single(fields(child), REQ + "criterionText")));
         assertEquals(Map.of(1, "Accepted at once.@en", 2, "Readable afterwards.@en"), textByPosition);
         criteria.forEach(child -> assertEquals(Set.of(REQ + "AcceptanceCriterion"), fields(child).get(RDF_TYPE)));
@@ -188,28 +190,28 @@ class SubmitRealStoreTest {
                 Arguments.of("skos:Concept ; skos:prefLabel \"Resource\"@en ; skos:definition \"Old text.\"@en",
                         "skos:definition", "TERM-1"),
                 Arguments.of("arkreq:TechnicalConstraint ; dcterms:title \"Java 25\"@en ;"
-                        + " arkreq:constraintStatement \"Old text.\"@en", "arkreq:constraintStatement", "TCON-1"),
+                        + " arkreq:statement \"Old text.\"@en", "arkreq:statement", "TCON-1"),
                 Arguments.of("arkreq:BusinessConstraint ; dcterms:title \"Budget\"@en ;"
-                        + " arkreq:constraintStatement \"Old text.\"@en", "arkreq:constraintStatement", "BCON-1"),
+                        + " arkreq:statement \"Old text.\"@en", "arkreq:statement", "BCON-1"),
                 Arguments.of("arkreq:RegulatoryConstraint ; dcterms:title \"GDPR\"@en ;"
-                        + " arkreq:constraintStatement \"Old text.\"@en", "arkreq:constraintStatement", "RCON-1"),
+                        + " arkreq:statement \"Old text.\"@en", "arkreq:statement", "RCON-1"),
                 Arguments.of("arkreq:FunctionalRequirement ; dcterms:title \"Write\"@en ;"
                         + " dcterms:description \"Old text.\"@en ; arkreq:acceptanceCriterion"
-                        + " [ arkreq:position 1 ; arkreq:criterionText \"It works.\"@en ]",
+                        + " [ arknet:position 1 ; arkreq:criterionText \"It works.\"@en ]",
                         "dcterms:description", "FR-1"),
                 Arguments.of("arkreq:NonFunctionalRequirement ; dcterms:title \"Fast\"@en ;"
                         + " dcterms:description \"Old text.\"@en ; arkreq:qualityCategory \"performance\" ;"
-                        + " arkreq:acceptanceCriterion [ arkreq:position 1 ; arkreq:criterionText \"Fast enough.\"@en ]",
+                        + " arkreq:acceptanceCriterion [ arknet:position 1 ; arkreq:criterionText \"Fast enough.\"@en ]",
                         "dcterms:description", "NFR-1"),
-                Arguments.of("arkproc:SystemActor ; arknet:name \"Mailer\"@en ; arknet:description \"Old text.\"@en",
+                Arguments.of("arkact:SystemActor ; arknet:name \"Mailer\"@en ; arknet:description \"Old text.\"@en",
                         "arknet:description", "ACTOR-1"),
-                Arguments.of("arkproc:Role ; arknet:name \"Modeller\"@en ; arknet:description \"Old text.\"@en",
+                Arguments.of("arkact:Role ; arknet:name \"Modeller\"@en ; arknet:description \"Old text.\"@en",
                         "arknet:description", "ROLE-1"),
                 Arguments.of("arkddd:BoundedContext ; arknet:name \"Export\"@en ;"
                         + " arkddd:domainVision \"Old text, long enough.\"@en", "arkddd:domainVision", "BC-1"),
-                Arguments.of("arkarch:ArchitectureDecisionRecord ; arknet:name \"Use RDF\"@en ;"
-                        + " arkarch:adrStatus arkarch:Proposed ; arkarch:adrContext \"Old text.\"@en ;"
-                        + " arkarch:adrDecision \"Use RDF.\"@en", "arkarch:adrContext", "ADR-1"));
+                Arguments.of("arkarch:ADR ; arknet:name \"Use RDF\"@en ;"
+                        + " arkarch:status arkarch:Proposed ; arkarch:context \"Old text.\"@en ;"
+                        + " arkarch:decision \"Use RDF.\"@en", "arkarch:context", "ADR-1"));
     }
 
     @ParameterizedTest
@@ -275,15 +277,15 @@ class SubmitRealStoreTest {
         String fr = iriOf(submit.submit(PROJECT, PREFIXES + """
                 [] a arkres:Create ; arkres:object _:fr .
                 _:fr a arkreq:FunctionalRequirement ; dcterms:title "Write"@en ; dcterms:description "Writes it."@en ;
-                    arkreq:acceptanceCriterion [ arkreq:position 1 ; arkreq:criterionText "First one."@en ] ,
-                                               [ arkreq:position 2 ; arkreq:criterionText "Second one."@en ] .
+                    arkreq:acceptanceCriterion [ arknet:position 1 ; arkreq:criterionText "First one."@en ] ,
+                                               [ arknet:position 2 ; arkreq:criterionText "Second one."@en ] .
                 """), "FR-1");
         Map<String, String> before = criterionIriByText(fr);
 
         // when
         submit.submit(PROJECT, PREFIXES + "[] a arkres:AddTo ; arkres:object <" + fr + "> ;"
                 + " arkres:field arkreq:acceptanceCriterion ;"
-                + " arkres:value [ arkreq:position 1 ; arkreq:criterionText \"New first.\"@en ] .\n"
+                + " arkres:value [ arknet:position 1 ; arkreq:criterionText \"New first.\"@en ] .\n"
                 + "[] a arkres:RemoveFrom ; arkres:object <" + fr + "> ; arkres:field arkreq:acceptanceCriterion ;"
                 + " arkres:position 1 .\n"
                 + "[] a arkres:Update ; arkres:object <" + fr + "> ; arkres:set [ dcterms:title \"Write it\"@en ] .\n");
@@ -292,8 +294,8 @@ class SubmitRealStoreTest {
         Map<String, String> after = criterionIriByText(fr);
         assertEquals(Set.of("New first.@en", "Second one.@en"), after.keySet());
         assertEquals(before.get("Second one.@en"), after.get("Second one.@en"));
-        assertEquals("1", single(fields(after.get("New first.@en")), REQ + "position"));
-        assertEquals("2", single(fields(after.get("Second one.@en")), REQ + "position"));
+        assertEquals("1", single(fields(after.get("New first.@en")), ArknetVocabulary.POSITION));
+        assertEquals("2", single(fields(after.get("Second one.@en")), ArknetVocabulary.POSITION));
         assertTrue(reader.outgoing(PROJECT, before.get("First one.@en")).isEmpty());
         assertEquals(Set.of("Write it@en"), fields(fr).get(DCT + "title"));
         assertEquals(2, history(fr).size());
@@ -305,8 +307,8 @@ class SubmitRealStoreTest {
         String fr = iriOf(submit.submit(PROJECT, PREFIXES + """
                 [] a arkres:Create ; arkres:object _:fr .
                 _:fr a arkreq:FunctionalRequirement ; dcterms:title "Write"@en ; dcterms:description "Writes it."@en ;
-                    arkreq:acceptanceCriterion [ arkreq:position 1 ; arkreq:criterionText "First one."@en ] ,
-                                               [ arkreq:position 2 ; arkreq:criterionText "Second one."@en ] .
+                    arkreq:acceptanceCriterion [ arknet:position 1 ; arkreq:criterionText "First one."@en ] ,
+                                               [ arknet:position 2 ; arkreq:criterionText "Second one."@en ] .
                 """), "FR-1");
         Map<String, String> before = criterionIriByText(fr);
         String second = before.get("Second one.@en");
@@ -322,7 +324,7 @@ class SubmitRealStoreTest {
         // then
         assertEquals(Set.of(before.get("First one.@en"), second), fields(fr).get(REQ + "acceptanceCriterion"));
         assertEquals(Set.of("Second, corrected.@en", "Zweitens.@de"), fields(second).get(REQ + "criterionText"));
-        assertEquals("2", single(fields(second), REQ + "position"));
+        assertEquals("2", single(fields(second), ArknetVocabulary.POSITION));
         assertEquals("First one.@en", single(fields(before.get("First one.@en")), REQ + "criterionText"));
         assertEquals(3, history(fr).size());
     }
@@ -336,7 +338,7 @@ class SubmitRealStoreTest {
                         + " arkres:set [ arkreq:criterionText \"First.\"@en ]", "owns no children"),
                 Arguments.of(criteria + " arkres:set [ arkreq:criterionText \"First.\"@en ]", "position"),
                 Arguments.of(criteria + " arkres:position 1", "at least one"),
-                Arguments.of(criteria + " arkres:position 1 ; arkres:set [ arkreq:position 2 ]", "numbers"),
+                Arguments.of(criteria + " arkres:position 1 ; arkres:set [ arknet:position 2 ]", "numbers"),
                 Arguments.of(criteria + " arkres:position 1 ; arkres:set [ dcterms:title \"First.\"@en ]",
                         "is no field of"),
                 Arguments.of(criteria + " arkres:position 1 ; arkres:set [ arkreq:criterionText \"First.\" ]",
@@ -358,8 +360,8 @@ class SubmitRealStoreTest {
         String fr = iriOf(submit.submit(PROJECT, PREFIXES + """
                 [] a arkres:Create ; arkres:object _:fr .
                 _:fr a arkreq:FunctionalRequirement ; dcterms:title "Write"@en ; dcterms:description "Writes it."@en ;
-                    arkreq:acceptanceCriterion [ arkreq:position 1 ; arkreq:criterionText "First one."@en ] ,
-                                               [ arkreq:position 2 ; arkreq:criterionText "Second one."@en ] .
+                    arkreq:acceptanceCriterion [ arknet:position 1 ; arkreq:criterionText "First one."@en ] ,
+                                               [ arknet:position 2 ; arkreq:criterionText "Second one."@en ] .
                 """), "FR-1");
 
         // when
@@ -403,7 +405,7 @@ class SubmitRealStoreTest {
                         + " skos:definition \"Defined.\"@en .\n"
                         + "[] a arkres:Create ; arkres:object _:fr .\n"
                         + "_:fr a arkreq:FunctionalRequirement ; dcterms:title \"No description\"@en ;"
-                        + " arkreq:acceptanceCriterion [ arkreq:position 1 ; arkreq:criterionText \"Works.\"@en ] .\n"));
+                        + " arkreq:acceptanceCriterion [ arknet:position 1 ; arkreq:criterionText \"Works.\"@en ] .\n"));
 
         // then
         assertTrue(rejected.getMessage().contains(DCT + "description"), rejected.getMessage());
@@ -420,7 +422,7 @@ class SubmitRealStoreTest {
                 PREFIXES + "[] a arkres:Create ; arkres:object _:fr .\n"
                         + "_:fr a arkreq:FunctionalRequirement ; dcterms:title \"Write\"@en ; dcterms:description \"Writes.\"@en ;"
                         + " arkreq:usesTerm <https://w3id.org/arknet/id/missing> ;"
-                        + " arkreq:acceptanceCriterion [ arkreq:position 1 ; arkreq:criterionText \"Works.\"@en ] .\n"));
+                        + " arkreq:acceptanceCriterion [ arknet:position 1 ; arkreq:criterionText \"Works.\"@en ] .\n"));
 
         // then
         assertTrue(rejected.getMessage().contains(REQ + "usesTerm"), rejected.getMessage());
@@ -465,14 +467,14 @@ class SubmitRealStoreTest {
         String fr = iriOf(submit.submit(PROJECT, PREFIXES + """
                 [] a arkres:Create ; arkres:object _:fr .
                 _:fr a arkreq:FunctionalRequirement ; dcterms:title "Write"@en ; dcterms:description "Writes."@en ;
-                    arkreq:acceptanceCriterion [ arkreq:position 1 ; arkreq:criterionText "Works."@en ] .
+                    arkreq:acceptanceCriterion [ arknet:position 1 ; arkreq:criterionText "Works."@en ] .
                 """), "FR-1");
 
         // when
         submit.submit(PROJECT, """
                 [] a arkres:Update ; arkres:object <FR-1> ; arkres:set [ arkreq:usesTerm <TERM-1> ] .
                 [] a arkres:AddTo ; arkres:object <FR-1> ; arkres:field arkreq:acceptanceCriterion ;
-                    arkres:value [ arkreq:position 2 ; arkreq:criterionText "Still works."@en ] .
+                    arkres:value [ arknet:position 2 ; arkreq:criterionText "Still works."@en ] .
                 """);
 
         // then
@@ -491,7 +493,7 @@ class SubmitRealStoreTest {
         String fr = iriOf(submit.submit(PROJECT, PREFIXES + """
                 [] a arkres:Create ; arkres:object _:fr .
                 _:fr a arkreq:FunctionalRequirement ; dcterms:title "Write"@en ; dcterms:description "Writes."@en ;
-                    arkreq:acceptanceCriterion [ arkreq:position 1 ; arkreq:criterionText "Works."@en ] .
+                    arkreq:acceptanceCriterion [ arknet:position 1 ; arkreq:criterionText "Works."@en ] .
                 """), "FR-1");
 
         // when
@@ -511,7 +513,7 @@ class SubmitRealStoreTest {
         submit.submit(PROJECT, PREFIXES + """
                 [] a arkres:Create ; arkres:object _:fr .
                 _:fr a arkreq:FunctionalRequirement ; dcterms:title "Write"@en ; dcterms:description "Writes."@en ;
-                    arkreq:acceptanceCriterion [ arkreq:position 1 ; arkreq:criterionText "Works."@en ] .
+                    arkreq:acceptanceCriterion [ arknet:position 1 ; arkreq:criterionText "Works."@en ] .
                 """);
 
         // when
@@ -530,7 +532,7 @@ class SubmitRealStoreTest {
                 [] a arkres:Create ; arkres:object _:fr .
                 _:fr a arkreq:FunctionalRequirement ; dcterms:title "Write"@en ; dcterms:description "Writes."@en ;
                     arkreq:usesTerm <TERM-9> ;
-                    arkreq:acceptanceCriterion [ arkreq:position 1 ; arkreq:criterionText "Works."@en ] .
+                    arkreq:acceptanceCriterion [ arknet:position 1 ; arkreq:criterionText "Works."@en ] .
                 """));
 
         // then
@@ -569,7 +571,7 @@ class SubmitRealStoreTest {
         String fr = iriOf(submit.submit(PROJECT, PREFIXES + """
                 [] a arkres:Create ; arkres:object _:fr .
                 _:fr a arkreq:FunctionalRequirement ; dcterms:title "Write"@en ; dcterms:description "Writes it."@en ;
-                    arkreq:acceptanceCriterion [ arkreq:position 1 ; arkreq:criterionText "First one."@en ] .
+                    arkreq:acceptanceCriterion [ arknet:position 1 ; arkreq:criterionText "First one."@en ] .
                 """), "FR-1");
 
         // when
@@ -600,25 +602,25 @@ class SubmitRealStoreTest {
 
     static Stream<Arguments> everyOwnedField() {
         return Stream.of(
-                Arguments.of("arkreq:UseCase ; dcterms:title \"Model\"@en ; arkreq:useCaseGoal \"Recorded.\"@en ;"
-                        + " arkreq:primaryRole <ROLE> ; arkreq:extensionStep", "arkreq:position 1 ; arkreq:stepText",
+                Arguments.of("arkreq:UseCase ; dcterms:title \"Model\"@en ; arkreq:goal \"Recorded.\"@en ;"
+                        + " arkreq:primaryRole <ROLE> ; arkreq:extensionStep", "arknet:position 1 ; arkreq:stepText",
                         "#Extension-", REQ + "stepText"),
-                Arguments.of("arkreq:UseCase ; dcterms:title \"Model\"@en ; arkreq:useCaseGoal \"Recorded.\"@en ;"
-                        + " arkreq:primaryRole <ROLE> ; arkreq:mainStep", "arkreq:position 1 ; arkreq:stepText",
+                Arguments.of("arkreq:UseCase ; dcterms:title \"Model\"@en ; arkreq:goal \"Recorded.\"@en ;"
+                        + " arkreq:primaryRole <ROLE> ; arkreq:mainStep", "arknet:position 1 ; arkreq:stepText",
                         "#Step-", REQ + "stepText"),
                 Arguments.of("arkreq:FunctionalRequirement ; dcterms:title \"Write\"@en ;"
                         + " dcterms:description \"Writes it.\"@en ; arkreq:acceptanceCriterion",
-                        "arkreq:position 1 ; arkreq:criterionText", "#AC-", REQ + "criterionText"),
-                Arguments.of("arkarch:ArchitectureDecisionRecord ; arknet:name \"Use RDF\"@en ;"
-                        + " arkarch:adrStatus arkarch:Proposed ; arkarch:adrContext \"Needs links.\"@en ;"
-                        + " arkarch:adrDecision \"Use RDF.\"@en ; arkarch:consequence",
-                        "arknet:position 1 ; arkarch:consequenceType arkarch:Positive ; arkarch:consequenceStatement",
-                        "#Consequence-", ARCH + "consequenceStatement"),
-                Arguments.of("arkarch:ArchitectureDecisionRecord ; arknet:name \"Use RDF\"@en ;"
-                        + " arkarch:adrStatus arkarch:Proposed ; arkarch:adrContext \"Needs links.\"@en ;"
-                        + " arkarch:adrDecision \"Use RDF.\"@en ; arkarch:consideredOption",
-                        "arknet:position 1 ; arknet:name \"RDF\"@en ; arkarch:optionOutcome arkarch:Chosen ;"
-                                + " arkarch:optionRationale", "#Option-", ARCH + "optionRationale"));
+                        "arknet:position 1 ; arkreq:criterionText", "#AC-", REQ + "criterionText"),
+                Arguments.of("arkarch:ADR ; arknet:name \"Use RDF\"@en ;"
+                        + " arkarch:status arkarch:Proposed ; arkarch:context \"Needs links.\"@en ;"
+                        + " arkarch:decision \"Use RDF.\"@en ; arkarch:consequence",
+                        "arknet:position 1 ; arkarch:consequenceType arkarch:Positive ; arkarch:statement",
+                        "#Consequence-", ARCH + "statement"),
+                Arguments.of("arkarch:ADR ; arknet:name \"Use RDF\"@en ;"
+                        + " arkarch:status arkarch:Proposed ; arkarch:context \"Needs links.\"@en ;"
+                        + " arkarch:decision \"Use RDF.\"@en ; arkarch:consideredOption",
+                        "arknet:position 1 ; arknet:name \"RDF\"@en ; arkarch:outcome arkarch:Chosen ;"
+                                + " arkarch:rationale", "#Option-", ARCH + "rationale"));
     }
 
     @ParameterizedTest
@@ -627,7 +629,7 @@ class SubmitRealStoreTest {
             final String fragmentKind, final String textProperty) {
         // given
         String role = iriOf(submit.submit(PROJECT, PREFIXES
-                + "[] a arkres:Create ; arkres:object _:r .\n_:r a arkproc:Role ; arknet:name \"Modeller\"@en .\n"),
+                + "[] a arkres:Create ; arkres:object _:r .\n_:r a arkact:Role ; arknet:name \"Modeller\"@en .\n"),
                 "ROLE-1");
         String owner = "[] a arkres:Create ; arkres:object _:new .\n_:new a " + ownerAndField.replace("ROLE", role);
 
@@ -680,7 +682,7 @@ class SubmitRealStoreTest {
         return iriOf(submit.submit(PROJECT, PREFIXES + """
                 [] a arkres:Create ; arkres:object _:fr .
                 _:fr a arkreq:FunctionalRequirement ; dcterms:title "Write"@en ; dcterms:description "Writes it."@en ;
-                    arkreq:acceptanceCriterion [ arkreq:position 1 ; arkreq:criterionText "First one."@en ] .
+                    arkreq:acceptanceCriterion [ arknet:position 1 ; arkreq:criterionText "First one."@en ] .
                 """), "FR-1");
     }
 
@@ -698,7 +700,7 @@ class SubmitRealStoreTest {
                 PREFIXES + "[] a arkres:Create ; arkres:object _:fr .\n"
                         + "_:fr a arkreq:FunctionalRequirement ; dcterms:title \"Write\"@en ;"
                         + " dcterms:description \"Writes it.\"@en ; arkreq:acceptanceCriterion"
-                        + " [ a arkreq:Step ; arkreq:position 1 ; arkreq:criterionText \"It works.\"@en ] .\n"));
+                        + " [ a arkreq:Step ; arknet:position 1 ; arkreq:criterionText \"It works.\"@en ] .\n"));
 
         // then
         assertTrue(rejected.getMessage().contains("is a " + REQ + "AcceptanceCriterion and nothing else, not "

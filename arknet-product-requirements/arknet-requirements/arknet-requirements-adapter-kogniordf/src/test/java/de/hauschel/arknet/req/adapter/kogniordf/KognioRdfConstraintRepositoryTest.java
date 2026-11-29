@@ -253,7 +253,7 @@ class KognioRdfConstraintRepositoryTest {
     /**
      * A blank-node subject carrying the multilingual literals too (kogn-io/arknet#401). The bulk
      * per-predicate reads behind {@code findAll} join {@code dcterms:title}/
-     * {@code arkreq:constraintStatement} alone, with no type join in front of them, so this
+     * {@code arkreq:statement} alone, with no type join in front of them, so this
      * subject reaches their {@code ?s} cast even when the listing query itself would already have
      * dropped it. Both guards are needed; either one alone leaves {@code constraint_list} able to
      * die on store-first data.
@@ -314,7 +314,7 @@ class KognioRdfConstraintRepositoryTest {
                 + "[] a <https://w3id.org/arknet/requirements#TechnicalConstraint> ; "
                 + "<http://purl.org/dc/terms/identifier> \"" + code + "\" ; "
                 + "<http://purl.org/dc/terms/title> \"Anonymous\" ; "
-                + "<https://w3id.org/arknet/requirements#constraintStatement> \"No identity.\" } }";
+                + "<https://w3id.org/arknet/requirements#statement> \"No identity.\" } }";
         try (DatasetHandle handle = lifecycle.acquire(new DatasetId(projectId.value()))) {
             handle.transactor().inTransaction(tx -> {
                 tx.update(insert);
@@ -376,7 +376,7 @@ class KognioRdfConstraintRepositoryTest {
     }
 
     /**
-     * {@code arkreq:constraintStatement} carries {@code sh:minLength 5}. {@link Constraint}'s
+     * {@code arkreq:statement} carries {@code sh:minLength 5}. {@link Constraint}'s
      * constructor only rejects a blank statement, so this candidate graph - built directly,
      * bypassing the domain object - proves the gate itself, not just the domain invariant, is
      * what rejects a too-short statement. Mirrors
@@ -391,13 +391,13 @@ class KognioRdfConstraintRepositoryTest {
                 rdf.createIRI("https://w3id.org/arknet/requirements#TechnicalConstraint"));
         candidate.add(subject, VocabDct.IDENTIFIER, rdf.createLiteral("TCON-1"));
         candidate.add(subject, rdf.createIRI("http://purl.org/dc/terms/title"), rdf.createLiteral("JVM only"));
-        candidate.add(subject, rdf.createIRI("https://w3id.org/arknet/requirements#constraintStatement"),
+        candidate.add(subject, rdf.createIRI("https://w3id.org/arknet/requirements#statement"),
                 rdf.createLiteral("Hi"));
 
         WriteConstraintViolationException ex = assertThrows(WriteConstraintViolationException.class,
                 () -> KognioRdfRequirementRepositoryFactory.buildGate(DisplayLocale.DEFAULT).enforce(candidate));
 
-        assertTrue(ex.getMessage().contains("constraintStatement"), ex.getMessage());
+        assertTrue(ex.getMessage().contains("statement"), ex.getMessage());
     }
 
     // ---- delete (kogn-io/arknet#481) ----------------------------------------------------------

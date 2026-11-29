@@ -1,0 +1,4 @@
+# Fixture part of a two-part table (MappingTableStepTest): a namespace rename and a prefixed property.
+https://example.org/fixture-old#Thing       https://example.org/fixture#Thing
+https://example.org/fixture-old#Step        https://example.org/fixture#Step
+https://example.org/fixture-old#thingTitle  https://example.org/fixture#title

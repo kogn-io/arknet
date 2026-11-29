@@ -25,7 +25,7 @@ import de.hauschel.arknet.kernel.ProjectId;
  *
  * <p><strong>Not the same port as {@code RoleLookup}.</strong> A role is its own resource type in
  * {@code arknet-actor}'s register, resolved by its {@code ROLE-N} code among subjects typed
- * {@code arkproc:Role} in the roles graph - a different graph, a different type constraint and a
+ * {@code arkact:Role} in the roles graph - a different graph, a different type constraint and a
  * different identity space than a glossary term used via {@code arkreq:usesTerm}, which is
  * resolved by {@code dcterms:identifier} among {@code skos:Concept}s - the same distinction
  * {@code KognioRdfTermLookup} (requirements) already draws against {@code KognioRdfRoleLookup}

@@ -32,8 +32,8 @@ import de.hauschel.arknet.persistence.ContentGraph;
  *
  * <p>This carries the strict, code-based cross-BC resolution behaviour that used to be pinned in
  * {@code KognioRdfActorLookupTest} before ADR-37/kogn-io/arknet#405 Part C repointed
- * {@code arkreq:primaryRole}/{@code supportingRole} from {@code arkproc:Actor} to
- * {@code arkproc:Role} - a second, independent resource type of the same {@code arknet-actor}
+ * {@code arkreq:primaryRole}/{@code supportingRole} from {@code arkact:Actor} to
+ * {@code arkact:Role} - a second, independent resource type of the same {@code arknet-actor}
  * hexagon, living in its own named graph ({@link #ROLE_GRAPH}).</p>
  */
 class KognioRdfRoleLookupTest {
@@ -103,7 +103,7 @@ class KognioRdfRoleLookupTest {
 
     /**
      * Belegs the plan's Beleg 2(c): an IRI that sits in {@link #ROLE_GRAPH} and carries the right
-     * {@code dcterms:identifier} but is <strong>not</strong> typed {@code arkproc:Role} must not
+     * {@code dcterms:identifier} but is <strong>not</strong> typed {@code arkact:Role} must not
      * resolve - the type check is this adapter's job (see {@link KognioRdfRoleLookup}'s own
      * javadoc on where the reference's type check actually lives), not merely a graph-membership
      * check. Mutation performed to confirm this test actually exercises the type join: removing
@@ -135,7 +135,7 @@ class KognioRdfRoleLookupTest {
     private String givenRole(ProjectId projectId, String slug, String code, String name) {
         String roleIri = "https://w3id.org/arknet/model/role/" + slug;
         String insert = "INSERT DATA { GRAPH <" + ROLE_GRAPH + "> { "
-                + "<" + roleIri + "> a <https://w3id.org/arknet/process#Role> ; "
+                + "<" + roleIri + "> a <https://w3id.org/arknet/actor#Role> ; "
                 + "<http://purl.org/dc/terms/identifier> \"" + code + "\" ; "
                 + "<https://w3id.org/arknet/core#name> \"" + name + "\"@en } }";
         write(projectId, insert);
@@ -145,7 +145,7 @@ class KognioRdfRoleLookupTest {
     private String givenActor(ProjectId projectId, String slug, String code, String name) {
         String actorIri = "https://w3id.org/arknet/model/actor/" + slug;
         String insert = "INSERT DATA { GRAPH <" + ACTOR_GRAPH + "> { "
-                + "<" + actorIri + "> a <https://w3id.org/arknet/process#HumanActor> ; "
+                + "<" + actorIri + "> a <https://w3id.org/arknet/actor#HumanActor> ; "
                 + "<http://purl.org/dc/terms/identifier> \"" + code + "\" ; "
                 + "<https://w3id.org/arknet/core#name> \"" + name + "\" } }";
         write(projectId, insert);

@@ -59,7 +59,7 @@ import de.hauschel.arknet.ul.adapter.kogniordf.KognioRdfTermRepository;
  * removed. The omission surfaced only in {@code store_overview}'s integrity line, after the fact.
  * This test closes the loop the module cut cannot: the shipped ontologies already say which
  * properties point at a term ({@code rdfs:range skos:Concept}) and which point at an actor
- * ({@code rdfs:range arkproc:Actor}), so the maps can be held against them rather than against
+ * ({@code rdfs:range arkact:Actor}), so the maps can be held against them rather than against
  * reviewer attention. The constraint edge is derived from the shipped shapes instead
  * ({@code sh:path oslc_rm:constrainedBy} with {@code sh:class arkreq:Constraint}): the property
  * is borrowed from OSLC RM, and an {@code rdfs:range} axiom on it would be a global claim about
@@ -106,7 +106,7 @@ class ReferenceGuardsCoverEveryOntologyEdgeTest {
 
     /**
      * The requirement class every requirement-referencing property points at, whether by
-     * {@code rdfs:range} ({@code arkarch:addressesRequirement}, {@code arkreq:stepRealises},
+     * {@code rdfs:range} ({@code arkarch:addressesRequirement}, {@code arkreq:realises},
      * {@code arkreq:dependsOn}) or by {@code sh:class} on a borrowed property
      * ({@code oslc_rm:satisfies}) - kogn-io/arknet#566.
      */
@@ -132,7 +132,7 @@ class ReferenceGuardsCoverEveryOntologyEdgeTest {
      * equality): {@code KognioRdfTermRepository#REFERENCING_PREDICATES} is free to carry an entry
      * this test does not require - a missing one never is. Until ADR-37/kogn-io/arknet#405
      * Part C that slack held a real pre-#336 compatibility entry for {@code arkreq:primaryActor}/
-     * {@code supportingActor}; Part C repointed those two properties at {@code arkproc:Role}
+     * {@code supportingActor}; Part C repointed those two properties at {@code arkact:Role}
      * (see {@link #ROLE_CLASS}), so no edge of theirs can point at a term any more and the
      * compatibility entry is gone with it, not merely renamed (see that field's own javadoc for
      * why term_delete's old check on it was retired rather than migrated) - the slack itself
@@ -167,7 +167,7 @@ class ReferenceGuardsCoverEveryOntologyEdgeTest {
         Set<String> pointingAtActors = propertiesRangingOver(ACTOR_CLASS);
 
         assertFalse(pointingAtActors.isEmpty(),
-                "no property with rdfs:range arkproc:Actor found - the ontologies were not loaded");
+                "no property with rdfs:range arkact:Actor found - the ontologies were not loaded");
         assertTrue(referencingPredicatesOf(KognioRdfActorRepository.class).keySet().containsAll(pointingAtActors),
                 () -> "actor_delete would not notice these edges: "
                         + new TreeSet<>(missing(pointingAtActors, KognioRdfActorRepository.class))
@@ -191,7 +191,7 @@ class ReferenceGuardsCoverEveryOntologyEdgeTest {
         Set<String> pointingAtRoles = propertiesRangingOver(ROLE_CLASS);
 
         assertFalse(pointingAtRoles.isEmpty(),
-                "no property with rdfs:range arkproc:Role found - the ontologies were not loaded");
+                "no property with rdfs:range arkact:Role found - the ontologies were not loaded");
         assertTrue(referencingPredicatesOf(KognioRdfRoleRepository.class).keySet().containsAll(pointingAtRoles),
                 () -> "role_delete would not notice these edges: "
                         + new TreeSet<>(missing(pointingAtRoles, KognioRdfRoleRepository.class))

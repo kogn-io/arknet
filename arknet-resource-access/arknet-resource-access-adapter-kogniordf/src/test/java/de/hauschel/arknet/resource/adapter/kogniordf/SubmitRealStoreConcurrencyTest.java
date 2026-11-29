@@ -108,7 +108,7 @@ class SubmitRealStoreConcurrencyTest {
                 SubmitRealStoreTest.PREFIXES + "[] a arkres:Create ; arkres:object _:fr .\n"
                         + "_:fr a arkreq:FunctionalRequirement ; dcterms:title \"Write\"@en ;"
                         + " dcterms:description \"Writes it.\"@en ; arkreq:usesTerm <" + term + "> ;"
-                        + " arkreq:acceptanceCriterion [ arkreq:position 1 ; arkreq:criterionText \"Works.\"@en ] .\n"));
+                        + " arkreq:acceptanceCriterion [ arknet:position 1 ; arkreq:criterionText \"Works.\"@en ] .\n"));
         assertTrue(termRead.await(WAIT_SECONDS, TimeUnit.SECONDS), "the engine never read the term");
         Future<SubmitResult> deleter = executor.submit(() -> plain.submit(SubmitRealStoreTest.PROJECT,
                 SubmitRealStoreTest.PREFIXES + "[] a arkres:Delete ; arkres:object <" + term + "> .\n"));
@@ -151,7 +151,7 @@ class SubmitRealStoreConcurrencyTest {
                 SubmitRealStoreTest.PREFIXES + "[] a arkres:Create ; arkres:object _:fr .\n"
                         + "_:fr a arkreq:FunctionalRequirement ; dcterms:title \"Write\"@en ;"
                         + " dcterms:description \"Writes it.\"@en ; arkreq:usesTerm <" + term + "> ;"
-                        + " arkreq:acceptanceCriterion [ arkreq:position 1 ; arkreq:criterionText \"Works.\"@en ] .\n"));
+                        + " arkreq:acceptanceCriterion [ arknet:position 1 ; arkreq:criterionText \"Works.\"@en ] .\n"));
         writer.get(WAIT_SECONDS, TimeUnit.SECONDS);
         edgeCommitted.countDown();
 

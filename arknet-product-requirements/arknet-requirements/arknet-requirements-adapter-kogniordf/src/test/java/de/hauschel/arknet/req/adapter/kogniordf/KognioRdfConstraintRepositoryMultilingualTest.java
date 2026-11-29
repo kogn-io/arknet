@@ -43,7 +43,7 @@ import de.hauschel.arknet.req.domain.ConstraintId;
 import de.hauschel.arknet.req.domain.ConstraintType;
 
 /**
- * Integration tests for the multilingual {@code dcterms:title}/{@code arkreq:constraintStatement}
+ * Integration tests for the multilingual {@code dcterms:title}/{@code arkreq:statement}
  * behaviour of {@link KognioRdfConstraintRepository} (issue #313): language-scoped writes on
  * {@link ConstraintRepository#create}/{@link ConstraintRepository#compareAndUpdate},
  * {@link DisplayLocale}-selected reads, and the compare-and-set guard itself.
@@ -57,7 +57,7 @@ import de.hauschel.arknet.req.domain.ConstraintType;
 class KognioRdfConstraintRepositoryMultilingualTest {
 
     private static final String CONSTRAINTS_GRAPH = "https://w3id.org/arknet/model/content";
-    private static final String STATEMENT_PROPERTY = "https://w3id.org/arknet/requirements#constraintStatement";
+    private static final String STATEMENT_PROPERTY = "https://w3id.org/arknet/requirements#statement";
     private static final String TITLE_PROPERTY = VocabDct.NAMESPACE + "title";
     private static final ProjectId PROJECT_A = new ProjectId("a");
 

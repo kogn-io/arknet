@@ -1025,7 +1025,7 @@ class AdrMcpToolsTest {
         AdrMcpTools bilingual = new AdrMcpTools(stub, stub, stub, stub, stub, stub, stub, stub, stub, stub,
                 stub, stub, requirements, contexts, terms,
                 anchor -> new ResolvedProject(PROJECT, "en", List.of("en", "de")),
-                hints(Map.of("name", Set.of("en", "de"), "adrContext", Set.of("en"),
+                hints(Map.of("name", Set.of("en", "de"), "context", Set.of("en"),
                         "consequence", Set.of("en", "de"))));
 
         String rendered = bilingual.update(null, "ADR-1", "A better title", "Sharper context", null,
@@ -1071,7 +1071,7 @@ class AdrMcpToolsTest {
                 stub, stub, requirements, contexts, terms,
                 anchor -> new ResolvedProject(PROJECT, "en", List.of("en", "de")),
                 new StaleTranslationHint(lookupBeforeTheWrite(Map.of("name", Set.of("en"),
-                        "adrContext", Set.of("en")))));
+                        "context", Set.of("en")))));
 
         String rendered = bilingual.update(null, "ADR-1", "Ein besserer Titel", "Schaerferer Kontext", null,
                 null, null, null, null, null, null, "de", null, null, null, null, ANCHOR);

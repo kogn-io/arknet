@@ -32,7 +32,7 @@ import de.hauschel.arknet.persistence.ArkarchVocabulary;
  *
  * <p><strong>Why this cannot be caught elsewhere.</strong> Every other ADR test phrases its
  * assertions with the very constants the adapter writes, so an IRI typo is symmetric and invisible:
- * rename {@code arkarch:adrStatus} to {@code arkarch:AdrStatus} in the Java class and the whole
+ * rename {@code arkarch:status} to {@code arkarch:AdrStatus} in the Java class and the whole
  * suite stays green while the store fills with a predicate no ontology defines and every SPARQL
  * query written against the shipped vocabulary returns nothing. The bidirectional check is the same
  * seam {@code ProvenanceVocabularyMatchesOntologyTest}/{@code ProjectVocabularyMatchesOntologyTest}
@@ -49,6 +49,8 @@ import de.hauschel.arknet.persistence.ArkarchVocabulary;
 class ArchitectureVocabularyMatchesOntologyTest {
 
     private static final String ONTOLOGY_RESOURCE = "/arknet-architecture.ttl";
+
+    private static final String PARKED_ONTOLOGY_RESOURCE = "/parked/arknet-architecture_parked.ttl";
 
     /** Derived, never re-typed: a typo here would defeat the point of the comparison. */
     private static final String ARKARCH_NAMESPACE =
@@ -72,8 +74,6 @@ class ArchitectureVocabularyMatchesOntologyTest {
                 ArkarchVocabulary.ADR_TYPE,
                 ArkarchVocabulary.ADR_CONTEXT,
                 ArkarchVocabulary.ADR_DECISION,
-                ArkarchVocabulary.ADR_CONSEQUENCES,
-                ArkarchVocabulary.ADR_ALTERNATIVES,
                 ArkarchVocabulary.DECISION_DATE,
                 ArkarchVocabulary.SUPERSEDES,
                 ArkarchVocabulary.SUPERSEDED_BY,
@@ -107,13 +107,27 @@ class ArchitectureVocabularyMatchesOntologyTest {
     }
 
     /**
-     * The out-adapter types every decision {@code arkarch:ArchitectureDecisionRecord} and targets the
+     * The two flat pre-#357 texts left the live ontology with kogn-io/arknet#745; the read fallback
+     * that still names them must name terms the parked ontology declares.
+     */
+    @Test
+    void theParkedOntologyDeclaresTheFlatTextsTheReadFallbackNames() {
+        Model parked = parse(PARKED_ONTOLOGY_RESOURCE, ArchitectureVocabularyMatchesOntologyTest.class);
+
+        assertTrue(parked.contains(iri(ArkarchVocabulary.ADR_CONSEQUENCES), RDF.TYPE, OWL.DATATYPEPROPERTY),
+                "arkarch:adrConsequences must be declared in the parked ontology");
+        assertTrue(parked.contains(iri(ArkarchVocabulary.ADR_ALTERNATIVES), RDF.TYPE, OWL.DATATYPEPROPERTY),
+                "arkarch:adrAlternatives must be declared in the parked ontology");
+    }
+
+    /**
+     * The out-adapter types every decision {@code arkarch:ADR} and targets the
      * SHACL shape at that very class - so it must be a class, not a stray IRI.
      */
     @Test
     void theOntologyDeclaresTheAdrClassTheAdapterTypesEveryDecisionWith() {
         assertTrue(ontology.contains(iri(ArkarchVocabulary.ADR_TYPE), RDF.TYPE, OWL.CLASS),
-                "arkarch:ArchitectureDecisionRecord must be declared an owl:Class");
+                "arkarch:ADR must be declared an owl:Class");
     }
 
     /**
@@ -123,7 +137,7 @@ class ArchitectureVocabularyMatchesOntologyTest {
     @Test
     void theOntologyDeclaresTheStatusPropertyAsWrittenByTheAdapter() {
         assertTrue(ontology.contains(iri(ArkarchVocabulary.ADR_STATUS), RDF.TYPE, OWL.OBJECTPROPERTY),
-                "arkarch:adrStatus must be declared an owl:ObjectProperty");
+                "arkarch:status must be declared an owl:ObjectProperty");
         assertTrue(ontology.contains(iri(ArkarchVocabulary.ADR_STATUS), RDFS.RANGE,
                 iri(ArkarchVocabulary.ADR_STATUS_TYPE)),
                 "the adapter only ever points a status at an ADRStatus individual - the range must say so");

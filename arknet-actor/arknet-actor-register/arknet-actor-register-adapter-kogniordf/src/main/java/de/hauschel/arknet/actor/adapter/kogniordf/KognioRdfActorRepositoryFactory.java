@@ -126,8 +126,8 @@ public final class KognioRdfActorRepositoryFactory {
     /**
      * Builds the actor write-gate with RDFS reasoning enabled.
      *
-     * <p>{@code actshapes:ActorShape} targets the abstract {@code arkproc:Actor}, while instances
-     * are typed as one of the four concrete subclasses ({@code arkproc:HumanActor} /
+     * <p>{@code actshapes:ActorShape} targets the abstract {@code arkact:Actor}, while instances
+     * are typed as one of the four concrete subclasses ({@code arkact:HumanActor} /
      * {@code SystemActor} / {@code LegalActor} / {@code GroupActor}) - see
      * {@link KognioRdfActorRepository#typeIriFor}. Without reasoning plus the
      * {@code rdfs:subClassOf} axioms merged in via {@code axioms}, the shape would never fire and
@@ -136,7 +136,7 @@ public final class KognioRdfActorRepositoryFactory {
      * {@code sh:targetClass} values, as the bounded-context and ADR gates get away with because
      * their shapes target the very type their adapters write - was rejected: it would stop covering
      * a fifth subclass the day one is added, and would leave a store-first bare
-     * {@code a arkproc:Actor} resource unvalidated. {@code KognioRdfActorRepositoryTest} pins that
+     * {@code a arkact:Actor} resource unvalidated. {@code KognioRdfActorRepositoryTest} pins that
      * the shape does fire, by writing an actor whose name violates it.</p>
      *
      * <p>Package-private (not private) so {@code KognioRdfActorRepositoryTest} can drive the gate

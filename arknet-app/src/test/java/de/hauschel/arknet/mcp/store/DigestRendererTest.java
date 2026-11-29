@@ -151,7 +151,7 @@ class DigestRendererTest {
     void rendersTheArknetNamePredicateAsALabel() {
         String actorIri = "https://w3id.org/arknet/id/store-overview-test-actor-1";
         StoreSnapshot snapshot = StoreSnapshot.of(List.of(
-                iri(actorIri, RDF_TYPE, "https://w3id.org/arknet/process#Actor"),
+                iri(actorIri, RDF_TYPE, "https://w3id.org/arknet/actor#Actor"),
                 lit(actorIri, ARKNET_NAME, "Product Owner"),
                 lit(actorIri, IDENTIFIER, "ACTOR-1")));
 

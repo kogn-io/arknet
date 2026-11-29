@@ -23,7 +23,7 @@ import de.hauschel.arknet.uc.domain.UseCaseReferencedException;
  * {@code arkreq:extensionStep} resources are aggregate-internal value objects reachable through
  * nothing but their use case, so deleting the use case deletes them too - the same child treatment
  * {@code adr_delete} gives a decision's consequences. A requirement a step realised via
- * {@code arkreq:stepRealises} is untouched: that edge is outgoing, and it disappears with the step
+ * {@code arkreq:realises} is untouched: that edge is outgoing, and it disappears with the step
  * that carried it.</p>
  *
  * <p>Backs the MCP tool {@code uc_delete}, the closing counterpart of {@link AddUseCase} this

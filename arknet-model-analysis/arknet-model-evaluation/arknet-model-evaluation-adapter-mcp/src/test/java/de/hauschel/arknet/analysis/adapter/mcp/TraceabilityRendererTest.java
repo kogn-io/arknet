@@ -28,7 +28,7 @@ class TraceabilityRendererTest {
     private static final String ID = "https://w3id.org/arknet/id/";
     private static final String ARKREQ = "https://w3id.org/arknet/requirements#";
     private static final String ARKDDD = "https://w3id.org/arknet/ddd#";
-    private static final String ARKPROC = "https://w3id.org/arknet/process#";
+    private static final String ARKPROC = "https://w3id.org/arknet/actor#";
     private static final String SKOS = "http://www.w3.org/2004/02/skos/core#";
     private static final String RDF_TYPE = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type";
     private static final String TITLE = "http://purl.org/dc/terms/title";
@@ -37,10 +37,10 @@ class TraceabilityRendererTest {
     private static final String IDENTIFIER = "http://purl.org/dc/terms/identifier";
     private static final String USES_TERM = ARKREQ + "usesTerm";
     private static final String MAIN_STEP = ARKREQ + "mainStep";
-    private static final String STEP_REALISES = ARKREQ + "stepRealises";
+    private static final String STEP_REALISES = ARKREQ + "realises";
     private static final String PRIMARY_ROLE = ARKREQ + "primaryRole";
     private static final String SUPPORTING_ROLE = ARKREQ + "supportingRole";
-    private static final String USE_CASE_GOAL = ARKREQ + "useCaseGoal";
+    private static final String USE_CASE_GOAL = ARKREQ + "goal";
     private static final String ACCEPTANCE_CRITERION = ARKREQ + "acceptanceCriterion";
     private static final String CRITERION_TEXT = ARKREQ + "criterionText";
     private static final String ROLE_TYPE = ARKPROC + "Role";
@@ -237,8 +237,8 @@ class TraceabilityRendererTest {
      * Regression test for kogn-io/arknet#524 (P2 review finding): the "Actors" section re-wires
      * {@link TraceabilityGraph#actorIris()}, which lost its last production caller when
      * ADR-37/kogn-io/arknet#405 Part C repointed {@code primaryRole}/{@code supportingRole} away
-     * from {@code arkproc:Actor} at {@code arkproc:Role}. {@link #ACTOR_A} is occupied by {@link
-     * #ROLE_A} via {@code arkproc:filledBy}; {@link #ACTOR_B} is occupied by nothing - the same
+     * from {@code arkact:Actor} at {@code arkact:Role}. {@link #ACTOR_A} is occupied by {@link
+     * #ROLE_A} via {@code arkact:filledBy}; {@link #ACTOR_B} is occupied by nothing - the same
      * issue #147 promise the "Roles" section already keeps ({@link
      * #roleUseCaseMatrixIncludesARoleNoUseCaseReferencesYet()}), extended one hop further out to
      * the carrier side: an actor no role fills yet must still appear, with "(none)" rather than

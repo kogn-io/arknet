@@ -7,7 +7,7 @@ import java.util.Objects;
 
 /**
  * Someone or something that can act on the system under description, hold an interest in it, or
- * both ({@code arkproc:Actor} and its four concrete subclasses).
+ * both ({@code arkact:Actor} and its four concrete subclasses).
  *
  * <p>Value object of the actor component. All invariants are enforced in the compact constructor;
  * instances are immutable.</p>
@@ -39,7 +39,7 @@ import java.util.Objects;
  * @param code        human-readable business label (e.g. {@code ACTOR-1}); maps to
  *                    {@code dcterms:identifier}. Fixed at creation
  * @param type        which of the four kinds this actor is; decides the concrete
- *                    {@code arkproc:*Actor} type the out-adapter writes. Fixed at creation - see
+ *                    {@code arkact:*Actor} type the out-adapter writes. Fixed at creation - see
  *                    {@link ActorType}
  * @param name        what this actor is called (e.g. {@code Sachbearbeiter}); maps to
  *                    {@code arknet:name} and is required by the actor SHACL shape

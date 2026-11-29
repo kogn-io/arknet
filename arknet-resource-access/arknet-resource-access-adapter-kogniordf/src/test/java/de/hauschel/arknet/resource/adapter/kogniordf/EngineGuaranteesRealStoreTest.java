@@ -3,6 +3,8 @@
 
 package de.hauschel.arknet.resource.adapter.kogniordf;
 
+import de.hauschel.arknet.persistence.ArknetVocabulary;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -55,7 +57,7 @@ class EngineGuaranteesRealStoreTest {
     private static final String REQUIREMENT = "[] a arkres:Create ; arkres:object _:fr .\n"
             + "_:fr a arkreq:FunctionalRequirement ; dcterms:title \"Write\"@en ;"
             + " dcterms:description \"Writes it.\"@en ;"
-            + " arkreq:acceptanceCriterion [ arkreq:position 1 ; arkreq:criterionText \"First one.\"@en ] ";
+            + " arkreq:acceptanceCriterion [ arknet:position 1 ; arkreq:criterionText \"First one.\"@en ] ";
 
     @TempDir
     Path storageRoot;
@@ -184,8 +186,8 @@ class EngineGuaranteesRealStoreTest {
         String fr = SubmitRealStoreTest.iriOf(submit.submit(PROJECT, PREFIXES
                 + "[] a arkres:Create ; arkres:object _:fr .\n_:fr a arkreq:FunctionalRequirement ;"
                 + " dcterms:title \"Write\"@en ; dcterms:description \"Writes it.\"@en ;"
-                + " arkreq:acceptanceCriterion [ arkreq:position 9 ; arkreq:criterionText \"Second one.\"@en ] ,"
-                + " [ arkreq:position 5 ; arkreq:criterionText \"First one.\"@en ] .\n"), "FR-1");
+                + " arkreq:acceptanceCriterion [ arknet:position 9 ; arkreq:criterionText \"Second one.\"@en ] ,"
+                + " [ arknet:position 5 ; arkreq:criterionText \"First one.\"@en ] .\n"), "FR-1");
 
         // then
         assertEquals(Map.of("First one.", "1", "Second one.", "2"), positionByText(fr));
@@ -199,7 +201,7 @@ class EngineGuaranteesRealStoreTest {
         // when
         submit.submit(PROJECT, PREFIXES + "[] a arkres:AddTo ; arkres:object <" + fr + "> ;"
                 + " arkres:field arkreq:acceptanceCriterion ;"
-                + " arkres:value [ arkreq:position 99 ; arkreq:criterionText \"Second one.\"@en ] .\n");
+                + " arkres:value [ arknet:position 99 ; arkreq:criterionText \"Second one.\"@en ] .\n");
 
         // then
         assertEquals(Map.of("First one.", "1", "Second one.", "2"), positionByText(fr));
@@ -207,7 +209,7 @@ class EngineGuaranteesRealStoreTest {
 
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
-        "arkreq:position 1 ; arkreq:criterionText \"Second one.\"@en | ask for position 1",
+        "arknet:position 1 ; arkreq:criterionText \"Second one.\"@en | ask for position 1",
         "arkreq:criterionText \"Second one.\"@en | carries its position"})
     void childrenOfACreateWithoutOrWithTheSamePositionAreRejected(final String secondChild, final String rule) {
         // when
@@ -225,10 +227,10 @@ class EngineGuaranteesRealStoreTest {
         "a skos:Concept ; skos:prefLabel \"Model\" ; skos:definition \"What the store holds.\"@en"
                 + " | skos/core#prefLabel",
         "a arkreq:FunctionalRequirement ; dcterms:title \"Write\"@en ; dcterms:description \"Writes it.\" ;"
-                + " arkreq:acceptanceCriterion [ arkreq:position 1 ; arkreq:criterionText \"First one.\"@en ]"
+                + " arkreq:acceptanceCriterion [ arknet:position 1 ; arkreq:criterionText \"First one.\"@en ]"
                 + " | http://purl.org/dc/terms/description",
         "a arkreq:FunctionalRequirement ; dcterms:title \"Write\"@en ; dcterms:description \"Writes it.\"@en ;"
-                + " arkreq:acceptanceCriterion [ arkreq:position 1 ; arkreq:criterionText \"First one.\" ]"
+                + " arkreq:acceptanceCriterion [ arknet:position 1 ; arkreq:criterionText \"First one.\" ]"
                 + " | requirements#criterionText"})
     void aTextWrittenWithoutALanguageTagIsRejected(final String resource, final String field) {
         // when
@@ -260,7 +262,7 @@ class EngineGuaranteesRealStoreTest {
         // given: a constraint whose title was stored untagged, as written before the tag was mandatory
         String constraint = SubmitRealStoreTest.iriOf(submit.submit(PROJECT, PREFIXES
                 + "[] a arkres:Create ; arkres:object _:con .\n_:con a arkreq:TechnicalConstraint ;"
-                + " dcterms:title \"Java 25\"@en ; arkreq:constraintStatement \"Runs on Java 25.\"@en .\n"), "TCON-1");
+                + " dcterms:title \"Java 25\"@en ; arkreq:statement \"Runs on Java 25.\"@en .\n"), "TCON-1");
         try (DatasetHandle handle = lifecycle.acquire(new DatasetId(PROJECT.value()))) {
             handle.transactor().inTransaction(tx -> {
                 tx.update("INSERT DATA { GRAPH <https://w3id.org/arknet/model/content> { <" + constraint
@@ -271,7 +273,7 @@ class EngineGuaranteesRealStoreTest {
 
         // when
         submit.submit(PROJECT, PREFIXES + "[] a arkres:Update ; arkres:object <" + constraint + "> ;"
-                + " arkres:set [ arkreq:constraintStatement \"Runs on Java 25 or later.\"@en ] .\n");
+                + " arkres:set [ arkreq:statement \"Runs on Java 25 or later.\"@en ] .\n");
         submit.submit(PROJECT, PREFIXES + REQUIREMENT + "; oslc_rm:constrainedBy <" + constraint + "> .\n");
 
         // then
@@ -301,7 +303,7 @@ class EngineGuaranteesRealStoreTest {
     private Map<String, String> positionByText(final String requirement) {
         return values(requirement, REQ + "acceptanceCriterion").stream().collect(Collectors.toMap(
                 criterion -> values(criterion, REQ + "criterionText").get(0),
-                criterion -> values(criterion, REQ + "position").get(0), (first, second) -> first, TreeMap::new));
+                criterion -> values(criterion, ArknetVocabulary.POSITION).get(0), (first, second) -> first, TreeMap::new));
     }
 
     private static String lexical(final RdfNode node) {
