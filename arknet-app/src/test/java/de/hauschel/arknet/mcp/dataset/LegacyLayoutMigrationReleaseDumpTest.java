@@ -52,6 +52,7 @@ import java.io.StringWriter;
 import java.io.UncheckedIOException;
 import java.nio.file.Path;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -267,8 +268,13 @@ class LegacyLayoutMigrationReleaseDumpTest {
     /**
      * The frozen {@link LegacyLayoutVocabulary#OBJECT_PROPERTIES} were the set the shapes declared
      * when the step was frozen. Should the shapes name other properties one day, the frozen set
-     * stays as it is: the migration then has to map its names onto the new ones.
+     * stays as it is: the migration then has to map its names onto the new ones. A property whose
+     * shape was removed after the freeze is listed in {@link #DROPPED_SINCE_THE_FREEZE} with the
+     * step that removed its edges.
      */
+    /** {@code skos:inScheme}: shape {@code ulshapes:Term-inScheme} removed, edges removed by step 0320. */
+    private static final Set<String> DROPPED_SINCE_THE_FREEZE = Set.of("http://www.w3.org/2004/02/skos/core#inScheme");
+
     @Test
     void theFrozenObjectPropertiesAreTheOnesTheShapesDeclaredWhenTheStepWasFrozen() {
         DatasetLifecycle raw = KognioRdfRequirementRepositoryFactory.persistentLifecycle(storageDir);
@@ -283,7 +289,8 @@ class LegacyLayoutMigrationReleaseDumpTest {
                     KognioRdfAdrRepositoryFactory.buildFunnel(raw, english),
                     KognioRdfActorRepositoryFactory.buildFunnel(raw, english))
                     .flatMap(funnel -> funnel.objectProperties().stream())
-                    .collect(Collectors.toSet());
+                    .collect(Collectors.toCollection(HashSet::new));
+            declared.addAll(DROPPED_SINCE_THE_FREEZE);
 
             assertThat(LegacyLayoutVocabulary.OBJECT_PROPERTIES).isEqualTo(declared);
         } finally {

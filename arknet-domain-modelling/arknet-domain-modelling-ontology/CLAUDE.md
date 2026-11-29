@@ -10,7 +10,7 @@ Im Compile-Scope haengen allein `arknet-ubiquitous-language-adapter-kogniordf` u
 Kein Vokabularmodul im Sinn von ADR-57: das Modul traegt keinen Java-Typ.
 Seine Shapes nennen als `sh:targetClass` nur Klassen aus `arkddd:` und `skos:Concept`, und keine Zielklasse formt ein zweites Modul (`ContextShapesTargetOwnNamespaceTest`).
 `skos:Concept` ist die Klasse eines fremden Standards, als die der Glossarbegriff gespeichert wird; formen darf sie nur dieses Modul.
-Regeln, die SHACL Core nicht ausdrueckt (Begriff nicht sein eigener `skos:broader`/`skos:related`, kein `skos:broader`-Zyklus, ein `skos:prefLabel`-Wortlaut unter allen Tags), stehen als `sh:sparql`-Constraints an `ulshapes:TermShape`.
+Regeln, die SHACL Core nicht ausdrueckt (Begriff nicht sein eigener `skos:broader`/`skos:related`, `skos:related` zwischen zwei Begriffen nur in einer Richtung, kein `skos:broader`-Zyklus, ein `skos:prefLabel`-Wortlaut unter allen Tags), stehen als `sh:sparql`-Constraints an `ulshapes:TermShape`.
 `ul-shapes.ttl` und `arknet-shapes.ttl` tragen neben den Shapes die Regeldaten fuer `submit` (`arkres:`): `skos:Concept` (`TERM-`) und `arkddd:BoundedContext` (`BC-`) sind Ressourcentypen mit Code, `arkddd:ContextRelationship` einer ohne; kein Statusfeld.
 Die Subdomain-Einstufung eines Bounded Context ist per `submit` nicht schreibbar (festgehaltene Ausnahme, Umbau zum flachen Feld in kogn-io/arknet#745); ihr Wert ist dennoch per `shapes:Subdomain-subdomainType` geprueft.
 Welche Regel des Kerns wo steht, fuehrt `docs/rules-inventory.md`.

@@ -27,7 +27,7 @@ How to read a row:
 - Section 7 lists the intended differences between a typed core and `submit` and the open findings
   of the comparison tests of kogn-io/arknet#744 (package `comparison` of
   `arknet-resource-access-adapter-kogniordf`, one `*ComparisonTest` per resource type with its own
-  `DeviationList`); section 6 carries the exceptions those tests list as a `Deviation` (ids `X-1`, `X-2`, `X-3-clear`, `X-3-repoint`); section 8
+  `DeviationList`); section 6 carries the exceptions those tests list as a `Deviation` (ids `X-1`, `X-3-clear`, `X-3-repoint`); section 8
   lists what looks like a rule but is none.
 - **Pinned by** names the test that submits a violating document and sees it rejected with a
   message naming the rule, as `Class#method`; for the one parametrised class
@@ -106,6 +106,7 @@ Shapes in `ul-shapes.ttl` and `arknet-shapes.ttl`; tests in `DomainModellingRule
 | One word under every language tag | `KognioRdfTermRepository` (label mismatch) | `shape` | `ulshapes:Term-prefLabel-oneWord` | `#aTermLabelledWithAnotherWordInAnotherLanguageIsRejected` |
 | A term is not its own broader term | `Term` constructor | `shape` | `ulshapes:Term-broader-notSelf` | `#aTermReferencingItselfIsRejected` |
 | A term is not related to itself | `Term` constructor | `shape` | `ulshapes:Term-related-notSelf` | `#aTermReferencingItselfIsRejected` |
+| Two terms are related in one direction only | `TermService#linkRelated` (no-op when the peer points back) | `shape` | `ulshapes:Term-related-oneDirection` | `KognioRdfTermRepositoryTest#anUpdateRelatingATermToAPeerThatPointsBackIsRejected`, `TermComparisonTest#linkingTermsAlreadyRelatedTheOtherWayIsOnlyAcceptedByTheCore` |
 | No cycle along `skos:broader` | `KognioRdfTermRepository` (term cycle) | `shape` | `ulshapes:Term-broader-noCycle` | `#aBroaderChainIsAcceptedButClosingItIntoACycleIsRejected` |
 | Broader and related terms are terms | services resolve `TERM-N` | `shape` | `ulshapes:Term-broader`, `ulshapes:Term-related` | `EdgeAndRequiredFieldRulesRealStoreTest` (term broader than a requirement; term related to a requirement) |
 | A term carries its code, not blank | `TermCode`, read path joins `dcterms:identifier` | `engine` | the store assigns the code | `EngineGuaranteesRealStoreTest#aCreateWritingItsOwnIdentifierIsRejected`, `EngineGuaranteesRealStoreTest#clearingTheIdentifierIsRejected` |
@@ -121,7 +122,6 @@ Shapes in `ul-shapes.ttl` and `arknet-shapes.ttl`; tests in `DomainModellingRule
 | Upstream and downstream are bounded contexts, one each | `ContextRelationship` constructor | `shape` | `shapes:ContextRelationship-upstream`, `shapes:ContextRelationship-downstream` | `EdgeAndRequiredFieldRulesRealStoreTest` (relationship without upstream; relationship without downstream; relationship with two upstream contexts; relationship with two downstream contexts; relationship upstream of a term) |
 | The relationship type is one of eight | `RelationshipType` | `shape` | `shapes:ContextRelationship-relationshipType` | `EdgeAndRequiredFieldRulesRealStoreTest` (relationship of an unknown type) |
 | A context relationship is stored under an IRI | read path casts the subject to an IRI | `engine` | the store mints every resource IRI; no inline resource | section 5 (every resource is stored under its own IRI) |
-| Every term belongs to the one glossary scheme | `KognioRdfTermRepository` writes `skos:inScheme` | `exception` | section 6 | -- |
 
 ## 3. Architecture & Decisions (BC-3)
 
@@ -201,7 +201,6 @@ Rules every typed core enforces for its own resources, enforced once by the engi
 
 | Exception | Reason | Where it goes |
 |---|---|---|
-| `skos:inScheme` (X-2) | Only the glossary adapter writes it, no production code reads it, its shape `ulshapes:Term-inScheme` is a warning, and the scheme node is never stored. Terms created through `submit` carry no scheme. Pinned by `TermComparisonTest#addingATermDiffersOnlyInTheSchemeTheCoreAlonePlaces`. | kogn-io/arknet#745 (target vocabulary) |
 | Subdomain classification of a bounded context (X-1) | The typed core keeps it as a single child with a fixed name (`#Subdomain`); the engine knows only ordered child lists, so no document can write it. Its value is still checked: `shapes:Subdomain-subdomainType`. Pinned by `BoundedContextComparisonTest#addingABoundedContextWithASubdomainLeavesNoSubdomainThroughSubmit`. | kogn-io/arknet#745, as a flat field `subdomainType` on the bounded context |
 | A Superseded record keeps its successor edge (X-3-clear, X-3-repoint) | The core refuses to clear or re-point `supersededBy` of a Superseded record. `submit` allows both without a status change: no transition is taken, so no condition runs, and a field group cannot hold the edge because undoing the supersession must clear it. An end-state shape for "Superseded needs the edge" would trip the typed adapter's peer copies (kogn-io/arknet#359) as long as the typed cores write. A record whose edge was cleared drops out of the typed read path (`KognioRdfAdrRepository` skips it with a warning). Pinned by `AdrComparisonTest#clearingTheSuccessorEdgeOfASupersededDecisionOnlySubmitAccepts` and `#repointingTheSuccessorEdgeOfASupersededDecisionOnlySubmitAccepts`. | clearing: an end-state shape "Superseded needs the edge", planned in the kogn-io/arknet#746 PR provided the `submit` validation path forms no peer copies (kogn-io/arknet#359); otherwise it waits for kogn-io/arknet#747, which removes the typed cores. Re-pointing stays an intended difference |
 | Legacy Proposed records with a decision date | Written only by releases before the date rule (kogn-io/arknet#374). `ashapes:ADR-proposedUndated` rejects every write that leaves such a record Proposed, and in `submit` every document that reaches it, since the engine validates reached neighbours. Ways out: accept, reject, delete or clear the date while Proposed. Pinned on the typed side by `AdrServiceLegacyProposedDateRealStoreTest` (`arknet-adr-adapter-kogniordf`). | kogn-io/arknet#745 (migration) |
@@ -234,6 +233,7 @@ case pins that the composed path writes the same graph. Classes live in package 
 | G-9 | Linking a term a bounded context already carries | idempotent | rejected (`already holds`) | `BoundedContextComparisonTest#linkingATermAlreadyLinkedIsOnlyAcceptedByTheCore` |
 | G-9a | Linking a term a requirement or use case already uses | idempotent | rejected (`already holds`) | `RequirementComparisonTest#linkingATermTheRequirementAlreadyUsesIsIdempotentInTheCoreAndRejectedBySubmit`, `UseCaseComparisonTest#linkingATermTheUseCaseAlreadyUsesIsIdempotentInTheCoreAndRejectedBySubmit` |
 | G-9b | Linking a constraint a requirement or use case already has | idempotent | rejected (`already holds`) | `RequirementComparisonTest#linkingAConstraintTheRequirementAlreadyHasIsIdempotentInTheCoreAndRejectedBySubmit`, `UseCaseComparisonTest#linkingAConstraintTheUseCaseAlreadyHasIsIdempotentInTheCoreAndRejectedBySubmit` |
+| G-9c | Linking a term already related the other way | idempotent (`linkRelated(A, B)` writes nothing when B points at A) | rejected (`ulshapes:Term-related-oneDirection`) | `TermComparisonTest#linkingTermsAlreadyRelatedTheOtherWayIsOnlyAcceptedByTheCore` |
 | G-10 | Unlinking a related term | `unlinkRelated(A, B)` removes the edge from whichever term holds it | a document names the holder; `RemoveFrom` on the other term finds nothing to remove | `TermComparisonTest#unlinkingFromTheTermThatDoesNotHoldTheEdgeDiffers` |
 
 ### Open findings
@@ -242,7 +242,6 @@ Differences no package has fixed yet. They are not intended: each case flips whe
 
 | Id | Finding | Pinned by |
 |---|---|---|
-| F-ul-1 | `linkRelated(A, B)` is a no-op when B already points at A; `submit` `AddTo` writes the opposite direction as well, so the glossary then holds the pair twice. Flips when a shape forbids `skos:related` in both directions. | `TermComparisonTest#linkingTermsAlreadyRelatedTheOtherWayDiffers` |
 | F-bc-1 | Linking the same triple twice returns the existing relationship in the core; `submit` creates a second one, because no shape limits a triple to one relationship. Flips when a shape closes the gap. | `ContextRelationshipComparisonTest#linkingTheSameTripleTwiceLeavesOneRelationshipInTheCoreAndTwoThroughSubmit`, `SubmitLostUpdateRealStoreConcurrencyTest#theSameTripleLinkedByTwoRacersLeavesTwoRelationshipsFindingFbc1` |
 
 ## 8. Not rule subjects
