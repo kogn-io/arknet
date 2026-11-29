@@ -86,3 +86,8 @@ Jede schreibende Antwort endet mit `project: <name>` (kogn-io/arknet#597) -- der
 Der Diff wird aus dem Zustand des Feldes vor und nach dem Write berechnet, nie aus dem Request: `terms` ersetzt wholesale, und was dabei herausfaellt, steht gerade nicht im Request.
 Das kostet einen zusaetzlichen Read vor dem Write, denselben Preis und aus demselben Grund wie der `StaleTranslationHint`.
 Der Feldname ist der Local Name des Praedikats (`ubiquitousLanguageTerm`), dasselbe Vokabular, unter dem `store_check` und der `StaleTranslationHint` Felder benennen.
+
+## Schema-Migration
+
+Die Schritte der Bounded Contexts liegen im Paket `de.hauschel.arknet.bc.adapter.kogniordf.migration` des Out-Adapters, registriert in dessen `META-INF/arknet/migration.index`, mit IRIs aus `V0_12_0Iris` (eingefroren auf 0.12.0).
+`0340-context-relationship-duplicates-report` meldet Kontextbeziehungen mit gleichem upstream, downstream und Typ und aendert nichts: ein Schritt darf eine Ressource nicht als Ganzes entfernen, und ein Duplikat heilt nur das Entfernen; der Ausweg ist `bc_unlink_context` mit dem gemeldeten Tripel (entfernt jede Beziehung mit diesem Tripel), danach `bc_link_context` (legt eine neu an).

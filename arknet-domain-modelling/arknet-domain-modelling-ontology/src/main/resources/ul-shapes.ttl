@@ -3,8 +3,8 @@
 #  Ubiquitous-Language SHACL Shapes  :  Version 0.1.0
 #
 #  Validates the ubiquitous-language bounded context: glossary terms modelled
-#  as skos:Concept (W3C SKOS) instead of bare strings, grouped into per-workspace
-#  glossaries (skos:ConceptScheme).
+#  as skos:Concept (W3C SKOS) instead of bare strings. The glossary is the
+#  project's dataset; no skos:ConceptScheme node is stored.
 #
 #  Named PropertyShapes fuer RDF4J SHACL Sail Kompatibilitaet.
 ##############################################################################
@@ -25,11 +25,11 @@ ulshapes:TermShape
     sh:targetClass skos:Concept ;
     sh:property ulshapes:Term-prefLabel ;
     sh:property ulshapes:Term-definition ;
-    sh:property ulshapes:Term-inScheme ;
     sh:property ulshapes:Term-broader ;
     sh:property ulshapes:Term-related ;
     sh:sparql   ulshapes:Term-broader-notSelf ,
                 ulshapes:Term-related-notSelf ,
+                ulshapes:Term-related-oneDirection ,
                 ulshapes:Term-broader-noCycle ,
                 ulshapes:Term-prefLabel-oneWord .
 
@@ -55,14 +55,6 @@ ulshapes:Term-definition
     sh:uniqueLang true ;
     sh:message  "A glossary term needs at least one skos:definition, and none of them may be blank. At most one skos:definition per language tag (SKOS S14) - several untagged or same-language-tagged definitions on one term are not allowed, but several DIFFERENT language tags are (a term's meaning may be explained in several languages)."@en , "Hoechstens ein skos:definition je Sprach-Tag (SKOS S14) - mehrere untagged oder gleichsprachige Definitionen an einem Begriff sind nicht erlaubt, mehrere VERSCHIEDENE Sprach-Tags dagegen schon (die Bedeutung eines Begriffs darf mehrsprachig erklaert sein)."@de ;
     sh:severity sh:Violation .
-
-ulshapes:Term-inScheme
-    a sh:PropertyShape ;
-    sh:path     skos:inScheme ;
-    sh:minCount 1 ;
-    sh:class    skos:ConceptScheme ;
-    sh:message  "Best practice: A term should be placed in a glossary (skos:ConceptScheme) via skos:inScheme."@en , "Best Practice: Ein Begriff sollte via skos:inScheme in einem Glossar (skos:ConceptScheme) liegen."@de ;
-    sh:severity sh:Warning .
 
 ulshapes:Term-broader
     a sh:PropertyShape ;
@@ -103,6 +95,23 @@ ulshapes:Term-related-notSelf
         PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
         SELECT $this
         WHERE { $this skos:related $this . }
+    """ .
+
+# skos:related is symmetric and stored in one direction only; every read merges the reverse back
+# in. No FILTER on the order of the pair, so both terms are focus nodes and each side sees the
+# violation (kogn-io/arknet#745).
+ulshapes:Term-related-oneDirection
+    a sh:SPARQLConstraint ;
+    sh:message  "Two glossary terms are related (skos:related) in one direction only: the relation is symmetric, so a term must not point at a term that already points back at it."@en , "Zwei Glossar-Begriffe sind nur in einer Richtung verwandt (skos:related): die Beziehung ist symmetrisch, darum darf ein Begriff nicht auf einen Begriff zeigen, der schon auf ihn zurueckzeigt."@de ;
+    sh:severity sh:Violation ;
+    sh:select   """
+        PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+        SELECT $this ?value
+        WHERE {
+            $this skos:related ?value .
+            ?value skos:related $this .
+            FILTER (?value != $this)
+        }
     """ .
 
 ulshapes:Term-broader-noCycle

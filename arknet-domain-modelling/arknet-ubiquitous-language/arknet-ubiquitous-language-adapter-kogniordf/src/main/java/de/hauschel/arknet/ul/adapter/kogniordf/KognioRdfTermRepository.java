@@ -73,8 +73,7 @@ import de.hauschel.arknet.ul.domain.TermReferencedException;
  * <p>Maps a {@link Term} to a W3C SKOS concept whose subject is its opaque {@link TermId}
  * (minted once by a {@link de.hauschel.arknet.kernel.ResourceIdFactory}, never derived from the
  * business code or the label), stored in one named graph shared by all terms of a project.
- * Each term is typed {@code skos:Concept}, placed into a per-project glossary via
- * {@code skos:inScheme}, and carries {@code skos:prefLabel} (the term) and
+ * Each term is typed {@code skos:Concept} and carries {@code skos:prefLabel} (the term) and
  * {@code skos:definition} (its meaning); the human-readable running code
  * ({@link TermCode}, {@code TERM-1}) is additionally kept as {@code dcterms:identifier} -
  * identity and label are deliberately different triples on the same subject. This choice makes
@@ -88,9 +87,8 @@ import de.hauschel.arknet.ul.domain.TermReferencedException;
  *
  * <p><strong>ProjectId (local, single-user).</strong> Each {@link ProjectId} is
  * mapped 1:1 to a kognio-rdf {@link DatasetId}, so distinct projects are fully
- * isolated datasets - and thus distinct glossaries. For the MVP there is exactly one
- * {@code skos:ConceptScheme} per project ({@link #GLOSSARY_SCHEME}); a per-bounded-context
- * scheme is a later refinement (tracked alongside the requirement-to-term linking).</p>
+ * isolated datasets - and thus distinct glossaries. The glossary is that dataset: no
+ * {@code skos:ConceptScheme} node is stored and no term carries {@code skos:inScheme}.</p>
  *
  * <p><strong>Create vs. update (opaque identity).</strong> Because identity is opaque and
  * minted once, "insert or replace by identity" was never one coherent operation for
@@ -204,11 +202,8 @@ public class KognioRdfTermRepository implements TermRepository {
 
     private static final String SKOS_NAMESPACE = "http://www.w3.org/2004/02/skos/core#";
     private static final String TERMS_GRAPH = ContentGraph.GRAPH_IRI;
-    private static final String GLOSSARY_SCHEME = "https://w3id.org/arknet/model/glossary";
 
     private static final String CONCEPT_TYPE = ArkreqVocabulary.CONCEPT_TYPE;
-    private static final String CONCEPT_SCHEME_TYPE = SKOS_NAMESPACE + "ConceptScheme";
-    private static final String IN_SCHEME_PROPERTY = SKOS_NAMESPACE + "inScheme";
     private static final String PREF_LABEL_PROPERTY = SKOS_NAMESPACE + "prefLabel";
     private static final String DEFINITION_PROPERTY = ArkreqVocabulary.DEFINITION;
     private static final String BROADER_PROPERTY = ArkreqVocabulary.BROADER;
@@ -269,8 +264,8 @@ public class KognioRdfTermRepository implements TermRepository {
         String broaderTargetIri = resolveBroaderTargetIri(projectId, datasetId, term.broader(), assertedContext);
         // Same reasoning for the related peers (kogn-io/arknet#420): resolved before the graph is
         // built, so an unresolvable code aborts the whole create rather than leaving a half-written
-        // term behind. No cycle check - skos:related is symmetric and a cycle of two mutually
-        // related terms is exactly what the relation is for.
+        // term behind. No cycle check and no reverse-edge check - skos:related is symmetric, and
+        // nothing can already point back at an identity minted moments ago.
         List<String> relatedTargetIris =
                 resolveRelatedTargetIris(projectId, datasetId, term.related(), assertedContext);
 
@@ -278,18 +273,13 @@ public class KognioRdfTermRepository implements TermRepository {
         // wrapped IRI is already guaranteed safe to embed here - no separate check needed.
         String subjectIriString = term.id().value().value();
         IRI subjectIri = rdf.createIRI(subjectIriString);
-        IRI schemeIri = rdf.createIRI(GLOSSARY_SCHEME);
 
         Graph graph = rdf.createGraph();
         graph.add(subjectIri, VocabRdf.TYPE, rdf.createIRI(CONCEPT_TYPE));
-        graph.add(subjectIri, rdf.createIRI(IN_SCHEME_PROPERTY), schemeIri);
         graph.add(subjectIri, rdf.createIRI(IDENTIFIER_PROPERTY), rdf.createLiteral(term.code().value()));
         String tag = canonicalLanguageTag(language);
         graph.add(subjectIri, rdf.createIRI(PREF_LABEL_PROPERTY), literalOf(term.prefLabel(), tag));
         graph.add(subjectIri, rdf.createIRI(DEFINITION_PROPERTY), literalOf(term.definition(), tag));
-        // The per-project glossary itself is no resource of its own, so its type lies outside the
-        // term's slice: asserted to the gate, never written.
-        assertedContext.add(schemeIri, VocabRdf.TYPE, rdf.createIRI(CONCEPT_SCHEME_TYPE));
 
         if (broaderTargetIri != null) {
             graph.add(subjectIri, rdf.createIRI(BROADER_PROPERTY), rdf.createIRI(broaderTargetIri));
@@ -378,8 +368,7 @@ public class KognioRdfTermRepository implements TermRepository {
      * gate's isolated candidate+assertedContext graph does not otherwise contain, which fails
      * {@code Term-prefLabel}'s {@code sh:minCount 1}, and likewise {@code Term-definition}'s
      * {@code sh:minCount 1} (kogn-io/arknet#742). Asserting one of the target's real {@code
-     * skos:prefLabel} and one of its real {@code skos:definition} literals closes that gap
-     * ({@code Term-inScheme} is {@code sh:Warning}-severity only, so it needs no such treatment).
+     * skos:prefLabel} and one of its real {@code skos:definition} literals closes that gap.
      * One literal of each is enough for the SPARQL constraints of {@code ulshapes:TermShape} as
      * well: a single label cannot disagree with another, and the target's own broader chain is
      * re-checked by {@link #assertNoCycle}, not by the gate. Which literal is picked when the
@@ -402,6 +391,48 @@ public class KognioRdfTermRepository implements TermRepository {
         selectFn.apply(definitionQuery).findFirst()
                 .ifPresent(row -> assertedContext.add(target, rdf.createIRI(DEFINITION_PROPERTY),
                         literalOf(row, "definition")));
+    }
+
+    /**
+     * Asserts {@code targetIri skos:related subjectIri} into {@code assertedContext} if the store
+     * holds it, so {@code ulshapes:Term-related-oneDirection} sees a peer that already points back
+     * at the term an update relates it to: the peer's edge lies in the peer's slice, which the gate
+     * does not otherwise get to see. Only the edges of an update that sets {@code related} are
+     * checked - a pair already stored both ways is the schema migration's to heal, not a reason to
+     * refuse an update that leaves {@code related} alone.
+     */
+    private void assertReverseRelatedEdge(Graph assertedContext, Function<String, Stream<BindingSet>> selectFn,
+            String targetIri, String subjectIri) {
+        if (holdsReverseRelatedEdge(selectFn, targetIri, subjectIri)) {
+            assertedContext.add(rdf.createIRI(targetIri), rdf.createIRI(RELATED_PROPERTY), rdf.createIRI(subjectIri));
+        }
+    }
+
+    /**
+     * The in-transaction counterpart of {@link #assertReverseRelatedEdge}, the same way
+     * {@link #assertNoCycle} re-runs inside the write: the pre-transaction read cannot see a peer
+     * that commits its edge back at the term after that read. Reading the peer's edge through the
+     * write transaction puts it into the transaction's read set, so a concurrent commit of it makes
+     * this commit lose as a conflict, and the retry's fresh pre-transaction read then hands it to
+     * the gate. An edge already committed when the transaction opened is rejected here directly.
+     *
+     * @throws WriteConstraintViolationException if a peer already points back at the term
+     */
+    private static void rejectReverseRelatedEdges(Function<String, Stream<BindingSet>> selectFn,
+            List<String> targetIris, String subjectIri, TermCode code) {
+        for (String targetIri : targetIris) {
+            if (holdsReverseRelatedEdge(selectFn, targetIri, subjectIri)) {
+                throw new WriteConstraintViolationException("the related term " + targetIri + " already points back at "
+                        + code.value() + ": two glossary terms are related (skos:related) in one direction only");
+            }
+        }
+    }
+
+    private static boolean holdsReverseRelatedEdge(Function<String, Stream<BindingSet>> selectFn, String targetIri,
+            String subjectIri) {
+        String query = "SELECT ?peer WHERE { GRAPH <" + TERMS_GRAPH + "> { " + SparqlTerms.iriRef(targetIri)
+                + " <" + RELATED_PROPERTY + "> " + SparqlTerms.iriRef(subjectIri) + " } BIND(1 AS ?peer) } LIMIT 1";
+        return selectFn.apply(query).findFirst().isPresent();
     }
 
     /**
@@ -702,8 +733,9 @@ public class KognioRdfTermRepository implements TermRepository {
      * built for the gate, so one unknown peer among several known ones writes nothing) and replaces
      * the term's own forward edges wholesale; an empty list clears them; {@code null} (unchanged)
      * re-asserts {@code current}'s own existing targets for the gate, mirroring the {@code broader}
-     * branch. No cycle check accompanies it - {@code skos:related} is symmetric, and two mutually
-     * related terms are the relation working as intended rather than a loop to break.</p>
+     * branch. No cycle check accompanies it - {@code skos:related} is symmetric. A peer that already
+     * points back at the term has its edge asserted for the gate ({@link #assertReverseRelatedEdge}),
+     * so {@code ulshapes:Term-related-oneDirection} rejects storing the pair both ways.</p>
      *
      * <p><strong>Label (kogn-io/arknet#502).</strong> {@code explicitTag} is the tag the caller
      * named, {@code null} if none; {@code definition} is written under it, else under {@code
@@ -751,6 +783,10 @@ public class KognioRdfTermRepository implements TermRepository {
                 }
                 relatedTargetIris = List.copyOf(resolved);
                 relatedIrisToAssert = relatedTargetIris;
+                String subjectIri = currentTerm.assembly().id.value().value();
+                for (String relatedIri : relatedTargetIris) {
+                    assertReverseRelatedEdge(referenceTargetAssertedContext, selectFn, relatedIri, subjectIri);
+                }
             } else {
                 // Untouched: the existing targets are re-asserted for the gate only, exactly like
                 // the broader branch above.
@@ -864,6 +900,9 @@ public class KognioRdfTermRepository implements TermRepository {
                         // would have seen it from the start.
                         assertNoCycle(tx::select, projectId, code, subjectIriString,
                                 finalBroaderCode, finalBroaderTargetIri);
+                    }
+                    if (related != null) {
+                        rejectReverseRelatedEdges(tx::select, finalRelatedTargetIris, subjectIriString, code);
                     }
                     // The new slice starts as the whole draft, so a skos:broader/skos:related
                     // edge onto a blank node (only an edit made outside arknet writes one) is
@@ -1270,10 +1309,9 @@ public class KognioRdfTermRepository implements TermRepository {
      * a {@link Term} - still reports the {@code TERM-N} it holds. See
      * {@link TermRepository#findAllCodes} for why the code assignment must not lose it.
      *
-     * <p>The type join doubles as the filter that keeps the glossary's own
-     * {@code skos:ConceptScheme} subject out of the result: it lives in the same named graph and
-     * carries no {@code dcterms:identifier}, but joining on {@code skos:Concept} means it is never
-     * a candidate in the first place. Deduplicated, because nothing stops a store-first concept from carrying two
+     * <p>The type join doubles as the filter that keeps every other subject of the content graph
+     * out of the result.
+     * Deduplicated, because nothing stops a store-first concept from carrying two
      * {@code dcterms:identifier} triples ({@code ulshapes:TermShape} constrains the property no
      * further); the caller only wants the highest running number, so collapsing identical
      * duplicates changes nothing about the result.</p>

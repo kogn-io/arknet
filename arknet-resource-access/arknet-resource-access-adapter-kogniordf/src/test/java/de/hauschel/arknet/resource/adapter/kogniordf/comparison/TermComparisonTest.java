@@ -5,6 +5,7 @@ package de.hauschel.arknet.resource.adapter.kogniordf.comparison;
 
 import static de.hauschel.arknet.resource.adapter.kogniordf.comparison.Document.document;
 import static de.hauschel.arknet.resource.adapter.kogniordf.comparison.Document.text;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.nio.file.Path;
 import java.util.List;
@@ -53,41 +54,28 @@ class TermComparisonTest {
     /** {@code skos} - the glossary vocabulary, not a namespace of a context. */
     private static final String SKOS = "http://www.w3.org/2004/02/skos/core#";
     private static final String PREF_LABEL = SKOS + "prefLabel";
-    private static final String IN_SCHEME = SKOS + "inScheme";
     private static final String ENGINE_HOLDS_NO = " holds no ";
-    private static final String FIRST_TERM = CanonicalGraph.CODE_SCHEME + "TERM-1";
-    private static final String SECOND_TERM = CanonicalGraph.CODE_SCHEME + "TERM-2";
 
     private static final String CORE_BLANK_LABEL = "prefLabel must not be blank";
 
     /**
-     * X-2 ({@code rules-inventory.md} section 6): {@code skos:inScheme} is written by the core
-     * only. Narrow: the one property, on the term the case adds (the second of its project).
-     *
-     * <p>F-ul-1 (open finding, {@code rules-inventory.md} section 7): {@code linkRelated(A, B)} is a no-op when B already
-     * points at A ({@code TermService#linkRelated}, the {@code peer.related().contains(code)}
-     * branch), while {@code submit} AddTo writes the opposite direction as well, so the glossary
-     * then holds the pair twice. Dropped: the statement only {@code submit} writes and the history entry of
-     * the first term that comes with it. To flip when
-     * a shape forbids {@code skos:related} in both directions.</p>
+     * G-9c (intended difference, {@code rules-inventory.md} section 7): {@code linkRelated(A, B)} is a
+     * no-op when B already points at A ({@code TermService#linkRelated}, the
+     * {@code peer.related().contains(code)} branch); a document that adds the opposite direction is
+     * rejected by {@code ulshapes:Term-related-oneDirection}.
      *
      * <p>G-10 (intended difference, {@code rules-inventory.md} section 7): {@code unlinkRelated(A, B)} removes the edge
      * from whichever side holds it ({@code TermService#unlinkRelated}); a document names the
      * holder, and RemoveFrom on the other term finds nothing to remove.</p>
      */
-    private static final Deviation SCHEME_ONLY_FROM_CORE = Deviation.inGraph("X-2",
-            "rules-inventory.md section 6", "skos:inScheme is written by the typed core only",
-            line -> line.startsWith(SECOND_TERM + " " + IN_SCHEME + " "));
-    private static final Deviation RELATED_BOTH_WAYS = Deviation.inGraph("F-ul-1",
+    private static final Deviation RELATED_THE_OTHER_WAY = Deviation.onlyCoreAccepts("G-9c",
             "rules-inventory.md section 7; TermService.linkRelated (#598)",
-            "linkRelated(A, B) is a no-op when B already points at A; submit AddTo writes A to B as well",
-            line -> line.equals(FIRST_TERM + " " + ArkreqVocabulary.RELATED + " " + SECOND_TERM)
-                    || line.startsWith("ledger " + FIRST_TERM + " history "));
+            "linking a term already related the other way: core idempotent, a document breaks the one-direction shape");
     private static final Deviation UNLINK_FROM_EITHER_SIDE = Deviation.onlyCoreAccepts("G-10",
             "rules-inventory.md section 7; TermService.unlinkRelated",
             "unlinkRelated(A, B) removes the edge from whichever term holds it; RemoveFrom names the holder");
 
-    private static final DeviationList DEVIATIONS = DeviationList.of(SCHEME_ONLY_FROM_CORE, RELATED_BOTH_WAYS,
+    private static final DeviationList DEVIATIONS = DeviationList.of(RELATED_THE_OTHER_WAY,
             UNLINK_FROM_EITHER_SIDE);
 
     @TempDir
@@ -113,7 +101,7 @@ class TermComparisonTest {
     // -- writing -----------------------------------------------------------------------------------
 
     @Test
-    void addingATermDiffersOnlyInTheSchemeTheCoreAlonePlaces() {
+    void addingATermWritesTheSameGraph() {
         // given
         ProjectPair pair = store.pair("add");
         pair.givenOnBoth(project -> addTerm(project, "Order"));
@@ -126,11 +114,11 @@ class TermComparisonTest {
                         .with(ArkreqVocabulary.DEFINITION, text("A bill for an order.", EN))));
 
         // then
-        outcome.assertDeviation("X-2", null);
+        outcome.assertSameGraph();
     }
 
     @Test
-    void addingATermWithABroaderTermDiffersOnlyInTheScheme() {
+    void addingATermWithABroaderTermWritesTheSameGraph() {
         // given
         ProjectPair pair = store.pair("add-broader");
         Given<Term> order = pair.given(project -> addTerm(project, "Order"));
@@ -145,7 +133,7 @@ class TermComparisonTest {
                         .with(ArkreqVocabulary.BROADER, Document.iri(iri(order.submit())))));
 
         // then
-        outcome.assertDeviation("X-2", null);
+        outcome.assertSameGraph();
     }
 
     @Test
@@ -249,12 +237,13 @@ class TermComparisonTest {
     }
 
     @Test
-    void linkingTermsAlreadyRelatedTheOtherWayDiffers() {
+    void linkingTermsAlreadyRelatedTheOtherWayIsOnlyAcceptedByTheCore() {
         // given: TERM-2 points at TERM-1
         ProjectPair pair = store.pair("related-reverse");
         Given<Term> first = pair.given(project -> addTerm(project, "Order"));
         Given<Term> second = pair.given(project -> addTerm(project, "Invoice"));
         pair.givenOnBoth(project -> terms.linkRelated(project, second.core().code(), first.core().code()));
+        CanonicalGraph coreBefore = store.graph(pair.core());
 
         // when
         Comparison.Outcome outcome = comparison.run(pair,
@@ -262,7 +251,8 @@ class TermComparisonTest {
                 document().addTo(iri(first.submit()), ArkreqVocabulary.RELATED, Document.iri(iri(second.submit()))));
 
         // then
-        outcome.assertDeviation("F-ul-1", null);
+        outcome.assertDeviation("G-9c", Rejection.submit("in one direction only"));
+        assertEquals(coreBefore, store.graph(pair.core()), "the core link is a no-op, not a second edge");
     }
 
     @Test

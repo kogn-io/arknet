@@ -20,7 +20,9 @@ import java.util.concurrent.BrokenBarrierException;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
@@ -47,6 +49,7 @@ import de.hauschel.arknet.kernel.UuidResourceIdFactory;
 import de.hauschel.arknet.kernel.ProjectId;
 import de.hauschel.arknet.persistence.ContentGraph;
 import de.hauschel.arknet.persistence.ArkreqVocabulary;
+import de.hauschel.arknet.persistence.WriteConstraintViolationException;
 import de.hauschel.arknet.persistence.testsupport.GuardSyncTx;
 import de.hauschel.arknet.persistence.testsupport.GuardedLifecycle;
 import de.hauschel.arknet.persistence.testsupport.PausingOnFirstWriteTx;
@@ -90,6 +93,10 @@ import de.hauschel.arknet.ul.domain.TermLabelMismatchException;
  * (kogn-io/arknet#458); the interleaving itself normally resolves in well under a second.</p>
  */
 class TermServiceRealStoreConcurrencyTest {
+
+    /** One update attempt opens three transactions; the third is its write. */
+    private static final int WRITE_TRANSACTION_OF_AN_UPDATE = 3;
+    private static final long RACE_WAIT_SECONDS = 10;
 
     private static final ProjectId WS = new ProjectId("test-project");
 
@@ -355,6 +362,76 @@ class TermServiceRealStoreConcurrencyTest {
     }
 
     /**
+     * Two {@code term_update} calls racing to relate two terms to each other, one direction each
+     * ({@code ulshapes:Term-related-oneDirection}, kogn-io/arknet#745). Racer-A reads TERM-B's edge
+     * back before its write transaction and finds nothing; it is then paused right before that
+     * write transaction opens ({@link GuardedLifecycle}'s {@code beforeTransaction}, the third
+     * transaction of one update attempt), racer-B relates TERM-B to TERM-A and commits, and racer-A
+     * resumes. Its write transaction starts after racer-B's commit, so no commit conflict can catch
+     * it, and the gate still holds the empty pre-transaction read: only the in-transaction re-check
+     * of {@link KognioRdfTermRepository} sees TERM-B's edge and rejects racer-A. Without it, both
+     * directions are stored. (A peer committing while the write transaction is already open loses to
+     * the commit conflict instead.)
+     */
+    @Test
+    void concurrentUpdatesRelatingTwoTermsBothWays_racerAIsRejectedAndOneDirectionIsStored()
+            throws InterruptedException {
+        TermRepository straightThrough = KognioRdfTermRepositoryFactory.over(realLifecycle);
+        TermId idA = new TermId(new UuidResourceIdFactory().newId());
+        TermId idB = new TermId(new UuidResourceIdFactory().newId());
+        TermCode codeA = new TermCode("TERM-1");
+        TermCode codeB = new TermCode("TERM-2");
+        straightThrough.create(WS, new Term(idA, codeA, "Begriff A", "Erste Definition.", null), "de");
+        straightThrough.create(WS, new Term(idB, codeB, "Begriff B", "Zweite Definition.", null), "de");
+
+        CountDownLatch racerABeforeWrite = new CountDownLatch(1);
+        CountDownLatch racerBCommitted = new CountDownLatch(1);
+        AtomicInteger transactions = new AtomicInteger();
+        AtomicBoolean racerAWaitedForRacerB = new AtomicBoolean();
+        TermRepository racerARepository = KognioRdfTermRepositoryFactory.over(new GuardedLifecycle(realLifecycle,
+                tx -> tx, () -> {
+                    if (transactions.incrementAndGet() == WRITE_TRANSACTION_OF_AN_UPDATE) {
+                        racerABeforeWrite.countDown();
+                        racerAWaitedForRacerB.set(awaitBriefly(racerBCommitted));
+                    }
+                }));
+
+        AtomicReference<Throwable> racerAFailure = new AtomicReference<>();
+        AtomicReference<Throwable> racerBFailure = new AtomicReference<>();
+        AtomicBoolean racerBWaitedForRacerA = new AtomicBoolean();
+        Thread racerAThread = new Thread(() -> {
+            try {
+                racerARepository.update(WS, codeA, null, null, "de", null, null, List.of(codeB));
+            } catch (Throwable t) {
+                racerAFailure.set(t);
+            }
+        }, "racer-A");
+        Thread racerBThread = new Thread(() -> {
+            try {
+                racerBWaitedForRacerA.set(awaitBriefly(racerABeforeWrite));
+                straightThrough.update(WS, codeB, null, null, "de", null, null, List.of(codeA));
+            } catch (Throwable t) {
+                racerBFailure.set(t);
+            } finally {
+                racerBCommitted.countDown();
+            }
+        }, "racer-B");
+
+        racerAThread.start();
+        racerBThread.start();
+        racerAThread.join();
+        racerBThread.join();
+
+        assertTrue(racerBWaitedForRacerA.get(), "racer-A never reached its write transaction");
+        assertTrue(racerAWaitedForRacerB.get(), "racer-B did not commit while racer-A was paused");
+        assertNull(racerBFailure.get(), "racer-B runs and commits unobstructed");
+        assertInstanceOf(WriteConstraintViolationException.class, racerAFailure.get(),
+                "racer-A must not store the reverse direction once racer-B has committed its edge");
+        assertTrue(subjectHasRelated(idB, idA), "racer-B's direction must be persisted");
+        assertFalse(subjectHasRelated(idA, idB), "racer-A's direction must NOT be persisted");
+    }
+
+    /**
      * The delete-vs-reference race issue #335's own review asked for: {@code term_delete}'s
      * {@code rejectIfReferenced} check and a concurrent writer that commits a brand-new
      * {@code arkreq:usesTerm} edge onto the very same term, genuinely overlapping under
@@ -463,6 +540,15 @@ class TermServiceRealStoreConcurrencyTest {
             return tx;
         });
         return KognioRdfTermRepositoryFactory.over(guarded);
+    }
+
+    /** Whether {@code subject} carries a {@code skos:related} edge to exactly {@code target}. */
+    private boolean subjectHasRelated(TermId subject, TermId target) {
+        String query = "ASK { GRAPH <https://w3id.org/arknet/model/content> { <"
+                + subject.value().value() + "> <" + ArkreqVocabulary.RELATED + "> <" + target.value().value() + "> } }";
+        try (DatasetHandle handle = realLifecycle.acquire(new DatasetId(WS.value()))) {
+            return handle.sparqlQuery().ask(query);
+        }
     }
 
     /** Whether {@code subject} carries a {@code skos:broader} edge to exactly {@code target}. */
@@ -864,6 +950,16 @@ class TermServiceRealStoreConcurrencyTest {
             Thread.currentThread().interrupt();
             throw new IllegalStateException(e);
         } catch (BrokenBarrierException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** @return whether {@code latch} opened within {@link #RACE_WAIT_SECONDS}, so a missed pause fails fast */
+    private static boolean awaitBriefly(CountDownLatch latch) {
+        try {
+            return latch.await(RACE_WAIT_SECONDS, TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
             throw new IllegalStateException(e);
         }
     }

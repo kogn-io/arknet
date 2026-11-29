@@ -789,21 +789,25 @@ class KognioRdfTermRepositoryTest {
     }
 
     /**
-     * Unlike {@code skos:broader}, the relation is symmetric and mutual assertion is legal - it
-     * must not be mistaken for a cycle to break.
+     * The relation is symmetric and stored in one direction only ({@code
+     * ulshapes:Term-related-oneDirection}): an update that relates a term to a peer already pointing
+     * back at it is rejected, and the peer's edge stays the only one.
      */
     @Test
-    void updateAllowsTwoTermsToNameEachOther() {
+    void anUpdateRelatingATermToAPeerThatPointsBackIsRejected() {
         TermCode first = new TermCode("TERM-1");
         TermCode second = new TermCode("TERM-2");
         repository.create(PROJECT_A, new Term(freshId(), first, "Projekt", "Ein Vorhaben.", null), null);
         repository.create(PROJECT_A, new Term(freshId(), second, "Anker", "Ein Merkmal.", null), null);
-
         repository.update(PROJECT_A, first, null, null, null, null, null, List.of(second));
-        repository.update(PROJECT_A, second, null, null, null, null, null, List.of(first));
 
+        WriteConstraintViolationException rejection = assertThrows(WriteConstraintViolationException.class,
+                () -> repository.update(PROJECT_A, second, null, null, null, null, null, List.of(first)));
+
+        assertTrue(rejection.getMessage().contains("in one direction only"),
+                "the rejection must carry the shape's message, got: " + rejection.getMessage());
         assertEquals(List.of(second), repository.findByCode(PROJECT_A, first, null).orElseThrow().related());
-        assertEquals(List.of(first), repository.findByCode(PROJECT_A, second, null).orElseThrow().related());
+        assertEquals(List.of(), repository.findByCode(PROJECT_A, second, null).orElseThrow().related());
     }
 
     /**
@@ -1681,9 +1685,8 @@ class KognioRdfTermRepositoryTest {
      * alone is not a term") fails here, instead of silently letting {@code term_add} mint
      * {@code TERM-2} a second time.
      *
-     * <p>The exact count also pins the type join's second duty: the glossary's own
-     * {@code skos:ConceptScheme} subject shares this named graph and must not turn up among the
-     * codes.</p>
+     * <p>The exact count also pins the type join's second duty: no other subject of this named
+     * graph turns up among the codes.</p>
      */
     @Test
     void findAllCodesKeepsTheCodeOfASubjectFindAllCannotMaterialiseAtAll() {
