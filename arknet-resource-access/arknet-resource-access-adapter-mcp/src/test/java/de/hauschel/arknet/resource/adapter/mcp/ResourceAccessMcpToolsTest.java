@@ -169,7 +169,7 @@ class ResourceAccessMcpToolsTest {
                 return new ResourceTypeDescription(TYPE, List.of(TITLE), Optional.empty(), List.of(), "", List.of(),
                         "");
             }
-        }, (projectId, document) -> new SubmitResult(List.of()), projects);
+        }, (projectId, document, submitter) -> new SubmitResult(List.of()), projects);
 
         // when
         String answer = plain.describe(null, "m:Thing", "en", null);
@@ -210,7 +210,7 @@ class ResourceAccessMcpToolsTest {
     @Test
     void theActorParameterWorksWithoutAHeader() {
         // when
-        tools.submit(context(null, new McpSchema.Implementation("goose", null)), "doc", "/anchor", "ACTOR-5");
+        tools.submit(context(null, new McpSchema.Implementation("goose", "")), "doc", "/anchor", "ACTOR-5");
 
         // then
         assertEquals(List.of(new Submitter(Optional.of("ACTOR-5"), Optional.of("goose"))), submitters);
