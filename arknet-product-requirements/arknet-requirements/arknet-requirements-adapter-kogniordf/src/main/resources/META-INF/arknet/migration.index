@@ -1,0 +1,2 @@
+# Schema migration steps of arknet-requirements-adapter-kogniordf (format: SchemaMigrationSteps). An id that reached a release is frozen.
+0210-constraint-language-tags java de.hauschel.arknet.req.adapter.kogniordf.migration.ConstraintLanguageTagsStep

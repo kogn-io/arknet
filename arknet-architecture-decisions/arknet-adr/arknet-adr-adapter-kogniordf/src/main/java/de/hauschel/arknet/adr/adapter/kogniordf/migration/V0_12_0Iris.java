@@ -1,0 +1,26 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Fred Hauschel
+
+package de.hauschel.arknet.adr.adapter.kogniordf.migration;
+
+/**
+ * The architecture-decision IRIs as release 0.12.0 wrote them, spelled out for the migration steps
+ * of this adapter. A step reads the form the data was stored in, so it never takes an IRI from the
+ * live {@code ArkarchVocabulary}: that names whatever the current ontology says and moves when the
+ * vocabulary is renamed, while stored data written by 0.12.0 does not.
+ */
+final class V0_12_0Iris {
+
+    static final String ADR_TYPE = "https://w3id.org/arknet/architecture#ArchitectureDecisionRecord";
+    static final String ADR_STATUS = "https://w3id.org/arknet/architecture#adrStatus";
+    static final String DECISION_DATE = "https://w3id.org/arknet/architecture#decisionDate";
+    static final String SUPERSEDES = "https://w3id.org/arknet/architecture#supersedes";
+    static final String SUPERSEDED_BY = "https://w3id.org/arknet/architecture#supersededBy";
+    static final String PROPOSED = "https://w3id.org/arknet/architecture#Proposed";
+    static final String ACCEPTED = "https://w3id.org/arknet/architecture#Accepted";
+    static final String SUPERSEDED = "https://w3id.org/arknet/architecture#Superseded";
+    static final String IDENTIFIER = "http://purl.org/dc/terms/identifier";
+
+    private V0_12_0Iris() {
+    }
+}
