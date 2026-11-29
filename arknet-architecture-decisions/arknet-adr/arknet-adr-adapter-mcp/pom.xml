@@ -11,7 +11,7 @@
     </parent>
 
     <artifactId>arknet-adr-adapter-mcp</artifactId>
-    <description>In-adapter (driving): translates MCP tool calls into the arknet-adr-core in-ports via Spring AI @McpTool. A composition root (arknet-app) collects the tools by bean auto-detection.</description>
+    <description>In-adapter (driving): the reading ADR check (adr_check) over the arknet-adr-core in-ports via Spring AI @McpTool. A composition root (arknet-app) collects the tool by bean auto-detection.</description>
 
     <dependencies>
         <dependency>
@@ -24,29 +24,6 @@
         <dependency>
             <groupId>de.hauschel.arknet</groupId>
             <artifactId>arknet-mcp-support</artifactId>
-        </dependency>
-        <!-- In-Adapter -> fremder In-Port (Borrowed In-Port): der In-Adapter ist das Tor zum adr-BC, nicht
-             dessen Core - eine Abhaengigkeit hierher auf einen anderen BCs In-Port verletzt die
-             Invariante "kein *-core* haengt an einem anderen BC" nicht (die gilt fuer die
-             *-core-Module, siehe arknet-architecture-tests in CLAUDE.md). Genutzt nur fuer die
-             read-only Anzeige-Aufloesung ResourceId -> FR-N bzw. ResourceId -> BC-N bzw.
-             ResourceId -> TERM-N (kogn-io/arknet#393) in AdrMcpTools#format; der Schreibpfad von
-             adr_add bleibt ueber die eigenen Out-Ports RequirementLookup/BoundedContextLookup/
-             TermLookup entkoppelt. -->
-        <dependency>
-            <groupId>de.hauschel.arknet</groupId>
-            <artifactId>arknet-requirements-core</artifactId>
-            <version>${project.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>de.hauschel.arknet</groupId>
-            <artifactId>arknet-bounded-context-core</artifactId>
-            <version>${project.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>de.hauschel.arknet</groupId>
-            <artifactId>arknet-ubiquitous-language-core</artifactId>
-            <version>${project.version}</version>
         </dependency>
         <dependency>
             <groupId>org.springframework.ai</groupId>

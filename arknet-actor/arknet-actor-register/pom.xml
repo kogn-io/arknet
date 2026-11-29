@@ -17,7 +17,6 @@
     <modules>
         <module>arknet-actor-register-core</module>
         <module>arknet-actor-register-adapter-kogniordf</module>
-        <module>arknet-actor-register-adapter-mcp</module>
     </modules>
 
     <dependencyManagement>
@@ -25,11 +24,6 @@
             <dependency>
                 <groupId>de.hauschel.arknet</groupId>
                 <artifactId>arknet-actor-register-core</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>de.hauschel.arknet</groupId>
-                <artifactId>arknet-actor-register-adapter-mcp</artifactId>
                 <version>${project.version}</version>
             </dependency>
         </dependencies>

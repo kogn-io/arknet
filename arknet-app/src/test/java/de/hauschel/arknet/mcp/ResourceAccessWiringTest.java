@@ -15,8 +15,6 @@ import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.ai.mcp.annotation.McpTool;
 import org.springframework.ai.mcp.annotation.provider.tool.SyncMcpToolProvider;
 import org.springframework.boot.test.context.assertj.AssertableApplicationContext;
@@ -25,28 +23,31 @@ import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import de.hauschel.arknet.prj.application.ProjectService;
 import de.hauschel.arknet.prj.domain.Anchor;
 import de.hauschel.arknet.prj.domain.AnchorType;
-import de.hauschel.arknet.req.adapter.mcp.RequirementMcpTools;
 import de.hauschel.arknet.resource.adapter.mcp.ResourceAccessMcpTools;
 import de.hauschel.arknet.resource.adapter.mcp.ResourceListMcpTools;
 import de.hauschel.arknet.resource.adapter.mcp.ResourceReadMcpTools;
 import de.hauschel.arknet.resource.adapter.mcp.TextSearchMcpTools;
 import de.hauschel.arknet.resource.application.ReadService;
-import de.hauschel.arknet.resource.application.SubmitService;
 import de.hauschel.arknet.resource.application.port.in.ChangeExample;
-import de.hauschel.arknet.resource.application.port.in.DescribeResourceType;
 import de.hauschel.arknet.resource.application.port.in.FindText;
 import de.hauschel.arknet.resource.application.port.in.ListResources;
 import de.hauschel.arknet.resource.application.port.in.ReadResources;
 import de.hauschel.arknet.resource.application.port.in.ResourceHistory;
-import de.hauschel.arknet.resource.application.port.out.ResourceRepository;
-import de.hauschel.arknet.ul.adapter.mcp.UbiquitousLanguageMcpTools;
+import de.hauschel.arknet.req.application.RequirementService;
+import de.hauschel.arknet.pr.shared.RequirementCode;
+import de.hauschel.arknet.req.domain.Requirement;
+import de.hauschel.arknet.ul.application.TermService;
+import de.hauschel.arknet.dm.shared.TermCode;
+import de.hauschel.arknet.ul.domain.Term;
+import de.hauschel.arknet.kernel.ProjectId;
+import de.hauschel.arknet.mcpsupport.ProjectResolver;
 
 /**
- * The composition root's wiring of generic resource access: {@code resource_get} and
- * {@code resource_history} are offered by every daemon; {@code describe} and {@code submit} only
- * with {@value ResourceAccessMcpTools#ENABLED_PROPERTY}{@code =true}, and once offered, a document
- * taken from {@code describe} runs through {@code submit} and is read back through the
- * type-specific read tools and through {@code resource_get}.
+ * The composition root's wiring of the tool surface: {@code describe} and {@code submit} are the
+ * only write path, {@code resource_get}, {@code resource_history}, {@code resource_list} and
+ * {@code text_search} the read path, and no model component offers a tool of its own type. A
+ * document taken from {@code describe} runs through {@code submit} and is read back through
+ * {@code resource_get} and through the core of its component, which the store report still reads.
  *
  * <p>Which tools a context offers is asked the way the Spring AI annotation scanner asks it: every
  * bean with an {@link McpTool} method goes through {@link SyncMcpToolProvider}. The full MCP
@@ -67,6 +68,17 @@ class ResourceAccessWiringTest {
 
     private static final String CHANGED_TEXT = "Changed example text";
 
+    /** The whole tool surface of a daemon: nothing beside it, nothing missing. */
+    private static final List<String> TOOL_SURFACE = List.of(
+            "describe", "submit",
+            "resource_get", "resource_history", "resource_list", "text_search",
+            "store_check", "trace_matrix", "impact_analysis", "orphan_check", "role_usecase_matrix",
+            "term_cooccurrence",
+            "adr_check",
+            "store_overview", "project_export",
+            "project_add", "project_adopt", "project_attach_anchor", "project_delete", "project_list",
+            "project_rename", "project_update");
+
     @TempDir
     Path storageDir;
 
@@ -78,39 +90,18 @@ class ResourceAccessWiringTest {
             .withUserConfiguration(ArknetMcpConfiguration.class);
 
     @Test
-    void offersNeitherToolWithoutTheProperty() {
+    void offersDescribeSubmitTheGenericReadToolsAndNoTypeSpecificTool() {
         contextRunner
                 .withPropertyValues("arknet.rdf.storage=" + storageDir)
                 .run(context -> {
                     assertThat(context).hasNotFailed();
-                    assertThat(context).doesNotHaveBean(ResourceAccessMcpTools.class);
-                    assertThat(context).doesNotHaveBean(SubmitService.class);
-                    assertThat(context).doesNotHaveBean(DescribeResourceType.class);
-                    assertThat(context).doesNotHaveBean(ResourceRepository.class);
-                    assertThat(toolNames(context))
-                            .as("the type-specific tools are offered, describe and submit are not")
-                            .contains("req_add", "term_get")
-                            .doesNotContain("describe", "submit");
-                });
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"", "true"})
-    void offersTheReadToolsOnceWhateverTheProperty(final String value) {
-        contextRunner
-                .withPropertyValues("arknet.rdf.storage=" + storageDir,
-                        ResourceAccessMcpTools.ENABLED_PROPERTY + "=" + value)
-                .run(context -> {
-                    assertThat(context).hasNotFailed();
+                    assertThat(context).hasSingleBean(ResourceAccessMcpTools.class);
                     assertThat(context).hasSingleBean(ResourceReadMcpTools.class);
                     assertThat(context).hasSingleBean(ResourceListMcpTools.class);
                     assertThat(context).hasSingleBean(TextSearchMcpTools.class);
-                    assertThat(toolNames(context).stream()
-                            .filter(name -> name.equals("resource_get") || name.equals("resource_history")
-                                    || name.equals("resource_list") || name.equals("text_search")))
-                            .as("the read tools are offered by exactly one bean each")
-                            .containsExactlyInAnyOrder("resource_get", "resource_history", "resource_list",
-                                    "text_search");
+                    assertThat(toolNames(context))
+                            .as("each tool is offered by exactly one bean, and no type-specific tool is left")
+                            .containsExactlyInAnyOrderElementsOf(TOOL_SURFACE);
                 });
     }
 
@@ -133,29 +124,8 @@ class ResourceAccessWiringTest {
                 });
     }
 
-    @ParameterizedTest
-    @ValueSource(strings = {"false", "yes", ""})
-    void offersNeitherToolWhenThePropertyIsAnythingButTrue(final String value) {
-        contextRunner
-                .withPropertyValues("arknet.rdf.storage=" + storageDir,
-                        ResourceAccessMcpTools.ENABLED_PROPERTY + "=" + value)
-                .run(context -> {
-                    assertThat(context).hasNotFailed();
-                    assertThat(context).doesNotHaveBean(ResourceAccessMcpTools.class);
-                    assertThat(toolNames(context)).doesNotContain("describe", "submit");
-                });
-    }
-
     @Test
-    void offersBothToolsWithThePropertySetToTrue() {
-        onEnabledStore((context, tools, anchor) -> {
-            assertThat(context).hasSingleBean(ResourceAccessMcpTools.class);
-            assertThat(toolNames(context)).contains("describe", "submit", "req_add", "term_get");
-        });
-    }
-
-    @Test
-    void aTermFromTheDescribedExampleIsReadBackAndUpdatedThroughTheTypedTermTool() {
+    void aTermFromTheDescribedExampleIsReadBackAndUpdatedThroughTheGenericAndTheCoreReadPath() {
         onEnabledStore((context, tools, anchor) -> {
             // given
             String type = "skos:Concept";
@@ -168,20 +138,22 @@ class ResourceAccessWiringTest {
 
             // then
             String code = code(created, "TERM");
-            UbiquitousLanguageMcpTools terms = context.getBean(UbiquitousLanguageMcpTools.class);
-            assertThat(terms.get(null, code, null, anchor)).contains(code, EXAMPLE_TEXT);
+            ResourceReadMcpTools reader = context.getBean(ResourceReadMcpTools.class);
+            assertThat(reader.resourceGet(null, code, null, null, anchor)).contains(code, EXAMPLE_TEXT);
+            assertThat(coreTerm(context, anchor, code)).isEqualTo(EXAMPLE_TEXT);
 
             // when
             tools.submit(null, changeExample(description, "Update").replace(ChangeExample.PLACEHOLDER,
                     "<" + code + ">"), anchor, null);
 
             // then
-            assertThat(terms.get(null, code, null, anchor)).contains(code, CHANGED_TEXT);
+            assertThat(reader.resourceGet(null, code, null, null, anchor)).contains(code, CHANGED_TEXT);
+            assertThat(coreTerm(context, anchor, code)).isEqualTo(CHANGED_TEXT);
         });
     }
 
     @Test
-    void aRequirementFromTheDescribedExampleIsReadBackThroughTheTypedRequirementTool() {
+    void aRequirementFromTheDescribedExampleIsReadBackThroughTheGenericAndTheCoreReadPath() {
         onEnabledStore((context, tools, anchor) -> {
             // given
             String type = "arkreq:FunctionalRequirement";
@@ -192,8 +164,10 @@ class ResourceAccessWiringTest {
 
             // then
             String code = code(created, "FR");
-            assertThat(context.getBean(RequirementMcpTools.class).get(null, code, null, anchor))
-                    .contains(code, EXAMPLE_TEXT);
+            assertThat(context.getBean(RequirementService.class)
+                    .get(project(context, anchor), new RequirementCode(code), null)
+                    .map(Requirement::title))
+                    .hasValue(EXAMPLE_TEXT);
             assertThat(context.getBean(ResourceReadMcpTools.class).resourceGet(null, code, null, null, anchor))
                     .contains("# " + code + " [", EXAMPLE_TEXT);
         });
@@ -201,8 +175,7 @@ class ResourceAccessWiringTest {
 
     private void onEnabledStore(final EnabledStoreBody body) {
         contextRunner
-                .withPropertyValues("arknet.rdf.storage=" + storageDir,
-                        ResourceAccessMcpTools.ENABLED_PROPERTY + "=true")
+                .withPropertyValues("arknet.rdf.storage=" + storageDir)
                 .run(context -> {
                     assertThat(context).hasNotFailed();
                     Path checkout = Files.createDirectories(workspace.resolve("resource-access"));
@@ -210,6 +183,17 @@ class ResourceAccessWiringTest {
                             new Anchor(checkout.toString(), AnchorType.PATH), null, null, LANGUAGE, null);
                     body.accept(context, context.getBean(ResourceAccessMcpTools.class), checkout.toString());
                 });
+    }
+
+    private static String coreTerm(final AssertableApplicationContext context, final String anchor,
+            final String code) {
+        return context.getBean(TermService.class).get(project(context, anchor), new TermCode(code), null)
+                .map(Term::definition)
+                .orElseThrow();
+    }
+
+    private static ProjectId project(final AssertableApplicationContext context, final String anchor) {
+        return context.getBean(ProjectResolver.class).resolve(anchor).id();
     }
 
     /** The tool names the Spring AI annotation scanner would publish for the beans of this context. */

@@ -37,11 +37,6 @@ import de.hauschel.arknet.resource.application.port.in.Submitter;
  * {@link DescribeResourceType}. A rejected document surfaces as the tool error; its text already
  * declares the namespaces behind its prefixes and points back to {@code describe}.</p>
  *
- * <p><strong>Off by default.</strong> This class registers nothing itself: whether its tools are
- * offered is decided where the composition root declares it as a bean, which conditions that bean on
- * {@value #ENABLED_PROPERTY} being {@code true}. The property is the contract between the two; the
- * type-specific tools stay the write surface while it is off.</p>
- *
  * <p><strong>Who writes.</strong> {@code submit} takes the actor a write comes from from its
  * {@code actor} parameter, else from the {@value #ACTOR_HEADER} request header, which the transport
  * puts into the context under {@link #ACTOR_KEY}; blank counts as none. The client's self-reported
@@ -50,9 +45,6 @@ import de.hauschel.arknet.resource.application.port.in.Submitter;
  * adds.</p>
  */
 public final class ResourceAccessMcpTools {
-
-    /** The property that registers these tools; absent or anything but {@code true} leaves them out. */
-    public static final String ENABLED_PROPERTY = "arknet.resource-access.enabled";
 
     /** The request header a client names the actor of its writes in, next to the anchor header. */
     public static final String ACTOR_HEADER = "X-Arknet-Actor";

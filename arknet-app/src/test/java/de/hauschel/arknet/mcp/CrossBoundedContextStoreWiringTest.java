@@ -27,7 +27,6 @@ import de.hauschel.arknet.req.application.port.in.AddRequirement.NewRequirement;
 import de.hauschel.arknet.req.domain.Requirement;
 import de.hauschel.arknet.req.domain.RequirementType;
 import de.hauschel.arknet.pr.shared.TermRef;
-import de.hauschel.arknet.uc.adapter.mcp.UseCaseMcpTools;
 import de.hauschel.arknet.uc.application.UseCaseService;
 import de.hauschel.arknet.uc.application.port.in.AddUseCase.NewStep;
 import de.hauschel.arknet.uc.application.port.in.AddUseCase.NewUseCase;
@@ -43,7 +42,7 @@ import de.hauschel.arknet.ul.domain.Term;
  * <em>single</em> {@link DatasetLifecycle} bean, so a use case can strictly resolve its
  * requirement/role references against the very resources the other contexts wrote (ADR-37/
  * kogn-io/arknet#405 Part C - a use case's role reference used to be an actor reference resolved
- * by name; the proof now goes through {@code role_add} and {@code RoleLookup} instead, since that
+ * by name; the proof now goes through {@code RoleService#add} and {@code RoleLookup} instead, since that
  * is the port whose cross-graph resolution over the shared lifecycle actually needs pinning).
  *
  * <p>Every earlier adapter test ran each context on its own in-memory lifecycle, which is
@@ -70,7 +69,7 @@ class CrossBoundedContextStoreWiringTest {
             .withUserConfiguration(ArknetMcpConfiguration.class);
 
     @Test
-    void wiresASingleSharedDatasetLifecycleAndUseCaseMcpTools() {
+    void wiresASingleSharedDatasetLifecycleAndTheUseCaseService() {
         contextRunner
                 .withPropertyValues(
                         "arknet.rdf.storage=" + storageDir)
@@ -78,7 +77,7 @@ class CrossBoundedContextStoreWiringTest {
                     assertThat(context).hasNotFailed();
                     // One shared lifecycle, and the use-cases hexagon is wired as a tool bean.
                     assertThat(context).hasSingleBean(DatasetLifecycle.class);
-                    assertThat(context).hasSingleBean(UseCaseMcpTools.class);
+                    assertThat(context).hasSingleBean(UseCaseService.class);
                 });
     }
 
@@ -91,7 +90,7 @@ class CrossBoundedContextStoreWiringTest {
      * code), so the resolved identity, not a label, is what the reference carries.
      *
      * <p>Split from a formerly bundled test (issue #118) that mixed this domain-resolution proof
-     * with the wiring assertions now in {@link #wiresASingleSharedDatasetLifecycleAndUseCaseMcpTools()}.</p>
+     * with the wiring assertions now in {@link #wiresASingleSharedDatasetLifecycleAndTheUseCaseService()}.</p>
      */
     private void assertOnResolvedUseCaseRoundTrip(final Consumer<ResolvedUseCaseRoundTrip> assertion) {
         contextRunner

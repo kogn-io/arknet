@@ -17,7 +17,6 @@
     <modules>
         <module>arknet-requirements-core</module>
         <module>arknet-requirements-adapter-kogniordf</module>
-        <module>arknet-requirements-adapter-mcp</module>
     </modules>
 
     <dependencyManagement>
@@ -25,11 +24,6 @@
             <dependency>
                 <groupId>de.hauschel.arknet</groupId>
                 <artifactId>arknet-requirements-core</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>de.hauschel.arknet</groupId>
-                <artifactId>arknet-requirements-adapter-mcp</artifactId>
                 <version>${project.version}</version>
             </dependency>
         </dependencies>

@@ -17,7 +17,6 @@
     <modules>
         <module>arknet-use-cases-core</module>
         <module>arknet-use-cases-adapter-kogniordf</module>
-        <module>arknet-use-cases-adapter-mcp</module>
     </modules>
 
     <dependencyManagement>

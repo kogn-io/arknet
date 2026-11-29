@@ -26,9 +26,7 @@ import de.hauschel.arknet.resource.application.port.in.ResourceHistory;
  * owned children, the labels and the merged inverse and symmetric edges come from the shapes and
  * the ontology through {@link ReadResources} and {@link ResourceHistory}.</p>
  *
- * <p><strong>Always offered.</strong> Unlike {@link ResourceAccessMcpTools}, these tools do not
- * depend on {@value ResourceAccessMcpTools#ENABLED_PROPERTY}: they replace the store read tools of
- * the same names, which every daemon offered, and they write nothing.</p>
+ * <p>They write nothing.</p>
  */
 public final class ResourceReadMcpTools {
 

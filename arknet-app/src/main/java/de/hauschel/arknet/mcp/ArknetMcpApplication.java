@@ -17,9 +17,8 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
  * session open its own {@code NativeStore}, colliding on the directory lock as soon as two
  * processes shared a project). The Spring AI MCP server auto-configuration discovers every
  * Spring bean that carries {@link org.springframework.ai.mcp.annotation.McpTool}-annotated
- * methods and registers those as MCP tools - the tools contributed by the hexagonal bounded
- * contexts (requirements, ubiquitous-language, use-cases), e.g.
- * {@code de.hauschel.arknet.req.adapter.mcp.RequirementMcpTools}. The bean wiring lives
+ * methods and registers those as MCP tools, e.g. {@code describe} and {@code submit} of
+ * {@code de.hauschel.arknet.resource.adapter.mcp.ResourceAccessMcpTools}. The bean wiring lives
  * in {@link ArknetMcpConfiguration}.</p>
  *
  * <p><strong>Loopback only.</strong> {@code server.address=127.0.0.1} - never a public or

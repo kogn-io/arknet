@@ -42,28 +42,18 @@
     </dependencyManagement>
 
     <dependencies>
-        <!-- Requirements-Hexagon: In-Adapter (MCP-Tools) + Out-Adapter (Repository).
-             Als Composition Root verdrahtet arknet-app das komplette Hexagon zu Beans;
-             die Spring-AI-Annotation-Scanner-AutoConfig sammelt die @McpTool-Methoden
-             des In-Adapters automatisch ein (kein manuelles Tool-Provider-Bridging mehr). -->
-        <dependency>
-            <groupId>de.hauschel.arknet</groupId>
-            <artifactId>arknet-requirements-adapter-mcp</artifactId>
-            <version>${project.version}</version>
-        </dependency>
+        <!-- Requirements-Hexagon: nur noch Out-Adapter (Repository) samt Kern. Die sechs
+             Modellkomponenten haben keinen eigenen MCP-Adapter mehr; geschrieben wird ueber
+             describe/submit (arknet-resource-access), Kern und Store-Adapter bleiben fuer den
+             Store-Bericht und die Vergleichstests verdrahtet. -->
         <dependency>
             <groupId>de.hauschel.arknet</groupId>
             <artifactId>arknet-requirements-adapter-kogniordf</artifactId>
             <version>${project.version}</version>
         </dependency>
 
-        <!-- Ubiquitous-Language-Hexagon: zweite hexagonale BC, gleiche Verdrahtung wie
-             requirements (In-Adapter mit @McpTool-Beans + Out-Adapter Repository). -->
-        <dependency>
-            <groupId>de.hauschel.arknet</groupId>
-            <artifactId>arknet-ubiquitous-language-adapter-mcp</artifactId>
-            <version>${project.version}</version>
-        </dependency>
+        <!-- Ubiquitous-Language-Hexagon: gleiche Verdrahtung wie requirements (Out-Adapter
+             Repository samt Kern). -->
         <dependency>
             <groupId>de.hauschel.arknet</groupId>
             <artifactId>arknet-ubiquitous-language-adapter-kogniordf</artifactId>
@@ -76,26 +66,14 @@
              (Cross-BC-Lookup im gemeinsamen Workspace-Store). -->
         <dependency>
             <groupId>de.hauschel.arknet</groupId>
-            <artifactId>arknet-use-cases-adapter-mcp</artifactId>
-            <version>${project.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>de.hauschel.arknet</groupId>
             <artifactId>arknet-use-cases-adapter-kogniordf</artifactId>
             <version>${project.version}</version>
         </dependency>
 
-        <!-- Bounded-Context-Hexagon: vierte hexagonale BC, gleiche Verdrahtung wie die uebrigen
-             (In-Adapter mit @McpTool-Beans + Out-Adapter Repository) ueber den geteilten
-             DatasetLifecycle. bc_link_term loest Term-Referenzen gegen denselben Workspace-Store
-             auf (Published Language des Glossars), die Anzeige-Rueckrichtung laeuft seit
-             kogn-io/arknet#441 ueber denselben Out-Port (TermLookup#codesById), nicht mehr ueber
-             einen geborgten ul-In-Port. -->
-        <dependency>
-            <groupId>de.hauschel.arknet</groupId>
-            <artifactId>arknet-bounded-context-adapter-mcp</artifactId>
-            <version>${project.version}</version>
-        </dependency>
+        <!-- Bounded-Context-Hexagon: Out-Adapter Repository samt Kern ueber den geteilten
+             DatasetLifecycle. Term-Referenzen loest der Kern gegen denselben Projekt-Store auf
+             (Published Language des Glossars), die Anzeige-Rueckrichtung ueber denselben Out-Port
+             (TermLookup#codesById). -->
         <dependency>
             <groupId>de.hauschel.arknet</groupId>
             <artifactId>arknet-bounded-context-adapter-kogniordf</artifactId>
@@ -116,11 +94,9 @@
             <version>${project.version}</version>
         </dependency>
 
-        <!-- ADR-Hexagon: sechste hexagonale BC, gleiche Verdrahtung wie die uebrigen
-             (In-Adapter mit @McpTool-Beans + Out-Adapter Repository) ueber den geteilten
-             DatasetLifecycle. adr_add loest Requirement-/BoundedContext-Referenzen gegen denselben
-             Projekt-Store auf (Cross-BC-Lookup), die Anzeige-Rueckrichtung nutzt die In-Ports
-             ResolveRequirements (req) und ResolveBoundedContexts (bc). -->
+        <!-- ADR-Hexagon: Out-Adapter Repository samt Kern ueber den geteilten DatasetLifecycle;
+             der MCP-Adapter traegt nur noch adr_check. Der Kern loest Requirement-/BoundedContext-
+             Referenzen gegen denselben Projekt-Store auf (Cross-BC-Lookup). -->
         <dependency>
             <groupId>de.hauschel.arknet</groupId>
             <artifactId>arknet-adr-adapter-mcp</artifactId>
@@ -132,16 +108,10 @@
             <version>${project.version}</version>
         </dependency>
 
-        <!-- Actor-Hexagon: siebte hexagonale BC, gleiche Verdrahtung wie die uebrigen
-             (In-Adapter mit @McpTool-Beans + Out-Adapter Repository) ueber den geteilten
+        <!-- Actor-Hexagon: Out-Adapter Repository samt Kern ueber den geteilten
              DatasetLifecycle. Anders als bc/adr ohne jeden Cross-BC-Lookup und ohne geborgten
              Anzeige-In-Port: ein Actor traegt in diesem Schnitt keine Referenz auf eine Ressource
              eines Nachbar-BC. -->
-        <dependency>
-            <groupId>de.hauschel.arknet</groupId>
-            <artifactId>arknet-actor-register-adapter-mcp</artifactId>
-            <version>${project.version}</version>
-        </dependency>
         <dependency>
             <groupId>de.hauschel.arknet</groupId>
             <artifactId>arknet-actor-register-adapter-kogniordf</artifactId>
@@ -166,9 +136,8 @@
         </dependency>
 
         <!-- Generischer Ressourcenzugriff (ADR-69, ausserhalb jedes Bounded Context): describe und
-             submit ueber die Ressourcen aller Kontexte. In-Adapter mit @McpTool-Bean + Out-Adapter
-             ueber den geteilten DatasetLifecycle; die Beans haengen an der Property
-             arknet.resource-access.enabled und fehlen ohne sie. -->
+             submit ueber die Ressourcen aller Kontexte. In-Adapter mit @McpTool-Beans + Out-Adapter
+             ueber den geteilten DatasetLifecycle; der einzige Schreibweg des Modells. -->
         <dependency>
             <groupId>de.hauschel.arknet</groupId>
             <artifactId>arknet-resource-access-adapter-mcp</artifactId>

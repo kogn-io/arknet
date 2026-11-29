@@ -245,9 +245,4 @@ class ResourceAccessMcpToolsTest {
                     default -> throw new UnsupportedOperationException("submit must not call " + method.getName());
                 });
     }
-
-    @Test
-    void theRegistrationPropertyIsNamed() {
-        assertEquals("arknet.resource-access.enabled", ResourceAccessMcpTools.ENABLED_PROPERTY);
-    }
 }

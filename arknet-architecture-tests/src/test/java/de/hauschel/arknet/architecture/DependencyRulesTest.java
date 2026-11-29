@@ -33,10 +33,8 @@ import com.tngtech.archunit.lang.SimpleConditionEvent;
  * ceremony. "No bounded context depends on another" used to be phrased the same blanket way;
  * the invariant was later precised to bind the {@code *-core} modules, not every module of a
  * bounded context. A driving (In-) adapter is the gate into its own hexagon, not part of
- * its core, and may call a neighbour bounded context's driving port --
- * {@code arknet-requirements-adapter-mcp} depends on {@code arknet-ubiquitous-language-core}
- * for exactly that (rendering a linked term's business code instead of its bare IRI in
- * {@code req_get}/{@code req_list}; see CLAUDE.md). ADR-49 retires that pattern -- every read of
+ * its core, and may call a neighbour bounded context's driving port (the requirements tools once
+ * did so to render a linked term's business code; those tools are gone). ADR-49 retires that pattern -- every read of
  * a neighbour runs over the reader's own out-port against the neighbour's published language --
  * and rule 9 below nails the result down for the two components of the Domain Modelling context,
  * the first to be converted. Maven still enforces the narrower,
@@ -241,9 +239,7 @@ class DependencyRulesTest {
      * therefore leaves the in-adapters unguarded against reaching straight past their own
      * hexagon into RDF4J or {@code io.kogn} instead of going through the out-port/service. This
      * does not forbid an in-adapter depending on a neighbour bounded context's in-port as a
-     * Borrowed In-Port (e.g. {@code arknet-requirements-adapter-mcp} on
-     * {@code arknet-ubiquitous-language-core}'s {@code ResolveTerms}) -- that neighbour port is
-     * domain-level, not RDF technology.</p>
+     * Borrowed In-Port -- that neighbour port is domain-level, not RDF technology.</p>
      */
     @ArchTest
     static final ArchRule driving_adapters_stay_free_of_rdf_technology =

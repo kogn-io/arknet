@@ -194,30 +194,6 @@
              keine RDF-Technologie sehen duerfen. -->
         <dependency>
             <groupId>de.hauschel.arknet</groupId>
-            <artifactId>arknet-requirements-adapter-mcp</artifactId>
-            <version>${project.version}</version>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>de.hauschel.arknet</groupId>
-            <artifactId>arknet-ubiquitous-language-adapter-mcp</artifactId>
-            <version>${project.version}</version>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>de.hauschel.arknet</groupId>
-            <artifactId>arknet-use-cases-adapter-mcp</artifactId>
-            <version>${project.version}</version>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>de.hauschel.arknet</groupId>
-            <artifactId>arknet-bounded-context-adapter-mcp</artifactId>
-            <version>${project.version}</version>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>de.hauschel.arknet</groupId>
             <artifactId>arknet-project-adapter-mcp</artifactId>
             <version>${project.version}</version>
             <scope>test</scope>
@@ -225,12 +201,6 @@
         <dependency>
             <groupId>de.hauschel.arknet</groupId>
             <artifactId>arknet-adr-adapter-mcp</artifactId>
-            <version>${project.version}</version>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>de.hauschel.arknet</groupId>
-            <artifactId>arknet-actor-register-adapter-mcp</artifactId>
             <version>${project.version}</version>
             <scope>test</scope>
         </dependency>
