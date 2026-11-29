@@ -201,7 +201,7 @@ class ContextRelationshipComparisonTest {
      * relationship that exists ({@code BoundedContextService#linkContext}, idempotent since #565);
      * {@code submit} creates a second one, because no shape limits a triple to one relationship.
      * The case states the difference itself: the graphs differ by exactly one resource, the core
-     * changed nothing. It must flip when a shape closes the gap.
+     * changed nothing. It must flip when the gap is closed; how is an open decision.
      */
     @Test
     void linkingTheSameTripleTwiceLeavesOneRelationshipInTheCoreAndTwoThroughSubmit() {

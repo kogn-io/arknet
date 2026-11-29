@@ -187,8 +187,9 @@ class SubmitLostUpdateRealStoreConcurrencyTest {
      * (pinned without a race in {@code ContextRelationshipComparisonTest
      * #linkingTheSameTripleTwiceLeavesOneRelationshipInTheCoreAndTwoThroughSubmit}). This case states
      * the difference under a race: both racers commit and two relationships stand. It must flip when
-     * a shape closes the gap - then to "the racer is rejected, one relationship" - and it is the case
-     * that shows whether that shape also holds under a race, not only one write after the other.
+     * the gap is closed - then to "the racer is rejected, one relationship" - and it is the case
+     * that shows whether that closing also holds under a race, not only one write after the other.
+     * How the gap is closed is an open decision.
      */
     @Test
     void theSameTripleLinkedByTwoRacersLeavesTwoRelationshipsFindingFbc1() throws Exception {

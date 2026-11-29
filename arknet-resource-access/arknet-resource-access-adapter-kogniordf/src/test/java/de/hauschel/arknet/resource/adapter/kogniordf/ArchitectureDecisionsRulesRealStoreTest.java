@@ -382,6 +382,43 @@ class ArchitectureDecisionsRulesRealStoreTest {
     }
 
     @Test
+    void aSupersededDecisionKeepsItsSuccessorEdge() {
+        // given
+        String superseded = accepted();
+        String successor = accepted();
+        setStatus(superseded, "Superseded", "arkarch:supersededBy <" + successor + ">");
+
+        // when: the edge is cleared without leaving the status
+        SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class,
+                () -> submit("[] a arkres:Update ; arkres:object <" + superseded + "> ;"
+                        + " arkres:clear arkarch:supersededBy .\n"));
+
+        // then
+        assertTrue(rejected.getMessage().contains("A Superseded ADR needs its arkarch:supersededBy edge"),
+                rejected.getMessage());
+        assertEquals(Set.of(successor), field(superseded, ARKARCH + "supersededBy"));
+    }
+
+    /**
+     * The typed adapter's gate validates a validation-only copy of a peer that carries no
+     * {@code supersededBy} (kogn-io/arknet#359), which is why it leaves the rule above out; the
+     * engine validates the full slices a document reaches, so a Superseded peer passes.
+     */
+    @Test
+    void aDocumentReachingASupersededPeerPassesTheSuccessorRule() {
+        // given
+        String superseded = accepted();
+        String successor = accepted();
+        setStatus(superseded, "Superseded", "arkarch:supersededBy <" + successor + ">");
+        String writer = accepted();
+
+        // when / then
+        assertDoesNotThrow(() -> submit("[] a arkres:AddTo ; arkres:object <" + writer + "> ;"
+                + " arkres:field arkarch:relatedTo ; arkres:value <" + superseded + "> .\n"));
+        assertEquals(Set.of(superseded), field(writer, ARKARCH + "relatedTo"));
+    }
+
+    @Test
     void theSupersessionChainOfTheRealCorpusIsLegal() {
         // given: ADR-7 -> ADR-51 -> ADR-55 -> ADR-70, each superseded while its successor was accepted
         String first = accepted();
