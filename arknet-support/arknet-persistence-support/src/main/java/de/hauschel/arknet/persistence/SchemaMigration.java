@@ -17,7 +17,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
-import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -49,8 +48,8 @@ import io.kogn.rdf.terms.vocab.VocabXsd;
  * <p><strong>Schema state.</strong> Each project dataset records the ids of the steps that ran on it
  * in {@link #SCHEMA_GRAPH}, one resource per step with its id ({@code dcterms:identifier}) and the
  * time it was recorded ({@code dcterms:created}). A step recorded there never runs on the dataset
- * again, so a second start does nothing. A dataset that holds no data at all - none outside the infrastructure graphs - gets the due steps recorded without
- * running them: whatever is written into it later is written in the current form. A dataset that
+ * again, so a second start does nothing. A dataset that holds no data at all - none outside the
+ * infrastructure graphs - gets the due steps recorded without running them: whatever is written into it later is written in the current form. A dataset that
  * records a step this daemon neither runs nor knows as retired was written by a later version, and
  * a dataset that holds data but lacks a step this daemon knows only as retired needs an earlier
  * version to migrate it; both are left alone, and {@link SchemaStateRefusingDatasetLifecycle}
@@ -64,9 +63,14 @@ import io.kogn.rdf.terms.vocab.VocabXsd;
  * intermediate states match no shipped shapes - and published again through
  * {@link VersionedWriteFunnel#migratePublished}, with one history entry whose comment names the steps
  * of the run. A resource that violates the gate is carried over all the same and every violation is
- * listed in the report: a migration does not drop data, and the next regular write of the resource
+ * listed in the report, under the resource whose slice holds the violation's focus node, a blank node
+ * included: a migration does not drop data, and the next regular write of the resource
  * faces the gate. Last, the step ids are recorded. A technical failure rolls all of it back; the
  * dataset keeps its earlier state and the guard refuses it.</p>
+ *
+ * <p>A step that reshapes a whole dataset is a step like any other - the move of the storage layout
+ * up to v0.12.0 into the content graph is step 0 of every daemon that still carries it: it takes the
+ * same one backup, runs in the same transaction, and its end state faces the same one check.</p>
  *
  * <p>The reserved system dataset of the project registry is outside the versioning and is never
  * migrated. Earlier versions of a resource keep the form they were published in.</p>
@@ -90,7 +94,6 @@ public final class SchemaMigration {
     private final VersionedWriteFunnel funnel;
     private final ShaclWriteGate gate;
     private final MigrationBackup backup;
-    private final Predicate<SparqlQuery> notReady;
     private final Clock clock;
 
     /**
@@ -98,21 +101,15 @@ public final class SchemaMigration {
      * @param funnel   the funnel a changed resource is published through; any funnel over the
      *                 content graph, its own gate is not used
      * @param gate     the gate over every current shape a changed resource is checked against
-     * @param backup   the backup taken of a dataset before its first step runs
-     * @param notReady tells a dataset the steps do not apply to yet - one still in a storage layout
-     *                 an earlier migration has to move first; such a dataset is left alone. A
-     *                 temporary seam: it exists while the legacy layout migration runs beside this
-     *                 one instead of as its step 0, and goes once that migration runs as step 0,
-     *                 together with the second backup it takes of the same dataset today
-     * @param clock    the clock the recorded steps are stamped from
+     * @param backup the backup taken of a dataset before its first step runs, the only one
+     * @param clock  the clock the recorded steps are stamped from
      */
     public SchemaMigration(SchemaMigrationSteps steps, VersionedWriteFunnel funnel, ShaclWriteGate gate,
-            MigrationBackup backup, Predicate<SparqlQuery> notReady, Clock clock) {
+            MigrationBackup backup, Clock clock) {
         this.steps = Objects.requireNonNull(steps, "steps");
         this.funnel = Objects.requireNonNull(funnel, "funnel");
         this.gate = Objects.requireNonNull(gate, "gate");
         this.backup = Objects.requireNonNull(backup, "backup");
-        this.notReady = Objects.requireNonNull(notReady, "notReady");
         this.clock = Objects.requireNonNull(clock, "clock");
     }
 
@@ -159,9 +156,6 @@ public final class SchemaMigration {
         List<SchemaMigrationStep> due;
         try (DatasetHandle handle = lifecycle.acquire(id)) {
             SparqlQuery query = handle.sparqlQuery();
-            if (notReady.test(query)) {
-                return SchemaMigrationReport.of(id.value(), SchemaMigrationReport.Outcome.SKIPPED, null);
-            }
             Set<String> applied = appliedSteps(query);
             Set<String> unknown = steps.unknown(applied);
             if (!unknown.isEmpty()) {
@@ -239,20 +233,37 @@ public final class SchemaMigration {
                 notes, null);
     }
 
+    /**
+     * The violations of the end state that belong to a changed resource. A violation is attributed
+     * to the resource whose slice holds its focus node: an IRI by its own resource, a blank node by
+     * the resource whose slice reaches it - the same closure the slice is published with. A focus
+     * node no resource reaches belongs to no slice, is not published and is not listed.
+     */
     private List<String> violations(ReadableGraph working, Set<String> changed) {
         return gate.focusedViolations(working, RDF_FACTORY.createGraph()).stream()
-                .filter(violation -> !(violation.focusNode() instanceof IRI focus)
-                        || changed.contains(resourceOf(focus.getIRIString())))
-                .map(violation -> describeFocus(working, violation.focusNode()) + ": " + violation.description())
+                .flatMap(violation -> owner(working, violation.focusNode())
+                        .filter(changed::contains)
+                        .map(resource -> describe(working, resource) + ": " + violation.description())
+                        .stream())
                 .sorted()
                 .toList();
     }
 
-    private static String describeFocus(ReadableGraph working, RDFTerm focus) {
-        if (!(focus instanceof IRI iri)) {
-            return "resource unknown (blank node " + focus.ntriplesString() + ")";
+    /** The resource whose slice holds {@code focus}, if any. */
+    private static Optional<String> owner(ReadableGraph working, RDFTerm focus) {
+        Set<RDFTerm> seen = new HashSet<>();
+        RDFTerm node = focus;
+        while (node instanceof BlankNode blank && seen.add(blank)) {
+            node = working.stream(null, null, blank)
+                    .map(Triple::getSubject)
+                    .sorted(Comparator.comparing(RDFTerm::ntriplesString))
+                    .findFirst()
+                    .orElse(null);
         }
-        String resource = resourceOf(iri.getIRIString());
+        return node instanceof IRI iri ? Optional.of(resourceOf(iri.getIRIString())) : Optional.empty();
+    }
+
+    private static String describe(ReadableGraph working, String resource) {
         return working.stream(RDF_FACTORY.createIRI(resource), VocabDct.IDENTIFIER, null)
                 .map(Triple::getObject)
                 .filter(Literal.class::isInstance)
@@ -357,7 +368,7 @@ public final class SchemaMigration {
 
     private static void log(SchemaMigrationReport report) {
         switch (report.outcome()) {
-            case NOT_NEEDED, SKIPPED -> {
+            case NOT_NEEDED -> {
                 return;
             }
             case STAMPED -> LOG.info("schema migration: dataset '{}': holds no data, recorded steps {}",

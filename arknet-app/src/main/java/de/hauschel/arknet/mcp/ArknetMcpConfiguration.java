@@ -26,7 +26,6 @@ import de.hauschel.arknet.mcpsupport.ProjectResolver;
 import de.hauschel.arknet.mcpsupport.StaleTranslationHint;
 import de.hauschel.arknet.mcp.dataset.DaemonStorageLock;
 import de.hauschel.arknet.mcp.dataset.LegacyLayoutMigration;
-import de.hauschel.arknet.mcp.dataset.LegacyLayoutRefusingDatasetLifecycle;
 import de.hauschel.arknet.mcp.dataset.LockConflictReportingDatasetLifecycle;
 import de.hauschel.arknet.mcp.report.ActorCards;
 import de.hauschel.arknet.mcp.report.AdrCards;
@@ -328,22 +327,16 @@ public class ArknetMcpConfiguration {
      * it first, at startup. arknet-app itself stays free of any direct RDF4J dependency either
      * way.</p>
      *
-     * <p>Wrapped once more, outermost, in {@link LegacyLayoutRefusingDatasetLifecycle}: a project
-     * dataset still in the storage layout of an earlier version is refused on first use with a
-     * message naming it, instead of being read as empty or written into beside its old model.</p>
-     *
-     * <p>Before the guard is put in place, {@link LegacyLayoutMigration} moves every project
-     * dataset still in that earlier layout to the content graph, one transaction per dataset, over
-     * the unguarded lifecycle. This bean depends on {@link #daemonStorageLock}, so the migration runs
-     * exclusively, and no tool can reach a dataset before this bean exists; a dataset whose
-     * migration fails stays in its old layout and is refused by the guard.</p>
-     *
-     * <p>Then {@link SchemaMigration} runs the migration steps every module on the classpath lists
-     * ({@link SchemaMigrationSteps#fromClasspath}) on each dataset that has not recorded them yet,
-     * checking each changed resource against the gate over every current shape. Both migrations back
-     * a dataset up first through the same {@link StorageFolderBackup}, whose note records the
-     * {@link ServerVersion}. Outermost, {@link SchemaStateRefusingDatasetLifecycle} refuses a dataset
-     * whose recorded steps are not this daemon's, in either direction.</p>
+     * <p>Before any tool can reach a dataset, {@link SchemaMigration} brings every project dataset
+     * to the current schema: the migration steps every module on the classpath lists
+     * ({@link SchemaMigrationSteps#fromClasspath}) run on each dataset that has not recorded them
+     * yet, step 0 being {@link LegacyLayoutMigration}, which moves the storage layout up to v0.12.0
+     * into the content graph. Each dataset is backed up once, through {@link StorageFolderBackup},
+     * whose note records the {@link ServerVersion}, and its end state is checked against the gate over
+     * every current shape. This bean depends on {@link #daemonStorageLock}, so the migration runs
+     * exclusively over the unguarded lifecycle. Outermost, {@link SchemaStateRefusingDatasetLifecycle}
+     * refuses a dataset whose recorded steps are not this daemon's, in either direction - among them
+     * a dataset still in the earlier layout because its migration failed.</p>
      *
      * <p>{@code destroyMethod = "close"} (issue #140): {@link LockConflictReportingDatasetLifecycle}
      * is {@link AutoCloseable}, closing every dataset {@code list()} reports through the neutral
@@ -360,19 +353,13 @@ public class ArknetMcpConfiguration {
                 KognioRdfRequirementRepositoryFactory.persistentLifecycle(storageDir), storageDir,
                 KognioRdfRequirementRepositoryFactory.DEFAULT_LOCK_CONFLICT);
         MigrationBackup backup = new StorageFolderBackup(store.storageDir(), serverVersion.version());
-        LegacyLayoutMigration.over(store, displayLocale, backup).migrateAll(store);
         SchemaMigrationSteps steps =
                 SchemaMigrationSteps.fromClasspath(ArknetMcpConfiguration.class.getClassLoader());
         ShaclWriteGate currentRules = KognioRdfResourceRepositoryFactory.gate(displayLocale);
         VersionedWriteFunnel migrationFunnel = new VersionedWriteFunnel(store, currentRules, ContentGraph.GRAPH_IRI,
                 VersionedWriteFunnel.DEFAULT_WRITE_CONFLICT);
-        // TODO(#739 M0b): temporary seam - LegacyLayoutMigration runs beside SchemaMigration and is
-        // skipped there via holdsLegacyLayout; once it runs as step 0 of SchemaMigration, drop the
-        // separate call above, the notReady predicate below and the second backup it takes today
-        new SchemaMigration(steps, migrationFunnel, currentRules, backup,
-                LegacyLayoutRefusingDatasetLifecycle::holdsLegacyLayout, Clock.systemUTC()).migrateAll(store);
-        return new SchemaStateRefusingDatasetLifecycle(new LegacyLayoutRefusingDatasetLifecycle(store), steps,
-                serverVersion.version(), Clock.systemUTC());
+        new SchemaMigration(steps, migrationFunnel, currentRules, backup, Clock.systemUTC()).migrateAll(store);
+        return new SchemaStateRefusingDatasetLifecycle(store, steps, serverVersion.version(), Clock.systemUTC());
     }
 
     // --- Requirements hexagon --------------------------------------------------

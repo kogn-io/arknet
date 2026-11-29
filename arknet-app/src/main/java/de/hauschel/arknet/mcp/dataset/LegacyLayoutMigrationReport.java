@@ -3,49 +3,33 @@
 
 package de.hauschel.arknet.mcp.dataset;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
 /**
- * What the startup migration did with one project dataset (see {@link LegacyLayoutMigration}).
+ * What step 0 of the schema migration, {@link LegacyLayoutMigration}, did with one project dataset.
+ * Whether the run succeeded, and which resource the current SHACL gate rejects, the schema
+ * migration's own report says; this one names what the step reshaped or did not carry over, and
+ * {@link #lines()} hands that to the schema migration's report as notes.
  *
- * @param dataset          the dataset id
- * @param outcome          whether the dataset needed a migration and whether it succeeded
- * @param resourcesByType  the migrated resources per resource type, each published once
- * @param droppedEdges     every edge not carried over, with its value: a blank node on any
- *                         property, a literal on a property whose shape requires another
- *                         resource, or an edge on a property the current model no longer has
- * @param droppedSubjects  every subject of the old component graphs that is neither a resource of a
- *                         known type nor a child of one, with the number of its triples dropped
- * @param retainedCodes    the codes of resources deleted under the earlier layout, kept out of
- *                         circulation
- * @param carriedPastGate  every resource whose stored form the current SHACL gate rejects and that
- *                         was therefore carried over unchanged, unvalidated, as
- *                         {@code <type> <code> (<iri>): <violation>}; the tools read it with a
- *                         placeholder for the missing part, and its next regular update has to
- *                         pass the gate
+ * @param resourcesByType   the moved resources per resource type
+ * @param droppedEdges      every edge not carried over, with its value: a blank node on any
+ *                          property, a literal on a property whose shape requires another
+ *                          resource, or an edge on a property the current model no longer has
+ * @param droppedSubjects   every subject of the old component graphs that is neither a resource of a
+ *                          known type nor a child of one, with the number of its triples dropped
+ * @param retainedCodes     the codes of resources deleted under the earlier layout, kept out of
+ *                          circulation
  * @param convertedCriteria every requirement whose acceptance criteria were stored as literals and
- *                         became criterion resources, as
- *                         {@code <code> (<iri>): <n> literal acceptance criteria became criterion
- *                         resources: 1. <text>, 2. <text>} with each text in N-Triples form
- * @param failure          why the migration failed, {@code null} unless {@code outcome} is
- *                         {@link Outcome#FAILED}
+ *                          became criterion resources, as
+ *                          {@code <code> (<iri>): <n> literal acceptance criteria became criterion
+ *                          resources: 1. <text>, 2. <text>} with each text in N-Triples form
  */
-public record LegacyLayoutMigrationReport(String dataset, Outcome outcome, Map<String, Integer> resourcesByType,
-        List<DroppedEdge> droppedEdges, List<String> droppedSubjects, List<String> retainedCodes,
-        List<String> carriedPastGate, List<String> convertedCriteria, String failure) {
-
-    /** Whether a dataset needed a migration and how it went. */
-    public enum Outcome {
-        /** The dataset holds no graph of the earlier layout; nothing was done. */
-        NOT_NEEDED,
-        /** The dataset was moved to the content graph in one transaction. */
-        MIGRATED,
-        /** The migration was rolled back; the dataset still holds the earlier layout. */
-        FAILED
-    }
+public record LegacyLayoutMigrationReport(Map<String, Integer> resourcesByType, List<DroppedEdge> droppedEdges,
+        List<String> droppedSubjects, List<String> retainedCodes, List<String> convertedCriteria) {
 
     /** Why an edge was dropped. */
     public enum DropReason {
@@ -99,48 +83,52 @@ public record LegacyLayoutMigrationReport(String dataset, Outcome outcome, Map<S
      * Copies the collections, so a report cannot change after it is built.
      */
     public LegacyLayoutMigrationReport {
-        Objects.requireNonNull(dataset, "dataset");
-        Objects.requireNonNull(outcome, "outcome");
         resourcesByType = Map.copyOf(resourcesByType);
         droppedEdges = List.copyOf(droppedEdges);
         droppedSubjects = List.copyOf(droppedSubjects);
         retainedCodes = List.copyOf(retainedCodes);
-        carriedPastGate = List.copyOf(carriedPastGate);
         convertedCriteria = List.copyOf(convertedCriteria);
     }
 
-    static LegacyLayoutMigrationReport notNeeded(String dataset) {
-        return new LegacyLayoutMigrationReport(dataset, Outcome.NOT_NEEDED, Map.of(), List.of(), List.of(), List.of(),
-                List.of(), List.of(), null);
-    }
-
-    static LegacyLayoutMigrationReport failed(String dataset, String failure) {
-        return new LegacyLayoutMigrationReport(dataset, Outcome.FAILED, Map.of(), List.of(), List.of(), List.of(),
-                List.of(), List.of(), Objects.requireNonNull(failure, "failure"));
+    /** @return the report of a dataset that holds no graph of the earlier layout */
+    static LegacyLayoutMigrationReport nothingToMove() {
+        return new LegacyLayoutMigrationReport(Map.of(), List.of(), List.of(), List.of(), List.of());
     }
 
     /**
-     * The one-line summary the daemon logs for this dataset.
+     * The lines the step adds to the schema migration's report: none for a dataset in the current
+     * layout, otherwise one summary line, then one line per dropped edge, reshaped requirement,
+     * dropped subject and retained code.
+     *
+     * @return the lines
+     */
+    public List<String> lines() {
+        if (resourcesByType.isEmpty() && droppedEdges.isEmpty() && droppedSubjects.isEmpty()
+                && retainedCodes.isEmpty()) {
+            return List.of();
+        }
+        List<String> lines = new ArrayList<>();
+        lines.add(summary());
+        droppedEdges.forEach(edge -> lines.add("dropped edge " + edge.line()));
+        lines.addAll(convertedCriteria);
+        droppedSubjects.forEach(subject -> lines.add("dropped unattached subject " + subject));
+        retainedCodes.forEach(code -> lines.add("retained code of deleted resource " + code));
+        return lines;
+    }
+
+    /**
+     * The one-line summary of the move.
      *
      * @return the summary
      */
     public String summary() {
-        if (outcome == Outcome.NOT_NEEDED) {
-            return "dataset '" + dataset + "': no earlier storage layout, nothing to migrate";
-        }
-        if (outcome == Outcome.FAILED) {
-            return "dataset '" + dataset + "': migration failed and was rolled back, the earlier layout is"
-                    + " unchanged - " + failure;
-        }
         String counts = resourcesByType.entrySet().stream()
                 .sorted(Map.Entry.comparingByKey())
                 .map(entry -> entry.getKey() + "=" + entry.getValue())
                 .collect(Collectors.joining(", "));
-        return "dataset '" + dataset + "': migrated to the content graph, each resource published once ["
-                + counts + "]; dropped edges: " + droppedEdges.size()
-                + "; dropped unattached subjects: " + droppedSubjects.size()
+        return "moved the storage layout up to v0.12.0 to the content graph [" + counts + "]; dropped edges: "
+                + droppedEdges.size() + "; dropped unattached subjects: " + droppedSubjects.size()
                 + "; retained codes of deleted resources: " + retainedCodes.size()
-                + "; carried over past the current write gate: " + carriedPastGate.size()
                 + "; requirements whose literal acceptance criteria became criterion resources: "
                 + convertedCriteria.size();
     }

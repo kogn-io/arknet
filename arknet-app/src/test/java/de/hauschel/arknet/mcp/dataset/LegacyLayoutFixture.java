@@ -8,6 +8,7 @@ import de.hauschel.arknet.persistence.ArkdddVocabulary;
 import de.hauschel.arknet.persistence.ArkprocVocabulary;
 import de.hauschel.arknet.persistence.ArkreqVocabulary;
 import de.hauschel.arknet.persistence.ContentGraph;
+import de.hauschel.arknet.persistence.SchemaMigration;
 import de.hauschel.arknet.persistence.VersionedWriteFunnel;
 import io.kogn.rdf.dataset.DatasetTx;
 import io.kogn.rdf.dataset.hosting.DatasetHandle;
@@ -104,6 +105,8 @@ final class LegacyLayoutFixture {
         }
         tx.clear(content);
         tx.clear(rdf.createIRI(VersionedWriteFunnel.RETAINED_CODES_GRAPH));
+        // a v0.12.0 store records no schema state; the daemon that wrote the model stamped one
+        tx.clear(rdf.createIRI(SchemaMigration.SCHEMA_GRAPH));
         graphs.forEach((graph, triples) -> tx.add(rdf.createIRI(graph), triples));
         Graph provenance = rdf.createGraph();
         graphOfResource.keySet().forEach(resource -> {

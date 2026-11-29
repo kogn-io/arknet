@@ -29,6 +29,9 @@ import de.hauschel.arknet.kernel.DisplayLocale;
 import de.hauschel.arknet.kernel.ProjectId;
 import de.hauschel.arknet.mcp.ArknetMcpConfiguration;
 import de.hauschel.arknet.persistence.ContentGraph;
+import de.hauschel.arknet.persistence.SchemaMigration;
+import de.hauschel.arknet.persistence.SchemaMigrationReport;
+import de.hauschel.arknet.persistence.SchemaMigrationStep;
 import de.hauschel.arknet.persistence.StorageFolderBackup;
 import de.hauschel.arknet.persistence.VersionedWriteFunnel;
 import de.hauschel.arknet.pr.shared.RequirementCode;
@@ -51,6 +54,7 @@ import de.hauschel.arknet.uc.domain.UseCase;
 import de.hauschel.arknet.analysis.adapter.mcp.StoreCheckMcpTools;
 import de.hauschel.arknet.analysis.adapter.mcp.TraceabilityMcpTools;
 import de.hauschel.arknet.mcp.store.StoreReportTools;
+import de.hauschel.arknet.resource.adapter.kogniordf.KognioRdfResourceRepositoryFactory;
 import de.hauschel.arknet.resource.adapter.mcp.ResourceReadMcpTools;
 import de.hauschel.arknet.prj.application.ProjectService;
 import de.hauschel.arknet.prj.domain.Anchor;
@@ -68,6 +72,7 @@ import io.kogn.rdf.dataset.hosting.DatasetId;
 import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
 import io.kogn.rdf.terms.IRI;
 import io.kogn.rdf.terms.Literal;
+import io.kogn.rdf.terms.vocab.VocabRdf;
 import io.kogn.rdf.versioning.PublishState;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -136,7 +141,7 @@ class LegacyLayoutMigrationTest {
 
         inDaemon(context -> {
             try (DatasetHandle handle = context.getBean(DatasetLifecycle.class).acquire(DATASET)) {
-                assertThat(LegacyLayoutRefusingDatasetLifecycle.holdsLegacyLayout(handle.sparqlQuery())).isFalse();
+                assertThat(holdsLegacyLayout(handle)).isFalse();
             }
         });
     }
@@ -221,9 +226,10 @@ class LegacyLayoutMigrationTest {
         Model before = legacyStore();
         DatasetLifecycle raw = KognioRdfRequirementRepositoryFactory.persistentLifecycle(storageDir);
         try {
-            LegacyLayoutMigrationReport report = migration(raw).migrate(raw, DATASET);
+            LegacyLayoutRun run = migrate(raw);
+            LegacyLayoutMigrationReport report = run.moved();
 
-            assertThat(report.outcome()).isEqualTo(LegacyLayoutMigrationReport.Outcome.MIGRATED);
+            assertThat(run.outcome()).isEqualTo(SchemaMigrationReport.Outcome.MIGRATED);
             assertThat(report.droppedEdges()).singleElement().satisfies(edge -> {
                 assertThat(edge.subject()).isEqualTo(before.requirementIri());
                 assertThat(edge.code()).isEqualTo("FR-1");
@@ -242,17 +248,83 @@ class LegacyLayoutMigrationTest {
         }
     }
 
+    /**
+     * Step 0 is a step of the schema migration like any other: a v0.12.0 store and a later step run
+     * in one start, with one backup, one report naming both and one history entry per resource; the
+     * later step sees what step 0 moved; a second start does nothing.
+     */
+    @Test
+    void stepZeroAndALaterStepRunInOneStartWithOneBackupAndOneReport() {
+        legacyStore();
+        DatasetLifecycle raw = KognioRdfRequirementRepositoryFactory.persistentLifecycle(storageDir);
+        try {
+            LegacyLayoutRun run = migrate(raw, new FixtureCountingStep());
+
+            assertThat(run.outcome()).isEqualTo(SchemaMigrationReport.Outcome.MIGRATED);
+            assertThat(run.schema().steps()).containsExactly(LegacyLayoutMigration.ID, FixtureCountingStep.ID);
+            assertThat(run.schema().notes())
+                    .anySatisfy(line -> assertThat(line).startsWith(LegacyLayoutMigration.ID + ": moved the storage"))
+                    .contains(FixtureCountingStep.ID + ": saw 2 requirements in the content graph");
+            assertThat(run.schema().changedResources()).hasSize(13);
+            try (DatasetHandle handle = raw.acquire(DATASET)) {
+                assertThat(SchemaMigration.appliedSteps(handle.sparqlQuery()))
+                        .containsExactly(LegacyLayoutMigration.ID, FixtureCountingStep.ID);
+                assertThat(holdsLegacyLayout(handle)).isFalse();
+            }
+            VersionedWriteFunnel funnel = new VersionedWriteFunnel(raw, KognioRdfResourceRepositoryFactory.gate(
+                    new DisplayLocale(Locale.ENGLISH, Locale.ENGLISH)), ContentGraph.GRAPH_IRI,
+                    VersionedWriteFunnel.DEFAULT_WRITE_CONFLICT);
+            for (String resource : run.schema().changedResources()) {
+                assertThat(funnel.history(DATASET, resource)).as(resource).singleElement()
+                        .satisfies(entry -> assertThat(entry.comment()).contains(SchemaMigration.MIGRATION_COMMENT_PREFIX
+                                + LegacyLayoutMigration.ID + ", " + FixtureCountingStep.ID));
+            }
+            Path datasetBackups = storageDir.resolve(StorageFolderBackup.BACKUP_DIRECTORY)
+                    .resolve(StorageFolderBackup.directoryName(DATASET));
+            assertThat(countEntries(datasetBackups)).isEqualTo(1);
+
+            LegacyLayoutRun second = migrate(raw, new FixtureCountingStep());
+
+            assertThat(second.outcome()).isEqualTo(SchemaMigrationReport.Outcome.NOT_NEEDED);
+            assertThat(countEntries(datasetBackups)).isEqualTo(1);
+        } finally {
+            raw.shutDownAll();
+        }
+    }
+
+    /** A later fixture step: counts the requirements step 0 moved into the working copy. */
+    private static final class FixtureCountingStep implements SchemaMigrationStep {
+
+        static final String ID = "0001-fixture-count-requirements";
+
+        @Override
+        public String id() {
+            return ID;
+        }
+
+        @Override
+        public void apply(Work work) {
+            long requirements = work.content().stream(null, VocabRdf.TYPE, null)
+                    .filter(typing -> typing.getObject() instanceof IRI type
+                            && type.getIRIString().endsWith("requirements#FunctionalRequirement")
+                            || typing.getObject() instanceof IRI other
+                            && other.getIRIString().endsWith("requirements#NonFunctionalRequirement"))
+                    .count();
+            work.note("saw " + requirements + " requirements in the content graph");
+        }
+    }
+
     @Test
     void aSecondRunFindsNothingToDoAndChangesNothing() {
         legacyStore();
         DatasetLifecycle raw = KognioRdfRequirementRepositoryFactory.persistentLifecycle(storageDir);
         try {
-            migration(raw).migrate(raw, DATASET);
+            migrate(raw);
             long migrated = tripleCount(raw, DATASET);
 
-            LegacyLayoutMigrationReport second = migration(raw).migrate(raw, DATASET);
+            LegacyLayoutRun second = migrate(raw);
 
-            assertThat(second.outcome()).isEqualTo(LegacyLayoutMigrationReport.Outcome.NOT_NEEDED);
+            assertThat(second.outcome()).isEqualTo(SchemaMigrationReport.Outcome.NOT_NEEDED);
             assertThat(tripleCount(raw, DATASET)).isEqualTo(migrated);
         } finally {
             raw.shutDownAll();
@@ -264,18 +336,18 @@ class LegacyLayoutMigrationTest {
         Model before = legacyStore();
         DatasetLifecycle raw = KognioRdfRequirementRepositoryFactory.persistentLifecycle(storageDir);
         try {
-            // an intermediate build's draft next to the old graphs: the import only creates
+            // an intermediate build's draft next to the old graphs: the move only creates
             update(raw, DATASET, "INSERT DATA { GRAPH <" + ContentGraph.GRAPH_IRI + "> { <"
                     + before.requirementIri() + "> <http://purl.org/dc/terms/title> \"Draft\" } }");
             long legacy = tripleCount(raw, DATASET);
 
-            LegacyLayoutMigrationReport report = migration(raw).migrate(raw, DATASET);
+            LegacyLayoutRun run = migrate(raw);
 
-            assertThat(report.outcome()).isEqualTo(LegacyLayoutMigrationReport.Outcome.FAILED);
-            assertThat(report.failure()).contains(before.requirementIri());
+            assertThat(run.outcome()).isEqualTo(SchemaMigrationReport.Outcome.FAILED);
+            assertThat(run.schema().failure()).contains(before.requirementIri());
             assertThat(tripleCount(raw, DATASET)).isEqualTo(legacy);
             try (DatasetHandle handle = raw.acquire(DATASET)) {
-                assertThat(LegacyLayoutRefusingDatasetLifecycle.holdsLegacyLayout(handle.sparqlQuery())).isTrue();
+                assertThat(holdsLegacyLayout(handle)).isTrue();
             }
         } finally {
             raw.shutDownAll();
@@ -292,16 +364,20 @@ class LegacyLayoutMigrationTest {
         Model before = legacyStoreWithLegacyOnlyForms();
         DatasetLifecycle raw = KognioRdfRequirementRepositoryFactory.persistentLifecycle(storageDir);
         try {
-            LegacyLayoutMigrationReport report = migration(raw).migrate(raw, DATASET);
+            LegacyLayoutRun run = migrate(raw);
+            LegacyLayoutMigrationReport report = run.moved();
 
-            assertThat(report.outcome()).isEqualTo(LegacyLayoutMigrationReport.Outcome.MIGRATED);
+            assertThat(run.outcome()).isEqualTo(SchemaMigrationReport.Outcome.MIGRATED);
             assertThat(report.resourcesByType()).containsEntry("requirement", 6).containsEntry("use case", 3);
-            assertThat(report.carriedPastGate()).hasSize(2)
-                    .anySatisfy(line -> assertThat(line).startsWith("requirement FR-10 (")
-                            .contains(LegacyLayoutFixture.WITHOUT_CRITERION).contains("acceptanceCriterion"))
-                    .anySatisfy(line -> assertThat(line).startsWith("use case UC9 (")
-                            .contains(LegacyLayoutFixture.ACTOR_USE_CASE).contains("primaryRole"));
-            assertThat(report.summary()).contains("carried over past the current write gate: 2")
+            // checked once, on the end state, against the gate over every current shape
+            assertThat(run.schema().violations())
+                    .extracting(line -> line.substring(0, line.indexOf(": ")))
+                    .containsOnly("FR-10 <" + LegacyLayoutFixture.WITHOUT_CRITERION + ">",
+                            "UC9 <" + LegacyLayoutFixture.ACTOR_USE_CASE + ">");
+            assertThat(run.schema().violations())
+                    .anySatisfy(line -> assertThat(line).startsWith("FR-10 <").contains("acceptanceCriterion"))
+                    .anySatisfy(line -> assertThat(line).startsWith("UC9 <").contains("primaryRole"));
+            assertThat(report.summary())
                     .contains("requirements whose literal acceptance criteria became criterion resources: 2");
             assertThat(report.convertedCriteria()).hasSize(2)
                     .anySatisfy(line -> assertThat(line).startsWith("FR-11 (")
@@ -327,7 +403,7 @@ class LegacyLayoutMigrationTest {
 
         inDaemon(context -> {
             try (DatasetHandle handle = context.getBean(DatasetLifecycle.class).acquire(DATASET)) {
-                assertThat(LegacyLayoutRefusingDatasetLifecycle.holdsLegacyLayout(handle.sparqlQuery())).isFalse();
+                assertThat(holdsLegacyLayout(handle)).isFalse();
             }
             Map<String, Object> after = readAll(context);
             before.byCode().forEach((code, resource) -> {
@@ -423,9 +499,10 @@ class LegacyLayoutMigrationTest {
         DatasetLifecycle raw = KognioRdfRequirementRepositoryFactory.persistentLifecycle(storageDir);
         try {
             update(raw, DATASET, LegacyLayoutFixture.mixedCriterionForm());
-            LegacyLayoutMigrationReport report = migration(raw).migrate(raw, DATASET);
+            LegacyLayoutRun run = migrate(raw);
+            LegacyLayoutMigrationReport report = run.moved();
 
-            assertThat(report.outcome()).isEqualTo(LegacyLayoutMigrationReport.Outcome.MIGRATED);
+            assertThat(run.outcome()).isEqualTo(SchemaMigrationReport.Outcome.MIGRATED);
             assertThat(report.convertedCriteria()).singleElement().satisfies(line -> assertThat(line)
                     .startsWith("FR-14 (").contains(LegacyLayoutFixture.MIXED_CRITERION).contains("1 literal")
                     .contains("2. \"" + LegacyLayoutFixture.MIXED_LITERAL_CRITERION_TEXT + "\"")
@@ -528,7 +605,8 @@ class LegacyLayoutMigrationTest {
         legacyStoreWithLegacyOnlyForms();
         DatasetLifecycle raw = KognioRdfRequirementRepositoryFactory.persistentLifecycle(storageDir);
         try {
-            LegacyLayoutMigrationReport report = migration(raw).migrate(raw, DATASET);
+            LegacyLayoutRun run = migrate(raw);
+            LegacyLayoutMigrationReport report = run.moved();
 
             assertThat(report.droppedEdges()).filteredOn(edge -> "FR-12".equals(edge.code())).singleElement()
                     .satisfies(edge -> {
@@ -538,7 +616,7 @@ class LegacyLayoutMigrationTest {
                         assertThat(edge.value()).isEqualTo("\"Kunde\"@de");
                         assertThat(edge.line()).contains("FR-12").contains("\"Kunde\"@de").contains("literal");
                     });
-            assertThat(report.carriedPastGate()).noneSatisfy(line -> assertThat(line).contains("FR-12"));
+            assertThat(run.schema().violations()).noneSatisfy(line -> assertThat(line).contains("FR-12"));
         } finally {
             raw.shutDownAll();
         }
@@ -567,9 +645,9 @@ class LegacyLayoutMigrationTest {
                     + "> { <urn:revision> <urn:p> \"o\" } }");
             long systemTriples = tripleCount(raw, system);
 
-            List<LegacyLayoutMigrationReport> reports = migration(raw).migrateAll(raw);
+            List<SchemaMigrationReport> reports = LegacyLayoutRun.schemaMigration(raw, storageDir, List.of(new LegacyLayoutMigration())).migrateAll(raw);
 
-            assertThat(reports).extracting(LegacyLayoutMigrationReport::dataset).doesNotContain(system.value());
+            assertThat(reports).extracting(SchemaMigrationReport::dataset).doesNotContain(system.value());
             assertThat(tripleCount(raw, system)).isEqualTo(systemTriples);
         } finally {
             raw.shutDownAll();
@@ -615,7 +693,7 @@ class LegacyLayoutMigrationTest {
         try {
             assertThat(tripleCount(restored, DATASET)).isEqualTo(legacy);
             try (DatasetHandle handle = restored.acquire(DATASET)) {
-                assertThat(LegacyLayoutRefusingDatasetLifecycle.holdsLegacyLayout(handle.sparqlQuery())).isTrue();
+                assertThat(holdsLegacyLayout(handle)).isTrue();
             }
         } finally {
             restored.shutDownAll();
@@ -630,13 +708,13 @@ class LegacyLayoutMigrationTest {
         try {
             long legacy = tripleCount(raw, DATASET);
 
-            LegacyLayoutMigrationReport report = migration(raw).migrate(raw, DATASET);
+            LegacyLayoutRun run = migrate(raw);
 
-            assertThat(report.outcome()).isEqualTo(LegacyLayoutMigrationReport.Outcome.FAILED);
-            assertThat(report.failure()).contains("backup").contains(StorageFolderBackup.BACKUP_DIRECTORY);
+            assertThat(run.outcome()).isEqualTo(SchemaMigrationReport.Outcome.FAILED);
+            assertThat(run.schema().failure()).contains("backup").contains(StorageFolderBackup.BACKUP_DIRECTORY);
             assertThat(tripleCount(raw, DATASET)).isEqualTo(legacy);
             try (DatasetHandle handle = raw.acquire(DATASET)) {
-                assertThat(LegacyLayoutRefusingDatasetLifecycle.holdsLegacyLayout(handle.sparqlQuery())).isTrue();
+                assertThat(holdsLegacyLayout(handle)).isTrue();
             }
         } finally {
             raw.shutDownAll();
@@ -648,14 +726,14 @@ class LegacyLayoutMigrationTest {
         legacyStore();
         DatasetLifecycle raw = KognioRdfRequirementRepositoryFactory.persistentLifecycle(storageDir);
         try {
-            migration(raw).migrate(raw, DATASET);
+            migrate(raw);
             Path datasetBackups = storageDir.resolve(StorageFolderBackup.BACKUP_DIRECTORY)
                     .resolve(StorageFolderBackup.directoryName(DATASET));
             long first = countEntries(datasetBackups);
 
-            LegacyLayoutMigrationReport second = migration(raw).migrate(raw, DATASET);
+            LegacyLayoutRun second = migrate(raw);
 
-            assertThat(second.outcome()).isEqualTo(LegacyLayoutMigrationReport.Outcome.NOT_NEEDED);
+            assertThat(second.outcome()).isEqualTo(SchemaMigrationReport.Outcome.NOT_NEEDED);
             assertThat(first).isEqualTo(1);
             assertThat(countEntries(datasetBackups)).isEqualTo(first);
         } finally {
@@ -751,7 +829,7 @@ class LegacyLayoutMigrationTest {
                     + "<https://w3id.org/arknet/model/glossary> a <http://www.w3.org/2004/02/skos/core#ConceptScheme> } }");
             update(raw, DATASET, LegacyLayoutFixture.deletedRevision("FR-3"));
             try (DatasetHandle handle = raw.acquire(DATASET)) {
-                assertThat(LegacyLayoutRefusingDatasetLifecycle.holdsLegacyLayout(handle.sparqlQuery())).isTrue();
+                assertThat(holdsLegacyLayout(handle)).isTrue();
             }
         } finally {
             raw.shutDownAll();
@@ -809,9 +887,12 @@ class LegacyLayoutMigrationTest {
         });
     }
 
-    private LegacyLayoutMigration migration(DatasetLifecycle raw) {
-        return LegacyLayoutMigration.over(raw, new DisplayLocale(Locale.ENGLISH, Locale.ENGLISH),
-                new StorageFolderBackup(storageDir, "test"));
+    private LegacyLayoutRun migrate(DatasetLifecycle raw, SchemaMigrationStep... later) {
+        return LegacyLayoutRun.migrate(raw, DATASET, storageDir, later);
+    }
+
+    private static boolean holdsLegacyLayout(DatasetHandle handle) {
+        return LegacyLayoutRun.holdsLegacyLayout(handle);
     }
 
     private static List<String> resourceIris(DatasetLifecycle lifecycle) {

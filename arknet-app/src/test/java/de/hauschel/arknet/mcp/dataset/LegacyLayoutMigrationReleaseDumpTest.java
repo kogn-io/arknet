@@ -25,11 +25,11 @@ import de.hauschel.arknet.kernel.ProjectId;
 import de.hauschel.arknet.mcp.ArknetMcpConfiguration;
 import de.hauschel.arknet.persistence.ContentGraph;
 import de.hauschel.arknet.persistence.SchemaMigration;
+import de.hauschel.arknet.persistence.SchemaMigrationReport;
 import de.hauschel.arknet.persistence.SchemaStateException;
 import de.hauschel.arknet.persistence.ShaclWriteGate;
 import de.hauschel.arknet.persistence.Slices;
 import de.hauschel.arknet.resource.adapter.kogniordf.KognioRdfResourceRepositoryFactory;
-import de.hauschel.arknet.persistence.StorageFolderBackup;
 import de.hauschel.arknet.persistence.VersionedWriteFunnel;
 import de.hauschel.arknet.req.adapter.kogniordf.KognioRdfRequirementRepositoryFactory;
 import de.hauschel.arknet.uc.application.UseCaseService;
@@ -117,20 +117,18 @@ class LegacyLayoutMigrationReleaseDumpTest {
     void everyResourceOfTheReleasedLayoutIsMigratedAndNothingIsDroppedButTheSchemeDeclaration() {
         loadDump();
 
-        LegacyLayoutMigrationReport report = migrateDirectly();
+        LegacyLayoutRun run = migrateDirectly();
+        LegacyLayoutMigrationReport report = run.moved();
 
-        assertThat(report.outcome()).isEqualTo(LegacyLayoutMigrationReport.Outcome.MIGRATED);
+        assertThat(run.outcome()).isEqualTo(SchemaMigrationReport.Outcome.MIGRATED);
         assertThat(report.resourcesByType()).containsExactlyInAnyOrderEntriesOf(Map.of(
                 "requirement", 2, "constraint", 2, "use case", 1, "glossary term", 3, "bounded context", 2,
                 "context relationship", 1, "architecture decision", 3, "actor", 2, "role", 2));
         assertThat(report.droppedEdges()).isEmpty();
         assertThat(report.droppedSubjects()).singleElement().asString().contains(GLOSSARY_SCHEME);
-        // known bug, tracked in #779: ADR-2 is related to ADR-1, which ADR-3 supersedes: the asserted context of ADR-2 holds the
-        // slice of ADR-1 but only the type of ADR-3, so the ADR shape rejects the bare ADR-3 and
-        // ADR-2 is carried over past the gate although its own stored form is complete
-        assertThat(report.carriedPastGate()).singleElement().asString()
-                .startsWith("architecture decision ADR-2 ")
-                .contains("focusNode=https://w3id.org/arknet/id/bd7e8039-0a9b-4403-83c6-90bb2fe3a186");
+        // the end state is checked once, as a whole: ADR-2, related to ADR-1, which ADR-3 supersedes,
+        // is checked with ADR-3 as stored, not with a bare type of it (#779)
+        assertThat(run.schema().violations()).isEmpty();
         assertThat(report.convertedCriteria()).isEmpty();
         assertThat(report.retainedCodes()).containsExactly("TERM-4");
     }
@@ -267,7 +265,7 @@ class LegacyLayoutMigrationReleaseDumpTest {
     }
 
     /**
-     * The frozen {@link LegacyLayoutMigration#OBJECT_PROPERTIES} were the set the shapes declared
+     * The frozen {@link LegacyLayoutVocabulary#OBJECT_PROPERTIES} were the set the shapes declared
      * when the step was frozen. Should the shapes name other properties one day, the frozen set
      * stays as it is: the migration then has to map its names onto the new ones.
      */
@@ -287,7 +285,7 @@ class LegacyLayoutMigrationReleaseDumpTest {
                     .flatMap(funnel -> funnel.objectProperties().stream())
                     .collect(Collectors.toSet());
 
-            assertThat(LegacyLayoutMigration.OBJECT_PROPERTIES).isEqualTo(declared);
+            assertThat(LegacyLayoutVocabulary.OBJECT_PROPERTIES).isEqualTo(declared);
         } finally {
             raw.shutDownAll();
         }
@@ -300,7 +298,7 @@ class LegacyLayoutMigrationReleaseDumpTest {
         Model legacy = new LinkedHashModel();
         parseDump().stream()
                 .filter(statement -> statement.getContext() != null
-                        && LegacyLayoutRefusingDatasetLifecycle.LEGACY_GRAPHS
+                        && LegacyLayoutVocabulary.GRAPHS
                                 .contains(statement.getContext().stringValue()))
                 .forEach(legacy::add);
         StringBuilder insert = new StringBuilder("INSERT DATA {\n");
@@ -320,7 +318,7 @@ class LegacyLayoutMigrationReleaseDumpTest {
                 tx.update(insert.toString());
                 return null;
             });
-            assertThat(LegacyLayoutRefusingDatasetLifecycle.holdsLegacyLayout(handle.sparqlQuery())).isTrue();
+            assertThat(LegacyLayoutRun.holdsLegacyLayout(handle)).isTrue();
         } finally {
             raw.shutDownAll();
         }
@@ -336,12 +334,10 @@ class LegacyLayoutMigrationReleaseDumpTest {
         }
     }
 
-    private LegacyLayoutMigrationReport migrateDirectly() {
+    private LegacyLayoutRun migrateDirectly() {
         DatasetLifecycle raw = KognioRdfRequirementRepositoryFactory.persistentLifecycle(storageDir);
         try {
-            return LegacyLayoutMigration.over(raw, new DisplayLocale(Locale.ENGLISH, Locale.ENGLISH),
-                            new StorageFolderBackup(storageDir, "test"))
-                    .migrate(raw, DATASET);
+            return LegacyLayoutRun.migrate(raw, DATASET, storageDir);
         } finally {
             raw.shutDownAll();
         }

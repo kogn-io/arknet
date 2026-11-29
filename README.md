@@ -491,9 +491,10 @@ the store's write gate: an invalid write is rejected and nothing is persisted.
 **Upgrading from the per-component layout:** a store written before the
 versioned write path kept one named graph per component and a provenance graph
 of revisions. At startup, before any tool call reaches a project, the daemon
-migrates each such project dataset to the one content graph, in one transaction
-per dataset: every resource is written through its context's SHACL gate and
-published once, child resources are renamed to fragments of their parent, the
+migrates each such project dataset to the one content graph, as the first step
+of its schema migration and in one transaction per dataset together with every
+later step: the end state is checked once against the current SHACL rules, every
+resource is published once, child resources are renamed to fragments of their parent, the
 revision trail is dropped (codes of deleted resources stay reserved), and an
 acceptance criterion stored as a plain literal (v0.3.8 to v0.6.0) becomes a
 regular criterion resource with its text and language tag unchanged, listed with
@@ -509,9 +510,9 @@ unchanged and listed. The tools read it with a placeholder for the missing part
 and refuse any change that keeps the placeholder: patch the placeholder
 criterion at position 1 with `req_update`, or name the primary role with
 `uc_update` (`primaryRole`); `uc_delete` works either way. The daemon log
-carries the report under `legacy layout migration`: one summary line per project
-(resources per type, dropped edges, retained codes, records carried past the
-gate, reshaped criteria) and one line per listed item. A project whose
+carries the report under `schema migration`: one summary line per project
+(resources per type, dropped edges, retained codes, reshaped criteria), one line
+per listed item and one per record carried past the gate. A project whose
 migration fails for a technical reason is rolled back to its old layout, its
 tools refuse it with a message pointing to that log, and the next start retries. The
 registry's system dataset is not versioned and not migrated.
