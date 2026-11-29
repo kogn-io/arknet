@@ -49,7 +49,7 @@ How to read a row:
 | `exception` | 2 |
 | **total** | **109** |
 
-Section 6 holds 7 documented exceptions (the 2 rows above and 5 without a row of their own),
+Section 6 holds 6 documented exceptions (the 2 rows above and 4 without a row of their own),
 section 7 holds 12 intended differences and 1 open finding, section 8 holds 11 items that are no
 rule.
 

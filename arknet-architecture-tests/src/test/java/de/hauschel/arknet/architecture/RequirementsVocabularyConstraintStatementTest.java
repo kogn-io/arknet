@@ -17,10 +17,9 @@ import de.hauschel.arknet.persistence.ArkreqVocabulary;
 
 /**
  * Nails {@link ArkreqVocabulary#CONSTRAINT_STATEMENT} to the property the requirements ontology
- * declares and the constraint shapes constrain. {@link ArkreqVocabulary} has no bidirectional
- * check against {@code arknet-requirements.ttl} as the other {@code *VocabularyMatchesOntologyTest}
- * classes give their vocabularies; this one covers only the constant the comparison tests of
- * kogn-io/arknet#744 added.
+ * declares and the constraint shapes constrain: the one constant the constraint shapes also have to
+ * name, which {@code RequirementsVocabularyMatchesOntologyTest} (ontology side only) does not
+ * cover. Added with the comparison tests of kogn-io/arknet#744.
  */
 class RequirementsVocabularyConstraintStatementTest {
 

@@ -1,2 +1,4 @@
 # Schema migration steps of arknet-use-cases-adapter-kogniordf (format: SchemaMigrationSteps). An id that reached a release is frozen.
 0230-use-case-language-tags java de.hauschel.arknet.uc.adapter.kogniordf.migration.UseCaseLanguageTagsStep
+0410-use-case-primary-role-report java de.hauschel.arknet.uc.adapter.kogniordf.migration.UseCasePrimaryRoleReportStep
+0420-use-case-literal-edges-dropped java de.hauschel.arknet.uc.adapter.kogniordf.migration.UseCaseLiteralEdgesStep
