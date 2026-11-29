@@ -133,8 +133,10 @@ class AdrComparisonTest {
     /**
      * The successor edge of a Superseded record, {@code rules-inventory.md} section 6: the core
      * refuses to clear or to re-point it, {@code submit} allows both without a status change.
-     * Clearing is an expected inequality until the reverse-direction shape lands
-     * (kogn-io/arknet#746); re-pointing stays an intended difference. A child text in a new language
+     * Clearing is an expected inequality until the reverse-direction shape lands: planned in the
+     * kogn-io/arknet#746 PR provided the {@code submit} validation path forms no peer copies
+     * (kogn-io/arknet#359), otherwise with kogn-io/arknet#747, which removes the typed cores.
+     * Re-pointing stays an intended difference. A child text in a new language
      * on a decided record is the reverse: only the core takes it, until a child-update activity lands.
      */
     private static final DeviationList DEVIATIONS = DeviationList.of(
@@ -142,7 +144,7 @@ class AdrComparisonTest {
                     "the core corrects a consequence of a decided record in a language it did not carry; no"
                             + " activity changes a child in place, and remove + add removes a child of a decided"
                             + " record"),
-            Deviation.onlySubmitAccepts(X_3_CLEAR, "rules-inventory.md section 6 (kogn-io/arknet#746)",
+            Deviation.onlySubmitAccepts(X_3_CLEAR, "rules-inventory.md section 6 (kogn-io/arknet#746, else #747)",
                     "a document clears supersededBy of a Superseded record without a transition; the core's"
                             + " record refuses a Superseded status without the edge"),
             Deviation.onlySubmitAccepts(X_3_REPOINT, "rules-inventory.md section 6",
