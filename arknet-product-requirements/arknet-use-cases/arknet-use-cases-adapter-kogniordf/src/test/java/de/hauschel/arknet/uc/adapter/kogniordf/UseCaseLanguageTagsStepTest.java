@@ -26,6 +26,7 @@ import io.kogn.rdf.terms.vocab.VocabXsd;
 
 import de.hauschel.arknet.kernel.DisplayLocale;
 import de.hauschel.arknet.persistence.SchemaMigrationStep;
+import de.hauschel.arknet.persistence.SchemaMigrationSteps;
 import de.hauschel.arknet.persistence.ShaclWriteGate;
 import de.hauschel.arknet.uc.adapter.kogniordf.migration.UseCaseLanguageTagsStep;
 
@@ -79,6 +80,12 @@ class UseCaseLanguageTagsStepTest {
     @Test
     void theStepHasItsReservedId() {
         assertEquals("0230-use-case-language-tags", step.id());
+    }
+
+    @Test
+    void theStepIsRegisteredInTheMigrationIndexOfThisAdapter() {
+        assertTrue(SchemaMigrationSteps.fromClasspath(getClass().getClassLoader()).ids().contains(step.id()),
+                "META-INF/arknet/migration.index must list " + step.id());
     }
 
     @Test

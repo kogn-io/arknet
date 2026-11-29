@@ -25,6 +25,7 @@ import io.kogn.rdf.terms.vocab.VocabRdf;
 
 import de.hauschel.arknet.kernel.DisplayLocale;
 import de.hauschel.arknet.persistence.SchemaMigrationStep;
+import de.hauschel.arknet.persistence.SchemaMigrationSteps;
 import de.hauschel.arknet.req.adapter.kogniordf.migration.ConstraintLanguageTagsStep;
 
 /**
@@ -57,6 +58,12 @@ class ConstraintLanguageTagsStepTest {
     @Test
     void theStepHasItsReservedId() {
         assertEquals("0210-constraint-language-tags", step.id());
+    }
+
+    @Test
+    void theStepIsRegisteredInTheMigrationIndexOfThisAdapter() {
+        assertTrue(SchemaMigrationSteps.fromClasspath(getClass().getClassLoader()).ids().contains(step.id()),
+                "META-INF/arknet/migration.index must list " + step.id());
     }
 
     @Test

@@ -26,6 +26,7 @@ import io.kogn.rdf.terms.vocab.VocabRdf;
 import de.hauschel.arknet.actor.adapter.kogniordf.migration.ActorRoleLanguageTagsStep;
 import de.hauschel.arknet.kernel.DisplayLocale;
 import de.hauschel.arknet.persistence.SchemaMigrationStep;
+import de.hauschel.arknet.persistence.SchemaMigrationSteps;
 
 /**
  * The migration step {@code 0220-actor-role-language-tags} on an actor and a role as older
@@ -59,6 +60,12 @@ class ActorRoleLanguageTagsStepTest {
     @Test
     void theStepHasItsReservedId() {
         assertEquals("0220-actor-role-language-tags", step.id());
+    }
+
+    @Test
+    void theStepIsRegisteredInTheMigrationIndexOfThisAdapter() {
+        assertTrue(SchemaMigrationSteps.fromClasspath(getClass().getClassLoader()).ids().contains(step.id()),
+                "META-INF/arknet/migration.index must list " + step.id());
     }
 
     @Test
