@@ -90,7 +90,9 @@ public final class HandleResolver {
         if (matches.isEmpty()) {
             // a deleted resource keeps its code (it stays taken): resolve it to the IRI its
             // tombstone sits on - or, for a deletion before versioning, the IRI the code is
-            // recorded on - so resource_get/resource_history can say what was deleted
+            // recorded on - so a caller resolving by code (impact_analysis, the handles of a
+            // submitted document) is not told "not found". The generic read tools do not come
+            // through here: resource_get/resource_history read a deletion over their own snapshot
             final Optional<String> deleted = storeReader.findDeletedByCode(projectId, handle);
             if (deleted.isPresent()) {
                 return deleted.get();

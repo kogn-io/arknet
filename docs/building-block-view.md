@@ -120,6 +120,9 @@ Bounded Context (ADR-69); its parent hangs directly off the root. It reads every
 type at runtime from the ontology and the shapes and names no namespace of a context in its
 code; its own vocabulary is `arkres:` (`ArkresVocabulary` in its core, `arknet-resource.ttl`).
 Its core works on triples, so ADR-8 and ADR-45 do not bind it (ADR-69, consequence 4).
+Its read tools `resource_get`, `resource_history`, `resource_list` and `text_search` are
+offered by every daemon; its writing tools `describe` and `submit` only with
+`arknet.resource-access.enabled=true`, which is off by default.
 
 The three technical-library modules (`arknet-persistence-support`,
 `arknet-mcp-support`, `arknet-persistence-test-support`) sit under the aggregator
@@ -226,13 +229,13 @@ its own core only; no module of a Component depends on a module of another.
   `-adapter-html` of Model Analysis, with its read model separated from its rendering,
   which is what ends the report's borrowed in-ports into every context (ADR-49,
   ADR-70). Sections 3 to 5 then describe one shape instead of two.
-- #746 and #743: the Component for generic resource access is built outside every
-  Bounded Context. Its `submit` engine and `describe` (core and kognio-rdf out-adapter), the
+- #746: the Component for generic resource access is built outside every Bounded
+  Context. Its `submit` engine and `describe` (core and kognio-rdf out-adapter), the
   MCP tools for both and their wiring in the composition root
   (`ArknetMcpConfiguration.ResourceAccessConfiguration`) exist. That wiring is conditional on
   `arknet.resource-access.enabled=true`, which is off by default, so `describe` and `submit`
   are not offered before #746. The component's read tools `resource_get`,
-  `resource_history`, `resource_list` and `text_search` are wired unconditionally.
+  `resource_history`, `resource_list` and `text_search` (#743) are wired unconditionally.
 - #77: the building-block view moves into the store; this file goes away. Before
   that, a successor of ADR-46 (components move from "outside" to "not yet built"),
   see the comment on #77.

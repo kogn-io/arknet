@@ -251,7 +251,8 @@ import de.hauschel.arknet.uc.application.port.out.UseCaseRepository;
  * </ul>
  *
  * <p>The generic resource-access component (ADR-69) belongs to no bounded context. Its read tools
- * ({@code resource_get}, {@code resource_history}) are always wired; its writing tools
+ * ({@code resource_get}, {@code resource_history}, {@code resource_list}, {@code text_search}) are
+ * always wired; its writing tools
  * ({@code describe}/{@code submit}) only when {@code arknet.resource-access.enabled=true} - see
  * {@link ResourceAccessConfiguration}.</p>
  *

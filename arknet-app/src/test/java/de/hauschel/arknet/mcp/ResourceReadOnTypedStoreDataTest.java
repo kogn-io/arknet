@@ -53,8 +53,8 @@ import de.hauschel.arknet.ul.application.port.in.AddTerm.NewTerm;
 import de.hauschel.arknet.ul.domain.Term;
 
 /**
- * {@code resource_get} and {@code resource_history} over data the typed cores wrote and over data
- * written past them, through the beans of {@link ArknetMcpConfiguration} without
+ * {@code resource_get}, {@code resource_history}, {@code resource_list} and {@code text_search} over
+ * data the typed cores wrote and over data written past them, through the beans of {@link ArknetMcpConfiguration} without
  * {@code arknet.resource-access.enabled}: what {@code store_overview}'s drill-down, an agent
  * checking context relationships and an earlier store layout rely on.
  *
@@ -432,6 +432,10 @@ class ResourceReadOnTypedStoreDataTest {
 
         ProjectId project() {
             return project;
+        }
+
+        String anchor() {
+            return anchor;
         }
 
         /** Writes triples straight into the content graph, past every repository and the versioning. */
