@@ -60,17 +60,15 @@ import de.hauschel.arknet.ul.domain.Term;
  * edges between records - and the same broken step is rejected by both sides, each naming the rule
  * of {@code docs/rules-inventory.md} section 3 (kogn-io/arknet#744).
  *
- * <p>Where the core corrects a child in place and a document removes and adds it (section 7), the
- * canonical graph names a child by its position, so the different child identities compare equal
- * and need no entry. Where the core takes two calls and a document one - choosing the option while
- * accepting - the case runs the core's sequence against the one document; the content is the same,
+ * <p>Where the core corrects a child in place, a document changes it in place as well, through
+ * {@code arkres:UpdateIn} (section 7): the child keeps its IRI and position on both sides. Where the
+ * core takes two calls and a document one - choosing the option while accepting - the case runs the core's sequence against the one document; the content is the same,
  * the number of versions is not (G-4). Superseding by a new successor - accepting a Proposed record
  * and superseding with it - runs the core's two calls against one document the same way (section 7).</p>
  *
- * <p>A child text in a new language on a decided record is the one step only the core takes
- * (section 6): its corrections exempt a position written in a language it did not carry, while no
- * activity changes a child in place and a document's remove + add removes a child of a decided
- * record.</p>
+ * <p>A child text in a new language on a decided record is taken by both sides (section 7): a kept
+ * child of a decided record takes text only in a language it does not carry yet, through the core's
+ * corrections and through {@code arkres:UpdateIn} alike.</p>
  *
  * <p>Not compared, because the core has no operation that could express them: a decision date on a
  * Proposed record and re-dating a decided one (the core takes the date only with the transition), and
