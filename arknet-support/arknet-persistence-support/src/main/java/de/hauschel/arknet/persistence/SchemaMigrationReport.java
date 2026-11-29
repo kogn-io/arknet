@@ -31,8 +31,6 @@ public record SchemaMigrationReport(String dataset, Outcome outcome, List<String
         STAMPED,
         /** The due steps ran and were recorded, together in one transaction. */
         MIGRATED,
-        /** The dataset is not yet in a form the steps apply to; left alone. */
-        SKIPPED,
         /** The dataset records a step this daemon does not know; left alone, and refused on use. */
         UNKNOWN_STEPS,
         /**

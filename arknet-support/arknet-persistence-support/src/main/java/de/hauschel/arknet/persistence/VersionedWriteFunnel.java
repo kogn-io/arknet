@@ -635,57 +635,6 @@ public final class VersionedWriteFunnel {
     }
 
     /**
-     * Writes and publishes a resource inside a transaction the caller owns - the write path of a
-     * bulk import such as the startup migration of an earlier storage layout, which must move a
-     * whole dataset in one transaction so an interrupted run leaves either the old or the new state.
-     * The subject must have an empty draft; the slice runs through the same gate, the same
-     * {@link ResourceVersioning#replaceDraft} and the same publish as {@link #create}, with
-     * {@code comment} on the one history entry it adds. Nothing is committed here: a failure
-     * leaves the caller's transaction to roll back.
-     *
-     * @param tx              the caller's open write transaction
-     * @param subjectIri      the subject's IRI, without a {@code #}
-     * @param slice           the complete slice of the subject
-     * @param assertedContext validation-only context triples for the gate, or {@code null}
-     * @param comment         the comment of the history entry
-     * @throws IllegalStateException             if the subject already has a non-empty draft
-     * @throws WriteConstraintViolationException if the slice violates the gate's shapes
-     */
-    public void importPublished(DatasetTx tx, String subjectIri, ReadableGraph slice, ReadableGraph assertedContext,
-            String comment) {
-        Objects.requireNonNull(tx, "tx");
-        Objects.requireNonNull(subjectIri, "subjectIri");
-        Objects.requireNonNull(slice, "slice");
-        Objects.requireNonNull(comment, "comment");
-        IRI subject = rdf.createIRI(subjectIri);
-        replace(tx, subject, emptyDraft(tx, subject), assertedContext, (writeTx, current) -> slice,
-                EntryDetails.NONE.withComment(comment));
-    }
-
-    /**
-     * {@link #importPublished} without the gate, for the one caller that must carry a record over
-     * as it is stored: the startup migration of an earlier storage layout, for a resource whose
-     * stored form an earlier version kept past its own gate and the current gate rejects. The
-     * resource still ends with exactly one published version in the caller's transaction; the next
-     * regular write of it faces the gate again. Every other caller is barred by an architecture
-     * rule ({@code DependencyRulesTest}, rule 15) - this is not a way around the gate for a write.
-     *
-     * @param tx         the caller's open write transaction
-     * @param subjectIri the subject's IRI, without a {@code #}
-     * @param slice      the complete slice of the subject, taken over unvalidated
-     * @param comment    the comment of the history entry
-     * @throws IllegalStateException if the subject already has a non-empty draft
-     */
-    public void importPublishedPastGate(DatasetTx tx, String subjectIri, ReadableGraph slice, String comment) {
-        Objects.requireNonNull(tx, "tx");
-        Objects.requireNonNull(subjectIri, "subjectIri");
-        Objects.requireNonNull(slice, "slice");
-        Objects.requireNonNull(comment, "comment");
-        IRI subject = rdf.createIRI(subjectIri);
-        publish(tx, subject, emptyDraft(tx, subject), slice, EntryDetails.NONE.withComment(comment));
-    }
-
-    /**
      * Writes and publishes a resource inside a transaction the caller owns, without the gate, for
      * the one caller that brings stored data to a later ontology: the {@link SchemaMigration}. The
      * slice replaces the subject's draft, or creates it if there is none, and is published with
@@ -709,14 +658,6 @@ public final class VersionedWriteFunnel {
         publish(tx, subject, openDraft(tx, subject), slice, EntryDetails.NONE.withComment(comment));
     }
 
-    private DraftSlice emptyDraft(DatasetTx tx, IRI subject) {
-        DraftSlice draft = openDraft(tx, subject);
-        if (!draft.triples().isEmpty()) {
-            throw new IllegalStateException(subject.getIRIString() + " already has a draft; an import only creates");
-        }
-        return draft;
-    }
-
     /**
      * Keeps a business code out of circulation inside a transaction the caller owns, for a resource
      * deleted before this write path existed and therefore without a tombstone of its own: the code
@@ -728,13 +669,14 @@ public final class VersionedWriteFunnel {
      *                  revision in the earlier layout
      * @param code      the business code
      */
-    public void retainCode(DatasetTx tx, String holderIri, String code) {
+    public static void retainCode(DatasetTx tx, String holderIri, String code) {
         Objects.requireNonNull(tx, "tx");
         Objects.requireNonNull(holderIri, "holderIri");
         Objects.requireNonNull(code, "code");
-        Graph retained = rdf.createGraph();
-        retained.add(rdf.createIRI(holderIri), VocabDct.IDENTIFIER, rdf.createLiteral(code));
-        tx.add(rdf.createIRI(RETAINED_CODES_GRAPH), retained);
+        RDF terms = new SimpleRdf();
+        Graph retained = terms.createGraph();
+        retained.add(terms.createIRI(holderIri), VocabDct.IDENTIFIER, terms.createLiteral(code));
+        tx.add(terms.createIRI(RETAINED_CODES_GRAPH), retained);
     }
 
     /**

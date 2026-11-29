@@ -1,0 +1,2 @@
+# Schema migration steps of arknet-app (format: SchemaMigrationSteps). An id that reached a release is frozen.
+0000-legacy-layout java de.hauschel.arknet.mcp.dataset.LegacyLayoutMigration

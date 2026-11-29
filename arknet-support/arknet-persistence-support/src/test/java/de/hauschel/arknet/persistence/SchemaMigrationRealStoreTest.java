@@ -35,6 +35,7 @@ import io.kogn.rdf.shacl.ShaclResult;
 import io.kogn.rdf.shacl.ShaclValidation;
 import io.kogn.rdf.shacl.Severity;
 import io.kogn.rdf.shacl.ValidationOptions;
+import io.kogn.rdf.terms.BlankNode;
 import io.kogn.rdf.terms.Graph;
 import io.kogn.rdf.terms.IRI;
 import io.kogn.rdf.terms.RDF;
@@ -176,6 +177,55 @@ class SchemaMigrationRealStoreTest {
     }
 
     @Test
+    void aDatasetWideStepWritingThroughTheTransactionIsRolledBackWithALaterFailingStep() {
+        // given - a resource and a graph outside the content graph that a dataset-wide step clears
+        String earlierLayout = "https://example.org/fixture-earlier-layout";
+        String elsewhere = "https://example.org/fixture-elsewhere";
+        seed(PROJECT, A, OLD + "Thing", OLD + "title", "FIX-1", "draft");
+        insert(PROJECT, earlierLayout, "<urn:fixture:old> <urn:fixture:p> \"kept\"");
+        Set<String> before = content(PROJECT);
+        SchemaMigrationStep reshaping = step("0003-fixture-reshape", work -> {
+            work.tx().clear(rdf.createIRI(earlierLayout));
+            Graph moved = rdf.createGraph();
+            moved.add(rdf.createIRI("urn:fixture:new"), rdf.createIRI("urn:fixture:p"), rdf.createLiteral("moved"));
+            work.tx().add(rdf.createIRI(elsewhere), moved);
+            work.content().add(rdf.createIRI(A), rdf.createIRI(NS + "title"), rdf.createLiteral("reshaped"));
+        });
+        SchemaMigrationStep failing = step("0004-fixture-failing", work -> {
+            throw new IllegalStateException("broken step");
+        });
+
+        // when
+        SchemaMigrationReport report = migration(SchemaMigrationSteps.of(List.of(reshaping, failing),
+                List.of(RETIRED))).migrate(lifecycle, PROJECT);
+
+        // then - the writes through the transaction are gone with the rest, the state is unchanged
+        assertEquals(SchemaMigrationReport.Outcome.FAILED, report.outcome());
+        assertTrue(report.failure().contains("broken step"), report.failure());
+        assertEquals(Set.of("urn:fixture:old urn:fixture:p kept"), triples(PROJECT, earlierLayout));
+        assertEquals(Set.of(), triples(PROJECT, elsewhere));
+        assertEquals(before, content(PROJECT));
+        assertEquals(Set.of(RETIRED), applied(PROJECT));
+        assertEquals(1, funnel.history(PROJECT, A).size());
+    }
+
+    @Test
+    void aViolationOnABlankNodeIsListedUnderTheResourceItBelongsToAndOnlyIfThatResourceChanged() {
+        // given - A changes (old type), C does not; both hold an untitled blank-node Thing
+        seedWithUntitledPart(PROJECT, A, OLD + "Thing", "FIX-1");
+        seedWithUntitledPart(PROJECT, C, NS + "Thing", "FIX-3");
+
+        // when
+        SchemaMigrationReport report = migration(fromClasspath()).migrate(lifecycle, PROJECT);
+
+        // then - the one violation of A is listed under A, the one of the unchanged C is not listed
+        assertEquals(SchemaMigrationReport.Outcome.MIGRATED, report.outcome(), report.failure());
+        assertEquals(List.of(A), report.changedResources());
+        assertEquals(1, report.violations().size(), report.violations()::toString);
+        assertTrue(report.violations().get(0).startsWith("FIX-1 <" + A + ">: "), report.violations()::toString);
+    }
+
+    @Test
     void aStepThatRemovesAResourceFailsTheDataset() {
         seed(PROJECT, A, NS + "Thing", NS + "title", "FIX-1", "draft");
         SchemaMigrationStep removing = step("0003-fixture-removing", work -> work.content().clear());
@@ -202,7 +252,7 @@ class SchemaMigrationRealStoreTest {
             }
         };
 
-        SchemaMigrationReport report = new SchemaMigration(fromClasspath(), funnel, gate, failing, query -> false,
+        SchemaMigrationReport report = new SchemaMigration(fromClasspath(), funnel, gate, failing,
                 CLOCK).migrate(lifecycle, PROJECT);
 
         assertEquals(SchemaMigrationReport.Outcome.FAILED, report.outcome());
@@ -262,17 +312,6 @@ class SchemaMigrationRealStoreTest {
     }
 
     @Test
-    void aDatasetAnEarlierMigrationStillHasToMoveIsSkipped() {
-        seed(PROJECT, A, OLD + "Thing", OLD + "title", "FIX-1", "draft");
-
-        SchemaMigrationReport report = new SchemaMigration(fromClasspath(), funnel, gate, recordingBackup(),
-                query -> true, CLOCK).migrate(lifecycle, PROJECT);
-
-        assertEquals(SchemaMigrationReport.Outcome.SKIPPED, report.outcome());
-        assertEquals(Set.of(RETIRED), applied(PROJECT));
-    }
-
-    @Test
     void aStepSeesTheProjectsDefaultLanguage() {
         seed(PROJECT, A, NS + "Thing", NS + "title", "FIX-1", "draft");
         insert(PROJECT, ArkprjVocabulary.IDENTITY_GRAPH, "<urn:project> <" + ArkprjVocabulary.DEFAULT_LANGUAGE
@@ -289,7 +328,7 @@ class SchemaMigrationRealStoreTest {
     // --- helpers ---------------------------------------------------------------
 
     private SchemaMigration migration(SchemaMigrationSteps steps) {
-        return new SchemaMigration(steps, funnel, gate, recordingBackup(), query -> false, CLOCK);
+        return new SchemaMigration(steps, funnel, gate, recordingBackup(), CLOCK);
     }
 
     private static SchemaMigrationSteps fromClasspath() {
@@ -340,9 +379,32 @@ class SchemaMigrationRealStoreTest {
         if (status != null) {
             slice.add(resource, rdf.createIRI(NS + "status"), rdf.createLiteral(status));
         }
+        publish(dataset, subject, slice);
+    }
+
+    /**
+     * Seeds a resource that holds, through {@code fixture:part}, a blank-node {@code fixture:Thing}
+     * without a title - a violation whose focus node is a blank node of the resource's slice.
+     */
+    private void seedWithUntitledPart(DatasetId dataset, String subject, String type, String code) {
+        Graph slice = rdf.createGraph();
+        IRI resource = rdf.createIRI(subject);
+        BlankNode part = rdf.createBlankNode();
+        slice.add(resource, VocabRdf.TYPE, rdf.createIRI(type));
+        slice.add(resource, VocabDct.IDENTIFIER, rdf.createLiteral(code));
+        slice.add(resource, rdf.createIRI(NS + "title"), rdf.createLiteral("t-" + code));
+        slice.add(resource, rdf.createIRI(NS + "status"), rdf.createLiteral("final"));
+        slice.add(resource, rdf.createIRI(NS + "part"), part);
+        slice.add(part, VocabRdf.TYPE, rdf.createIRI(NS + "Thing"));
+        slice.add(part, rdf.createIRI(NS + "status"), rdf.createLiteral("final"));
+        publish(dataset, subject, slice);
+    }
+
+    /** Publishes a slice past the fake gate, as an earlier version left it. */
+    private void publish(DatasetId dataset, String subject, Graph slice) {
         try (DatasetHandle handle = lifecycle.acquire(dataset)) {
             handle.transactor().inTransaction(tx -> {
-                funnel.importPublishedPastGate(tx, subject, slice, "seeded");
+                funnel.migratePublished(tx, subject, slice, "seeded");
                 return null;
             });
         }
@@ -377,8 +439,13 @@ class SchemaMigrationRealStoreTest {
 
     /** The content graph as "subject predicate object" lines, literals by their lexical form. */
     private Set<String> content(DatasetId dataset) {
+        return triples(dataset, ContentGraph.GRAPH_IRI);
+    }
+
+    /** One named graph as "subject predicate object" lines, literals by their lexical form. */
+    private Set<String> triples(DatasetId dataset, String graph) {
         try (DatasetHandle handle = lifecycle.acquire(dataset)) {
-            return handle.sparqlQuery().select("SELECT ?s ?p ?o WHERE { GRAPH <" + ContentGraph.GRAPH_IRI
+            return handle.sparqlQuery().select("SELECT ?s ?p ?o WHERE { GRAPH <" + graph
                             + "> { ?s ?p ?o } }")
                     .map(row -> lexical(row.getValue("s").orElseThrow()) + " " + lexical(row.getValue("p").orElseThrow())
                             + " " + lexical(row.getValue("o").orElseThrow()))

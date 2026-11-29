@@ -3,28 +3,41 @@
 
 package de.hauschel.arknet.mcp.dataset;
 
-import de.hauschel.arknet.adr.adapter.kogniordf.KognioRdfAdrRepository;
-import de.hauschel.arknet.adr.adapter.kogniordf.KognioRdfAdrRepositoryFactory;
-import de.hauschel.arknet.actor.adapter.kogniordf.KognioRdfActorRepositoryFactory;
-import de.hauschel.arknet.bc.adapter.kogniordf.KognioRdfBoundedContextRepository;
-import de.hauschel.arknet.bc.adapter.kogniordf.KognioRdfBoundedContextRepositoryFactory;
-import de.hauschel.arknet.bc.adapter.kogniordf.KognioRdfContextRelationshipRepositoryFactory;
-import de.hauschel.arknet.kernel.DisplayLocale;
-import de.hauschel.arknet.kernel.ProjectId;
+import static de.hauschel.arknet.mcp.dataset.LegacyLayoutVocabulary.ACCEPTANCE_CRITERION;
+import static de.hauschel.arknet.mcp.dataset.LegacyLayoutVocabulary.ACCEPTANCE_CRITERION_TYPE;
+import static de.hauschel.arknet.mcp.dataset.LegacyLayoutVocabulary.CHILD_KINDS;
+import static de.hauschel.arknet.mcp.dataset.LegacyLayoutVocabulary.CORE_POSITION;
+import static de.hauschel.arknet.mcp.dataset.LegacyLayoutVocabulary.CRITERION_TEXT;
+import static de.hauschel.arknet.mcp.dataset.LegacyLayoutVocabulary.GRAPHS;
+import static de.hauschel.arknet.mcp.dataset.LegacyLayoutVocabulary.INVALIDATED_AT_TIME;
+import static de.hauschel.arknet.mcp.dataset.LegacyLayoutVocabulary.OBJECT_PROPERTIES;
+import static de.hauschel.arknet.mcp.dataset.LegacyLayoutVocabulary.PART_OF;
+import static de.hauschel.arknet.mcp.dataset.LegacyLayoutVocabulary.PROVENANCE_GRAPH;
+import static de.hauschel.arknet.mcp.dataset.LegacyLayoutVocabulary.REQUIREMENTS_POSITION;
+import static de.hauschel.arknet.mcp.dataset.LegacyLayoutVocabulary.RESOURCE_TYPES;
+import static de.hauschel.arknet.mcp.dataset.LegacyLayoutVocabulary.RETIRED_PROPERTIES;
+import static de.hauschel.arknet.mcp.dataset.LegacyLayoutVocabulary.SUBDOMAIN_FRAGMENT;
+
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.UUID;
+
 import de.hauschel.arknet.persistence.ChildFragments;
-import de.hauschel.arknet.persistence.MigrationBackup;
-import de.hauschel.arknet.persistence.StorageFolderBackup;
+import de.hauschel.arknet.persistence.ChildIdSource;
+import de.hauschel.arknet.persistence.SchemaMigrationStep;
 import de.hauschel.arknet.persistence.VersionedWriteFunnel;
-import de.hauschel.arknet.persistence.WriteConstraintViolationException;
-import de.hauschel.arknet.req.adapter.kogniordf.KognioRdfRequirementRepository;
-import de.hauschel.arknet.req.adapter.kogniordf.KognioRdfRequirementRepositoryFactory;
-import de.hauschel.arknet.uc.adapter.kogniordf.KognioRdfUseCaseRepository;
-import de.hauschel.arknet.uc.adapter.kogniordf.KognioRdfUseCaseRepositoryFactory;
-import de.hauschel.arknet.ul.adapter.kogniordf.KognioRdfTermRepositoryFactory;
 import io.kogn.rdf.dataset.DatasetTx;
-import io.kogn.rdf.dataset.hosting.DatasetHandle;
-import io.kogn.rdf.dataset.hosting.DatasetId;
-import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
 import io.kogn.rdf.terms.BlankNode;
 import io.kogn.rdf.terms.BlankNodeOrIRI;
 import io.kogn.rdf.terms.Graph;
@@ -38,322 +51,99 @@ import io.kogn.rdf.terms.Triple;
 import io.kogn.rdf.terms.vocab.VocabDct;
 import io.kogn.rdf.terms.vocab.VocabRdf;
 import io.kogn.rdf.terms.vocab.VocabXsd;
-import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Optional;
-import java.util.Set;
-import java.util.TreeMap;
-import java.util.UUID;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 /**
- * Moves a project dataset from the storage layout of an earlier arknet version to the content
- * graph of the versioned write path (ADR-61, ADR-63, ADR-64), once, at daemon start.
+ * Step 0 of the {@link de.hauschel.arknet.persistence.SchemaMigration}: moves a project dataset from
+ * the storage layout up to v0.12.0 - one named graph per component - to the content graph of the
+ * versioned write path (ADR-61, ADR-63, ADR-64).
  *
- * <p><strong>What is moved.</strong> Every triple of the component graphs in
- * {@link LegacyLayoutRefusingDatasetLifecycle#LEGACY_GRAPHS} becomes part of the draft slice of the
- * resource it describes: a subject typed as one of the {@linkplain #RESOURCE_TYPES resource types}
- * is a resource, and the objects of its child edges ({@link #CHILD_KINDS}) are its children. A
- * child gets the fragment IRI {@code <resource>#<kind>-<id>} from the same {@link ChildFragments}
- * naming a regular write uses, a subdomain node the fixed {@code <bounded context>#Subdomain}; every
- * edge pointing at an old child IRI, from any resource, is rewritten to the new one, and the
- * position triples keep the order. Each resource is then written and published through the
- * {@link VersionedWriteFunnel} of its bounded context, through that context's SHACL gate where it
- * passes (see below where it does not), and ends with exactly one published version and no open
- * draft.</p>
+ * <p>A step like any other: the schema migration backs the dataset up once before it runs, runs it
+ * with every later step in one transaction, checks the end state against the gate over every current
+ * shape, publishes each moved resource once and records the step. This class only reshapes; it lives
+ * in {@code arknet-app} as a time-limited exception to ADR-70 and reads the earlier layout through
+ * its own frozen {@link LegacyLayoutVocabulary}, never through a live vocabulary constant.</p>
+ *
+ * <p><strong>What is moved.</strong> Every triple of the component graphs of the earlier layout
+ * becomes part of the slice of the resource it describes in the working copy of the content graph:
+ * a subject typed as one of the resource types is a resource, and the objects of its child edges are
+ * its children. A child gets the fragment IRI {@code <resource>#<kind>-<id>} from the same
+ * {@link ChildFragments} naming a regular write uses, a subdomain node the fixed
+ * {@code <bounded context>#Subdomain}; every edge pointing at an old child IRI, from any resource, is
+ * rewritten to the new one, and the position triples keep the order.</p>
  *
  * <p><strong>What is reshaped.</strong> An acceptance criterion an earlier version stored as a
  * literal (v0.3.8 to v0.6.0) becomes a criterion resource like a regular write creates, with the
  * literal's text and language tag unchanged, numbered after any criterion resource the requirement
- * already has, in the lexical order the earlier read path showed them in; the requirement then
- * passes the gate, and the report lists every reshaped text.</p>
+ * already has, in the lexical order the earlier read path showed them in; the report lists every
+ * reshaped text.</p>
  *
  * <p><strong>What is not moved.</strong> The revision trail of the provenance graph has no content
  * and is dropped (ADR-61); only the business code a deletion hung on its last revision is kept,
  * through {@link VersionedWriteFunnel#retainCode}, so a code counter never hands it out again. An
- * edge whose object is a blank node, a literal on a property whose shape requires another
- * resource, or an edge on a property the current model no longer has (the actor edges of a use
- * case written before v0.8.0, see {@link #RETIRED_PROPERTIES}) is dropped and listed with its
- * value, as is every triple on a blank-node subject and every subject that is neither a resource
- * nor a child of one - nothing is lost without a line in the {@link LegacyLayoutMigrationReport}.</p>
+ * edge whose object is a blank node, a literal on a property whose shape requires another resource,
+ * or an edge on a property the current model no longer has (the actor edges of a use case written
+ * before v0.8.0) is dropped and listed with its value, as is every triple on a blank-node subject and
+ * every subject that is neither a resource nor a child of one - nothing is lost without a line in the
+ * report. The graphs of the earlier layout are cleared in the migration's transaction.</p>
  *
  * <p><strong>Past the gate.</strong> A resource whose stored form the current gate rejects - a form
  * an earlier version wrote or kept past its own gate, such as a requirement without an acceptance
- * criterion or a use case without a primary role - is carried over unchanged through
- * {@link VersionedWriteFunnel#importPublishedPastGate}, still published once, and listed in the
- * report with the violation. The tools read it with a placeholder for the missing part - a
- * placeholder criterion, a placeholder primary role - and refuse any write that would keep the
- * placeholder, so its next regular update has to close the gap.</p>
+ * criterion or a use case without a primary role - is carried over unchanged by the schema
+ * migration and listed in its report with the violation. The tools read it with a placeholder for
+ * the missing part and refuse any write that would keep the placeholder, so its next regular update
+ * has to close the gap.</p>
  *
- * <p><strong>All or nothing.</strong> A dataset is migrated in one transaction: the writes, the
- * retained codes and the clearing of the old graphs commit together, and a technical failure - a
- * literal the store cannot read, a store error - rolls all of it back. The dataset then keeps its
- * earlier layout untouched, and {@link LegacyLayoutRefusingDatasetLifecycle} keeps refusing it.
- * A dataset without old graphs is left alone, so a second start does nothing. The reserved system
- * dataset of the project registry is outside the versioning and is never migrated.</p>
- *
- * <p><strong>Backed up first.</strong> A dataset found in the earlier layout is backed up through
- * the {@link MigrationBackup} the migration was built with before anything in it changes; the
- * daemon's migration takes a {@link StorageFolderBackup}, a copy of the dataset directory under the
- * storage root. A backup that fails leaves the dataset unmigrated: the report says {@code FAILED}
- * with the cause, the dataset keeps its earlier layout, and the guard refuses it. A dataset that
- * needs no migration is not backed up.</p>
+ * <p>A dataset without a graph of the earlier layout is left as it is: the step changes nothing on
+ * data in the current layout. A resource stored both in the earlier layout and in the content graph -
+ * a mix only an intermediate build could leave - fails the dataset's migration, which rolls back.</p>
  */
-public final class LegacyLayoutMigration {
+public final class LegacyLayoutMigration implements SchemaMigrationStep {
 
-    /** The comment of the one history entry a migrated resource gets. */
-    public static final String MIGRATION_COMMENT = "migrated from the storage layout of an earlier arknet version";
-
-    private static final Logger LOG = LoggerFactory.getLogger(LegacyLayoutMigration.class);
-
-    private static final String PROVENANCE_GRAPH = "https://w3id.org/arknet/model/provenance";
-    private static final String INVALIDATED_AT_TIME = "http://www.w3.org/ns/prov#invalidatedAtTime";
-    private static final DatasetId SYSTEM_DATASET = new DatasetId(ProjectId.RESERVED_SYSTEM_DATASET);
-    private static final String BACKUP_STEP = "legacy layout migration (storage layout up to v0.12.0)";
-
-    // A migration step carries the vocabulary of the layout it reads: every class and property it
-    // recognises a stored resource, child, position or supertype by is spelled out below as the
-    // v0.12.0 layout stored it, never taken from the live Ark*Vocabulary constants. Those follow the
-    // current model; were one renamed, this step would stop recognising what an earlier store holds.
-    private static final String ARKREQ = "https://w3id.org/arknet/requirements#";
-    private static final String ARKARCH = "https://w3id.org/arknet/architecture#";
-    private static final String ARKDDD = "https://w3id.org/arknet/ddd#";
-    private static final String ARKPROC = "https://w3id.org/arknet/process#";
-    private static final String ARKNET = "https://w3id.org/arknet/core#";
-    private static final String SKOS = "http://www.w3.org/2004/02/skos/core#";
-
-    private static final String FUNCTIONAL_REQUIREMENT_TYPE = ARKREQ + "FunctionalRequirement";
-    private static final String NON_FUNCTIONAL_REQUIREMENT_TYPE = ARKREQ + "NonFunctionalRequirement";
-    private static final String REQUIREMENT_TYPE = ARKREQ + "Requirement";
-    private static final String TECHNICAL_CONSTRAINT_TYPE = ARKREQ + "TechnicalConstraint";
-    private static final String BUSINESS_CONSTRAINT_TYPE = ARKREQ + "BusinessConstraint";
-    private static final String REGULATORY_CONSTRAINT_TYPE = ARKREQ + "RegulatoryConstraint";
-    private static final String CONSTRAINT_TYPE = ARKREQ + "Constraint";
-    private static final String USE_CASE_TYPE = ARKREQ + "UseCase";
-    private static final String ACCEPTANCE_CRITERION_TYPE = ARKREQ + "AcceptanceCriterion";
-    private static final String ACCEPTANCE_CRITERION = ARKREQ + "acceptanceCriterion";
-    private static final String CRITERION_TEXT = ARKREQ + "criterionText";
-    private static final String MAIN_STEP = ARKREQ + "mainStep";
-    private static final String EXTENSION_STEP = ARKREQ + "extensionStep";
-    private static final String REQUIREMENTS_POSITION = ARKREQ + "position";
-    private static final String CONCEPT_TYPE = SKOS + "Concept";
-    private static final String BOUNDED_CONTEXT_TYPE = ARKDDD + "BoundedContext";
-    private static final String CONTEXT_RELATIONSHIP_TYPE = ARKDDD + "ContextRelationship";
-    private static final String PART_OF = ARKDDD + "partOf";
-    private static final String ADR_TYPE = ARKARCH + "ArchitectureDecisionRecord";
-    private static final String CONSEQUENCE = ARKARCH + "consequence";
-    private static final String CONSIDERED_OPTION = ARKARCH + "consideredOption";
-    private static final String CORE_POSITION = ARKNET + "position";
-    private static final String ACTOR_TYPE = ARKPROC + "Actor";
-    private static final String HUMAN_ACTOR_TYPE = ARKPROC + "HumanActor";
-    private static final String SYSTEM_ACTOR_TYPE = ARKPROC + "SystemActor";
-    private static final String LEGAL_ACTOR_TYPE = ARKPROC + "LegalActor";
-    private static final String GROUP_ACTOR_TYPE = ARKPROC + "GroupActor";
-    private static final String ROLE_TYPE = ARKPROC + "Role";
-
-    /**
-     * The edges from a resource to its children, with the local-name prefix of the child fragment
-     * a regular write names them with. A subdomain node is the one child with a fixed name.
-     */
-    static final Map<String, String> CHILD_KINDS = Map.of(
-            ACCEPTANCE_CRITERION, KognioRdfRequirementRepository.CRITERION_KIND,
-            MAIN_STEP, KognioRdfUseCaseRepository.STEP_KIND,
-            EXTENSION_STEP, KognioRdfUseCaseRepository.EXTENSION_KIND,
-            CONSEQUENCE, KognioRdfAdrRepository.CONSEQUENCE_KIND,
-            CONSIDERED_OPTION, KognioRdfAdrRepository.OPTION_KIND);
-
-    /**
-     * Properties an earlier version wrote that the current model no longer has: a use case named
-     * its actors through them until v0.8.0 renamed both to {@code arkreq:primaryRole}/
-     * {@code arkreq:supportingRole} without a data migration. No tool reads them and the next
-     * update of the use case would rewrite them away, so the migration drops them and lists the
-     * actor each named; it does not map an actor to a role, there is no rule to derive one from.
-     * Spelled out here rather than in {@code ArkreqVocabulary}, which names only what the shipped
-     * ontology declares.
-     */
-    static final Set<String> RETIRED_PROPERTIES = Set.of(
-            "https://w3id.org/arknet/requirements#primaryActor",
-            "https://w3id.org/arknet/requirements#supportingActor");
-
-    /** The resource types by their report label, each with the classes a resource of it is typed as. */
-    static final Map<String, List<String>> RESOURCE_TYPES = orderedTypes();
-
-    /** Supertypes a referenced resource is asserted as for the gate, as the regular write paths do. */
-    private static final Map<String, String> SUPERTYPES = Map.of(
-            FUNCTIONAL_REQUIREMENT_TYPE, REQUIREMENT_TYPE,
-            NON_FUNCTIONAL_REQUIREMENT_TYPE, REQUIREMENT_TYPE,
-            TECHNICAL_CONSTRAINT_TYPE, CONSTRAINT_TYPE,
-            BUSINESS_CONSTRAINT_TYPE, CONSTRAINT_TYPE,
-            REGULATORY_CONSTRAINT_TYPE, CONSTRAINT_TYPE,
-            HUMAN_ACTOR_TYPE, ACTOR_TYPE,
-            SYSTEM_ACTOR_TYPE, ACTOR_TYPE,
-            LEGAL_ACTOR_TYPE, ACTOR_TYPE,
-            GROUP_ACTOR_TYPE, ACTOR_TYPE);
-
-    /**
-     * The properties whose object must be another resource, where a stored literal is dropped
-     * rather than carried over: the set the shapes declared (an {@code sh:nodeKind sh:IRI} or an
-     * {@code sh:class} on the property shape) when this step was frozen, kept here for the same
-     * reason as the IRIs above.
-     */
-    static final Set<String> OBJECT_PROPERTIES = Set.of(
-            "http://open-services.net/ns/rm#constrainedBy",
-            "http://open-services.net/ns/rm#satisfies",
-            SKOS + "broader",
-            SKOS + "inScheme",
-            SKOS + "related",
-            ARKARCH + "addressesRequirement",
-            ARKARCH + "affectsContext",
-            CONSEQUENCE,
-            CONSIDERED_OPTION,
-            ARKARCH + "relatedTo",
-            ARKARCH + "supersededBy",
-            ARKARCH + "usesTerm",
-            ARKDDD + "delimitsTerm",
-            ARKDDD + "downstream",
-            ARKDDD + "hasAggregate",
-            ARKDDD + "ubiquitousLanguageTerm",
-            ARKDDD + "upstream",
-            ARKPROC + "filledBy",
-            ACCEPTANCE_CRITERION,
-            ARKREQ + "extendsUseCase",
-            EXTENSION_STEP,
-            ARKREQ + "includesUseCase",
-            MAIN_STEP,
-            ARKREQ + "primaryRole",
-            ARKREQ + "stepRealises",
-            ARKREQ + "supportingRole",
-            ARKREQ + "usesTerm");
+    /** The step id; frozen, it is recorded in every dataset the step ran on. */
+    public static final String ID = "0000-legacy-layout";
 
     private final RDF rdf = new SimpleRdf();
-    private final Map<String, VersionedWriteFunnel> funnelByType;
-    private final MigrationBackup backup;
+    private final ChildIdSource childIds;
 
-    /**
-     * @param funnelByType the funnel each resource type of {@link #RESOURCE_TYPES} is written
-     *                     through, keyed by the type's label; every label must be present
-     * @param backup       the backup taken of a dataset before it is migrated
-     */
-    LegacyLayoutMigration(Map<String, VersionedWriteFunnel> funnelByType, MigrationBackup backup) {
-        Objects.requireNonNull(funnelByType, "funnelByType");
-        this.backup = Objects.requireNonNull(backup, "backup");
-        for (String type : RESOURCE_TYPES.keySet()) {
-            Objects.requireNonNull(funnelByType.get(type), "no funnel for " + type);
-        }
-        this.funnelByType = Map.copyOf(funnelByType);
+    /** The step as the classpath index names it, minting child ids at random like a regular write. */
+    public LegacyLayoutMigration() {
+        this(ChildIdSource.random());
+    }
+
+    LegacyLayoutMigration(ChildIdSource childIds) {
+        this.childIds = Objects.requireNonNull(childIds, "childIds");
+    }
+
+    @Override
+    public String id() {
+        return ID;
+    }
+
+    @Override
+    public void apply(Work work) {
+        move(work.content(), work.tx()).lines().forEach(work::note);
     }
 
     /**
-     * The migration over the gates of every bounded context, built from the same repository
-     * factories the composition root writes through.
+     * Moves the earlier layout of one dataset into {@code content} and clears its graphs through
+     * {@code tx}.
      *
-     * @param lifecycle     the lifecycle the funnels are built over; the migration itself only
-     *                      writes inside the transaction it opens
-     * @param displayLocale the display-language preference for SHACL violation messages
-     * @param backup        the backup taken of a dataset before it is migrated
-     * @return the migration
+     * @param content the working copy of the content graph, changed in place
+     * @param tx      the dataset's open write transaction
+     * @return what was moved, reshaped and dropped
      */
-    public static LegacyLayoutMigration over(DatasetLifecycle lifecycle, DisplayLocale displayLocale,
-            MigrationBackup backup) {
-        Objects.requireNonNull(lifecycle, "lifecycle");
-        Objects.requireNonNull(displayLocale, "displayLocale");
-        Objects.requireNonNull(backup, "backup");
-        VersionedWriteFunnel requirements = KognioRdfRequirementRepositoryFactory.buildFunnel(lifecycle, displayLocale);
-        VersionedWriteFunnel actors = KognioRdfActorRepositoryFactory.buildFunnel(lifecycle, displayLocale);
-        Map<String, VersionedWriteFunnel> funnels = new HashMap<>();
-        funnels.put("requirement", requirements);
-        funnels.put("constraint", requirements);
-        funnels.put("use case", KognioRdfUseCaseRepositoryFactory.buildFunnel(lifecycle, displayLocale));
-        funnels.put("glossary term", KognioRdfTermRepositoryFactory.buildFunnel(lifecycle, displayLocale));
-        funnels.put("bounded context", KognioRdfBoundedContextRepositoryFactory.buildFunnel(lifecycle, displayLocale));
-        funnels.put("context relationship",
-                KognioRdfContextRelationshipRepositoryFactory.buildFunnel(lifecycle, displayLocale));
-        funnels.put("architecture decision", KognioRdfAdrRepositoryFactory.buildFunnel(lifecycle, displayLocale));
-        funnels.put("actor", actors);
-        funnels.put("role", actors);
-        return new LegacyLayoutMigration(funnels, backup);
-    }
-
-    /**
-     * Migrates every dataset {@code lifecycle} knows except the system dataset, logging one summary
-     * per migrated or failed dataset and one line per dropped item. Removes the remains of an
-     * interrupted earlier backup first.
-     *
-     * @param lifecycle the unguarded lifecycle of the storage root
-     * @return one report per dataset, in dataset-id order
-     */
-    public List<LegacyLayoutMigrationReport> migrateAll(DatasetLifecycle lifecycle) {
-        Objects.requireNonNull(lifecycle, "lifecycle");
-        try {
-            backup.discardIncomplete();
-        } catch (RuntimeException e) {
-            LOG.warn("legacy layout migration: cannot remove an interrupted backup: {}", describe(e));
-        }
-        List<LegacyLayoutMigrationReport> reports = new ArrayList<>();
-        lifecycle.list().stream()
-                .filter(id -> !SYSTEM_DATASET.equals(id))
-                .sorted(Comparator.comparing(DatasetId::value))
-                .forEach(id -> reports.add(migrate(lifecycle, id)));
-        return reports;
-    }
-
-    /**
-     * Migrates one dataset; never throws for a failed migration, the report says so.
-     *
-     * @param lifecycle the unguarded lifecycle of the storage root
-     * @param id        the project dataset
-     * @return the report
-     */
-    public LegacyLayoutMigrationReport migrate(DatasetLifecycle lifecycle, DatasetId id) {
-        Objects.requireNonNull(lifecycle, "lifecycle");
-        Objects.requireNonNull(id, "id");
-        if (SYSTEM_DATASET.equals(id)) {
-            return LegacyLayoutMigrationReport.notNeeded(id.value());
-        }
-        LegacyLayoutMigrationReport report = backedUpMigration(lifecycle, id);
-        log(report);
-        return report;
-    }
-
-    private LegacyLayoutMigrationReport backedUpMigration(DatasetLifecycle lifecycle, DatasetId id) {
-        try (DatasetHandle handle = lifecycle.acquire(id)) {
-            if (!LegacyLayoutRefusingDatasetLifecycle.holdsLegacyLayout(handle.sparqlQuery())) {
-                return LegacyLayoutMigrationReport.notNeeded(id.value());
-            }
-        } catch (RuntimeException e) {
-            return LegacyLayoutMigrationReport.failed(id.value(), describe(e));
-        }
-        try {
-            MigrationBackup.Copy copy = backup.backUp(lifecycle, id, List.of(BACKUP_STEP));
-            LOG.info("legacy layout migration: dataset '{}': backed up to {} ({} bytes)",
-                    id.value(), copy.directory(), copy.bytes());
-        } catch (RuntimeException e) {
-            return LegacyLayoutMigrationReport.failed(id.value(),
-                    "not migrated, the backup before the migration failed: " + describe(e));
-        }
-        try (DatasetHandle handle = lifecycle.acquire(id)) {
-            return handle.transactor().inTransaction(tx -> migrate(tx, id.value()));
-        } catch (RuntimeException e) {
-            return LegacyLayoutMigrationReport.failed(id.value(), describe(e));
-        }
-    }
-
-    private LegacyLayoutMigrationReport migrate(DatasetTx tx, String dataset) {
+    LegacyLayoutMigrationReport move(Graph content, DatasetTx tx) {
         List<Triple> legacy = new ArrayList<>();
-        for (String graph : LegacyLayoutRefusingDatasetLifecycle.LEGACY_GRAPHS) {
+        boolean holdsLayout = false;
+        for (String graph : GRAPHS) {
+            List<Triple> triples = tx.snapshot(rdf.createIRI(graph)).stream().toList();
+            holdsLayout |= !triples.isEmpty();
             if (!graph.equals(PROVENANCE_GRAPH)) {
-                tx.snapshot(rdf.createIRI(graph)).stream().forEach(legacy::add);
+                legacy.addAll(triples);
             }
+        }
+        if (!holdsLayout) {
+            return LegacyLayoutMigrationReport.nothingToMove();
         }
         List<LegacyLayoutMigrationReport.DroppedEdge> droppedEdges = new ArrayList<>();
         Graph kept = rdf.createGraph();
@@ -384,8 +174,7 @@ public final class LegacyLayoutMigration {
         Map<IRI, IRI> renamed = new HashMap<>();
         Map<IRI, Set<IRI>> childrenOf = new TreeMap<>(Comparator.comparing(IRI::getIRIString));
         for (IRI resource : resourceType.keySet()) {
-            childrenOf.put(resource, nameChildren(kept, resource, funnelByType.get(resourceType.get(resource)),
-                    renamed));
+            childrenOf.put(resource, nameChildren(kept, resource, renamed));
         }
 
         Graph rewritten = rdf.createGraph();
@@ -402,45 +191,29 @@ public final class LegacyLayoutMigration {
             }
         });
 
-        Map<IRI, Set<IRI>> sliceSubjectsOf = new HashMap<>();
-        childrenOf.forEach((resource, children) -> {
-            Set<IRI> subjects = new LinkedHashSet<>();
-            subjects.add(resource);
-            children.forEach(child -> subjects.add(renamed.get(child)));
-            sliceSubjectsOf.put(resource, subjects);
-        });
-        Map<String, Integer> counts = new TreeMap<>();
-        List<String> carriedPastGate = new ArrayList<>();
-        for (IRI resource : childrenOf.keySet()) {
-            Set<IRI> sliceSubjects = sliceSubjectsOf.get(resource);
-            Graph slice = rdf.createGraph();
-            sliceSubjects.forEach(subject -> rewritten.stream(subject, null, null).forEach(slice::add));
-            String type = resourceType.get(resource);
-            VersionedWriteFunnel funnel = funnelByType.get(type);
-            try {
-                funnel.importPublished(tx, resource.getIRIString(), slice,
-                        assertedContext(slice, sliceSubjects, rewritten, sliceSubjectsOf), MIGRATION_COMMENT);
-            } catch (WriteConstraintViolationException e) {
-                // the gate validates before anything is written, so the same slice can follow unvalidated
-                funnel.importPublishedPastGate(tx, resource.getIRIString(), slice, MIGRATION_COMMENT);
-                carriedPastGate.add(type + " " + describeResource(rewritten, resource) + ": " + e.getMessage());
+        for (IRI resource : resourceType.keySet()) {
+            if (content.stream(resource, null, null).findAny().isPresent()) {
+                throw new IllegalStateException(resource.getIRIString() + " is stored both in the earlier layout"
+                        + " and in the content graph; the move only creates");
             }
-            counts.merge(type, 1, Integer::sum);
         }
+        rewritten.stream().filter(triple -> owned.contains(triple.getSubject())).forEach(content::add);
+        Map<String, Integer> counts = new TreeMap<>();
+        resourceType.values().forEach(type -> counts.merge(type, 1, Integer::sum));
 
         List<String> retainedCodes = retainCodes(tx, rewritten);
-        for (String graph : LegacyLayoutRefusingDatasetLifecycle.LEGACY_GRAPHS) {
+        for (String graph : GRAPHS) {
             tx.clear(rdf.createIRI(graph));
         }
-        return new LegacyLayoutMigrationReport(dataset, LegacyLayoutMigrationReport.Outcome.MIGRATED, counts,
-                droppedEdges, droppedSubjects, retainedCodes, carriedPastGate, convertedCriteria, null);
+        return new LegacyLayoutMigrationReport(counts, droppedEdges, droppedSubjects, retainedCodes,
+                convertedCriteria);
     }
 
     /**
      * Whether an edge is dropped, and why: a blank node on any property, the versioned write path
      * cannot name it; a literal on a property whose shape requires another resource
-     * ({@link #OBJECT_PROPERTIES}, whatever the shape's severity), since no reference can be read
-     * from it; a property of {@link #RETIRED_PROPERTIES}. A literal acceptance criterion never gets
+     * ({@link LegacyLayoutVocabulary#OBJECT_PROPERTIES}, whatever the shape's severity), since no
+     * reference can be read from it; a property of {@link LegacyLayoutVocabulary#RETIRED_PROPERTIES}. A literal acceptance criterion never gets
      * here, it is reshaped (see {@link #toCriterionResources}).
      */
     private Optional<LegacyLayoutMigrationReport.DropReason> dropReason(Triple triple) {
@@ -541,10 +314,9 @@ public final class LegacyLayoutMigration {
      *
      * @return the old IRIs of the resource's children
      */
-    private Set<IRI> nameChildren(ReadableGraph graph, IRI resource, VersionedWriteFunnel funnel,
-            Map<IRI, IRI> renamed) {
+    private Set<IRI> nameChildren(ReadableGraph graph, IRI resource, Map<IRI, IRI> renamed) {
         Set<IRI> children = new LinkedHashSet<>();
-        ChildFragments fragments = funnel.childFragments(resource, rdf.createGraph());
+        ChildFragments fragments = ChildFragments.of(resource, rdf.createGraph(), childIds);
         for (Map.Entry<String, String> kind : new TreeMap<>(CHILD_KINDS).entrySet()) {
             List<IRI> stored = childrenByPosition(graph, resource, rdf.createIRI(kind.getKey()));
             Map<Integer, IRI> names = fragments.name(kind.getValue(), stored.size(), Map.of());
@@ -562,8 +334,7 @@ public final class LegacyLayoutMigration {
                 .findFirst()
                 .ifPresent(subdomain -> {
                     children.add(subdomain);
-                    renamed.put(subdomain, rdf.createIRI(resource.getIRIString() + "#"
-                            + KognioRdfBoundedContextRepository.SUBDOMAIN_FRAGMENT));
+                    renamed.put(subdomain, rdf.createIRI(resource.getIRIString() + "#" + SUBDOMAIN_FRAGMENT));
                 });
         return children;
     }
@@ -595,52 +366,6 @@ public final class LegacyLayoutMigration {
         return Integer.MAX_VALUE;
     }
 
-    /**
-     * The validation-only context of one slice, what a regular write asserts for its reference
-     * targets: the migrated slice of every resource the slice points at - a target's shape then
-     * sees the target as stored, not a bare type - and the type, with its supertype, of everything
-     * the slice or those target slices point at.
-     */
-    private ReadableGraph assertedContext(ReadableGraph slice, Set<IRI> sliceSubjects, ReadableGraph all,
-            Map<IRI, Set<IRI>> sliceSubjectsOf) {
-        Graph context = rdf.createGraph();
-        Set<IRI> targets = referencedIris(slice, sliceSubjects);
-        Set<IRI> typed = new LinkedHashSet<>(targets);
-        for (IRI target : targets) {
-            Set<IRI> targetSubjects = sliceSubjectsOf.get(target);
-            if (targetSubjects == null) {
-                continue;
-            }
-            Graph targetSlice = rdf.createGraph();
-            targetSubjects.forEach(subject -> all.stream(subject, null, null).forEach(targetSlice::add));
-            targetSlice.stream().forEach(context::add);
-            referencedIris(targetSlice, targetSubjects).stream()
-                    .filter(reference -> !sliceSubjects.contains(reference))
-                    .forEach(typed::add);
-        }
-        for (IRI target : typed) {
-            all.stream(target, VocabRdf.TYPE, null).forEach(typing -> {
-                context.add(typing);
-                if (typing.getObject() instanceof IRI type && SUPERTYPES.containsKey(type.getIRIString())) {
-                    context.add(target, VocabRdf.TYPE, rdf.createIRI(SUPERTYPES.get(type.getIRIString())));
-                }
-            });
-        }
-        return context;
-    }
-
-    private static Set<IRI> referencedIris(ReadableGraph slice, Set<IRI> sliceSubjects) {
-        Set<IRI> referenced = new LinkedHashSet<>();
-        slice.stream()
-                .filter(triple -> !VocabRdf.TYPE.equals(triple.getPredicate()))
-                .map(Triple::getObject)
-                .filter(IRI.class::isInstance)
-                .map(IRI.class::cast)
-                .filter(target -> !sliceSubjects.contains(target))
-                .forEach(referenced::add);
-        return referenced;
-    }
-
     private List<String> retainCodes(DatasetTx tx, ReadableGraph migrated) {
         ReadableGraph provenance = tx.snapshot(rdf.createIRI(PROVENANCE_GRAPH));
         Set<String> liveCodes = new HashSet<>();
@@ -658,8 +383,7 @@ public final class LegacyLayoutMigration {
                         .map(code -> ((Literal) code).getLexicalForm())
                         .filter(code -> !liveCodes.contains(code))
                         .forEach(code -> holderByCode.putIfAbsent(code, ((IRI) revision).getIRIString())));
-        VersionedWriteFunnel anyFunnel = funnelByType.get(RESOURCE_TYPES.keySet().iterator().next());
-        holderByCode.forEach((code, holder) -> anyFunnel.retainCode(tx, holder, code));
+        holderByCode.forEach((code, holder) -> VersionedWriteFunnel.retainCode(tx, holder, code));
         return List.copyOf(holderByCode.keySet());
     }
 
@@ -677,64 +401,7 @@ public final class LegacyLayoutMigration {
         return term instanceof IRI iri ? renamed.getOrDefault(iri, iri) : term;
     }
 
-    private String describeResource(ReadableGraph graph, IRI resource) {
-        return graph.stream(resource, VocabDct.IDENTIFIER, null)
-                .map(Triple::getObject)
-                .filter(Literal.class::isInstance)
-                .map(code -> ((Literal) code).getLexicalForm() + " (" + resource.getIRIString() + ")")
-                .findFirst()
-                .orElse(resource.getIRIString());
-    }
-
     private static String render(RDFTerm term) {
         return term instanceof IRI iri ? "<" + iri.getIRIString() + ">" : String.valueOf(term);
-    }
-
-    private static String describe(RuntimeException e) {
-        return e.getClass().getSimpleName() + ": " + e.getMessage();
-    }
-
-    private static void log(LegacyLayoutMigrationReport report) {
-        switch (report.outcome()) {
-            case NOT_NEEDED -> LOG.debug("{}", report.summary());
-            case FAILED -> LOG.error("legacy layout migration: {}", report.summary());
-            case MIGRATED -> {
-                LOG.info("legacy layout migration: {}", report.summary());
-                report.droppedEdges().forEach(edge ->
-                        LOG.warn("legacy layout migration: dataset '{}': dropped edge {}",
-                                report.dataset(), edge.line()));
-                report.convertedCriteria().forEach(line ->
-                        LOG.info("legacy layout migration: dataset '{}': {}", report.dataset(), line));
-                report.droppedSubjects().forEach(subject ->
-                        LOG.warn("legacy layout migration: dataset '{}': dropped unattached subject {}",
-                                report.dataset(), subject));
-                report.carriedPastGate().forEach(resource ->
-                        LOG.warn("legacy layout migration: dataset '{}': carried over unvalidated, the current"
-                                + " write gate rejects it and its next update must close the gap: {}",
-                                report.dataset(), resource));
-                report.retainedCodes().forEach(code ->
-                        LOG.info("legacy layout migration: dataset '{}': retained code of deleted resource {}",
-                                report.dataset(), code));
-            }
-            default -> throw new IllegalStateException("unknown outcome " + report.outcome());
-        }
-    }
-
-    private static Map<String, List<String>> orderedTypes() {
-        Map<String, List<String>> types = new LinkedHashMap<>();
-        types.put("requirement", List.of(FUNCTIONAL_REQUIREMENT_TYPE,
-                NON_FUNCTIONAL_REQUIREMENT_TYPE, REQUIREMENT_TYPE));
-        types.put("constraint", List.of(TECHNICAL_CONSTRAINT_TYPE,
-                BUSINESS_CONSTRAINT_TYPE, REGULATORY_CONSTRAINT_TYPE,
-                CONSTRAINT_TYPE));
-        types.put("use case", List.of(USE_CASE_TYPE));
-        types.put("glossary term", List.of(CONCEPT_TYPE));
-        types.put("bounded context", List.of(BOUNDED_CONTEXT_TYPE));
-        types.put("context relationship", List.of(CONTEXT_RELATIONSHIP_TYPE));
-        types.put("architecture decision", List.of(ADR_TYPE));
-        types.put("actor", List.of(HUMAN_ACTOR_TYPE, SYSTEM_ACTOR_TYPE,
-                LEGAL_ACTOR_TYPE, GROUP_ACTOR_TYPE, ACTOR_TYPE));
-        types.put("role", List.of(ROLE_TYPE));
-        return Collections.unmodifiableMap(types);
     }
 }
