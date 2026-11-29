@@ -27,7 +27,7 @@ How to read a row:
 - Section 7 lists the intended differences between a typed core and `submit` and the open findings
   of the comparison tests of kogn-io/arknet#744 (package `comparison` of
   `arknet-resource-access-adapter-kogniordf`, one `*ComparisonTest` per resource type with its own
-  `DeviationList`); section 6 carries the exceptions those tests list under an `X-` id; section 8
+  `DeviationList`); section 6 carries the exceptions those tests list as a `Deviation` (ids `X-1`, `X-2`, `X-3-clear`, `X-3-repoint`, `child-new-language`); section 8
   lists what looks like a rule but is none.
 - **Pinned by** names the test that submits a violating document and sees it rejected with a
   message naming the rule, as `Class#method`; for the one parametrised class
@@ -203,7 +203,7 @@ Rules every typed core enforces for its own resources, enforced once by the engi
 |---|---|---|
 | `skos:inScheme` (X-2) | Only the glossary adapter writes it, no production code reads it, its shape `ulshapes:Term-inScheme` is a warning, and the scheme node is never stored. Terms created through `submit` carry no scheme. Pinned by `TermComparisonTest#addingATermDiffersOnlyInTheSchemeTheCoreAlonePlaces`. | kogn-io/arknet#745 (target vocabulary) |
 | Subdomain classification of a bounded context (X-1) | The typed core keeps it as a single child with a fixed name (`#Subdomain`); the engine knows only ordered child lists, so no document can write it. Its value is still checked: `shapes:Subdomain-subdomainType`. Pinned by `BoundedContextComparisonTest#addingABoundedContextWithASubdomainLeavesNoSubdomainThroughSubmit`. | kogn-io/arknet#745, as a flat field `subdomainType` on the bounded context |
-| A Superseded record keeps its successor edge (X-3-clear, X-3-repoint) | The core refuses to clear or re-point `supersededBy` of a Superseded record. `submit` allows both without a status change: no transition is taken, so no condition runs, and a field group cannot hold the edge because undoing the supersession must clear it. An end-state shape for "Superseded needs the edge" would trip the typed adapter's peer copies (kogn-io/arknet#359). A record whose edge was cleared drops out of the typed read path (`KognioRdfAdrRepository` skips it with a warning). Pinned by `AdrComparisonTest#clearingTheSuccessorEdgeOfASupersededDecisionOnlySubmitAccepts` and `#repointingTheSuccessorEdgeOfASupersededDecisionOnlySubmitAccepts`. | kogn-io/arknet#744 / kogn-io/arknet#747 |
+| A Superseded record keeps its successor edge (X-3-clear, X-3-repoint) | The core refuses to clear or re-point `supersededBy` of a Superseded record. `submit` allows both without a status change: no transition is taken, so no condition runs, and a field group cannot hold the edge because undoing the supersession must clear it. An end-state shape for "Superseded needs the edge" would trip the typed adapter's peer copies (kogn-io/arknet#359). A record whose edge was cleared drops out of the typed read path (`KognioRdfAdrRepository` skips it with a warning). Pinned by `AdrComparisonTest#clearingTheSuccessorEdgeOfASupersededDecisionOnlySubmitAccepts` and `#repointingTheSuccessorEdgeOfASupersededDecisionOnlySubmitAccepts`. | kogn-io/arknet#747 |
 | Legacy Proposed records with a decision date | Written only by releases before the date rule (kogn-io/arknet#374). `ashapes:ADR-proposedUndated` rejects every write that leaves such a record Proposed, and in `submit` every document that reaches it, since the engine validates reached neighbours. Ways out: accept, reject, delete or clear the date while Proposed. Pinned on the typed side by `AdrServiceLegacyProposedDateRealStoreTest` (`arknet-adr-adapter-kogniordf`). | kogn-io/arknet#745 (migration) |
 | A legacy actor breaking the actor shapes | Written before the actor shapes held (for example two names in one language, `actshapes:Actor-name`). Both sides validate the full occupant slice of a role: the typed core through `KognioRdfRoleRepository#occupantContext`, `submit` as a reached neighbour. A role add or update that names such an actor is rejected on both sides; a delete is not covered. Way out: repair the actor. Pinned by `RoleComparisonTest#aRoleFilledByAnActorBreakingTheActorShapesIsRejectedByBoth`. | kogn-io/arknet#745 (migration) |
 | Legacy flat `arkarch:adrConsequences` / `arkarch:adrAlternatives` | No tool writes them; they stay outside the frozen field group. | kogn-io/arknet#745 (migration) |
@@ -214,8 +214,9 @@ Rules every typed core enforces for its own resources, enforced once by the engi
 
 ## 7. Intended differences and open findings of kogn-io/arknet#744
 
-Every row is named by a case of the comparison test of its resource type; a row with an id is a
-`Deviation` of that class's `DeviationList`, which fails when no case names it any more. A row
+Every row is named by a case of the comparison test of its resource type; a row with an id other
+than an open finding is a `Deviation` of that class's `DeviationList`, which fails when no case names
+it any more; an open finding is pinned by a case that states the difference itself. A row
 without an id differs in the way the operation is composed, not in the graph or the refusal: the
 case pins that the composed path writes the same graph. Classes live in package `comparison` of
 `arknet-resource-access-adapter-kogniordf`.
