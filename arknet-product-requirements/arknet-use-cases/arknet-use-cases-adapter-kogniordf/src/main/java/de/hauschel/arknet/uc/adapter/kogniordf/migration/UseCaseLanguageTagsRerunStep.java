@@ -10,12 +10,12 @@ import de.hauschel.arknet.persistence.SchemaMigration;
 import de.hauschel.arknet.persistence.SchemaMigrationStep;
 
 /**
- * Runs {@code 0230-use-case-language-tags} again on a dataset that recorded it in an earlier migration. Before the
- * migration read the project's default language from the project registry, it looked for it in
- * the project's own dataset, which never carries it: on every project with a default language it
- * left the texts untagged, reported "the project has no default language" and was recorded as
- * done. On a dataset where it runs in the same migration as this step, it has seen the language
- * already and this step does nothing; on a healed dataset it change nothing either.
+ * Runs {@code 0230-use-case-language-tags} again on a dataset that recorded it in an earlier
+ * migration. Before the migration read the project's default language from the project registry, it
+ * looked for it in the project's own dataset, which never carries it: on every project with a
+ * default language it left the texts untagged, reported "the project has no default language" and
+ * was recorded as done. On a dataset where it runs in the same migration as this step, it has seen
+ * the language already and this step does nothing; on a healed dataset it changes nothing either.
  */
 public final class UseCaseLanguageTagsRerunStep implements SchemaMigrationStep {
 
