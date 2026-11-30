@@ -47,6 +47,7 @@ final class FakeBatch implements ResourceBatch {
 
     @Override
     public ReadableGraph slice(final IRI subject) {
+        FakeReader.requireNoFragment(subject);
         Graph slice = RDF_FACTORY.createGraph();
         store.stream()
                 .filter(triple -> triple.getSubject() instanceof IRI iri
@@ -87,11 +88,13 @@ final class FakeBatch implements ResourceBatch {
 
     @Override
     public void update(final IRI subject, final ReadableGraph slice, final ReadableGraph context) {
+        FakeReader.requireNoFragment(subject);
         updated.put(subject, slice);
     }
 
     @Override
     public void delete(final IRI subject, final String code) {
+        FakeReader.requireNoFragment(subject);
         deleted.add(subject);
     }
 

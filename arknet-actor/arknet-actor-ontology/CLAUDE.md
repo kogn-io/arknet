@@ -2,7 +2,7 @@
 
 Ontologiemodul des Bounded Context "Akteur" (BC-4 im Store): die Published Language des Kontexts als Turtle, nur `.ttl`-Ressourcen, kein Java.
 Live sind `arknet-actor.ttl` (Ontologie: Actor-Taxonomie und Role) und `actor-shapes.ttl` (Shapes von Actor und Role).
-`parked/` haelt `arknet-process.ttl`, `process-shapes.ttl` und `sparql/process-queries.sparql` (Prozess-Vokabular im selben Namespace, ohne Konsument): ohne lebenden Konsumenten, nicht veroeffentlicht, nicht im Index.
+`parked/` haelt `arknet-process.ttl`, `process-shapes.ttl` und `sparql/process-queries.sparql` (Prozess-Vokabular im selben Namespace, ohne Konsument): ohne lebenden Konsumenten, nicht im Index, aber wie jede `.ttl` unter `src/main/resources/` veroeffentlicht.
 `META-INF/arknet/ontology.index` nennt die live Dateien mit absolutem Classpath-Namen, eine je Zeile; `OntologyIndexListsEveryShippedFileTest` haelt ihn gegen den Modulinhalt fest.
 Die Classpath-Namen sind Vertrag und haengen nicht daran, welches Modul eine Datei liefert.
 Im Compile-Scope haengen allein `arknet-actor-register-adapter-kogniordf` daran, die ihre Dateien per Classpath-Namen in ihr SHACL-Gate laden.

@@ -219,7 +219,7 @@ public class ConstraintService
         Objects.requireNonNull(code, "code");
         // The reference check (does a requirement or use case still point at this constraint via
         // oslc_rm:constrainedBy?) is the out-adapter's business - it is the only side that can
-        // traverse the store's other named graphs. Mirrors ActorService#delete.
+        // read the slices other resources hold in the content graph. Mirrors ActorService#delete.
         repository.delete(projectId, code);
     }
 

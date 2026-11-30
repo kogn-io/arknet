@@ -416,6 +416,11 @@ public final class ReadService implements ReadResources, ResourceHistory, ListRe
                 return Resolution.failed("<" + iri + "> is part of <" + iri.substring(0, fragment)
                         + ">; read that resource, it renders the nodes of its slice in place");
             }
+            if (fragment >= 0) {
+                return Resolution.failed("<" + iri + "> names no resource, the IRI of a resource carries no '#';"
+                        + " it is a term of the ontology, which describe explains, or part of a resource that"
+                        + " does not exist");
+            }
             return Resolution.of(RDF_FACTORY.createIRI(iri));
         }
 

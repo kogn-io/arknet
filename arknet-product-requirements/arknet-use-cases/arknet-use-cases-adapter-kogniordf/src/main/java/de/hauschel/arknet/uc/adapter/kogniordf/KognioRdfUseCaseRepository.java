@@ -75,8 +75,9 @@ import de.hauschel.arknet.uc.domain.UseCaseReferencedException;
  *
  * <p>Maps a {@link UseCase} to an {@code arkreq:UseCase} whose subject IRI is the opaque
  * {@link UseCaseId} (minted once by a {@code ResourceIdFactory}, never
- * derived from the business code), stored in one named graph shared by all use cases of a
- * project. The {@code dcterms:identifier} triple carries the human-readable
+ * derived from the business code), stored as its own slice in the project's one content graph,
+ * which every resource type shares and the type clause of each query tells apart.
+ * The {@code dcterms:identifier} triple carries the human-readable
  * {@link UseCaseCode} ({@code UC1}) - identity and label are deliberately different triples on
  * the same subject.</p>
  *
@@ -182,9 +183,9 @@ import de.hauschel.arknet.uc.domain.UseCaseReferencedException;
  * {@link UseCaseConcurrentlyModifiedException}, mirroring
  * {@code KognioRdfRequirementRepository}. There is no unconditional update: every correction to
  * an already-created use case goes through the compare-and-set guard. Either write otherwise
- * replaces the subject and all its derived step resources wholesale - the {@code deleteExisting}
- * query below stays this adapter's own business, since the funnel's write methods only know a
- * generic {@code body}, not the step-following delete a use case's opaque steps need.</p>
+ * replaces the subject's slice wholesale - the subject and every step and extension under it as a
+ * fragment of its IRI - through the funnel; what this adapter keeps of the old slice it reads
+ * before building the new one.</p>
  *
  * <p><strong>SHACL write-gate.</strong> The gate mechanics - validate before the write
  * transaction opens, {@link WriteConstraintViolationException} on a violation, nothing
@@ -435,7 +436,7 @@ public class KognioRdfUseCaseRepository implements UseCaseRepository {
                                 extensionFragments(fragments, draft, useCase.extensions(), stableExtensionPrefixLength));
                         Graph candidate = withChildren(graph, subjectIri, useCase, stepTagByPosition,
                                 extensionTagByPosition, newStepIriByPosition, newExtensionStepIriByPosition);
-                        // Capture usesTerm/constrainedBy edges deleteExisting is about to wipe but
+                        // Capture usesTerm/constrainedBy edges the slice replacement is about to drop but
                         // that UseCase#usesTerms()/#constrainedBy() (and therefore graph, built
                         // from useCase.usesTerms()/constrainedBy() above) could never have carried
                         // in the first place: both shapes carry sh:nodeKind sh:IRI, but that only
@@ -456,7 +457,7 @@ public class KognioRdfUseCaseRepository implements UseCaseRepository {
                         List<RDFTerm> unjoinableConstrainedBy = tx.select(selectUnjoinableConstrainedBy)
                                 .map(row -> termOf(row, "constraint"))
                                 .toList();
-                        // Capture what deleteExisting is about to wipe but graph is not itself
+                        // Capture what the slice replacement is about to drop but graph is not itself
                         // rewriting: every title/goal/scope/trigger/precondition/postcondition
                         // literal whose language tag differs from its own *Tag parameter, and
                         // every main-flow-step/extension-step text literal (keyed by POSITION, not
@@ -1108,11 +1109,11 @@ public class KognioRdfUseCaseRepository implements UseCaseRepository {
     }
 
     /**
-     * Reads a use case's current state together with its concurrency token: the core scalar
-     * fields and the head itself come from one query call - one snapshot, the load-bearing
-     * guarantee, mirroring {@code KognioRdfRequirementRepository#findCurrentByCode}.
-     * {@code supportingRoles}/{@code steps}/{@code extensions} still come from later, independent
-     * reads inside {@link #buildUseCase} - safe precisely because a later read can only be
+     * Reads a use case's current state together with its concurrency token: the token is read
+     * first, in a read transaction of its own, and every field after it - that order is the
+     * load-bearing guarantee. The scalar fields and
+     * {@code supportingRoles}/{@code steps}/{@code extensions} come from later, independent
+     * reads inside this method and {@link #buildUseCase} - safe precisely because a later read can only be
      * fresher, never staler, than the head: a funnel write landing in between moves the head, so
      * the subsequent {@link #compareAndUpdate} then fails its comparison and the caller re-reads
      * instead of overwriting a state it never actually saw.

@@ -463,8 +463,9 @@ the data of exactly one registered project, so the project boundary is the data
 boundary: two projects share no requirement, no use case, not one glossary term.
 Default location `~/.arknet/rdf`, configurable via `arknet.rdf.storage`.
 
-**Managing the model:** through the store-based BC tools (`req_*`, `term_*`,
-`uc_*`, `bc_*`, `adr_*`) -- not by text-editing a `.ttl`. SHACL validation applies uniformly at
+**Managing the model:** through the generic `submit` tool -- a Turtle document of
+activities, applied whole or not at all; `describe` explains each resource type with a
+runnable example -- not by text-editing a `.ttl`. SHACL validation applies uniformly at
 the store's write gate: an invalid write is rejected and nothing is persisted.
 
 **Upgrading from the per-component layout:** a store written before the
@@ -538,19 +539,19 @@ truth anymore.
 | `arknet-product-requirements` | Context parent of the Bounded Context "Product & Requirements" (`packaging=pom`, aggregation only): holds the vocabulary module `arknet-product-requirements-shared`, the ontology module `arknet-product-requirements-ontology` plus the `arknet-requirements` and `arknet-use-cases` components below |
 | `arknet-product-requirements-shared` | Vocabulary module shared by `arknet-requirements` and `arknet-use-cases`: `RequirementCode`, `ConstraintCode`, and the context's one `TermRef` |
 | `arknet-product-requirements-ontology` | Ontology module of the Bounded Context "Product & Requirements" (.ttl resources only, no Java): `arknet-requirements.ttl` and `requirements-shapes.ttl`, listed in `META-INF/arknet/ontology.index` |
-| `arknet-requirements` | Component: requirement and constraint lifecycle (core + kognio-rdf out-adapter + MCP/Spring AI in-adapter) |
-| `arknet-use-cases` | Component: flow-oriented Cockburn use cases (core + kognio-rdf out-adapter + MCP/Spring AI in-adapter) |
+| `arknet-requirements` | Component: requirement and constraint lifecycle (core + kognio-rdf out-adapter) |
+| `arknet-use-cases` | Component: flow-oriented Cockburn use cases (core + kognio-rdf out-adapter) |
 | `arknet-domain-modelling` | Context parent of the Bounded Context "Domain Modelling" (`packaging=pom`, aggregation only): holds the vocabulary module `arknet-domain-modelling-shared`, the ontology module `arknet-domain-modelling-ontology` plus the `arknet-ubiquitous-language` and `arknet-bounded-context` components below |
 | `arknet-domain-modelling-shared` | Vocabulary module shared by `arknet-ubiquitous-language` and `arknet-bounded-context`: `TermCode` |
 | `arknet-domain-modelling-ontology` | Ontology module of the Bounded Context "Domain Modelling" (.ttl resources only, no Java): `arknet-ddd.ttl`, `ul-shapes.ttl` and `arknet-shapes.ttl`, listed in `META-INF/arknet/ontology.index` |
-| `arknet-ubiquitous-language` | Component: glossary terms as SKOS Concepts (core + kognio-rdf out-adapter + MCP/Spring AI in-adapter) |
-| `arknet-bounded-context` | Component: BoundedContext lifecycle, assigns glossary terms to a domain cut (core + kognio-rdf out-adapter + MCP/Spring AI in-adapter) |
+| `arknet-ubiquitous-language` | Component: glossary terms as SKOS Concepts (core + kognio-rdf out-adapter) |
+| `arknet-bounded-context` | Component: BoundedContext lifecycle, assigns glossary terms to a domain cut (core + kognio-rdf out-adapter) |
 | `arknet-architecture-decisions` | Context parent of the Bounded Context "Architecture & Decisions" (`packaging=pom`, aggregation only): holds the ontology module `arknet-architecture-decisions-ontology` and the one component `arknet-adr` below; no vocabulary module (ADR-57) |
 | `arknet-architecture-decisions-ontology` | Ontology module of the Bounded Context "Architecture & Decisions" (.ttl resources only, no Java): `arknet-architecture.ttl` and `architecture-shapes.ttl`, listed in `META-INF/arknet/ontology.index` |
 | `arknet-adr` | Component of the Bounded Context "Architecture & Decisions" (core + kognio-rdf out-adapter + MCP/Spring AI in-adapter): architecture decision records -- context, decision, and consequences/considered options as their own positioned resources (each with a classification: consequence type POSITIVE/NEGATIVE/NEUTRAL, considered-option outcome CHOSEN/REJECTED), plus the edges to the requirement a decision addresses, the bounded context it affects, the glossary terms it uses (`arkarch:usesTerm`, kogn-io/arknet#393), and its successor (`arkarch:supersededBy`, written on the superseded decision together with its SUPERSEDED status). Store-backed: arknet's own decisions live in this component, and `docs/adr-export/` carries their reproducible, committed export |
 | `arknet-actor` | Context parent of the Bounded Context "Actor" (`packaging=pom`, aggregation only): holds the ontology module `arknet-actor-ontology` and the one component `arknet-actor-register` below; no vocabulary module (ADR-57) |
 | `arknet-actor-ontology` | Ontology module of the Bounded Context "Actor" (.ttl resources only, no Java): `arknet-actor.ttl` and `actor-shapes.ttl`, listed in `META-INF/arknet/ontology.index` |
-| `arknet-actor-register` | Component of the Bounded Context "Actor" (core + kognio-rdf out-adapter + MCP/Spring AI in-adapter): actors as resources of their own -- human, system, legal and group actors that act on the system under description or hold an interest in it, plus `Role` as a second, independent resource type. `arknet-use-cases` resolves a use case's `primaryRole`/`supportingRoles` against this component's role register by `ROLE-N` code; the glossary's former optional actor facet has been removed without replacement |
+| `arknet-actor-register` | Component of the Bounded Context "Actor" (core + kognio-rdf out-adapter): actors as resources of their own -- human, system, legal and group actors that act on the system under description or hold an interest in it, plus `Role` as a second, independent resource type. `arknet-use-cases` resolves a use case's `primaryRole`/`supportingRoles` against this component's role register by `ROLE-N` code; the glossary's former optional actor facet has been removed without replacement |
 | `arknet-project-registry` | Context parent of the Bounded Context "Project Registry" (`packaging=pom`, aggregation only): holds the ontology module `arknet-project-registry-ontology` and the one component `arknet-project` below; no vocabulary module (ADR-57) |
 | `arknet-project-registry-ontology` | Ontology module of the Bounded Context "Project Registry" (.ttl resources only, no Java): `arknet-project.ttl` and `project-shapes.ttl`, listed in `META-INF/arknet/ontology.index` |
 | `arknet-project` | Component of the Bounded Context "Project Registry" (core + kognio-rdf out-adapter + MCP/Spring AI in-adapter): the project registry, mapping a client's opaque anchor to the project whose dataset holds its data, and the operations on a project's dataset as a whole (`project_delete`, `project_adopt`, the backup `project_export`); unlike the other contexts it is not itself project-scoped |
@@ -570,7 +571,7 @@ truth anymore.
 
 Modular layout under the namespace `https://w3id.org/arknet/`:
 
-Active modules (consumed by a bounded context or a component). Each Maven module named below lists its live files in `META-INF/arknet/ontology.index`; generic resource access finds the files of the bounded contexts through these indices. The `w3id.org/arknet/` redirect resolves `core`, `ddd`, `provenance`, `project`, `requirements` and `process` (to `arknet-actor.ttl`); it has no route for `architecture` or `resource`:
+Active modules (consumed by a bounded context or a component). Each Maven module named below lists its live files in `META-INF/arknet/ontology.index`; generic resource access finds the files of the bounded contexts through these indices. The `w3id.org/arknet/` redirect maps a namespace `<name>` to the published `arknet-<name>.ttl` of the same name (`core`, `ddd`, `actor`, `requirements`, `provenance`, `project`, `architecture`, `resource`, `privacy`, `process`):
 
 | Module | Maven module | Prefix | Concepts |
 |--------|--------------|--------|----------|
@@ -583,7 +584,7 @@ Active modules (consumed by a bounded context or a component). Each Maven module
 | `arknet-architecture.ttl` | `arknet-architecture-decisions-ontology` | `arkarch:` | ADR, its text properties (`context`, `decision`, `status`), consequences (`statement`) and considered options (`rationale`, `outcome`), the supersededBy/supersedes/relatedTo/addressesRequirement/affectsContext/usesTerm relations and the five ADRStatus individuals -- the ISO-42010 slice `arknet-adr` actually writes. Namespace shared with the parked `arknet-architecture_parked.ttl` below |
 | `arknet-resource.ttl` | `arknet-ontology` | `arkres:` | Activity and its kinds Create, Update, AddTo, RemoveFrom, UpdateIn, Delete with their properties, and the rule data the shape files carry for generic access (ResourceType, codePrefix, childKind, orderedBy, and the status rules initialStatus, Transition/transition with fromStatus, toStatus and condition, deletableIn, and the before/after rules FieldGroup/fieldGroup with groupField and editableIn, immutable, and Default/default with defaultField, defaultValue and today, and the reading hint labelField) -- the vocabulary of `arknet-resource-access`, not the namespace of a Bounded Context; no resource of the model is typed with one of its classes |
 
-Parked modules (under `src/main/resources/parked/` of the Maven module named, no BC consumes them yet, not published):
+Parked modules (under `src/main/resources/parked/` of the Maven module named, no BC consumes them yet; published like every other `.ttl`, but not listed in an `ontology.index`):
 
 | Module | Maven module | Prefix | Concepts |
 |--------|--------------|--------|----------|

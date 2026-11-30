@@ -15,7 +15,8 @@ oder einer Komponente referenziert werden (Axiome/Shapes geladen ueber `AXIOMS_R
 `KognioRdf*RepositoryFactory`-Klassen, oder wie bei `arknet-project.ttl` und `arknet-resource.ttl` als Vokabular-Quelle
 gegen `ArkprjVocabulary` bzw. `ArkresVocabulary` per Architecture-Test abgeglichen). `parked/` haelt Module ohne
 lebenden Konsumenten (kein BC, keine Komponente, keine Java-Referenz) -- Ontologie existiert, wird aber (noch) nicht
-gebraucht und ist darum auch nicht unter `w3id.org/arknet/` veroeffentlicht. Verschieben zurueck
+gebraucht; veroeffentlicht wird sie trotzdem, weil `publish-ontology.yml` jede `.ttl` unter `src/main/resources/`
+mitnimmt, `parked/` eingeschlossen. Verschieben zurueck
 nach `src/main/resources/` erst, wenn ein BC oder eine Komponente das Modul tatsaechlich konsumiert.
 
 Die Shape-Dateien der Modellressourcen in den vier Kontext-Ontologiemodulen tragen neben den Shapes Regeldaten des generischen Ressourcenzugriffs im Namespace `arkres:` (`arknet-resource.ttl`): welche Klassen Ressourcentypen sind und mit welchem Praefix ihr fachlicher Code beginnt (an der Klasse), welche Felder ihre Kinder besitzen und nach welcher Property diese geordnet sind (an der Property-Shape).

@@ -61,9 +61,10 @@ import de.hauschel.arknet.req.domain.ResourceAlreadyExistsException;
  * lives inside the same requirements bounded context, not a separate one, so it shares this
  * module rather than getting a hexagon of its own.
  *
- * <p>Maps a {@link Constraint} to its opaque {@link ConstraintId} as the subject IRI, stored in
- * one named graph ({@code CONSTRAINTS_GRAPH}, separate from {@code REQUIREMENTS_GRAPH} - a
- * constraint is its own resource, not a field on a requirement): four mandatory triples
+ * <p>Maps a {@link Constraint} to its opaque {@link ConstraintId} as the subject IRI, stored as
+ * its own slice in the project's one content graph, beside the requirements - a constraint is its
+ * own resource, not a field on a requirement, and its type clause tells it apart from them: four
+ * mandatory triples
  * (identifier, type, title, statement). Both writes run through the shared {@link VersionedWriteFunnel}
  * (the very same instance {@link KognioRdfRequirementRepository} uses, wired by the composition
  * root over {@link KognioRdfRequirementRepositoryFactory#buildFunnel}), so every write of a constraint

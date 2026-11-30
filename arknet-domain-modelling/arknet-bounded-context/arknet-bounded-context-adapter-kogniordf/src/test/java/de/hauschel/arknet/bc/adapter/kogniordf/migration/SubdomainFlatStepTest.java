@@ -140,6 +140,30 @@ class SubdomainFlatStepTest {
     }
 
     @Test
+    void aClassificationOutsideTheThreeSubdomainTypesIsLeftUnchangedAndReported() {
+        // given
+        Graph content = parse(context(1, partOf(1, "Subdomain")) + context(2, partOf(2, "Subdomain"))
+                + node(1, "Subdomain", " ; ddd:subdomainType <https://example.org/Core>")
+                + node(2, "Subdomain", " ; ddd:subdomainType \"core\""));
+        Set<String> before = lines(content);
+
+        // when
+        List<String> notes = apply(content);
+
+        // then
+        assertEquals(before, lines(content));
+        assertEquals(List.of(
+                "left " + BC_1 + " partOf " + BC_1 + "#Subdomain in place: its classification "
+                        + "https://example.org/Core is none of " + DDD + "CoreDomain, " + DDD + "SupportingDomain, "
+                        + DDD + "GenericDomain",
+                "left " + BC_2 + " partOf " + BC_2 + "#Subdomain in place: its classification "
+                        + "\"core\"^^<http://www.w3.org/2001/XMLSchema#string>"
+                        + " is none of "
+                        + DDD + "CoreDomain, " + DDD + "SupportingDomain, " + DDD + "GenericDomain"), notes);
+        assertEquals(List.of(), violations(content));
+    }
+
+    @Test
     void aPartOfEdgeToARealDomainIsLeftUnchangedAndReported() {
         // given
         Graph content = parse(context(1, " ; ddd:partOf <https://example.org/domain/retail>")

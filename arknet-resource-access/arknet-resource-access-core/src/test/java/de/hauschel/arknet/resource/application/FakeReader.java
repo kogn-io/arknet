@@ -50,10 +50,18 @@ final class FakeReader implements ResourceReader {
         return reading.apply(new InMemory());
     }
 
+    /** The precondition kognio-rdf enforces on every resource IRI it reads: no {@code #}. */
+    static void requireNoFragment(final IRI resource) {
+        if (resource.getIRIString().indexOf('#') >= 0) {
+            throw new IllegalArgumentException("proxy IRI must not contain a fragment: " + resource.getIRIString());
+        }
+    }
+
     private final class InMemory implements Snapshot {
 
         @Override
         public ReadableGraph slice(final IRI resource) {
+            requireNoFragment(resource);
             Graph slice = RDF_FACTORY.createGraph();
             content.stream().filter(triple -> triple.getSubject() instanceof IRI subject
                     && (subject.equals(resource)
@@ -115,11 +123,13 @@ final class FakeReader implements ResourceReader {
 
         @Override
         public Optional<Deletion> deletion(final IRI resource) {
+            requireNoFragment(resource);
             return Optional.ofNullable(deletions.get(resource));
         }
 
         @Override
         public List<HistoryEntry> history(final IRI resource) {
+            requireNoFragment(resource);
             return histories.getOrDefault(resource, List.of());
         }
 

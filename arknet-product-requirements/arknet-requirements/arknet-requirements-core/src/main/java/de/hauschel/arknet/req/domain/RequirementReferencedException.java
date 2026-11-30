@@ -14,10 +14,10 @@ import de.hauschel.arknet.kernel.ProjectId;
  * (kogn-io/arknet#566) - mirrors {@link ConstraintReferencedException} exactly.
  *
  * <p>Four incoming edges hold a requirement, written by three different bounded contexts into
- * three different named graphs: {@code arkarch:addressesRequirement} (a decision),
+ * the project's one content graph: {@code arkarch:addressesRequirement} (a decision),
  * {@code arkreq:realises} (a use-case step), {@code oslc_rm:satisfies} (a use case) and
- * {@code arkreq:dependsOn} (another requirement). One graph-spanning reference check finds any of
- * them.</p>
+ * {@code arkreq:dependsOn} (another requirement). One reference check over that graph finds any
+ * of them.</p>
  */
 public class RequirementReferencedException extends RuntimeException {
 

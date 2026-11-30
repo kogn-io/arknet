@@ -24,7 +24,8 @@ time.
 
 arknet's own decisions about its own build -- Bounded Context cuts, storage
 choices, persistence mechanics and so on -- are recorded exclusively in
-arknet's own store, via the `adr_*` MCP tools, not as Markdown files in
+arknet's own store -- written through the `describe`/`submit` MCP tools, read
+through `resource_list`/`resource_get`, checked with `adr_check` -- not as Markdown files in
 this repository.
 
 - **`docs/adr-export/`** is a generated snapshot of that store, not a second

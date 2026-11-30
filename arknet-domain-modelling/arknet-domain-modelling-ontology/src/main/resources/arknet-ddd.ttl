@@ -1,6 +1,6 @@
 ##############################################################################
 #  arknet – Architecture Knowledge Net
-#  DDD Ontology  ·  Version 0.2.0
+#  DDD Ontology  ·  Version 0.3.0
 #
 #  Namespace  : https://w3id.org/arknet/ddd#
 #  License    : CC-BY-4.0
@@ -32,12 +32,12 @@
     owl:imports      <https://w3id.org/arknet/core> ;
     dcterms:title       "arknet DDD Ontology"@en ;
     dcterms:description "BoundedContext with the strategic classification of its subdomain, plus the Context Mapping relationship layer (ContextRelationship, RelationshipType)."@en ;
-    dcterms:version     "0.2.0" ;
+    dcterms:version     "0.3.0" ;
     dcterms:created     "2026-07-29"^^xsd:date ;
     dcterms:rights      "CC-BY-4.0" ;
     vann:preferredNamespacePrefix "arkddd" ;
     vann:preferredNamespaceUri    "https://w3id.org/arknet/ddd#" ;
-    owl:versionInfo     "0.2.0" .
+    owl:versionInfo     "0.3.0" .
 
 
 ##############################################################################

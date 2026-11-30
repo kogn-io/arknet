@@ -351,8 +351,9 @@ public interface AdrRepository {
      * current write shape, an ordinary forward read on the decision itself), and a reverse read of
      * the pre-#357 {@code arkarch:supersedes} triple a store-first record may still carry
      * (written on the <em>superseding</em> decision, back when that direction was the one asserted).
-     * Nothing writes the legacy shape any more, but nothing migrates it away either - a project with
-     * decisions superseded before this issue keeps reading correctly. In the common case (every
+     * Nothing writes the legacy shape any more, and the schema migration step
+     * {@code 0110-adr-supersedes-direction} turns it into the forward edge when a store opens; the
+     * reverse read stays for a triple that step left in place. In the common case (every
      * decision written under the current model) this returns at most one code, since
      * {@code arkarch:supersededBy} carries {@code sh:maxCount 1}; the legacy source is what can make
      * it more than one.</p>

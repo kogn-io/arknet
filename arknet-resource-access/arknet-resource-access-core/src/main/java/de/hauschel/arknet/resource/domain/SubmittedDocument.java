@@ -41,6 +41,7 @@ import io.kogn.rdf.terms.vocab.VocabRdf;
 public final class SubmittedDocument {
 
     private static final RDF RDF_FACTORY = new SimpleRdf();
+    private static final char FRAGMENT = '#';
     private static final IRI OBJECT = RDF_FACTORY.createIRI(ArkresVocabulary.OBJECT);
     private static final IRI SET = RDF_FACTORY.createIRI(ArkresVocabulary.SET);
     private static final IRI CLEAR = RDF_FACTORY.createIRI(ArkresVocabulary.CLEAR);
@@ -164,6 +165,14 @@ public final class SubmittedDocument {
         if (!(object instanceof IRI target)) {
             problems.add("the " + ArkresVocabulary.OBJECT + " of an activity of type " + kind
                     + " is the IRI of an existing resource, not " + object);
+            return Optional.empty();
+        }
+        if (target.getIRIString().indexOf(FRAGMENT) >= 0) {
+            problems.add("the " + ArkresVocabulary.OBJECT + " of an activity of type " + kind
+                    + " is the IRI of an existing resource, which carries no '#'; <" + target.getIRIString()
+                    + "> names a term of the ontology or a child inside a resource: change a child with "
+                    + ArkresVocabulary.UPDATE_IN + " or " + ArkresVocabulary.REMOVE_FROM
+                    + " on the resource holding it");
             return Optional.empty();
         }
         return switch (kind) {

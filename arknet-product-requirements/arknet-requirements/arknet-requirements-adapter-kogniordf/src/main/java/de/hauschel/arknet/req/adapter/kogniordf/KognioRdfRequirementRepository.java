@@ -84,7 +84,8 @@ import de.hauschel.arknet.req.domain.UnsupportedRequirementStatusException;
  *
  * <p>Maps a {@link Requirement} to its opaque {@link RequirementId} as the subject IRI (minted
  * once by a {@code ResourceIdFactory}, never derived from the
- * business code), stored in one named graph shared by all requirements: five mandatory triples
+ * business code), stored as its own slice in the project's one content graph, which every
+ * resource type shares and the type clause of each query tells apart: five mandatory triples
  * (identifier, type, title, description, status) plus one or more mandatory
  * {@code arkreq:acceptanceCriterion} edges ({@code 1..n}, testable "Done when ..." criteria) to
  * own, positioned {@code arkreq:AcceptanceCriterion} resources (issue #266, mirroring
@@ -1880,8 +1881,8 @@ public class KognioRdfRequirementRepository implements RequirementRepository {
 
     /**
      * Adds every constraint referenced by {@code constraintIris} to {@code assertedContext},
-     * copying its triples wholesale straight out of {@link KognioRdfConstraintRepository}'s own
-     * named graph ({@code CONSTRAINTS_GRAPH}).
+     * copying its triples wholesale straight out of the slice {@link KognioRdfConstraintRepository}
+     * wrote in the content graph.
      *
      * <p><strong>Different from {@code usesTerm}'s bare type assertion.</strong> A term's shape
      * lives in a different {@code .ttl} file the requirements gate never loads, so asserting only
@@ -1897,7 +1898,7 @@ public class KognioRdfRequirementRepository implements RequirementRepository {
      * <p><strong>Consequence: a constrainedBy edge is re-verified, not merely trusted.</strong>
      * Unlike a {@code usesTerm} edge to a term that no longer exists (which this adapter still
      * persists, see {@link #termIriFor}'s callers), a {@code constrainedBy} edge to a constraint
-     * that carries no triples in {@code CONSTRAINTS_GRAPH} contributes nothing here and therefore
+     * that carries no triples in the content graph contributes nothing here and therefore
      * fails {@code sh:class} at write time. This is unreachable via the MCP tools -
      * {@code req_link_constraint} always resolves an existing, immutable {@link Constraint} via
      * {@code ConstraintRepository#findByCode} first - and only reachable via a store-first
