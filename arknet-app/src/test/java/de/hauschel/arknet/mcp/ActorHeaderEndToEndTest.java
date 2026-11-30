@@ -12,6 +12,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -53,6 +54,13 @@ class ActorHeaderEndToEndTest {
             + "@prefix skos: <http://www.w3.org/2004/02/skos/core#> .\n";
 
     private static final Pattern SESSION_HEADER = Pattern.compile("(?i)mcp-session-id");
+
+    private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(30);
+
+    private static final String ORDER = "[] a arkres:Create ; arkres:object _:t .\n"
+            + "_:t a skos:Concept ; skos:prefLabel \"Order\"@en ; skos:definition \"A request.\"@en .\n";
+
+    private static final String LIST_TERMS = "{\"type\":\"skos:Concept\"}";
 
     @TempDir
     static Path storage;
@@ -109,12 +117,16 @@ class ActorHeaderEndToEndTest {
         McpSession unknownActor = open("ACTOR-99");
 
         // when
-        String answer = unknownActor.submit("[] a arkres:Create ; arkres:object _:t .\n"
-                + "_:t a skos:Concept ; skos:prefLabel \"Order\"@en ; skos:definition \"A request.\"@en .\n");
+        String answer = unknownActor.submit(ORDER);
 
-        // then
+        // then: the write is refused and leaves nothing behind - the same document, written
+        // without the header afterwards, receives the first code and is the one term listed
         assertThat(answer).contains("\"isError\":true").contains("ACTOR-99");
-        assertThat(unknownActor.call("resource_list", "{\"type\":\"skos:Concept\"}")).doesNotContain("TERM-1");
+        McpSession withoutActor = open(null);
+        String before = withoutActor.call("resource_list", LIST_TERMS);
+        assertThat(before).doesNotContain("\"isError\":true").doesNotContain("TERM-");
+        assertThat(code(withoutActor.submit(ORDER), "TERM")).isEqualTo("TERM-1");
+        assertThat(withoutActor.call("resource_list", LIST_TERMS)).contains("TERM-1").doesNotContain("TERM-2");
     }
 
     private McpSession open(final String actor) throws IOException, InterruptedException {
@@ -137,6 +149,7 @@ class ActorHeaderEndToEndTest {
                 .header("Content-Type", "application/json")
                 .header("Accept", "application/json, text/event-stream")
                 .header("X-Arknet-Project-Anchor", anchor)
+                .timeout(REQUEST_TIMEOUT)
                 .POST(HttpRequest.BodyPublishers.ofString(body));
         if (session != null) {
             request.header("Mcp-Session-Id", session);

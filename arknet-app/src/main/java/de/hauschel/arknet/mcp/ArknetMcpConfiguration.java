@@ -772,9 +772,9 @@ public class ArknetMcpConfiguration {
     }
 
     /**
-     * The stale-translation signal every {@code *_update} tool that writes a multilingual field
-     * appends to its answer (kogn-io/arknet#474) - one mechanism for all seven of them, wired here
-     * rather than copied into each bounded context.
+     * The stale-translation signal an update tool that writes a multilingual field appends to its
+     * answer (kogn-io/arknet#474) - its one consumer is {@code project_update}, wired here rather
+     * than inside the project registry.
      *
      * <p>It sits in the composition root for the same reason {@link #projectResolver} does: the
      * question "which languages does this field already carry" is answered generically, out of
@@ -916,7 +916,7 @@ public class ArknetMcpConfiguration {
     }
 
     /**
-     * Stamps the server version onto every failing tool call, across all seven hexagons at once
+     * Stamps the server version onto every failing tool call, across every tool bean class at once
      * (issue #194). Declared {@code static} because a {@link org.springframework.beans.factory.config.BeanPostProcessor}
      * is instantiated before ordinary beans; {@link ServerVersion} is therefore taken as a
      * provider and resolved on the first failure rather than during wiring.
