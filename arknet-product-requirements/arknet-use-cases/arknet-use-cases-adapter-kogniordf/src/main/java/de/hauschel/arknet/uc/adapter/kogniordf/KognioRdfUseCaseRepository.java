@@ -640,11 +640,11 @@ public class KognioRdfUseCaseRepository implements UseCaseRepository {
 
     /**
      * Reads every existing literal of {@code subject} on {@code predicateIri} whose language tag
-     * differs from {@code writtenTag}, inside the live write transaction, before
-     * {@code deleteExisting} would otherwise wipe them along with the rest of the subject's
+     * differs from {@code writtenTag}, inside the live write transaction, before the funnel's
+     * slice replacement would otherwise wipe them along with the rest of the subject's
      * triples. Mirrors {@code KognioRdfTermRepository#deleteTriplesOfLanguage}'s scoping logic,
-     * inverted into a capture-and-reattach rather than a targeted delete, because this class's
-     * {@code deleteExisting} is an unconditional whole-subject-and-steps wipe, not a per-predicate
+     * inverted into a capture-and-reattach rather than a targeted delete, because the slice
+     * replacement is an unconditional whole-subject-and-steps wipe, not a per-predicate
      * patch.
      *
      * @param writtenTag the tag of the literal {@code graph} is about to (re)write for this
@@ -934,12 +934,11 @@ public class KognioRdfUseCaseRepository implements UseCaseRepository {
      * {@link VersionedWriteFunnel#delete}: {@link #rejectIfReferenced} runs first, inside the funnel's own
      * write transaction, and only once it finds nothing pointing at the use case does the body
      * remove the subject's and its steps' triples wholesale. Mirrors
-     * {@code KognioRdfConstraintRepository#delete}, with {@code adr_delete}'s child-resource
-     * {@code UNION} for the steps.
+     * {@code KognioRdfConstraintRepository#delete}.
      *
-     * <p>The step traversal is the same one {@code write}'s {@code deleteExisting} runs: a step's
-     * IRI is opaque and sits nowhere below the use case's own, so only following
-     * {@code mainStep}/{@code extensionStep} reaches it. A step's outgoing
+     * <p>The steps go with the use case because they are part of its slice: each step and
+     * extension is a fragment of the use case's IRI (ADR-64), so the funnel's delete removes them
+     * together with the subject, the same slice a write replaces. A step's outgoing
      * {@code arkreq:realises} edge goes with the step; the requirement it named stays, since
      * only the step's own triples are removed, never the target's.</p>
      */

@@ -1063,7 +1063,7 @@ class KognioRdfUseCaseRepositoryTest {
      * leave the store with exactly the new edges - the old {@code primaryRole} gone rather than
      * lingering next to the new one (which would breach {@code arkreq:primaryRole}'s
      * {@code sh:maxCount 1} on the next write), and a cleared {@code supportingRoles} list gone
-     * entirely. The subject is rebuilt by identity, so this is what {@code deleteExisting} is for;
+     * entirely. The subject's slice is replaced wholesale by identity, so this is what that replacement is for;
      * the test pins it because {@code uc_update} is now a caller that actually changes these two.
      */
     @Test

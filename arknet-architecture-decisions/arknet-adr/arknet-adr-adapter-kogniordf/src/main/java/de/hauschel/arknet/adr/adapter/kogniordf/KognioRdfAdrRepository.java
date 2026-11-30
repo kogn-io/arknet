@@ -541,9 +541,10 @@ public class KognioRdfAdrRepository implements AdrRepository {
      * and the variants of the removed position go with it.</li>
      * </ul>
      *
-     * <p>{@code deleteExisting} follows both {@code arkarch:consequence}/{@code arkarch:consideredOption}
-     * edges and deletes the pointed-at child's own triples (the UNION hop, mirrors
-     * {@code KognioRdfRequirementRepository}'s {@code acceptanceCriterion} traversal).</p>
+     * <p>The slice the funnel replaces includes every consequence and considered option: each is a
+     * fragment of the decision's IRI (ADR-64), so the old children's triples go with the old slice,
+     * and a surviving child keeps its fragment IRI (mirrors {@code KognioRdfRequirementRepository}'s
+     * acceptance criteria).</p>
      */
     private Graph replaceTriples(DatasetTx tx, ReadableGraph draft, IRI subjectIri, String subject, Graph graph,
             boolean exists, String nameTag, String contextTag, String decisionTag, String defaultTag,
@@ -632,7 +633,7 @@ public class KognioRdfAdrRepository implements AdrRepository {
 
     /**
      * Every existing literal of {@code subject} on {@code predicateIri} whose language tag differs
-     * from {@code writtenTag}, captured before {@code deleteExisting} wipes them. Mirrors
+     * from {@code writtenTag}, captured before the slice replacement wipes them. Mirrors
      * {@code KognioRdfRequirementRepository#otherLanguageLiterals} exactly, including the issue #258
      * sweep of a stale untagged sibling when {@code writtenTag} equals {@code defaultTag}.
      */
