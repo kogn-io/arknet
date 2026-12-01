@@ -11,7 +11,7 @@
     </parent>
 
     <artifactId>arknet-model-evaluation-core</artifactId>
-    <description>Pure hexagon interior: the traced graph, the store checks, the in-ports the tools call and the out-port through which the published language is read. Technology-neutral.</description>
+    <description>Pure hexagon interior: the traced graph, the store checks, the check of the decision corpus (adr_check), the in-ports the tools call and the out-ports through which the published language is read (ModelSnapshots, ResourceHandleLookup, DecisionRecords). Technology-neutral.</description>
 
     <dependencies>
         <dependency>
