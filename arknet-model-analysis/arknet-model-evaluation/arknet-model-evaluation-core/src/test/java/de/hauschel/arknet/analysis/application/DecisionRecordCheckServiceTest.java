@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Fred Hauschel
 
-package de.hauschel.arknet.adr.application;
+package de.hauschel.arknet.analysis.application;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -11,46 +11,39 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 
-import de.hauschel.arknet.adr.application.port.in.AdrDetail;
-import de.hauschel.arknet.adr.application.port.in.CheckAdrs.CheckReport;
-import de.hauschel.arknet.adr.application.port.in.CheckAdrs.Rule;
-import de.hauschel.arknet.adr.application.port.in.CheckAdrs.Severity;
-import de.hauschel.arknet.adr.application.port.in.ListAdrs;
-import de.hauschel.arknet.adr.domain.Adr;
-import de.hauschel.arknet.adr.domain.AdrCode;
-import de.hauschel.arknet.adr.domain.AdrId;
-import de.hauschel.arknet.adr.domain.AdrStatus;
-import de.hauschel.arknet.adr.domain.BoundedContextRef;
-import de.hauschel.arknet.adr.domain.Consequence;
-import de.hauschel.arknet.adr.domain.ConsequenceType;
-import de.hauschel.arknet.adr.domain.ConsideredOption;
-import de.hauschel.arknet.adr.domain.OptionOutcome;
-import de.hauschel.arknet.adr.domain.RequirementRef;
-import de.hauschel.arknet.adr.domain.TermRef;
+import de.hauschel.arknet.analysis.domain.DecisionCorpus;
+import de.hauschel.arknet.analysis.domain.DecisionRecord;
+import de.hauschel.arknet.analysis.domain.DecisionRecord.Consequence;
+import de.hauschel.arknet.analysis.domain.DecisionRecord.ConsideredOption;
+import de.hauschel.arknet.analysis.domain.DecisionRecordCheck.Report;
+import de.hauschel.arknet.analysis.domain.DecisionRecordCheck.Rule;
+import de.hauschel.arknet.analysis.domain.DecisionRecordCheck.Severity;
+import de.hauschel.arknet.kernel.DisplayLocale;
 import de.hauschel.arknet.kernel.ProjectId;
-import de.hauschel.arknet.kernel.ResourceId;
 
 /**
- * Rule-by-rule tests for {@link AdrCheckService}: one per check {@code adr_check} carries, one per
+ * Rule-by-rule tests for the check behind {@code adr_check}: one per check it carries, one per
  * pattern it must deliberately stay silent about, plus the ordering and the two-class split the
- * report promises (kogn-io/arknet#387). Driven through a fake {@link ListAdrs} handing over
- * hand-built decisions - the read path this service borrows instead of a repository of its own,
- * which is what lets a test say "this corpus" in three lines.
+ * report promises (kogn-io/arknet#387). Driven through a fake {@code DecisionRecords} out-port
+ * handing over hand-built records, which is what lets a test say "this corpus" in three lines.
  */
-class AdrCheckServiceTest {
+class DecisionRecordCheckServiceTest {
 
     private static final ProjectId PROJECT = new ProjectId("test-project");
-    private static final RequirementRef FR_1 =
-            new RequirementRef(ResourceId.of("https://w3id.org/arknet/id/fr-1"));
-    private static final BoundedContextRef BC_1 =
-            new BoundedContextRef(ResourceId.of("https://w3id.org/arknet/id/bc-1"));
-    private static final TermRef TERM_1 = new TermRef(ResourceId.of("https://w3id.org/arknet/id/term-1"));
+    private static final DisplayLocale LOCALE = new DisplayLocale(Locale.ENGLISH, Locale.ENGLISH);
+    private static final String FR_1 = "https://w3id.org/arknet/id/fr-1";
+    private static final String BC_1 = "https://w3id.org/arknet/id/bc-1";
 
-    private final List<AdrDetail> corpus = new ArrayList<>();
-    private final AdrCheckService service = new AdrCheckService((projectId, displayLocale) -> corpus);
+    private final List<DecisionRecord> corpus = new ArrayList<>();
+    private int recordedCount = -1;
+    private final DecisionRecordCheckService service = new DecisionRecordCheckService(
+            (projectId, displayLocale) -> new DecisionCorpus(corpus,
+                    recordedCount < 0 ? corpus.size() : recordedCount));
 
     @Test
     void reportsADecisionDateOnAProposedDecisionAsAFact() {
@@ -58,7 +51,7 @@ class AdrCheckServiceTest {
         record(draft(1).addressing(FR_1).decidedOn(LocalDate.of(2026, 8, 24)));
 
         // when
-        CheckReport report = service.check(PROJECT, null);
+        Report report = service.check(PROJECT, LOCALE);
 
         // then
         assertTrue(has(report, "ADR-1", Rule.DECISION_DATE_WHILE_PROPOSED), report.findings().toString());
@@ -70,7 +63,7 @@ class AdrCheckServiceTest {
         // given an ACCEPTED record - that transition is exactly where the date is written
         record(draft(1).accepted().addressing(FR_1).decidedOn(LocalDate.of(2026, 8, 24)));
 
-        assertFalse(has(service.check(PROJECT, null), "ADR-1", Rule.DECISION_DATE_WHILE_PROPOSED));
+        assertFalse(has(service.check(PROJECT, LOCALE), "ADR-1", Rule.DECISION_DATE_WHILE_PROPOSED));
     }
 
     @Test
@@ -78,11 +71,11 @@ class AdrCheckServiceTest {
         // given a record with neither list populated
         record(draft(1).addressing(FR_1));
 
-        CheckReport report = service.check(PROJECT, null);
+        Report report = service.check(PROJECT, LOCALE);
 
         assertTrue(has(report, "ADR-1", Rule.NO_CONSEQUENCE), report.findings().toString());
         assertTrue(has(report, "ADR-1", Rule.NO_CONSIDERED_OPTION), report.findings().toString());
-        // the very wording adr_add/adr_update append inline (kogn-io/arknet#448)
+        // the wording the presentation shows unchanged
         assertEquals("no consequence recorded", Rule.NO_CONSEQUENCE.label());
         assertEquals("no considered option recorded", Rule.NO_CONSIDERED_OPTION.label());
     }
@@ -93,7 +86,7 @@ class AdrCheckServiceTest {
         record(draft(1).addressing(FR_1).options(rejectedOption()));
         record(draft(2).accepted().addressing(FR_1).options(rejectedOption()));
 
-        CheckReport report = service.check(PROJECT, null);
+        Report report = service.check(PROJECT, LOCALE);
 
         // then only the taken decision is missing a choice - PROPOSED means nothing is chosen yet
         assertFalse(has(report, "ADR-1", Rule.NO_CHOSEN_OPTION), report.findings().toString());
@@ -106,15 +99,15 @@ class AdrCheckServiceTest {
         // once as NO_CONSIDERED_OPTION; a second finding would count the same gap twice
         record(draft(1).accepted().addressing(FR_1));
 
-        assertFalse(has(service.check(PROJECT, null), "ADR-1", Rule.NO_CHOSEN_OPTION));
+        assertFalse(has(service.check(PROJECT, LOCALE), "ADR-1", Rule.NO_CHOSEN_OPTION));
     }
 
     @Test
     void reportsADecisionThatHangsInTheModelByNothing() {
-        // given a record with no addressesRequirement and no affectsContext, only a used term
-        record(draft(1).using(TERM_1));
+        // given a record with neither an addressesRequirement nor an affectsContext edge
+        record(draft(1));
 
-        assertTrue(has(service.check(PROJECT, null), "ADR-1", Rule.NO_OUTWARD_EDGE));
+        assertTrue(has(service.check(PROJECT, LOCALE), "ADR-1", Rule.NO_OUTWARD_EDGE));
     }
 
     @Test
@@ -122,7 +115,7 @@ class AdrCheckServiceTest {
         record(draft(1).addressing(FR_1));
         record(draft(2).affecting(BC_1));
 
-        CheckReport report = service.check(PROJECT, null);
+        Report report = service.check(PROJECT, LOCALE);
 
         assertFalse(has(report, "ADR-1", Rule.NO_OUTWARD_EDGE), report.findings().toString());
         assertFalse(has(report, "ADR-2", Rule.NO_OUTWARD_EDGE), report.findings().toString());
@@ -133,7 +126,7 @@ class AdrCheckServiceTest {
         // given prose naming a store code that does not exist and a file-record number that never will
         record(draft(1).addressing(FR_1).decision("Supersedes ADR-99 and refines ADR-098."));
 
-        CheckReport report = service.check(PROJECT, null);
+        Report report = service.check(PROJECT, LOCALE);
 
         assertTrue(hasEvidence(report, Rule.UNRESOLVED_DECISION_REFERENCE, "ADR-99"), report.findings().toString());
         assertTrue(hasEvidence(report, Rule.UNRESOLVED_DECISION_REFERENCE, "ADR-098"), report.findings().toString());
@@ -146,7 +139,7 @@ class AdrCheckServiceTest {
         record(draft(2).addressing(FR_1).context("Continues where ADR-1 left off."));
         record(draft(3).addressing(FR_1).context("Continues where ADR-1 left off.").relatedTo("ADR-1"));
 
-        CheckReport report = service.check(PROJECT, null);
+        Report report = service.check(PROJECT, LOCALE);
 
         assertTrue(has(report, "ADR-2", Rule.DECISION_REFERENCE_WITHOUT_EDGE), report.findings().toString());
         assertFalse(has(report, "ADR-3", Rule.DECISION_REFERENCE_WITHOUT_EDGE), report.findings().toString());
@@ -156,7 +149,7 @@ class AdrCheckServiceTest {
     void staysSilentAboutARecordNamingItsOwnCode() {
         record(draft(1).addressing(FR_1).decision("ADR-1 replaces the hand-written note."));
 
-        CheckReport report = service.check(PROJECT, null);
+        Report report = service.check(PROJECT, LOCALE);
 
         assertFalse(has(report, "ADR-1", Rule.DECISION_REFERENCE_WITHOUT_EDGE), report.findings().toString());
         assertFalse(has(report, "ADR-1", Rule.UNRESOLVED_DECISION_REFERENCE), report.findings().toString());
@@ -166,7 +159,7 @@ class AdrCheckServiceTest {
     void suspectsATrackerReferenceWhereverItStands() {
         record(draft(1).addressing(FR_1).context("Raised in #123.").decision("Closes kogn-io/arknet#456."));
 
-        CheckReport report = service.check(PROJECT, null);
+        Report report = service.check(PROJECT, LOCALE);
 
         assertTrue(hasEvidence(report, Rule.TRACKER_REFERENCE, "#123"), report.findings().toString());
         assertTrue(hasEvidence(report, Rule.TRACKER_REFERENCE, "#456"), report.findings().toString());
@@ -179,7 +172,7 @@ class AdrCheckServiceTest {
                 .context("Bound to 127.0.0.1 only.")
                 .decision("Serve on localhost:47331, never on port 8080."));
 
-        CheckReport report = service.check(PROJECT, null);
+        Report report = service.check(PROJECT, LOCALE);
 
         assertTrue(hasEvidence(report, Rule.ADDRESS_LITERAL, "127.0.0.1"), report.findings().toString());
         assertTrue(hasEvidence(report, Rule.ADDRESS_LITERAL, "localhost:47331"), report.findings().toString());
@@ -195,7 +188,7 @@ class AdrCheckServiceTest {
                 .decision("The export is currently regenerated by hand.")
                 .consequences(consequence("No importer exists so far.")));
 
-        CheckReport report = service.check(PROJECT, null);
+        Report report = service.check(PROJECT, LOCALE);
 
         assertTrue(hasField(report, Rule.STATUS_PROSE, "decision"), report.findings().toString());
         assertTrue(hasField(report, Rule.STATUS_PROSE, "consequence 1"), report.findings().toString());
@@ -206,7 +199,7 @@ class AdrCheckServiceTest {
     void suspectsGermanStatusProseAsWell() {
         record(draft(1).addressing(FR_1).decision("Der Export wird derzeit von Hand erzeugt."));
 
-        assertTrue(hasEvidenceIgnoringCase(service.check(PROJECT, null), Rule.STATUS_PROSE, "derzeit"));
+        assertTrue(hasEvidenceIgnoringCase(service.check(PROJECT, LOCALE), Rule.STATUS_PROSE, "derzeit"));
     }
 
     @Test
@@ -215,7 +208,7 @@ class AdrCheckServiceTest {
         record(draft(2).addressing(FR_1).name("Store the ADR export under docs/"));
         record(draft(3).addressing(FR_1).name("Use an embedded triple store"));
 
-        CheckReport report = service.check(PROJECT, null);
+        Report report = service.check(PROJECT, LOCALE);
 
         assertTrue(hasEvidence(report, Rule.POSSIBLE_DUPLICATE, "ADR-1"), report.findings().toString());
         // reported once, on the later record - not a second time in the other direction
@@ -228,12 +221,12 @@ class AdrCheckServiceTest {
         record(draft(10).addressing(FR_1).decision("Raised in #7."));
         record(draft(2).addressing(FR_1));
 
-        CheckReport report = service.check(PROJECT, null);
+        Report report = service.check(PROJECT, LOCALE);
 
         assertEquals(2, report.checkedCount());
         // ADR-10 after ADR-2, not before it as string order would have it
         assertEquals(List.of("ADR-2", "ADR-2", "ADR-10", "ADR-10", "ADR-10"),
-                report.findings().stream().map(finding -> finding.code().value()).toList());
+                report.findings().stream().map(finding -> finding.code()).toList());
         assertTrue(report.facts().stream().allMatch(finding -> finding.rule().severity() == Severity.FACT));
         assertEquals(1, report.suspicions().size(), report.suspicions().toString());
     }
@@ -244,11 +237,11 @@ class AdrCheckServiceTest {
         // "reviewed" if the boundary of the check did not travel with it
         record(draft(1).accepted().addressing(FR_1)
                 .consequences(consequence("Reading a decision no longer needs the repository"))
-                .options(new ConsideredOption(1, "Keep the files", "Two truths", OptionOutcome.REJECTED),
-                        new ConsideredOption(2, "Move to the store", "One truth", OptionOutcome.CHOSEN))
+                .options(new ConsideredOption(1, "Keep the files", "Two truths", false),
+                        new ConsideredOption(2, "Move to the store", "One truth", true))
                 .decidedOn(LocalDate.of(2026, 8, 24)));
 
-        CheckReport report = service.check(PROJECT, null);
+        Report report = service.check(PROJECT, LOCALE);
 
         assertEquals(List.of(), report.findings());
         assertFalse(report.notChecked().isEmpty());
@@ -258,8 +251,34 @@ class AdrCheckServiceTest {
 
     @Test
     void rejectsNullArguments() {
-        assertThrows(NullPointerException.class, () -> service.check(null, null));
-        assertThrows(NullPointerException.class, () -> new AdrCheckService(null));
+        assertThrows(NullPointerException.class, () -> service.check(null, LOCALE));
+        assertThrows(NullPointerException.class, () -> new DecisionRecordCheckService(null));
+    }
+
+    @Test
+    void carriesHowManyRecordedDecisionsCouldNotBeRead() {
+        // given three recorded decisions of which only one could be read
+        record(draft(1).addressing(FR_1));
+        recordedCount = 3;
+
+        Report report = service.check(PROJECT, LOCALE);
+
+        assertEquals(1, report.checkedCount());
+        assertEquals(2, report.skippedCount());
+    }
+
+    @Test
+    void handsTheChosenLanguageToTheOutPort() {
+        List<DisplayLocale> seen = new ArrayList<>();
+        DecisionRecordCheckService recording = new DecisionRecordCheckService((projectId, displayLocale) -> {
+            seen.add(displayLocale);
+            return new DecisionCorpus(List.of(), 0);
+        });
+
+        recording.check(PROJECT, LOCALE);
+
+        assertEquals(List.of(LOCALE), seen);
+        assertThrows(NullPointerException.class, () -> recording.check(PROJECT, null));
     }
 
     // --- fixtures ----------------------------------------------------------------
@@ -273,56 +292,55 @@ class AdrCheckServiceTest {
     }
 
     private static Consequence consequence(String statement) {
-        return new Consequence(1, statement, ConsequenceType.NEGATIVE);
+        return new Consequence(1, statement);
     }
 
     private static ConsideredOption rejectedOption() {
-        return new ConsideredOption(1, "Keep the files", "Two truths", OptionOutcome.REJECTED);
+        return new ConsideredOption(1, "Keep the files", "Two truths", false);
     }
 
-    private static boolean has(CheckReport report, String code, Rule rule) {
+    private static boolean has(Report report, String code, Rule rule) {
         return report.findings().stream()
-                .anyMatch(finding -> finding.code().value().equals(code) && finding.rule() == rule);
+                .anyMatch(finding -> finding.code().equals(code) && finding.rule() == rule);
     }
 
-    private static boolean hasEvidence(CheckReport report, Rule rule, String evidence) {
+    private static boolean hasEvidence(Report report, Rule rule, String evidence) {
         return report.findings().stream()
                 .anyMatch(finding -> finding.rule() == rule && evidence.equals(finding.evidence()));
     }
 
-    private static boolean hasEvidenceIgnoringCase(CheckReport report, Rule rule, String evidence) {
+    private static boolean hasEvidenceIgnoringCase(Report report, Rule rule, String evidence) {
         return report.findings().stream().anyMatch(finding -> finding.rule() == rule
                 && finding.evidence() != null && finding.evidence().equalsIgnoreCase(evidence));
     }
 
-    private static boolean hasField(CheckReport report, Rule rule, String field) {
+    private static boolean hasField(Report report, Rule rule, String field) {
         return report.findings().stream()
                 .anyMatch(finding -> finding.rule() == rule && field.equals(finding.field()));
     }
 
-    private static long countOf(CheckReport report, Rule rule) {
+    private static long countOf(Report report, Rule rule) {
         return report.findings().stream().filter(finding -> finding.rule() == rule).count();
     }
 
     /**
-     * Builds one {@link AdrDetail} for the corpus under test. A mutable builder rather than a
-     * fourteen-argument constructor call per case: every test here varies one or two fields and
+     * Builds one {@link DecisionRecord} for the corpus under test. A mutable builder rather than an
+     * eleven-argument constructor call per case: every test here varies one or two fields and
      * would otherwise drown the rule it is about in defaults.
      */
     private static final class Draft {
 
         private final int number;
         private String name;
-        private AdrStatus status = AdrStatus.PROPOSED;
+        private DecisionRecord.Status status = DecisionRecord.Status.PROPOSED;
         private String context;
         private String decision;
         private List<Consequence> consequences = List.of();
         private List<ConsideredOption> consideredOptions = List.of();
         private LocalDate decisionDate;
-        private List<RequirementRef> requirements = List.of();
-        private List<BoundedContextRef> contexts = List.of();
-        private List<TermRef> terms = List.of();
-        private List<AdrCode> relatedTo = List.of();
+        private List<String> requirements = List.of();
+        private List<String> contexts = List.of();
+        private Set<String> linked = Set.of();
 
         private Draft(int number) {
             this.number = number;
@@ -332,7 +350,7 @@ class AdrCheckServiceTest {
         }
 
         private Draft accepted() {
-            status = AdrStatus.ACCEPTED;
+            status = DecisionRecord.Status.ACCEPTED;
             return this;
         }
 
@@ -366,31 +384,24 @@ class AdrCheckServiceTest {
             return this;
         }
 
-        private Draft addressing(RequirementRef... values) {
+        private Draft addressing(String... values) {
             requirements = List.of(values);
             return this;
         }
 
-        private Draft affecting(BoundedContextRef... values) {
+        private Draft affecting(String... values) {
             contexts = List.of(values);
             return this;
         }
 
-        private Draft using(TermRef... values) {
-            terms = List.of(values);
-            return this;
-        }
-
         private Draft relatedTo(String... codes) {
-            relatedTo = List.of(codes).stream().map(AdrCode::new).toList();
+            linked = Set.of(codes);
             return this;
         }
 
-        private AdrDetail build() {
-            Adr adr = new Adr(new AdrId(ResourceId.of("https://w3id.org/arknet/id/adr-" + number)),
-                    new AdrCode("ADR-" + number), name, status, context, decision, consequences,
-                    consideredOptions, decisionDate, requirements, contexts, terms, null, List.of());
-            return new AdrDetail(adr, List.of(), List.of(), relatedTo);
+        private DecisionRecord build() {
+            return new DecisionRecord("ADR-" + number, name, status, decisionDate, context, decision,
+                    consequences, consideredOptions, requirements, contexts, linked);
         }
     }
 }

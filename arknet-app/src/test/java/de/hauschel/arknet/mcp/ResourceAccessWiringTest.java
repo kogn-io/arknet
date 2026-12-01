@@ -40,6 +40,7 @@ import de.hauschel.arknet.ul.application.TermService;
 import de.hauschel.arknet.dm.shared.TermCode;
 import de.hauschel.arknet.ul.domain.Term;
 import de.hauschel.arknet.kernel.ProjectId;
+import de.hauschel.arknet.analysis.adapter.mcp.AdrCheckMcpTools;
 import de.hauschel.arknet.mcpsupport.ProjectResolver;
 
 /**
@@ -73,8 +74,7 @@ class ResourceAccessWiringTest {
             "describe", "submit",
             "resource_get", "resource_history", "resource_list", "text_search",
             "store_check", "trace_matrix", "impact_analysis", "orphan_check", "role_usecase_matrix",
-            "term_cooccurrence",
-            "adr_check",
+            "term_cooccurrence", "adr_check",
             "store_overview", "project_export",
             "project_add", "project_adopt", "project_attach_anchor", "project_delete", "project_list",
             "project_rename", "project_update");
@@ -99,6 +99,7 @@ class ResourceAccessWiringTest {
                     assertThat(context).hasSingleBean(ResourceReadMcpTools.class);
                     assertThat(context).hasSingleBean(ResourceListMcpTools.class);
                     assertThat(context).hasSingleBean(TextSearchMcpTools.class);
+                    assertThat(context).hasSingleBean(AdrCheckMcpTools.class);
                     assertThat(toolNames(context))
                             .as("each tool is offered by exactly one bean, and no type-specific tool is left")
                             .containsExactlyInAnyOrderElementsOf(TOOL_SURFACE);

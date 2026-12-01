@@ -1,0 +1,211 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Fred Hauschel
+
+package de.hauschel.arknet.analysis.adapter.mcp;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.ai.mcp.annotation.McpTool;
+
+import de.hauschel.arknet.analysis.application.port.in.CheckDecisionRecords;
+import de.hauschel.arknet.analysis.domain.DecisionRecordCheck;
+import de.hauschel.arknet.analysis.domain.DecisionRecordCheck.Finding;
+import de.hauschel.arknet.analysis.domain.DecisionRecordCheck.Report;
+import de.hauschel.arknet.analysis.domain.DecisionRecordCheck.Rule;
+import de.hauschel.arknet.kernel.DisplayLocale;
+import de.hauschel.arknet.kernel.ProjectId;
+import de.hauschel.arknet.mcpsupport.ProjectResolver;
+import de.hauschel.arknet.mcpsupport.ResolvedProject;
+import de.hauschel.arknet.mcpsupport.UnresolvedProjectAnchorException;
+
+/**
+ * Scaffold- and presentation-level tests for {@link AdrCheckMcpTools} and {@link AdrCheckRenderer}
+ * (kogn-io/arknet#387): that it declares {@code adr_check} and nothing else, guards its
+ * collaborators, routes by anchor like every other tool, and renders a report the way the issue asks
+ * for - two separated classes, and the boundary of the check in the output even when there is
+ * nothing to report. The full-text cases pin the output byte for byte, since agents and the plugin
+ * read it.
+ */
+class AdrCheckMcpToolsTest {
+
+    private static final ProjectId PROJECT = new ProjectId("test-project");
+    private static final String ANCHOR = "/home/dev/projects/test-project";
+    private static final DisplayLocale DAEMON_LOCALE = new DisplayLocale(Locale.ENGLISH, Locale.ENGLISH);
+
+    private static final ProjectResolver PROJECTS = anchor -> {
+        if (ANCHOR.equals(anchor)) {
+            return new ResolvedProject(PROJECT, "en");
+        }
+        throw new UnresolvedProjectAnchorException(anchor, "no project registered for '" + anchor + "'");
+    };
+
+    private final Stub stub = new Stub();
+    private final AdrCheckMcpTools adapter = new AdrCheckMcpTools(stub, PROJECTS, DAEMON_LOCALE);
+
+    @Test
+    void declaresTheOneCheckTool() {
+        List<String> names = Arrays.stream(adapter.getClass().getDeclaredMethods())
+                .map(method -> method.getAnnotation(McpTool.class))
+                .filter(annotation -> annotation != null)
+                .map(McpTool::name)
+                .toList();
+
+        assertEquals(List.of("adr_check"), names);
+    }
+
+    @Test
+    void declaresItselfReadOnly() {
+        McpTool tool = Arrays.stream(adapter.getClass().getDeclaredMethods())
+                .map(method -> method.getAnnotation(McpTool.class))
+                .filter(annotation -> annotation != null)
+                .findFirst()
+                .orElseThrow();
+
+        assertTrue(tool.annotations().readOnlyHint());
+    }
+
+    @Test
+    void rejectsNullCollaborators() {
+        assertThrows(NullPointerException.class, () -> new AdrCheckMcpTools(null, PROJECTS, DAEMON_LOCALE));
+        assertThrows(NullPointerException.class, () -> new AdrCheckMcpTools(stub, null, DAEMON_LOCALE));
+        assertThrows(NullPointerException.class, () -> new AdrCheckMcpTools(stub, PROJECTS, null));
+    }
+
+    @Test
+    void routesByTheExplicitAnchorParameterWhenTheTransportCarriesNone() {
+        adapter.check(null, null, ANCHOR);
+
+        assertEquals(PROJECT, stub.lastProjectId);
+    }
+
+    @Test
+    void rejectsACallThatCarriesNoAnchorAtAll() {
+        assertThrows(UnresolvedProjectAnchorException.class, () -> adapter.check(null, null, null));
+    }
+
+    @Test
+    void passesTheCallersDisplayLocaleThroughAndFallsBackToTheProjectDefault() {
+        adapter.check(null, "de", ANCHOR);
+        assertEquals(Locale.forLanguageTag("de"), stub.lastDisplayLocale.requested());
+        assertEquals(Locale.ENGLISH, stub.lastDisplayLocale.systemDefault());
+
+        adapter.check(null, " ", ANCHOR);
+        assertEquals(Locale.forLanguageTag("en"), stub.lastDisplayLocale.requested());
+    }
+
+    @Test
+    void keepsTheDaemonPreferenceWhenNeitherCallerNorProjectNamesALanguage() {
+        AdrCheckMcpTools withoutDefault = new AdrCheckMcpTools(stub,
+                anchor -> new ResolvedProject(PROJECT, null), DAEMON_LOCALE);
+
+        withoutDefault.check(null, null, ANCHOR);
+
+        assertEquals(DAEMON_LOCALE, stub.lastDisplayLocale);
+    }
+
+    @Test
+    void keepsFactsAndSuspicionsInSeparateBlocks() {
+        // given one finding of each class
+        stub.report = new Report(2, 0, List.of(
+                new Finding("ADR-1", Rule.NO_CONSEQUENCE, null, null),
+                new Finding("ADR-2", Rule.TRACKER_REFERENCE, "decision", "#123")));
+
+        // when
+        String rendered = adapter.check(null, null, ANCHOR);
+
+        // then
+        assertTrue(rendered.contains("2 decisions checked, 1 fact(s), 1 suspicion(s)."), rendered);
+        assertTrue(rendered.contains("- ADR-1: no consequence recorded"), rendered);
+        assertTrue(rendered.contains("- ADR-2: tracker reference (decision: #123)"), rendered);
+        assertTrue(rendered.indexOf("Facts") < rendered.indexOf("Suspicions"), rendered);
+    }
+
+    @Test
+    void namesWhatItDidNotCheckEvenWhenItFoundNothing() {
+        stub.report = new Report(17, 0, List.of());
+
+        String rendered = adapter.check(null, null, ANCHOR);
+
+        assertTrue(rendered.contains("17 decisions checked, nothing found."), rendered);
+        for (String entry : DecisionRecordCheck.NOT_CHECKED) {
+            assertTrue(rendered.contains(entry), rendered);
+        }
+    }
+
+    @Test
+    void rendersAFullReportByteForByte() {
+        stub.report = new Report(3, 2, List.of(
+                new Finding("ADR-1", Rule.NO_CONSEQUENCE, null, null),
+                new Finding("ADR-1", Rule.POSSIBLE_DUPLICATE, null, "ADR-0"),
+                new Finding("ADR-2", Rule.UNRESOLVED_DECISION_REFERENCE, "context", "ADR-99"),
+                new Finding("ADR-3", Rule.STATUS_PROSE, "consequence 1", "currently")));
+
+        String rendered = adapter.check(null, null, ANCHOR);
+
+        assertEquals("""
+                adr_check: 3 decisions checked, 2 fact(s), 2 suspicion(s).
+                (2 decisions skipped: unresolvable store-first status or supersededBy data - see server logs)
+
+                Facts (decidable as stated):
+                - ADR-1: no consequence recorded
+                - ADR-2: names a decision this project does not hold (context: ADR-99)
+
+                Suspicions (worth a look, a reader decides):
+                - ADR-1: near-identical title to another decision (ADR-0)
+                - ADR-3: status prose - true when written, silently false later (consequence 1: currently)
+
+                Not checked here - these need a reader:
+                - whether a record carries more than one decision - the independence test
+                - whether two records contradict one another
+                - whether a consequence is substantial or merely dutiful
+                - whether the other language variant carries the same pattern - this run read one""",
+                rendered);
+    }
+
+    @Test
+    void rendersAnEmptyCorpusAndASingleSkippedDecisionByteForByte() {
+        stub.report = new Report(0, 1, List.of());
+
+        String rendered = adapter.check(null, null, ANCHOR);
+
+        assertEquals("""
+                adr_check: no decisions recorded.
+                (1 decision skipped: unresolvable store-first status or supersededBy data - see server logs)
+
+                Not checked here - these need a reader:
+                - whether a record carries more than one decision - the independence test
+                - whether two records contradict one another
+                - whether a consequence is substantial or merely dutiful
+                - whether the other language variant carries the same pattern - this run read one""",
+                rendered);
+    }
+
+    @Test
+    void saysOneDecisionInTheSingular() {
+        stub.report = new Report(1, 0, List.of());
+
+        assertTrue(adapter.check(null, null, ANCHOR).startsWith("adr_check: 1 decision checked, nothing found.\n"));
+    }
+
+    /** Stub of the check in-port, recording what it was asked. */
+    private static final class Stub implements CheckDecisionRecords {
+
+        private Report report = new Report(0, 0, List.of());
+        private ProjectId lastProjectId;
+        private DisplayLocale lastDisplayLocale;
+
+        @Override
+        public Report check(final ProjectId projectId, final DisplayLocale displayLocale) {
+            lastProjectId = projectId;
+            lastDisplayLocale = displayLocale;
+            return report;
+        }
+    }
+}

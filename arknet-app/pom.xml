@@ -95,13 +95,8 @@
         </dependency>
 
         <!-- ADR-Hexagon: Out-Adapter Repository samt Kern ueber den geteilten DatasetLifecycle;
-             der MCP-Adapter traegt nur noch adr_check. Der Kern loest Requirement-/BoundedContext-
-             Referenzen gegen denselben Projekt-Store auf (Cross-BC-Lookup). -->
-        <dependency>
-            <groupId>de.hauschel.arknet</groupId>
-            <artifactId>arknet-adr-adapter-mcp</artifactId>
-            <version>${project.version}</version>
-        </dependency>
+             ohne MCP-Adapter, adr_check liegt in der Modellanalyse. Der Kern loest Requirement-/
+             BoundedContext-Referenzen gegen denselben Projekt-Store auf (Cross-BC-Lookup). -->
         <dependency>
             <groupId>de.hauschel.arknet</groupId>
             <artifactId>arknet-adr-adapter-kogniordf</artifactId>

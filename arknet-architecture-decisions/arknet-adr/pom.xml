@@ -17,7 +17,6 @@
     <modules>
         <module>arknet-adr-core</module>
         <module>arknet-adr-adapter-kogniordf</module>
-        <module>arknet-adr-adapter-mcp</module>
     </modules>
 
     <dependencyManagement>
@@ -25,11 +24,6 @@
             <dependency>
                 <groupId>de.hauschel.arknet</groupId>
                 <artifactId>arknet-adr-core</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>de.hauschel.arknet</groupId>
-                <artifactId>arknet-adr-adapter-mcp</artifactId>
                 <version>${project.version}</version>
             </dependency>
         </dependencies>
