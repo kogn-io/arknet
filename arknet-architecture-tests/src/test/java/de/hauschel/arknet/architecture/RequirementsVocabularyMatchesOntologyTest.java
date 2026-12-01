@@ -31,8 +31,9 @@ import de.hauschel.arknet.persistence.ArkreqVocabulary;
  * traverses), so the two directions are not symmetric and the asymmetry is written down, not
  * smoothed over. Every {@code arkreq:} constant must be declared by {@code arknet-requirements.ttl}
  * (a rename on either side turns this red); every constant from a foreign namespace
- * ({@code skos:}, {@code oslc_rm:}) must be named by the ontology or by
- * {@code requirements-shapes.ttl}, except the three glossary relations in {@link #FOREIGN_WITHOUT_MENTION}. Every {@code arkreq:} term the ontology declares and no constant
+ * ({@code dcterms:}, {@code skos:}, {@code oslc_rm:}) must be named by the ontology or by
+ * {@code requirements-shapes.ttl}, except the four glossary terms in {@link #FOREIGN_WITHOUT_MENTION}.
+ * Every {@code arkreq:} term the ontology declares and no constant
  * names is listed in {@link #DECLARED_WITHOUT_CONSTANT} with the reason; the list is compared for
  * equality, so a new ontology term or a new constant forces a decision here.</p>
  *
