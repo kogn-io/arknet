@@ -1,0 +1,69 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Fred Hauschel
+
+package de.hauschel.arknet.mcp.report.rendered;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.stream.Collectors;
+
+import de.hauschel.arknet.mcp.report.Block;
+import de.hauschel.arknet.mcp.report.BusinessCodes;
+import de.hauschel.arknet.mcp.report.CardLabels;
+import de.hauschel.arknet.mcp.report.ModelCard;
+import de.hauschel.arknet.mcp.report.ModelSection;
+import de.hauschel.arknet.mcp.report.ProseMarkdown;
+import de.hauschel.arknet.mcp.report.RichText;
+import de.hauschel.arknet.resource.application.port.in.RenderedResource;
+import de.hauschel.arknet.resource.application.port.in.RenderedValue;
+
+/**
+ * The role cards, built from rendered {@code arkact:Role} resources.
+ */
+public final class RoleCardMapper {
+
+    static final String SECTION_TITLE = "Roles";
+
+    private RoleCardMapper() {
+    }
+
+    /**
+     * @param roles the rendered roles, in any order
+     * @return the section, its cards ordered by business code
+     */
+    public static ModelSection section(final List<RenderedResource> roles) {
+        final List<ModelCard> cards = roles.stream()
+                .sorted(Comparator.comparing(RenderedResource::handle, BusinessCodes.ORDER))
+                .map(RoleCardMapper::card)
+                .toList();
+        return new ModelSection(SECTION_TITLE, "roles",
+                "the named functions someone or something may act or hold an interest in, independent "
+                        + "of who currently fills them", cards);
+    }
+
+    /**
+     * @param role a rendered role
+     * @return its card, with the actors that fill it by code and name
+     */
+    public static ModelCard card(final RenderedResource role) {
+        final List<Block> blocks = new ArrayList<>();
+        final String description = Fields.optionalText(role.fields(), ModelFields.CORE_DESCRIPTION);
+        if (description != null) {
+            blocks.add(ProseMarkdown.prose(CardLabels.DESCRIPTION, description, RichText::plain));
+        }
+        blocks.add(ProseMarkdown.prose(CardLabels.FILLED_BY,
+                filledByText(Fields.referencesByIri(role.fields(), ModelFields.FILLED_BY)), RichText::plain));
+        return new ModelCard(role.handle(), Fields.requiredText(role, ModelFields.NAME), role.iri(), List.of(),
+                blocks);
+    }
+
+    private static String filledByText(final List<RenderedValue.Reference> actors) {
+        if (actors.isEmpty()) {
+            return CardLabels.UNFILLED;
+        }
+        return actors.stream()
+                .map(actor -> "%s (%s)".formatted(actor.handle(), actor.label()))
+                .collect(Collectors.joining(", "));
+    }
+}

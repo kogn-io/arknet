@@ -34,7 +34,7 @@ import de.hauschel.arknet.analysis.domain.LabelMentions;
  * <p><strong>A card never links to itself.</strong> ADR-7's own text saying "unlike ADR-7" would
  * render as a link back to the card the reader is already on; that is noise, not navigation.</p>
  */
-final class CodeReferences {
+public final class CodeReferences {
 
     private CodeReferences() {
     }
@@ -43,7 +43,7 @@ final class CodeReferences {
      * @param sections the assembled sections, in reading order
      * @return the same sections with every prose run's code mentions marked up; input untouched
      */
-    static List<ModelSection> markUp(final List<ModelSection> sections) {
+    public static List<ModelSection> markUp(final List<ModelSection> sections) {
         Objects.requireNonNull(sections, "sections");
         final Map<String, Target> targets = targets(sections);
         if (targets.isEmpty()) {

@@ -1,0 +1,170 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Fred Hauschel
+
+package de.hauschel.arknet.mcp.report.rendered;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
+import de.hauschel.arknet.kernel.ResourceId;
+import de.hauschel.arknet.mcp.report.Badge;
+import de.hauschel.arknet.mcp.report.Block;
+import de.hauschel.arknet.mcp.report.BulletItem;
+import de.hauschel.arknet.mcp.report.BusinessCodes;
+import de.hauschel.arknet.mcp.report.Glossary;
+import de.hauschel.arknet.mcp.report.ModelCard;
+import de.hauschel.arknet.mcp.report.ModelSection;
+import de.hauschel.arknet.mcp.report.ProseMarkdown;
+import de.hauschel.arknet.mcp.report.Ref;
+import de.hauschel.arknet.mcp.report.UnmentionedTerms;
+import de.hauschel.arknet.resource.application.port.in.RenderedField;
+import de.hauschel.arknet.resource.application.port.in.RenderedResource;
+import de.hauschel.arknet.resource.application.port.in.RenderedValue;
+
+/**
+ * The decision-record cards, built from rendered {@code arkarch:ADR} resources.
+ *
+ * <p>The generic read path has no notion of a record the cores could not materialise, so the
+ * section never carries the "skipped" note the core-built one adds for them.</p>
+ */
+public final class AdrCardMapper {
+
+    static final String SECTION_TITLE = "Architecture Decisions";
+    static final String CONSEQUENCES_LABEL = "Consequences";
+    static final String CONSIDERED_OPTIONS_LABEL = "Considered options";
+
+    private static final String NEUTRAL = "Neutral";
+
+    private AdrCardMapper() {
+    }
+
+    /**
+     * @param adrs     the rendered decision records, in any order
+     * @param glossary the project's glossary
+     * @return the section, its cards ordered by business code
+     */
+    public static ModelSection section(final List<RenderedResource> adrs, final Glossary glossary) {
+        final List<ModelCard> cards = adrs.stream()
+                .sorted(Comparator.comparing(RenderedResource::handle, BusinessCodes.ORDER))
+                .map(adr -> card(adr, glossary))
+                .toList();
+        return new ModelSection(SECTION_TITLE, "architecture-decisions",
+                "decisions made, their status, what they replace and what they relate to", cards);
+    }
+
+    /**
+     * @param adr      a rendered decision record
+     * @param glossary the project's glossary
+     * @return its card
+     */
+    public static ModelCard card(final RenderedResource adr, final Glossary glossary) {
+        final String context = Fields.requiredText(adr, ModelFields.ADR_CONTEXT);
+        final String decision = Fields.requiredText(adr, ModelFields.ADR_DECISION);
+        final List<RenderedValue.Child> consequences = Fields.children(adr.fields(), ModelFields.ADR_CONSEQUENCE);
+        final List<RenderedValue.Child> options = Fields.children(adr.fields(), ModelFields.ADR_CONSIDERED_OPTION);
+
+        final List<Badge> badges = new ArrayList<>();
+        adr.status().ifPresent(status -> badges.add(new Badge(Badge.Kind.Known.STATUS, Fields.humanise(status))));
+        final Set<ResourceId> linked = Fields.referencesByIri(adr.fields(), ModelFields.ADR_USES_TERM).stream()
+                .map(term -> ResourceId.of(term.iri()))
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+
+        final List<String> texts = new ArrayList<>();
+        texts.add(context);
+        texts.add(decision);
+        consequences.forEach(consequence -> texts.add(statement(consequence)));
+        options.forEach(option -> {
+            texts.add(Fields.text(option.fields(), ModelFields.NAME).orElse(""));
+            texts.add(Fields.text(option.fields(), ModelFields.OPTION_RATIONALE).orElse(""));
+        });
+
+        final List<Block> blocks = new ArrayList<>();
+        blocks.add(ProseMarkdown.prose("Context", context, text -> glossary.markUp(text, linked)));
+        blocks.add(ProseMarkdown.prose("Decision", decision, text -> glossary.markUp(text, linked)));
+        addConsequences(blocks, consequences, glossary, linked);
+        addConsideredOptions(blocks, options, glossary, linked);
+        Fields.text(adr.fields(), ModelFields.ADR_DECISION_DATE)
+                .ifPresent(date -> blocks.add(Block.Prose.plain("Decision date", date)));
+        addRefs(blocks, "Addresses requirements",
+                Fields.referencesByIri(adr.fields(), ModelFields.ADDRESSES_REQUIREMENT));
+        addRefs(blocks, "Affects contexts", Fields.referencesByIri(adr.fields(), ModelFields.AFFECTS_CONTEXT));
+        final List<RenderedField> relations = Stream.concat(adr.fields().stream(), adr.otherStatements().stream())
+                .toList();
+        addRefs(blocks, "Supersedes", byRunningNumber(relations, ModelFields.SUPERSEDES));
+        addRefs(blocks, "Superseded by", byRunningNumber(relations, ModelFields.SUPERSEDED_BY));
+        addRefs(blocks, "Related to", byRunningNumber(relations, ModelFields.RELATED_TO));
+        UnmentionedTerms.addTo(blocks, linked, glossary, texts, "Uses terms", "not named in the text");
+        return new ModelCard(adr.handle(), Fields.requiredText(adr, ModelFields.NAME), adr.iri(), badges, blocks);
+    }
+
+    /**
+     * The decisions a relation names, by running number. {@code supersedes} is the inverse of the
+     * stored {@code supersededBy}, and {@code relatedTo} is symmetric: the engine merges the edges
+     * pointing at the record in, but outside the shaped fields, so both lists are read.
+     */
+    private static List<RenderedValue.Reference> byRunningNumber(final List<RenderedField> relations,
+            final String iri) {
+        return Fields.references(relations, iri).stream()
+                .collect(Collectors.toMap(RenderedValue.Reference::iri, reference -> reference, (first, second) -> first,
+                        LinkedHashMap::new))
+                .values().stream()
+                .sorted(Comparator.comparing(RenderedValue.Reference::handle, BusinessCodes.ORDER))
+                .toList();
+    }
+
+    private static void addRefs(final List<Block> blocks, final String label,
+            final List<RenderedValue.Reference> references) {
+        if (!references.isEmpty()) {
+            blocks.add(new Block.Refs(label, references.stream()
+                    .map(reference -> Ref.of(reference.handle(), reference.iri()))
+                    .toList()));
+        }
+    }
+
+    private static String statement(final RenderedValue.Child consequence) {
+        return Fields.text(consequence.fields(), ModelFields.CONSEQUENCE_STATEMENT).orElse("");
+    }
+
+    private static void addConsequences(final List<Block> blocks, final List<RenderedValue.Child> consequences,
+            final Glossary glossary, final Set<ResourceId> linked) {
+        if (consequences.isEmpty()) {
+            return;
+        }
+        final List<BulletItem> items = new ArrayList<>();
+        for (int index = 0; index < consequences.size(); index++) {
+            final RenderedValue.Child consequence = consequences.get(index);
+            final String type = Fields.reference(consequence.fields(), ModelFields.CONSEQUENCE_TYPE)
+                    .map(Fields::humanise)
+                    .orElse(NEUTRAL);
+            items.add(new BulletItem(Fields.position(consequence, index),
+                    ProseMarkdown.inline(statement(consequence), text -> glossary.markUp(text, linked)),
+                    new Badge(Badge.Kind.Known.CONSEQUENCE, type), null));
+        }
+        blocks.add(new Block.Bullets(CONSEQUENCES_LABEL, items));
+    }
+
+    private static void addConsideredOptions(final List<Block> blocks, final List<RenderedValue.Child> options,
+            final Glossary glossary, final Set<ResourceId> linked) {
+        if (options.isEmpty()) {
+            return;
+        }
+        final List<BulletItem> items = new ArrayList<>();
+        for (int index = 0; index < options.size(); index++) {
+            final RenderedValue.Child option = options.get(index);
+            final Badge outcome = Fields.reference(option.fields(), ModelFields.OPTION_OUTCOME)
+                    .map(value -> new Badge(Badge.Kind.Known.OUTCOME, Fields.humaniseOutcome(value)))
+                    .orElseGet(() -> new Badge(new Badge.Kind.Custom("outcome"), "Unclassified"));
+            items.add(new BulletItem(Fields.position(option, index),
+                    ProseMarkdown.inline(Fields.text(option.fields(), ModelFields.OPTION_RATIONALE).orElse(""),
+                            text -> glossary.markUp(text, linked)),
+                    outcome, Fields.text(option.fields(), ModelFields.NAME).orElse(null)));
+        }
+        blocks.add(new Block.Bullets(CONSIDERED_OPTIONS_LABEL, items));
+    }
+}

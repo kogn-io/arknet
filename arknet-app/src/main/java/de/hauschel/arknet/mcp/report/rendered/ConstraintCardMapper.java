@@ -1,0 +1,53 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Fred Hauschel
+
+package de.hauschel.arknet.mcp.report.rendered;
+
+import java.util.Comparator;
+import java.util.List;
+
+import de.hauschel.arknet.mcp.report.Badge;
+import de.hauschel.arknet.mcp.report.Block;
+import de.hauschel.arknet.mcp.report.BusinessCodes;
+import de.hauschel.arknet.mcp.report.CardLabels;
+import de.hauschel.arknet.mcp.report.ModelCard;
+import de.hauschel.arknet.mcp.report.ModelSection;
+import de.hauschel.arknet.mcp.report.ProseMarkdown;
+import de.hauschel.arknet.mcp.report.RichText;
+import de.hauschel.arknet.resource.application.port.in.RenderedResource;
+
+/**
+ * The constraint cards, built from rendered {@code arkreq:Constraint} resources.
+ */
+public final class ConstraintCardMapper {
+
+    static final String SECTION_TITLE = "Constraints";
+
+    private ConstraintCardMapper() {
+    }
+
+    /**
+     * @param constraints the rendered constraints, in any order
+     * @return the section, its cards ordered by business code
+     */
+    public static ModelSection section(final List<RenderedResource> constraints) {
+        final List<ModelCard> cards = constraints.stream()
+                .sorted(Comparator.comparing(RenderedResource::handle, BusinessCodes.ORDER))
+                .map(ConstraintCardMapper::card)
+                .toList();
+        return new ModelSection(SECTION_TITLE, "constraints",
+                "the non-negotiable boundaries the solution space must stay inside", cards);
+    }
+
+    /**
+     * @param constraint a rendered constraint
+     * @return its card
+     */
+    public static ModelCard card(final RenderedResource constraint) {
+        final List<Badge> badges = List.of(new Badge(Badge.Kind.Known.TYPE, Fields.codePrefix(constraint.handle())));
+        final List<Block> blocks = List.of(ProseMarkdown.prose(CardLabels.STATEMENT,
+                Fields.requiredText(constraint, ModelFields.CONSTRAINT_STATEMENT), RichText::plain));
+        return new ModelCard(constraint.handle(), Fields.requiredText(constraint, ModelFields.TITLE),
+                constraint.iri(), badges, blocks);
+    }
+}
