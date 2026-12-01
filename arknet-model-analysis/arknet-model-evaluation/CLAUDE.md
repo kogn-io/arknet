@@ -131,10 +131,10 @@ Musterverdacht braucht einen Leser (Tracker-Verweise `#\d+`, Adress- und Portlit
 `displayLocale` waehlt darum, welche Sprachvariante gelesen wird (Aufrufer, sonst Standardsprache des Projekts, sonst die `DisplayLocale` des Daemons), und das Tool traegt eine eigene Parameterbeschreibung statt `ToolParameterDescriptions.DISPLAY_LOCALE_DESCRIPTION`.
 
 `KognioRdfDecisionRecords` liest aus dem einen Schnappschuss, was ein Record ist: ein `arkarch:ADR` mit IRI und `dcterms:identifier`, erkanntem Status und nicht leerem Namen, Kontext und Entscheidung in der gewaehlten Sprachvariante.
-Ein Record, der eine Invariante des Entscheidungskontexts bricht (Positionen der Konsequenzen oder Optionen nicht 1..n, mehr als eine gewaehlte Option, `supersededBy` ohne Status `Superseded` oder umgekehrt, Kante auf sich selbst), wird ausgelassen statt halb gelesen und zaehlt in `DecisionCorpus#skippedCount`, das die Ausgabe als Hinweiszeile nennt.
+Ein Record, der eine Invariante des Entscheidungskontexts bricht (Positionen der Konsequenzen oder Optionen nicht 1..n, mehr als eine gewaehlte Option, `supersededBy` ohne Status `Superseded` oder umgekehrt, Kante auf sich selbst), wird ausgelassen statt halb gelesen und zaehlt in `DecisionCorpus#skippedCount`, das die Ausgabe als Hinweiszeile nennt; Code und Grund jedes ausgelassenen Records stehen als `WARN` im Log, auf das diese Zeile verweist.
 Ohne strukturierte Konsequenzen oder Optionen gilt das flache `adrConsequences`/`adrAlternatives`-Literal als ein Eintrag.
 `relatedTo` ist symmetrisch und `supersededBy` die Umkehrung von `supersedes`, geschrieben wird aber je eine Seite: `DecisionRecord#linkedDecisions` fuehrt beide Richtungen ueber den ganzen Korpus zusammen, samt der Alt-Kante `supersedes` und einem `supersededBy` auf einen nicht lesbaren Nachfolger.
-`AdrCheckRealStoreTest` in `arknet-app` haelt die Ausgabe ueber einen echten Store mit diesen Sonderfaellen Byte fuer Byte fest.
+`AdrCheckRealStoreTest` in `arknet-app` haelt die Ausgabe ueber einen echten Store mit diesen Sonderfaellen Byte fuer Byte fest. `KognioRdfDecisionRecordsTest` daneben prueft die Kanten-Zusammenfuehrung in beiden Richtungen und die Log-Zeilen direkt am Adapter.
 
 ## Was nicht hier liegt
 

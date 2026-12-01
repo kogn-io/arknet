@@ -16,6 +16,9 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import de.hauschel.arknet.analysis.application.port.out.DecisionRecords;
 import de.hauschel.arknet.analysis.domain.DecisionCorpus;
 import de.hauschel.arknet.analysis.domain.DecisionRecord;
@@ -41,7 +44,8 @@ import de.hauschel.arknet.persistence.Triple;
  * option, a supersession edge without the status Superseded or the other way round, an edge to
  * itself - is left out as well rather than half-read. Every left-out record still counts in
  * {@link DecisionCorpus#recordedCount()}, so the check can say that the corpus was not fully
- * visible.</p>
+ * visible, and is named with its code and reason in a {@code WARN} log line, where that note
+ * sends the reader.</p>
  *
  * <p><strong>Child resources.</strong> A consequence counts with a position, a recognised
  * {@code arkarch:consequenceType} and a non-blank statement in the chosen language variant; a
@@ -62,6 +66,12 @@ import de.hauschel.arknet.persistence.Triple;
  * compiler sees it (ADR-49, ADR-54).</p>
  */
 public final class KognioRdfDecisionRecords implements DecisionRecords {
+
+    /**
+     * Where every left-out record is named with its code and reason: the skip note of
+     * {@code adr_check} points a reader to the server log, and this is what they find there.
+     */
+    private static final Logger LOG = LoggerFactory.getLogger(KognioRdfDecisionRecords.class);
 
     private static final String IDENTIFIER = "http://purl.org/dc/terms/identifier";
 
@@ -110,7 +120,11 @@ public final class KognioRdfDecisionRecords implements DecisionRecords {
             }
             final List<String> identifiers = literalValues(resource, IDENTIFIER);
             recordedCodes.addAll(identifiers);
-            if (identifiers.isEmpty() || isBlankNode(resource.iri())) {
+            if (identifiers.isEmpty()) {
+                continue;
+            }
+            if (isBlankNode(resource.iri())) {
+                skip(identifiers.get(0), "recorded on a blank node, not on an IRI");
                 continue;
             }
             decisionCodes.put(resource.iri(), identifiers.get(0));
@@ -149,14 +163,14 @@ public final class KognioRdfDecisionRecords implements DecisionRecords {
                 .findFirst()
                 .orElse(null);
         if (status == null) {
-            return null;
+            return skip(code, "unrecognised or missing arkarch:status");
         }
         final Optional<String> name = selected(resource, ArkarchVocabulary.NAME, locale);
         final Optional<String> context = selected(resource, ArkarchVocabulary.ADR_CONTEXT, locale);
         final Optional<String> decision = selected(resource, ArkarchVocabulary.ADR_DECISION, locale);
         if (name.isEmpty() || context.isEmpty() || decision.isEmpty()
                 || name.get().isBlank() || context.get().isBlank() || decision.get().isBlank()) {
-            return null;
+            return skip(code, "no non-blank name, context and decision in the language variant read");
         }
         final List<DecisionRecord.Consequence> consequences;
         final List<DecisionRecord.ConsideredOption> options;
@@ -164,24 +178,43 @@ public final class KognioRdfDecisionRecords implements DecisionRecords {
             consequences = consequencesOf(resource, locale, byIri);
             options = consideredOptionsOf(resource, locale, byIri);
         } catch (final NumberFormatException unreadablePosition) {
-            return null;
+            return skip(code, "unreadable position of a consequence or considered option: "
+                    + unreadablePosition.getMessage());
         }
-        if (!consecutive(consequences.stream().map(DecisionRecord.Consequence::position).toList())
-                || !consecutive(options.stream().map(DecisionRecord.ConsideredOption::position).toList())
-                || options.stream().filter(DecisionRecord.ConsideredOption::chosen).count() > 1
-                || options.stream().anyMatch(option -> option.name().isBlank() || option.rationale().isBlank())) {
-            return null;
+        if (!consecutive(consequences.stream().map(DecisionRecord.Consequence::position).toList())) {
+            return skip(code, "consequence positions do not run 1.." + consequences.size());
+        }
+        if (!consecutive(options.stream().map(DecisionRecord.ConsideredOption::position).toList())) {
+            return skip(code, "considered option positions do not run 1.." + options.size());
+        }
+        if (options.stream().filter(DecisionRecord.ConsideredOption::chosen).count() > 1) {
+            return skip(code, "more than one considered option is chosen");
+        }
+        if (options.stream().anyMatch(option -> option.name().isBlank() || option.rationale().isBlank())) {
+            return skip(code, "a considered option with a blank name or rationale");
         }
         final List<String> successors = targetIris(resource, ArkarchVocabulary.SUPERSEDED_BY);
         final String supersededBy = successors.isEmpty() ? null : successors.get(0);
         final List<String> relatedTo = targetIris(resource, ArkarchVocabulary.RELATED_TO);
-        if (resource.iri().equals(supersededBy) || relatedTo.contains(resource.iri())
-                || (status == DecisionRecord.Status.SUPERSEDED) != (supersededBy != null)) {
-            return null;
+        if (resource.iri().equals(supersededBy)) {
+            return skip(code, "supersededBy names the record itself");
+        }
+        if (relatedTo.contains(resource.iri())) {
+            return skip(code, "relatedTo names the record itself");
+        }
+        if ((status == DecisionRecord.Status.SUPERSEDED) != (supersededBy != null)) {
+            return skip(code, "status " + status + " and supersededBy " + (supersededBy == null ? "absent" : "set")
+                    + " disagree - SUPERSEDED and supersededBy go together");
         }
         return new Draft(code, name.get(), status, decisionDateOf(resource), context.get(), decision.get(),
                 consequences, options, targetIris(resource, ArkarchVocabulary.ADDRESSES_REQUIREMENT),
                 targetIris(resource, ArkarchVocabulary.AFFECTS_CONTEXT), supersededBy, relatedTo);
+    }
+
+    /** Names a left-out record in the log; returns {@code null} so a caller can return it directly. */
+    private static Draft skip(final String code, final String reason) {
+        LOG.warn("ADR {}: {}, skipping this decision", code, reason);
+        return null;
     }
 
     private static List<DecisionRecord.Consequence> consequencesOf(final StoreResource resource,

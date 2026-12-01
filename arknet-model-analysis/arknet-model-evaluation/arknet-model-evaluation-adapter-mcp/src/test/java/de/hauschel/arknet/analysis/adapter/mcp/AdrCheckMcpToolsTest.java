@@ -4,15 +4,20 @@
 package de.hauschel.arknet.analysis.adapter.mcp;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.lang.reflect.Method;
+import java.lang.reflect.Parameter;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.mcp.annotation.McpTool;
+import org.springframework.ai.mcp.annotation.McpToolParam;
+import org.springframework.ai.mcp.annotation.context.McpSyncRequestContext;
 
 import de.hauschel.arknet.analysis.application.port.in.CheckDecisionRecords;
 import de.hauschel.arknet.analysis.domain.DecisionRecordCheck;
@@ -69,6 +74,40 @@ class AdrCheckMcpToolsTest {
                 .orElseThrow();
 
         assertTrue(tool.annotations().readOnlyHint());
+    }
+
+    @Test
+    void keepsTheDescriptionsOfToolAndParametersWordForWord() throws NoSuchMethodException {
+        // the published contract: agents and the plugin read these texts, and the plugin's
+        // compatibility hook compares only names and parameters, never the wording
+        Method check = AdrCheckMcpTools.class.getMethod("check", McpSyncRequestContext.class, String.class,
+                String.class);
+
+        assertEquals("Check every recorded architecture decision of this "
+                + "project for what a machine can decide, and report it in two separated classes. Facts: "
+                + "a decision date on a decision that has not been taken, no consequence or no considered "
+                + "option recorded, an option space with nothing CHOSEN on a decision that was taken, a "
+                + "decision that addresses no requirement and affects no bounded context, and an ADR-n "
+                + "named in the prose that this project does not hold or that no "
+                + "supersedes/supersededBy/relatedTo edge backs. Suspicions, each a hint and not a "
+                + "defect: tracker references (#123), address and port literals, status prose ('today', "
+                + "'currently', 'not yet') in the decision or a consequence, and two decisions with "
+                + "near-identical titles. Reads only - "
+                + "it changes nothing, sets no status and refuses nothing. What it cannot decide is named "
+                + "in its own output and stays with the reviewer.",
+                check.getAnnotation(McpTool.class).description());
+        Parameter[] parameters = check.getParameters();
+        assertEquals("displayLocale", parameters[1].getName());
+        assertEquals("BCP-47 language tag choosing which candidate of a "
+                + "multilingual field is checked; falls back to the project's configured default "
+                + "language. A pattern present only in a variant this run did not read is not "
+                + "found - check the other language separately.",
+                parameters[1].getAnnotation(McpToolParam.class).description());
+        assertFalse(parameters[1].getAnnotation(McpToolParam.class).required());
+        assertEquals("projectAnchor", parameters[2].getName());
+        assertEquals("Optional: project anchor override. Omit unless your client cannot send the request header.",
+                parameters[2].getAnnotation(McpToolParam.class).description());
+        assertFalse(parameters[2].getAnnotation(McpToolParam.class).required());
     }
 
     @Test
