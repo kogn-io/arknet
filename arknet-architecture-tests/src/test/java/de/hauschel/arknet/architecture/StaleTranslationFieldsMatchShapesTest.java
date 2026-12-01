@@ -28,31 +28,19 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
-import de.hauschel.arknet.actor.adapter.mcp.ActorMcpTools;
-import de.hauschel.arknet.actor.adapter.mcp.RoleMcpTools;
-import de.hauschel.arknet.adr.adapter.mcp.AdrMcpTools;
-import de.hauschel.arknet.bc.adapter.mcp.BoundedContextMcpTools;
-import de.hauschel.arknet.persistence.ArkarchVocabulary;
-import de.hauschel.arknet.persistence.ArkdddVocabulary;
 import de.hauschel.arknet.persistence.ArkprjVocabulary;
-import de.hauschel.arknet.persistence.ArkprocVocabulary;
-import de.hauschel.arknet.persistence.ArkreqVocabulary;
 import de.hauschel.arknet.prj.adapter.mcp.ProjectMcpTools;
-import de.hauschel.arknet.req.adapter.mcp.ConstraintMcpTools;
-import de.hauschel.arknet.req.adapter.mcp.RequirementMcpTools;
-import de.hauschel.arknet.uc.adapter.mcp.UseCaseMcpTools;
-import de.hauschel.arknet.ul.adapter.mcp.UbiquitousLanguageMcpTools;
 
 /**
  * Nails down that the stale-translation signal (kogn-io/arknet#474) names its fields the way the
  * store does.
  *
- * <p>Each {@code *_update} tool reports the multilingual fields it writes to {@code
- * StaleTranslationHint} under a hand-written key - the local name of the predicate behind the
+ * <p>{@code project_update}, the one remaining {@code *_update} tool, reports the multilingual
+ * fields it writes to {@code StaleTranslationHint} under a hand-written key - the local name of the predicate behind the
  * field, or of the edge owning a child resource's text - and the composition root's {@code
  * StoreFieldLanguageLookup} answers under the local names it finds in the store. Nothing else
  * ties the two together: every adapter test stubs the lookup, so it only proves that the key the
- * adapter passed comes back, not that {@code useCasePrecondition} or {@code adrContext} is the
+ * adapter passed comes back, not that {@code precondition} or {@code context} is the
  * name of a predicate anything ever writes. A typo, or a predicate renamed in the ontology
  * without the adapter following, would not fail a single test - the hint would simply never
  * mention that field again, which is the same drift {@code arknet-architecture-tests} holds the
@@ -64,19 +52,14 @@ import de.hauschel.arknet.ul.adapter.mcp.UbiquitousLanguageMcpTools;
  * whose shape both declares multilingual fields and makes a position mandatory (see {@link
  * #childEdgesOf} for why a mandatory position is the right criterion and not a coincidence).
  * That is sharp enough to tell {@code acceptanceCriterion} from a neighbouring first-class
- * resource such as {@code usesTerm}, so each adapter's key list is held against fields and edges
+ * resource such as {@code usesTerm}, so the adapter's key list is held against fields and edges
  * alike, in both directions: every key has to be a multilingual field or an owned child edge of
  * the resource the adapter writes, and every one of those the shapes declare has to be listed -
  * a forgotten one would mute the signal for that field as silently as a typo.</p>
  *
- * <p>Mutation belief (2026-09-07): misspelling {@code RequirementMcpTools}' rationale key as
- * {@code "rational"} turns both directions red - "reports [rational] ... no such multilingual
- * field" and "never reports [rationale]" - confirming the guard depends on the list rather than
- * passing regardless. Adding {@code "usesTerm"} to {@code AdrMcpTools}' list turns the first
- * direction red ("reports [usesTerm] ... no such multilingual field or child edge"), which it did
- * not before the owned-child criterion; dropping {@code "consequence"} from that same list turns
- * the second red ("never reports [consequence]"), which it could not before edges were checked in
- * that direction at all.</p>
+ * <p>Mutation belief (2026-09-07, measured on the type-specific update tools the model components
+ * then offered): misspelling a key turned both directions red, adding a first-class edge such as
+ * {@code usesTerm} turned the first red, dropping an owned child edge turned the second red.</p>
  *
  * <p><strong>Why reflection.</strong> The key lists are private implementation detail of their
  * adapter; reading them reflectively keeps the visibility honest, the same way {@link
@@ -84,28 +67,12 @@ import de.hauschel.arknet.ul.adapter.mcp.UbiquitousLanguageMcpTools;
  */
 class StaleTranslationFieldsMatchShapesTest {
 
-    /** The one multilingual field an adapter deliberately leaves out, and why. */
-    private static final Set<String> TERM_LABEL_NEVER_STALE = Set.of("prefLabel");
-
     private final Model ontologies = parseShippedOntologies();
 
     static Stream<Arguments> updateTools() {
-        return Stream.of(
-                // The requirement shapes target arkreq:Requirement, the superclass every written
-                // requirement type shares - reached here the way SHACL reaches it, via rdfs:subClassOf.
-                Arguments.of(RequirementMcpTools.class, ArkreqVocabulary.FUNCTIONAL_REQUIREMENT_TYPE, Set.of()),
-                Arguments.of(ConstraintMcpTools.class, ArkreqVocabulary.CONSTRAINT_TYPE, Set.of()),
-                Arguments.of(UseCaseMcpTools.class, ArkreqVocabulary.USE_CASE_TYPE, Set.of()),
-                // prefLabel is the same word under every tag (FR-10): a rename rewrites every
-                // variant at once, and a label under an explicit language must equal the one
-                // there or be rejected - nothing older is ever left standing.
-                Arguments.of(UbiquitousLanguageMcpTools.class, ArkreqVocabulary.CONCEPT_TYPE, TERM_LABEL_NEVER_STALE),
-                Arguments.of(RoleMcpTools.class, ArkprocVocabulary.ROLE_TYPE, Set.of()),
-                Arguments.of(AdrMcpTools.class, ArkarchVocabulary.ADR_TYPE, Set.of()),
-                Arguments.of(ProjectMcpTools.class, ArkprjVocabulary.PROJECT_TYPE, Set.of()),
-                // kogn-io/arknet#520: the last two untagged prosa fields became language-tagged.
-                Arguments.of(ActorMcpTools.class, ArkprocVocabulary.ACTOR_TYPE, Set.of()),
-                Arguments.of(BoundedContextMcpTools.class, ArkdddVocabulary.BOUNDED_CONTEXT_TYPE, Set.of()));
+        // project_update is the one type-specific update tool left: the model is written through
+        // submit, which reports no stale translation.
+        return Stream.of(Arguments.of(ProjectMcpTools.class, ArkprjVocabulary.PROJECT_TYPE, Set.of()));
     }
 
     @ParameterizedTest(name = "{0}")

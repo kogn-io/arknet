@@ -84,7 +84,8 @@ import de.hauschel.arknet.req.domain.UnsupportedRequirementStatusException;
  *
  * <p>Maps a {@link Requirement} to its opaque {@link RequirementId} as the subject IRI (minted
  * once by a {@code ResourceIdFactory}, never derived from the
- * business code), stored in one named graph shared by all requirements: five mandatory triples
+ * business code), stored as its own slice in the project's one content graph, which every
+ * resource type shares and the type clause of each query tells apart: five mandatory triples
  * (identifier, type, title, description, status) plus one or more mandatory
  * {@code arkreq:acceptanceCriterion} edges ({@code 1..n}, testable "Done when ..." criteria) to
  * own, positioned {@code arkreq:AcceptanceCriterion} resources (issue #266, mirroring
@@ -503,7 +504,7 @@ public class KognioRdfRequirementRepository implements RequirementRepository {
      * {@link #buildCandidateGraph}) carries exactly one of each, tagged {@code titleTag}/
      * {@code descriptionTag}/{@code rationaleTag}. Every <em>other</em> existing language variant
      * is captured here,
-     * before {@code deleteExisting} would otherwise wipe it along with everything else on this
+     * before the slice replacement would otherwise wipe it along with everything else on this
      * subject, and re-attached afterwards - the identical capture/delete/reattach shape
      * {@code unjoinableUsesTerms} already uses, just scoped by language tag instead of by
      * IRI-ness. A variant already carrying {@code titleTag}/{@code descriptionTag}/
@@ -530,7 +531,7 @@ public class KognioRdfRequirementRepository implements RequirementRepository {
      * language variant to preserve, it is a stale duplicate of the very value now being written
      * under its proper tag, left over from before this project had, or before a caller supplied,
      * a language. {@link #otherLanguageLiterals} excludes it from what it preserves in exactly
-     * that one case, so it is silently dropped by {@code deleteExisting} along with everything
+     * that one case, so it is silently dropped by the slice replacement along with everything
      * else - a lazy, incremental normalisation triggered only by the next write that happens to
      * touch this field, not a batch migration. A write under any other tag (including a
      * non-default {@code language} explicitly supplied against a project that does have a
@@ -567,7 +568,7 @@ public class KognioRdfRequirementRepository implements RequirementRepository {
                 + "> ?constraint } FILTER(!isIRI(?constraint)) }";
 
         // Capture what a replacing write is about to destroy but could never have read (see
-        // selectUnjoinableUsesTerms above) before deleteExisting wipes it, inside this same
+        // selectUnjoinableUsesTerms above) before the slice replacement wipes it, inside this same
         // transaction - a separate read beforehand would leave a TOCTOU window the caller's own
         // head comparison deliberately avoids. The binding is read as a bare RDFTerm, not
         // cast to IRI: the target selectUnjoinableUsesTerms filters for is exactly the non-IRI
@@ -638,7 +639,7 @@ public class KognioRdfRequirementRepository implements RequirementRepository {
 
     /**
      * Every existing literal of {@code subject} on {@code predicateIri}, captured inside the live
-     * write transaction before {@code deleteExisting} wipes the subject - {@link
+     * write transaction before the slice replacement wipes the subject - {@link
      * #otherLanguageLiterals} without any exclusion. Used for the one predicate this adapter may
      * legitimately write nothing at all for on an update ({@code arkreq:rationale}, issue #321):
      * with no literal being written, no existing one is the variant being replaced and none is a
@@ -652,11 +653,11 @@ public class KognioRdfRequirementRepository implements RequirementRepository {
 
     /**
      * Reads every existing literal of {@code subject} on {@code predicateIri} whose language tag
-     * differs from {@code writtenTag}, inside the live write transaction, before
-     * {@code deleteExisting} would otherwise wipe them along with the rest of the subject's
+     * differs from {@code writtenTag}, inside the live write transaction, before the slice
+     * replacement would otherwise wipe them along with the rest of the subject's
      * triples. Mirrors {@code KognioRdfTermRepository#deleteTriplesOfLanguage}'s scoping logic,
      * inverted into a capture-and-reattach rather than a targeted delete, because
-     * {@link #replaceTriplesForUpdate}'s {@code deleteExisting} is an unconditional
+     * {@link #replaceTriplesForUpdate}'s slice replacement is an unconditional
      * whole-subject wipe, not a per-predicate patch.
      *
      * @param writtenTag the tag of the literal {@code graph} is about to (re)write for this
@@ -1880,8 +1881,8 @@ public class KognioRdfRequirementRepository implements RequirementRepository {
 
     /**
      * Adds every constraint referenced by {@code constraintIris} to {@code assertedContext},
-     * copying its triples wholesale straight out of {@link KognioRdfConstraintRepository}'s own
-     * named graph ({@code CONSTRAINTS_GRAPH}).
+     * copying its triples wholesale straight out of the slice {@link KognioRdfConstraintRepository}
+     * wrote in the content graph.
      *
      * <p><strong>Different from {@code usesTerm}'s bare type assertion.</strong> A term's shape
      * lives in a different {@code .ttl} file the requirements gate never loads, so asserting only
@@ -1897,7 +1898,7 @@ public class KognioRdfRequirementRepository implements RequirementRepository {
      * <p><strong>Consequence: a constrainedBy edge is re-verified, not merely trusted.</strong>
      * Unlike a {@code usesTerm} edge to a term that no longer exists (which this adapter still
      * persists, see {@link #termIriFor}'s callers), a {@code constrainedBy} edge to a constraint
-     * that carries no triples in {@code CONSTRAINTS_GRAPH} contributes nothing here and therefore
+     * that carries no triples in the content graph contributes nothing here and therefore
      * fails {@code sh:class} at write time. This is unreachable via the MCP tools -
      * {@code req_link_constraint} always resolves an existing, immutable {@link Constraint} via
      * {@code ConstraintRepository#findByCode} first - and only reachable via a store-first

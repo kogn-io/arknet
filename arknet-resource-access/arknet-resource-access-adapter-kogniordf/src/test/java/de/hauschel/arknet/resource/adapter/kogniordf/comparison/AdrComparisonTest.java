@@ -107,6 +107,8 @@ class AdrComparisonTest {
     private static final String SHAPE_ONE_CHOSEN = "exactly one arkarch:consideredOption";
     private static final String SHAPE_SUCCESSOR_ACCEPTED = "only by a decision that is Accepted";
     private static final String SHAPE_NO_SELF_REFERENCE = "must not point at itself";
+    private static final String SHAPE_NEVER_ITSELF = "a decision never supersedes itself";
+    private static final String SHAPE_SUPERSEDED_NEEDS_SUCCESSOR = "A Superseded ADR needs its arkarch:supersededBy edge";
     private static final String CORE_TEXT_FROZEN = "can only be corrected while PROPOSED";
     private static final String ENGINE_FIELDS_ONLY_GROW = "only grow (" + ArkresVocabulary.FIELD_GROUP;
     private static final String ENGINE_NOT_DELETABLE = "none of the statuses it may be deleted in ("
@@ -119,7 +121,6 @@ class AdrComparisonTest {
 
     private static final String NO_BREAK_SPACE = "  ";
 
-    private static final String X_3_CLEAR = "X-3-clear";
     private static final String X_3_REPOINT = "X-3-repoint";
     private static final String G_4 = "G-4";
 
@@ -131,16 +132,10 @@ class AdrComparisonTest {
 
     /**
      * The successor edge of a Superseded record, {@code rules-inventory.md} section 6: the core
-     * refuses to clear or to re-point it, {@code submit} allows both without a status change.
-     * Clearing is an expected inequality until the reverse-direction shape lands: planned in the
-     * kogn-io/arknet#746 PR provided the {@code submit} validation path forms no peer copies
-     * (kogn-io/arknet#359), otherwise with kogn-io/arknet#747, which removes the typed cores.
-     * Re-pointing stays an intended difference.
+     * refuses to re-point it, {@code submit} allows that without a status change - an intended
+     * difference. Clearing it both refuse (the shape {@code ashapes:ADR-supersededNeedsSuccessor}).
      */
     private static final DeviationList DEVIATIONS = DeviationList.of(
-            Deviation.onlySubmitAccepts(X_3_CLEAR, "rules-inventory.md section 6 (kogn-io/arknet#746, else #747)",
-                    "a document clears supersededBy of a Superseded record without a transition; the core's"
-                            + " record refuses a Superseded status without the edge"),
             Deviation.onlySubmitAccepts(X_3_REPOINT, "rules-inventory.md section 6",
                     "a document re-points supersededBy of a Superseded record to another accepted record; the"
                             + " core supersedes only an Accepted record"),
@@ -787,8 +782,9 @@ class AdrComparisonTest {
 
     @Test
     void supersedingADecisionByItselfIsRejectedByBoth() {
-        // submit names the condition of the transition, which a record superseded by itself fails as
-        // well: after the document its successor is no longer Accepted
+        // submit names the condition of the transition, which a record superseded by itself fails: after
+        // the document its successor is no longer Accepted. The end-state rule ashapes:ADR-noSelfReference
+        // is never reached, so the condition's own message says that a decision never supersedes itself
         // given
         ProjectPair pair = store.pair("supersede-itself");
         Given<AdrDetail> adr = pair.given(AdrComparisonTest::accepted);
@@ -800,7 +796,7 @@ class AdrComparisonTest {
 
         // then
         outcome.assertBothReject(Rejection.core(IllegalArgumentException.class, CORE_SUPERSEDE_ITSELF),
-                Rejection.submit(SHAPE_SUCCESSOR_ACCEPTED));
+                Rejection.submit(SHAPE_NEVER_ITSELF));
     }
 
     @Test
@@ -966,7 +962,7 @@ class AdrComparisonTest {
     // -- the successor edge of a Superseded record (rules-inventory.md section 6) -----------------
 
     @Test
-    void clearingTheSuccessorEdgeOfASupersededDecisionOnlySubmitAccepts() {
+    void clearingTheSuccessorEdgeOfASupersededDecisionIsRejectedByBoth() {
         // given
         ProjectPair pair = store.pair("clear-superseded-by");
         Given<AdrDetail> old = pair.given(AdrComparisonTest::accepted);
@@ -979,8 +975,8 @@ class AdrComparisonTest {
                 document().clear(iri(old.submit()), ArkarchVocabulary.SUPERSEDED_BY));
 
         // then
-        outcome.assertDeviation(X_3_CLEAR, Rejection.core(IllegalArgumentException.class,
-                CORE_SUPERSEDED_NEEDS_EDGE));
+        outcome.assertBothReject(Rejection.core(IllegalArgumentException.class, CORE_SUPERSEDED_NEEDS_EDGE),
+                Rejection.submit(SHAPE_SUPERSEDED_NEEDS_SUCCESSOR));
     }
 
     @Test

@@ -168,7 +168,7 @@ public interface ConstraintRepository {
      * @param projectId the project (architecture model) to look up the constraint in
      * @param code      the constraint code (e.g. {@code TCON-1})
      * @param defaultLanguage the project's configured default language, or {@code null} if it has
-     *                        none - the BCP-47 tag {@code title}/{@code constraintStatement} is
+     *                        none - the BCP-47 tag {@code title}/{@code statement} is
      *                        selected under, degrading along the usual fallback chain when the
      *                        constraint carries no literal in it
      * @return the constraint and its current head, or {@link Optional#empty()} if no constraint
@@ -231,7 +231,7 @@ public interface ConstraintRepository {
      * constraint can currently be materialised into a {@link Constraint}. The reason a code can
      * outlive its listing entry is the same one {@link RequirementRepository#findAllCodes}
      * describes for requirements, with this hexagon's other pair of mandatory literals:
-     * {@link #findAll} skips a subject whose {@code title} or {@code constraintStatement} it
+     * {@link #findAll} skips a subject whose {@code title} or {@code statement} it
      * cannot select, which a store-first write can produce; the subject stays, and so
      * does its code. Only the type and {@code dcterms:identifier} are joined here, and neither is
      * ever the field that goes missing.

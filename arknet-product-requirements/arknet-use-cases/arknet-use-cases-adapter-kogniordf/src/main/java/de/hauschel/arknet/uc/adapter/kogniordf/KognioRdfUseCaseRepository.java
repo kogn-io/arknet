@@ -75,8 +75,9 @@ import de.hauschel.arknet.uc.domain.UseCaseReferencedException;
  *
  * <p>Maps a {@link UseCase} to an {@code arkreq:UseCase} whose subject IRI is the opaque
  * {@link UseCaseId} (minted once by a {@code ResourceIdFactory}, never
- * derived from the business code), stored in one named graph shared by all use cases of a
- * project. The {@code dcterms:identifier} triple carries the human-readable
+ * derived from the business code), stored as its own slice in the project's one content graph,
+ * which every resource type shares and the type clause of each query tells apart.
+ * The {@code dcterms:identifier} triple carries the human-readable
  * {@link UseCaseCode} ({@code UC1}) - identity and label are deliberately different triples on
  * the same subject.</p>
  *
@@ -111,14 +112,14 @@ import de.hauschel.arknet.uc.domain.UseCaseReferencedException;
  * validation-only context (see below), because the shapes need that type to fire correctly
  * against a candidate graph that does not itself carry the referenced subject's type triple. The
  * coarse {@code UseCase oslc_rm:satisfies Requirement} edge is derived as the union of the
- * resolved {@code stepRealises} targets.</p>
+ * resolved {@code realises} targets.</p>
  *
  * <p><strong>Still lossy for one, narrower case.</strong> Reading {@code primaryRole}/
- * {@code supportingRole}/{@code stepRealises} back filters for IRI-ness only
+ * {@code supportingRole}/{@code realises} back filters for IRI-ness only
  * ({@code FILTER(isIRI(...))}), mirroring {@code KognioRdfRequirementRepository#readUsesTerms}:
  * none of the three properties carries an {@code sh:nodeKind} constraint, so a store-first
  * edge may legally target a blank node, which {@link ResourceId} cannot represent. For
- * {@code supportingRole}/{@code stepRealises} such an edge is simply absent from the
+ * {@code supportingRole}/{@code realises} such an edge is simply absent from the
  * corresponding list.</p>
  *
  * <p><strong>A use case without a primary role.</strong> A use case written before v0.8.0 named
@@ -182,9 +183,9 @@ import de.hauschel.arknet.uc.domain.UseCaseReferencedException;
  * {@link UseCaseConcurrentlyModifiedException}, mirroring
  * {@code KognioRdfRequirementRepository}. There is no unconditional update: every correction to
  * an already-created use case goes through the compare-and-set guard. Either write otherwise
- * replaces the subject and all its derived step resources wholesale - the {@code deleteExisting}
- * query below stays this adapter's own business, since the funnel's write methods only know a
- * generic {@code body}, not the step-following delete a use case's opaque steps need.</p>
+ * replaces the subject's slice wholesale - the subject and every step and extension under it as a
+ * fragment of its IRI - through the funnel; what this adapter keeps of the old slice it reads
+ * before building the new one.</p>
  *
  * <p><strong>SHACL write-gate.</strong> The gate mechanics - validate before the write
  * transaction opens, {@link WriteConstraintViolationException} on a violation, nothing
@@ -366,7 +367,7 @@ public class KognioRdfUseCaseRepository implements UseCaseRepository {
         }
 
         // 5. usesTerm/constrainedBy (issue #329): both reference resolved identities the same way
-        //    primaryRole/supportingRole/stepRealises do (class-level note) - one edge per
+        //    primaryRole/supportingRole/realises do (class-level note) - one edge per
         //    reference, no re-resolution here.
         List<IRI> termIris = useCase.usesTerms().stream().map(this::termIriFor).toList();
         for (IRI termIri : termIris) {
@@ -378,7 +379,7 @@ public class KognioRdfUseCaseRepository implements UseCaseRepository {
         }
 
         // 6. The shapes carry sh:class constraints on primaryRole (arkact:Role),
-        //    stepRealises (arkreq:Requirement), usesTerm (skos:Concept) and constrainedBy
+        //    realises (arkreq:Requirement), usesTerm (skos:Concept) and constrainedBy
         //    (arkreq:Constraint). The type triples for those referenced nodes live in the
         //    sibling role/requirements/terms/constraints graphs, not in this candidate graph.
         //    They are handed to the funnel's gate as a validation-only asserted context (never
@@ -435,7 +436,7 @@ public class KognioRdfUseCaseRepository implements UseCaseRepository {
                                 extensionFragments(fragments, draft, useCase.extensions(), stableExtensionPrefixLength));
                         Graph candidate = withChildren(graph, subjectIri, useCase, stepTagByPosition,
                                 extensionTagByPosition, newStepIriByPosition, newExtensionStepIriByPosition);
-                        // Capture usesTerm/constrainedBy edges deleteExisting is about to wipe but
+                        // Capture usesTerm/constrainedBy edges the slice replacement is about to drop but
                         // that UseCase#usesTerms()/#constrainedBy() (and therefore graph, built
                         // from useCase.usesTerms()/constrainedBy() above) could never have carried
                         // in the first place: both shapes carry sh:nodeKind sh:IRI, but that only
@@ -456,7 +457,7 @@ public class KognioRdfUseCaseRepository implements UseCaseRepository {
                         List<RDFTerm> unjoinableConstrainedBy = tx.select(selectUnjoinableConstrainedBy)
                                 .map(row -> termOf(row, "constraint"))
                                 .toList();
-                        // Capture what deleteExisting is about to wipe but graph is not itself
+                        // Capture what the slice replacement is about to drop but graph is not itself
                         // rewriting: every title/goal/scope/trigger/precondition/postcondition
                         // literal whose language tag differs from its own *Tag parameter, and
                         // every main-flow-step/extension-step text literal (keyed by POSITION, not
@@ -639,11 +640,11 @@ public class KognioRdfUseCaseRepository implements UseCaseRepository {
 
     /**
      * Reads every existing literal of {@code subject} on {@code predicateIri} whose language tag
-     * differs from {@code writtenTag}, inside the live write transaction, before
-     * {@code deleteExisting} would otherwise wipe them along with the rest of the subject's
+     * differs from {@code writtenTag}, inside the live write transaction, before the funnel's
+     * slice replacement would otherwise wipe them along with the rest of the subject's
      * triples. Mirrors {@code KognioRdfTermRepository#deleteTriplesOfLanguage}'s scoping logic,
-     * inverted into a capture-and-reattach rather than a targeted delete, because this class's
-     * {@code deleteExisting} is an unconditional whole-subject-and-steps wipe, not a per-predicate
+     * inverted into a capture-and-reattach rather than a targeted delete, because the slice
+     * replacement is an unconditional whole-subject-and-steps wipe, not a per-predicate
      * patch.
      *
      * @param writtenTag the tag of the literal {@code graph} is about to (re)write for this
@@ -933,12 +934,11 @@ public class KognioRdfUseCaseRepository implements UseCaseRepository {
      * {@link VersionedWriteFunnel#delete}: {@link #rejectIfReferenced} runs first, inside the funnel's own
      * write transaction, and only once it finds nothing pointing at the use case does the body
      * remove the subject's and its steps' triples wholesale. Mirrors
-     * {@code KognioRdfConstraintRepository#delete}, with {@code adr_delete}'s child-resource
-     * {@code UNION} for the steps.
+     * {@code KognioRdfConstraintRepository#delete}.
      *
-     * <p>The step traversal is the same one {@code write}'s {@code deleteExisting} runs: a step's
-     * IRI is opaque and sits nowhere below the use case's own, so only following
-     * {@code mainStep}/{@code extensionStep} reaches it. A step's outgoing
+     * <p>The steps go with the use case because they are part of its slice: each step and
+     * extension is a fragment of the use case's IRI (ADR-64), so the funnel's delete removes them
+     * together with the subject, the same slice a write replaces. A step's outgoing
      * {@code arkreq:realises} edge goes with the step; the requirement it named stays, since
      * only the step's own triples are removed, never the target's.</p>
      */
@@ -1006,7 +1006,7 @@ public class KognioRdfUseCaseRepository implements UseCaseRepository {
      *
      * <p>A use case's own outgoing edges are deliberately absent from the guard: {@code satisfies},
      * {@code usesTerm}, {@code constrainedBy}, {@code primaryRole}/{@code supportingRole} and a
-     * step's {@code stepRealises} all point away from the subject and vanish with it.</p>
+     * step's {@code realises} all point away from the subject and vanish with it.</p>
      */
     private void rejectIfReferenced(DatasetTx tx, String subjectIri, ProjectId projectId, UseCaseCode code) {
         IRI target = rdf.createIRI(subjectIri);
@@ -1108,11 +1108,11 @@ public class KognioRdfUseCaseRepository implements UseCaseRepository {
     }
 
     /**
-     * Reads a use case's current state together with its concurrency token: the core scalar
-     * fields and the head itself come from one query call - one snapshot, the load-bearing
-     * guarantee, mirroring {@code KognioRdfRequirementRepository#findCurrentByCode}.
-     * {@code supportingRoles}/{@code steps}/{@code extensions} still come from later, independent
-     * reads inside {@link #buildUseCase} - safe precisely because a later read can only be
+     * Reads a use case's current state together with its concurrency token: the token is read
+     * first, in a read transaction of its own, and every field after it - that order is the
+     * load-bearing guarantee. The scalar fields and
+     * {@code supportingRoles}/{@code steps}/{@code extensions} come from later, independent
+     * reads inside this method and {@link #buildUseCase} - safe precisely because a later read can only be
      * fresher, never staler, than the head: a funnel write landing in between moves the head, so
      * the subsequent {@link #compareAndUpdate} then fails its comparison and the caller re-reads
      * instead of overwriting a state it never actually saw.
@@ -1346,7 +1346,7 @@ public class KognioRdfUseCaseRepository implements UseCaseRepository {
      * references. Delegates the query itself to {@link #readStepAssemblies}, shared with
      * {@link #readExtensionStepAssemblies} - both step flavours are {@code arkreq:Step}-shaped
      * resources reached the same way, differing only in the edge and in whether
-     * {@code stepRealises} applies.
+     * {@code realises} applies.
      */
     private List<StepAssembly> readMainStepAssemblies(DatasetHandle handle, String subject) {
         return readStepAssemblies(handle, subject, MAIN_STEP_PROPERTY, readMainStepRealises(handle, subject));
@@ -1449,9 +1449,9 @@ public class KognioRdfUseCaseRepository implements UseCaseRepository {
      * same use case's {@code arkreq:mainStep} from sharing the same {@code arknet:position} -
      * uniqueness is only enforced in-process by {@code UseCase.requireConsecutiveStepPositions},
      * and store-first data never runs through that. Grouping by the derived position
-     * integer instead of step identity would silently merge two such steps' {@code stepRealises}
+     * integer instead of step identity would silently merge two such steps' {@code realises}
      * targets under one key, the same class of bug already fixed for
-     * {@code supportingRole}/{@code stepRealises} elsewhere in this adapter.</p>
+     * {@code supportingRole}/{@code realises} elsewhere in this adapter.</p>
      */
     private Map<String, List<RequirementRef>> readMainStepRealises(DatasetHandle handle, String subject) {
         String query = "SELECT ?step ?req WHERE { GRAPH <" + USE_CASES_GRAPH + "> { "

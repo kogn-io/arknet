@@ -28,13 +28,9 @@ import de.hauschel.arknet.mcpsupport.ToolParameterDescriptions;
  * (kogn-io/arknet#387), the non-blocking consistency and quality pass over a whole project's
  * decisions.
  *
- * <p><strong>Its own tools class next to {@link AdrMcpTools}.</strong> The eight tools there manage
- * a decision - they write, transition and delete one at a time; this one reads the corpus and
- * judges nothing. The requirements bounded context already carries two tool classes in one adapter
- * for the same kind of reason. Two classes also keep the check's in-ports out of a constructor that
- * already takes fifteen arguments, and let this tool's presentation - two severity classes and the
- * list of what it does not check - live in one place instead of as three more helpers in a
- * 900-line class.</p>
+ * <p><strong>The only tool of this adapter.</strong> Decisions are written through {@code submit}
+ * and read through the generic read tools; this one reads the corpus and judges nothing, and its
+ * presentation - two severity classes and the list of what it does not check - lives here.</p>
  *
  * <p><strong>Nothing here writes.</strong> No status is set, no record is touched, nothing is
  * refused. A finding is something to read; what follows from it stays with the user, which is also
@@ -55,8 +51,8 @@ public final class AdrCheckMcpTools {
      * whether the corpus was even fully visible.
      *
      * @param checkAdrs        in-port backing {@code adr_check}
-     * @param countSkippedAdrs in-port backing the skipped-decision note this tool appends, exactly as
-     *                         {@code adr_list} does (kogn-io/arknet#359) - a check that reports a
+     * @param countSkippedAdrs in-port backing the skipped-decision note this tool appends,  (kogn-io/arknet#359) -
+     *                         a check that reports a
      *                         clean corpus while records were silently unreadable would be the worse
      *                         of the two silences
      * @param projects         resolves each call's target project from its anchor
@@ -98,6 +94,16 @@ public final class AdrCheckMcpTools {
     }
 
     /**
+     * The note appended whenever {@link CountSkippedAdrs#skippedCount} is nonzero
+     * (kogn-io/arknet#359): a store-first status/{@code supersededBy} anomaly is otherwise visible
+     * only as a {@code WARN} log line an MCP caller never sees.
+     */
+    static String skippedNote(final int skipped) {
+        return "(" + skipped + (skipped == 1 ? " decision" : " decisions")
+                + " skipped: unresolvable store-first status or supersededBy data - see server logs)";
+    }
+
+    /**
      * Renders one report: a headline, the two severity classes as separate blocks, and always the
      * list of what was not checked - an empty result without that list reads as "reviewed", which is
      * the one misreading this tool must not invite (kogn-io/arknet#387).
@@ -105,7 +111,7 @@ public final class AdrCheckMcpTools {
     private static String render(final CheckReport report, final int skipped) {
         final StringBuilder rendered = new StringBuilder(headline(report));
         if (skipped > 0) {
-            rendered.append("\n").append(AdrMcpTools.skippedNote(skipped));
+            rendered.append("\n").append(skippedNote(skipped));
         }
         appendFindings(rendered, FACTS_CAPTION, report.facts());
         appendFindings(rendered, SUSPICIONS_CAPTION, report.suspicions());

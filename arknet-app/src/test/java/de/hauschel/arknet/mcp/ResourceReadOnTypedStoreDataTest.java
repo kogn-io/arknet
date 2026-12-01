@@ -65,8 +65,8 @@ import de.hauschel.arknet.ul.domain.Term;
 
 /**
  * {@code resource_get}, {@code resource_history}, {@code resource_list} and {@code text_search} over
- * data the typed cores wrote and over data written past them, through the beans of {@link ArknetMcpConfiguration} without
- * {@code arknet.resource-access.enabled}: what {@code store_overview}'s drill-down, an agent
+ * data the typed cores wrote and over data written past them, through the beans of {@link ArknetMcpConfiguration}:
+ * what {@code store_overview}'s drill-down, an agent
  * checking context relationships and an earlier store layout rely on.
  *
  * <p>Takes over the {@code resource_get}/{@code resource_history} cases of

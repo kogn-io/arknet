@@ -17,7 +17,6 @@
     <modules>
         <module>arknet-bounded-context-core</module>
         <module>arknet-bounded-context-adapter-kogniordf</module>
-        <module>arknet-bounded-context-adapter-mcp</module>
     </modules>
 
     <dependencyManagement>
@@ -25,11 +24,6 @@
             <dependency>
                 <groupId>de.hauschel.arknet</groupId>
                 <artifactId>arknet-bounded-context-core</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>de.hauschel.arknet</groupId>
-                <artifactId>arknet-bounded-context-adapter-mcp</artifactId>
                 <version>${project.version}</version>
             </dependency>
         </dependencies>

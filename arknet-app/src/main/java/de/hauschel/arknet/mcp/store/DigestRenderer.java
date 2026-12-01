@@ -32,7 +32,9 @@ import de.hauschel.arknet.persistence.Triple;
  * data the same way. The handle it prints is never the label - see {@link ResourceHandles} for
  * the preference order. A blank-node subject - written past the
  * tools, with no IRI - gets no drill-down: {@code resource_get} reads resources by code or IRI
- * only, so its line says so instead of promising a call that answers NOT FOUND.</p>
+ * only, so its line says so instead of promising a call that answers NOT FOUND. A named child - an
+ * IRI with a {@code #}, such as a considered option of a decision - is no handle either:
+ * {@code resource_get} reads the resource holding it, so its line names that one.</p>
  *
  * <p><strong>Unlabeled, id-less resources are collapsed, not listed.</strong> A resource that
  * carries neither a {@link StoreResource#label(DisplayLocale)} nor a {@code dcterms:identifier}
@@ -47,6 +49,7 @@ import de.hauschel.arknet.persistence.Triple;
 public final class DigestRenderer {
 
     private static final String BLANK_NODE_PREFIX = "_:";
+    private static final char FRAGMENT = '#';
 
     private final Prefixes prefixes;
 
@@ -92,7 +95,8 @@ public final class DigestRenderer {
 
         appendPrefixLegend(out, snapshot);
         out.append("# Handle for resource_get: the bare business id, or the full IRI when it has none or"
-                + " shares it. NEVER the label.\n\n");
+                + " shares it;"
+                + " a child names the resource holding it. NEVER the label.\n\n");
 
         appendTypeCounts(out, snapshot);
         out.append('\n');
@@ -159,6 +163,8 @@ public final class DigestRenderer {
 
     private void appendResources(StringBuilder out, StoreSnapshot snapshot, Set<String> ambiguousIdentifiers,
             DisplayLocale displayLocale) {
+        Map<String, StoreResource> byIri = new HashMap<>();
+        snapshot.resources().forEach(resource -> byIri.put(resource.iri(), resource));
         snapshot.byPrimaryType().forEach((type, members) -> {
             out.append("## ").append(displayType(type)).append(" (").append(members.size()).append(")\n");
             int collapsed = 0;
@@ -167,7 +173,8 @@ public final class DigestRenderer {
                     collapsed++;
                     continue;
                 }
-                out.append(renderResourceLine(resource, ambiguousIdentifiers, displayLocale)).append('\n');
+                out.append(renderResourceLine(resource, byIri, ambiguousIdentifiers, displayLocale))
+                        .append('\n');
             }
             if (collapsed > 0) {
                 out.append(collapsed).append(" more without a label or business id"
@@ -187,8 +194,8 @@ public final class DigestRenderer {
         return resource.label(displayLocale).isEmpty() && resource.identifier().isEmpty();
     }
 
-    private String renderResourceLine(StoreResource resource, Set<String> ambiguousIdentifiers,
-            DisplayLocale displayLocale) {
+    private String renderResourceLine(StoreResource resource, Map<String, StoreResource> byIri,
+            Set<String> ambiguousIdentifiers, DisplayLocale displayLocale) {
         String handle = ResourceHandles.of(resource.iri(), resource.identifier(), ambiguousIdentifiers);
         StringBuilder line = new StringBuilder(handle);
         String types = String.join(",", resource.types().stream().map(StoreResource::localName).toList());
@@ -200,6 +207,20 @@ public final class DigestRenderer {
         resource.priority().ifPresent(priority -> line.append(' ').append(priority));
         if (handle.startsWith(BLANK_NODE_PREFIX)) {
             line.append("  (blank node written past the tools: no handle resource_get reads)");
+            return line.toString();
+        }
+        int fragment = resource.iri().indexOf(FRAGMENT);
+        if (fragment >= 0) {
+            String holderIri = resource.iri().substring(0, fragment);
+            StoreResource holder = byIri.get(holderIri);
+            if (holder == null) {
+                line.append("  (part of ").append(holderIri)
+                        .append(", which is not in the store: no handle resource_get reads)");
+                return line.toString();
+            }
+            String holderHandle = ResourceHandles.of(holderIri, holder.identifier(), ambiguousIdentifiers);
+            line.append("  (part of ").append(holderHandle).append(") -> resource_get(\"").append(holderHandle)
+                    .append("\")");
             return line.toString();
         }
         line.append("  -> resource_get(\"").append(handle).append("\")");

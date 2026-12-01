@@ -315,7 +315,7 @@ public final class TraceabilityGraph {
      * resource of its own (see the bounded-context module's CLAUDE.md). Deliberately <em>not</em>
      * traversed further from there: the partner bounded context on the relationship's other end is
      * not itself reached (it carries no backward-pointing edge to the relationship) - doing so
-     * would need a two-hop traversal analogous to {@code mainStep}/{@code stepRealises}, left for a
+     * would need a two-hop traversal analogous to {@code mainStep}/{@code realises}, left for a
      * follow-up if ever needed. {@code arkact:filledBy} (Role -&gt; Actor, ADR-37/
      * kogn-io/arknet#405) joins the set backwards for the same reason and with the same
      * consistency obligation issue #293 taught: {@code KognioRdfActorRepository}'s delete guard
@@ -760,7 +760,7 @@ public final class TraceabilityGraph {
     /**
      * @return every text field of a use case that can carry ubiquitous-language prose: its
      *         {@code arkreq:goal}/{@code designScope}/{@code trigger}/{@code
-     *         useCasePrecondition}/{@code useCasePostcondition} literals, plus the {@code
+     *         precondition}/{@code postcondition} literals, plus the {@code
      *         arkreq:stepText} of every main-flow and extension step reached via {@code
      *         arkreq:mainStep}/{@code extensionStep} - the same two-hop read {@link
      *         #requirementFieldTexts(String)} already does for an acceptance criterion's text.
@@ -1145,7 +1145,7 @@ public final class TraceabilityGraph {
      * transitive closure can bury (issue #594, e.g. a glossary term used by a requirement dozens
      * of use cases realise transitively reports only that requirement, not every use case behind
      * it). A hop through an {@code arkreq:Step} does not count against this depth-1 cutoff: the
-     * two-RDF-hop {@code mainStep}/{@code extensionStep} then {@code stepRealises} path is one
+     * two-RDF-hop {@code mainStep}/{@code extensionStep} then {@code realises} path is one
      * semantic "realises" edge, per the {@code arkreq:Step} note above, so a use case realising a
      * requirement directly still counts as depth 1 from that requirement.
      *

@@ -21,6 +21,9 @@ final class V0_12_0Iris {
     static final String PART_OF = DDD + "partOf";
     static final String SUBDOMAIN = DDD + "Subdomain";
     static final String SUBDOMAIN_TYPE = DDD + "subdomainType";
+    static final String CORE_DOMAIN = DDD + "CoreDomain";
+    static final String SUPPORTING_DOMAIN = DDD + "SupportingDomain";
+    static final String GENERIC_DOMAIN = DDD + "GenericDomain";
 
     static final String CONTEXT_RELATIONSHIP = DDD + "ContextRelationship";
     static final String UPSTREAM = DDD + "upstream";

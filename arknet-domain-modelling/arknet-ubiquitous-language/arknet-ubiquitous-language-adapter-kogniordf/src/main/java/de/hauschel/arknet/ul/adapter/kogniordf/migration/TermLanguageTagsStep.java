@@ -33,7 +33,7 @@ import io.kogn.rdf.terms.Triple;
  *       different word leaves it in place; both are reported;</li>
  *   <li>the term carries a label under another tag only, and one of them is a different word: the
  *       untagged label stays and is reported, the choice of word is the user's
- *       ({@code term_update});</li>
+ *       (through {@code submit});</li>
  *   <li>otherwise the label gets the default tag.</li>
  * </ol>
  */
@@ -84,12 +84,12 @@ public final class TermLanguageTagsStep implements SchemaMigrationStep {
                         continue;
                     }
                     lines.add("left untagged, a different label exists under @" + language
-                            + " (one word under every tag; resolve with term_update): " + described);
+                            + " (one word under every tag; resolve with submit): " + described);
                     continue;
                 }
                 if (!sameWord(taggedLabels(content, term), untagged)) {
                     lines.add("left untagged, a label under another language is a different word"
-                            + " (one word under every tag; resolve with term_update): " + described);
+                            + " (one word under every tag; resolve with submit): " + described);
                     continue;
                 }
                 content.remove(rdf.createTriple(term, prefLabel, untagged));

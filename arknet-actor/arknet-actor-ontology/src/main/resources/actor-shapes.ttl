@@ -3,7 +3,7 @@
 #  Actor SHACL Shapes  :  Version 0.1.0
 #
 #  Validates the arknet-actor bounded context: an arkact:Actor minted as a
-#  resource of its own (actor_add), NOT as a facet of a glossary term.
+#  resource of its own, NOT as a facet of a glossary term.
 #
 #  Its own minCount regime, deliberately: an actor written through this
 #  context inherits none of ul-shapes.ttl's SKOS obligations (no

@@ -11,11 +11,10 @@
 #  Actor may (optionally, and possibly more than one) fill via filledBy.
 #
 #  An Actor is a resource of its own: minted store-first through the
-#  arknet-actor bounded context (actor_add/actor_get/actor_list/
-#  actor_update), with its own dcterms:identifier (ACTOR-N) and its own
+#  arknet-actor bounded context, with its own dcterms:identifier (ACTOR-N) and its own
 #  SHACL shapes in actor-shapes.ttl - no skos:Concept, and therefore no
 #  glossary obligations, required. A resource may still separately be
-#  registered as a glossary term (term_add) - the two identities are
+#  registered as a glossary term - the two identities are
 #  independent since issue #336, when the glossary's own actor facet
 #  (arkproc:*Actor set on a skos:Concept) was removed without replacement.
 #

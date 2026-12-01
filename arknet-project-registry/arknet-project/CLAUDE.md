@@ -120,7 +120,7 @@ Ein Projekt, das nur seine Selbstbeschreibung traegt, ist leer.
 Ein eigener Port statt einer Erweiterung von `DatasetInventory`, weil jener ausdruecklich lesend und auf Identitaeten beschraenkt bleibt.
 Alle drei Methoden fragen erst `DatasetLifecycle#list`, denn `acquire` legt ein fehlendes Dataset an -- Zaehlen oder Loeschen eines nie beschriebenen Projekts hinterliesse sonst ein leeres, adoptierbares Dataset.
 Hat ein paralleler Aufruf dasselbe Projekt oder dasselbe nicht registrierte Dataset zwischen Nachschlagen und Sperre schon entfernt, meldet der Service `UnknownProjectException` wie fuer eine unbekannte Referenz; beim nicht registrierten Dataset prueft er dafuer in der Sperre erneut `DatasetInventory#existingDatasets`.
-**Grenze, bewusst nicht geschlossen:** Schreiber der anderen Kontexte (`req_add`, ...) nehmen die Projekt-Sperre nicht.
+**Grenze, bewusst nicht geschlossen:** Schreiber der anderen Kontexte (`submit`, die Kerne) nehmen die Projekt-Sperre nicht.
 Eine Ressource, die zwischen Zaehlen und Loeschen entsteht, wird ohne die Bestaetigung geloescht, die sie verlangt haette.
 Die Antwort behauptet darum nie absolute Leere, sondern nennt, was beim Zaehlen gefunden wurde ("held no model resources and no history entries when counted").
 Eine Sperre ueber alle Kontexte gehoert nicht in diesen Baustein.

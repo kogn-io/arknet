@@ -21,8 +21,7 @@ import de.hauschel.arknet.resource.application.port.in.ListResources;
  * <p>It renders what {@link ListResources} returns and names no resource type: which types exist,
  * how they are labelled and which carry a status come from the shapes and the ontology.</p>
  *
- * <p><strong>Always offered</strong>, like {@link ResourceReadMcpTools}: it does not depend on
- * {@value ResourceAccessMcpTools#ENABLED_PROPERTY} and writes nothing.</p>
+ * <p>It writes nothing.</p>
  */
 public final class ResourceListMcpTools {
 

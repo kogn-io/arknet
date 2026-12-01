@@ -36,7 +36,7 @@ import io.modelcontextprotocol.spec.McpSchema.TextContent;
  * scanner turns every {@code @McpTool} method into one
  * {@link SyncToolSpecification} and publishes them as a single
  * {@code List<SyncToolSpecification>} bean; the MCP server bean consumes that list. Rewriting that
- * one list catches all tools of all seven hexagons at once, with no proxying (the {@code *McpTools}
+ * one list catches every tool of every tool bean class at once, with no proxying (the {@code *McpTools}
  * classes are {@code final}), no new framework, and nothing for a new bounded context to remember.
  * The list is matched by content rather than by bean name so a renamed Spring AI bean does not
  * silently switch the stamp off.</p>

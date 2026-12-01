@@ -53,8 +53,8 @@ class ContextRelationshipDuplicatesReportStepTest {
         // then
         assertEquals(before, lines(content));
         assertEquals(List.of("left 2 context relationships BC-1 -> BC-2 (CustomerSupplier) in place: "
-                + "https://example.org/cr/1, https://example.org/cr/2; bc_unlink_context removes all of them, "
-                + "bc_link_context then creates one again"),
+                + "https://example.org/cr/1, https://example.org/cr/2; delete all but one of them with submit "
+                + "(one Delete activity per IRI)"),
                 notes);
     }
 

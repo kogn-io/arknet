@@ -30,12 +30,10 @@ import de.hauschel.arknet.prj.domain.AnchorType;
 import de.hauschel.arknet.prj.domain.OwnProjectDeletionException;
 import de.hauschel.arknet.prj.domain.Project;
 import de.hauschel.arknet.prj.domain.UnconfirmedProjectDeletionException;
-import de.hauschel.arknet.req.adapter.mcp.RequirementMcpTools;
 import de.hauschel.arknet.req.application.RequirementService;
 import de.hauschel.arknet.req.application.port.in.AddRequirement.NewRequirement;
 import de.hauschel.arknet.req.domain.Requirement;
 import de.hauschel.arknet.req.domain.RequirementType;
-import de.hauschel.arknet.ul.adapter.mcp.UbiquitousLanguageMcpTools;
 import de.hauschel.arknet.ul.application.TermService;
 import de.hauschel.arknet.ul.application.port.in.AddTerm.NewTerm;
 import de.hauschel.arknet.ul.domain.Term;
@@ -43,7 +41,7 @@ import de.hauschel.arknet.ul.domain.Term;
 /**
  * Verifies the composition root wiring in isolation: {@link ArknetMcpConfiguration}
  * must assemble the requirements hexagon (kognio-rdf repository via factory ->
- * service -> MCP tools) from just the {@code arknet.rdf.storage} property, and the
+ * service) from just the {@code arknet.rdf.storage} property, and the
  * wired stack must actually persist and read a requirement back.
  *
  * <p>Uses {@link ApplicationContextRunner} to load only this configuration - the full
@@ -83,7 +81,7 @@ class ArknetMcpConfigurationTest {
                         "arknet.rdf.storage=" + storageDir)
                 .run(context -> {
                     assertThat(context).hasNotFailed();
-                    assertThat(context).hasSingleBean(RequirementMcpTools.class);
+                    assertThat(context).hasSingleBean(RequirementService.class);
 
                     RequirementService service = context.getBean(RequirementService.class);
                     Requirement created = service.add(PROJECT,
@@ -105,7 +103,7 @@ class ArknetMcpConfigurationTest {
                         "arknet.rdf.storage=" + storageDir)
                 .run(context -> {
                     assertThat(context).hasNotFailed();
-                    assertThat(context).hasSingleBean(UbiquitousLanguageMcpTools.class);
+                    assertThat(context).hasSingleBean(TermService.class);
 
                     TermService service = context.getBean(TermService.class);
                     Term created = service.add(PROJECT,

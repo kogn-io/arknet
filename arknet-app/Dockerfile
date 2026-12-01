@@ -2,7 +2,7 @@
 #
 # IMPORTANT: build with the REPOSITORY ROOT as the build context, not this module
 # directory. arknet-app is a Maven multi-module reactor and depends on its sibling
-# modules (arknet-requirements-adapter-mcp, ...) via ${project.version}, so the whole
+# modules (arknet-requirements-adapter-kogniordf, ...) via ${project.version}, so the whole
 # source tree must be visible to the build stage:
 #
 #     docker build -f arknet-app/Dockerfile -t arknet-app .

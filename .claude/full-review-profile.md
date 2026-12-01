@@ -132,11 +132,11 @@ and are out of scope for this skill entirely — not listed.
   never reaches the caller. A unit test asserting on `exception.getMessage()` will not catch
   this; the test has to go through the actual callback down to `CallToolResult`. Ask explicitly:
   "does this message really reach the caller, or only the exception object?"
-  **Third occurrence (2026-08-01, issue #186):** `arknet-adr`'s `AdrMcpTools#parseDate` catches a
-  `DateTimeParseException` and wraps it in an `IllegalArgumentException` with a helpful
-  ISO-8601-format message — but passes the original as `cause`, so the caller-visible text is the
-  raw JDK parse message, not the helpful one. Same module's own `setStatus` (a few methods away)
-  gets this right by never wrapping at all. Grep every `*McpTools` class for `catch` blocks that
+  **Third occurrence (2026-08-01, issue #186):** `arknet-adr`'s `AdrMcpTools#parseDate` (class removed with #746, the lesson stands) caught a
+  `DateTimeParseException` and wrapped it in an `IllegalArgumentException` with a helpful
+  ISO-8601-format message — but passed the original as `cause`, so the caller-visible text was the
+  raw JDK parse message, not the helpful one. The same class's own `setStatus` (a few methods away)
+  got this right by never wrapping at all. Grep every `*McpTools` class for `catch` blocks that
   construct a new exception with a message *and* a `cause` argument — that combination is the
   smell, regardless of how carefully the message itself is worded.
 - **A dedupe-by-comparator `Set` silently drops distinct elements whose comparator collides, even

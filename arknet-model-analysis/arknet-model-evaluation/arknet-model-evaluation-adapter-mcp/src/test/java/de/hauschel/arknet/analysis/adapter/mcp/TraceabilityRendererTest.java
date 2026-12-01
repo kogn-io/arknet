@@ -127,7 +127,7 @@ class TraceabilityRendererTest {
 
     /**
      * The load-bearing assertion: {@code impact_analysis} on TERM-1 must reach FR-1 (direct
-     * {@code usesTerm} reference) and UC1 (through the {@code stepRealises} then {@code
+     * {@code usesTerm} reference) and UC1 (through the {@code realises} then {@code
      * mainStep} hop) - but never STEP-1 itself, which is an aggregate-internal value object,
      * not a reportable artifact (see {@link TraceabilityGraph#dependents(String, boolean)}).
      */

@@ -26,7 +26,7 @@ import de.hauschel.arknet.persistence.ArkreqVocabulary;
  * {@code arkreq:acceptanceCriterion} hangs off the requirement, not off the step, so a step
  * reaches a criterion only through the requirement it realises:</p>
  *
- * <pre>arkreq:Step --stepRealises--&gt; arkreq:Requirement --acceptanceCriterion--&gt; arkreq:AcceptanceCriterion</pre>
+ * <pre>arkreq:Step --realises--&gt; arkreq:Requirement --acceptanceCriterion--&gt; arkreq:AcceptanceCriterion</pre>
  *
  * <p>The model carries that question, but until this check nothing answered it: {@code
  * orphan_check} walks the opposite direction (a requirement no use case realises), {@code
@@ -34,7 +34,7 @@ import de.hauschel.arknet.persistence.ArkreqVocabulary;
  * a named starting node. A reader had to pull {@code uc_list}/{@code req_list} and join them in
  * their head.</p>
  *
- * <p><strong>Two findings, never one row.</strong> A step with no {@code stepRealises} edge
+ * <p><strong>Two findings, never one row.</strong> A step with no {@code realises} edge
  * ({@link Kind#NO_REQUIREMENT}) and a step whose requirement carries no criterion
  * ({@link Kind#REQUIREMENT_WITHOUT_CRITERION}) are not the same defect - the first is a missing
  * edge, the second an incomplete requirement - and they are reported apart.</p>
@@ -133,7 +133,7 @@ public final class StepAcceptanceCheck {
     private static Optional<Finding> findingFor(final Map<String, StoreResource> byIri,
             final String useCaseCode, final String stepIri) {
         // A mainStep edge pointing at a subject with no statements of its own (StoreSnapshot
-        // reports it as a dangling reference) has no stepRealises edge either, so it is the
+        // reports it as a dangling reference) has no realises edge either, so it is the
         // first case rather than a skipped step.
         final StoreResource step = byIri.get(stepIri);
         final Integer position = step == null ? null : positionOf(step);

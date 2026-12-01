@@ -24,8 +24,7 @@ import de.hauschel.arknet.kernel.ProjectId;
  * block.</p>
  *
  * <p><strong>No glossary mark-up, no borrowed port.</strong> An actor carries no reference to a
- * term, a requirement or a bounded context in this scope (see {@code ActorMcpTools}'s own
- * "No borrowed neighbour port" note) - so unlike {@link BoundedContextCards} or
+ * term, a requirement or a bounded context in this scope - so unlike {@link BoundedContextCards} or
  * {@link RequirementCards} there is no prose to mark up against the {@link Glossary} and no
  * neighbour hexagon's read in-port to borrow. {@code displayLocale} IS a real parameter since
  * kogn-io/arknet#520 - an actor's {@code name}/{@code description} are language-tagged, mirroring

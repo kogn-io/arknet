@@ -451,8 +451,7 @@ public final class HtmlReportRenderer {
             return;
         }
         html.append("      <p class=\"empty\">This project holds no model yet. Start with"
-                + " <code>bc_add</code>, <code>term_add</code>, <code>req_add</code> or"
-                + " <code>uc_add</code>.</p>\n");
+                + " <code>describe</code>, then write a document with <code>submit</code>.</p>\n");
     }
 
     // --- cards -----------------------------------------------------------------

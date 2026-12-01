@@ -18,9 +18,8 @@ import de.hauschel.arknet.resource.application.port.in.FindText;
  * The MCP search tool of generic resource access: {@code text_search} finds a text in every literal
  * of a project and names the resource each match belongs to.
  *
- * <p>It renders what {@link FindText} returns and names no resource type. <strong>Always
- * offered</strong>, like {@link ResourceReadMcpTools}: it does not depend on
- * {@value ResourceAccessMcpTools#ENABLED_PROPERTY} and writes nothing.</p>
+ * <p>It renders what {@link FindText} returns and names no resource type. It writes
+ * nothing.</p>
  */
 public final class TextSearchMcpTools {
 

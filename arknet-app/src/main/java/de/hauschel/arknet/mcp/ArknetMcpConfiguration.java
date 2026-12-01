@@ -10,7 +10,6 @@ import java.util.Optional;
 
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.info.BuildProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -55,8 +54,6 @@ import de.hauschel.arknet.mcp.version.ServerVersion;
 import de.hauschel.arknet.mcp.version.ToolErrorVersionStamp;
 import de.hauschel.arknet.actor.adapter.kogniordf.KognioRdfActorRepositoryFactory;
 import de.hauschel.arknet.actor.adapter.kogniordf.KognioRdfRoleRepositoryFactory;
-import de.hauschel.arknet.actor.adapter.mcp.ActorMcpTools;
-import de.hauschel.arknet.actor.adapter.mcp.RoleMcpTools;
 import de.hauschel.arknet.actor.application.ActorService;
 import de.hauschel.arknet.actor.application.RoleService;
 import de.hauschel.arknet.actor.application.port.in.ResolveRoles;
@@ -64,14 +61,12 @@ import de.hauschel.arknet.actor.application.port.out.ActorRepository;
 import de.hauschel.arknet.actor.application.port.out.RoleRepository;
 import de.hauschel.arknet.adr.adapter.kogniordf.KognioRdfAdrRepositoryFactory;
 import de.hauschel.arknet.adr.adapter.mcp.AdrCheckMcpTools;
-import de.hauschel.arknet.adr.adapter.mcp.AdrMcpTools;
 import de.hauschel.arknet.adr.application.AdrCheckService;
 import de.hauschel.arknet.adr.application.AdrService;
 import de.hauschel.arknet.adr.application.port.out.AdrRepository;
 import de.hauschel.arknet.adr.application.port.out.BoundedContextLookup;
 import de.hauschel.arknet.bc.adapter.kogniordf.KognioRdfBoundedContextRepositoryFactory;
 import de.hauschel.arknet.bc.adapter.kogniordf.KognioRdfContextRelationshipRepositoryFactory;
-import de.hauschel.arknet.bc.adapter.mcp.BoundedContextMcpTools;
 import de.hauschel.arknet.bc.application.BoundedContextService;
 import de.hauschel.arknet.bc.application.port.in.ResolveBoundedContexts;
 import de.hauschel.arknet.bc.application.port.out.BoundedContextRepository;
@@ -99,8 +94,6 @@ import de.hauschel.arknet.persistence.VersionedWriteFunnel;
 import de.hauschel.arknet.req.adapter.kogniordf.KognioRdfConstraintRepositoryFactory;
 import de.hauschel.arknet.req.adapter.kogniordf.KognioRdfRequirementRepositoryFactory;
 import de.hauschel.arknet.req.adapter.kogniordf.KognioRdfTermLookup;
-import de.hauschel.arknet.req.adapter.mcp.ConstraintMcpTools;
-import de.hauschel.arknet.req.adapter.mcp.RequirementMcpTools;
 import de.hauschel.arknet.req.application.ConstraintService;
 import de.hauschel.arknet.req.application.RequirementService;
 import de.hauschel.arknet.req.application.port.in.ResolveConstraints;
@@ -123,14 +116,12 @@ import de.hauschel.arknet.resource.application.port.in.ReadResources;
 import de.hauschel.arknet.resource.application.port.in.ResourceHistory;
 import de.hauschel.arknet.resource.application.port.out.ResourceRepository;
 import de.hauschel.arknet.ul.adapter.kogniordf.KognioRdfTermRepositoryFactory;
-import de.hauschel.arknet.ul.adapter.mcp.UbiquitousLanguageMcpTools;
 import de.hauschel.arknet.ul.application.TermService;
 import de.hauschel.arknet.ul.application.port.in.ResolveTerms;
 import de.hauschel.arknet.ul.application.port.out.TermRepository;
 import de.hauschel.arknet.uc.adapter.kogniordf.KognioRdfRequirementLookup;
 import de.hauschel.arknet.uc.adapter.kogniordf.KognioRdfRoleLookup;
 import de.hauschel.arknet.uc.adapter.kogniordf.KognioRdfUseCaseRepositoryFactory;
-import de.hauschel.arknet.uc.adapter.mcp.UseCaseMcpTools;
 import de.hauschel.arknet.uc.application.UseCaseService;
 import de.hauschel.arknet.uc.application.port.out.RequirementLookup;
 import de.hauschel.arknet.uc.application.port.out.RoleLookup;
@@ -141,126 +132,35 @@ import de.hauschel.arknet.uc.application.port.out.UseCaseRepository;
  *
  * <p>Every bean declared here that exposes {@code @McpTool} methods is picked up
  * automatically by the Spring AI MCP server annotation scanner and registered as an MCP
- * tool - there is no manual tool-specification bridging. Seven hexagons are wired:</p>
+ * tool - there is no manual tool-specification bridging.</p>
  *
- * <ul>
- *   <li><strong>requirements</strong> ({@link RequirementMcpTools} over
- *       {@link RequirementService} over an RDF-persisted requirement repository) - the
- *       requirement tools are registered, callable and backed by kognio-rdf
- *       persistence. The repository is assembled through
- *       {@link KognioRdfRequirementRepositoryFactory} so this composition root stays
- *       free of any direct RDF4J dependency; it only supplies the storage directory
- *       ({@code arknet.rdf.storage}). {@code req_link_term}'s cross-BC code-to-identity
- *       resolution is a separate {@link KognioRdfTermLookup} bean over the same
- *       shared dataset lifecycle. {@code req_get}/{@code req_list}'s reverse direction (identity
- *       back to a displayable business code) is not a second store adapter - it is the
- *       ubiquitous-language hexagon's own {@link ResolveTerms} in-port, wired straight into
- *       {@link RequirementMcpTools}. {@code req_schema} is backed by
- *       a third {@link KognioRdfRequirementRepositoryFactory} product,
- *       {@link RequirementSchemaSource} - it reads only the classpath ontology, not the
- *       project store, so it needs no {@link DatasetLifecycle}. This hexagon also carries a
- *       second resource type, {@code Constraint} (issue #223, not a bounded context of its own):
- *       {@link ConstraintMcpTools} exposes {@code constraint_add}/{@code constraint_list}/
- *       {@code constraint_get}/{@code constraint_update}/{@code constraint_delete} over
- *       {@link ConstraintService} over
- *       {@link KognioRdfConstraintRepositoryFactory}, sharing the requirement repository's own
- *       {@link VersionedWriteFunnel} bean ({@link #requirementsWriteFunnel}) rather than building a
- *       second, functionally identical one; {@code req_link_constraint} stays on
- *       {@link RequirementMcpTools} since it mutates the requirement.</li>
- *   <li><strong>ubiquitous-language</strong> ({@link UbiquitousLanguageMcpTools} over
- *       {@link TermService} over an RDF/SKOS-persisted term repository) - the seven
- *       term tools ({@code term_add}, {@code term_list}, {@code term_get},
- *       {@code term_update}, {@code term_delete}, {@code term_link_related},
- *       {@code term_unlink_related}), assembled through {@link KognioRdfTermRepositoryFactory}
- *       (same RDF4J-free wiring as requirements).</li>
- *   <li><strong>use-cases</strong> ({@link UseCaseMcpTools} over {@link UseCaseService} over
- *       an RDF-persisted use-case repository) - the six use-case tools, assembled through
- *       {@link KognioRdfUseCaseRepositoryFactory}. {@code uc_add}'s cross-BC code-to-identity
- *       resolution, the use-cases analogue of requirements' own equivalent, is two separate
- *       {@link KognioRdfRequirementLookup}/{@link KognioRdfRoleLookup} beans over the same
- *       shared dataset lifecycle, called once by {@link UseCaseService#add} (ADR-37/
- *       kogn-io/arknet#405 Part C - the role lookup replaced the actor register's former
- *       name-based lookup here). {@code uc_link_term}/
- *       {@code uc_link_constraint} (issue #329) add two more such lookups, {@code
- *       KognioRdfTermLookup}/{@code KognioRdfConstraintLookup} - own implementations in the
- *       use-cases adapter module, not the sibling requirements/ubiquitous-language adapters'
- *       classes of the same simple name (the Borrowed In-Port pattern forbids the cross-BC adapter
- *       import that would be). {@code uc_get}/{@code uc_list}'s reverse direction (identity back to a displayable
- *       business code/name) is not a second store adapter - it is the actor hexagon's own
- *       {@link ResolveRoles}, the requirements hexagon's own
- *       {@link ResolveRequirements}/{@link ResolveConstraints} and the ubiquitous-language
- *       hexagon's own {@link ResolveTerms} in-ports, wired straight into
- *       {@link UseCaseMcpTools}.</li>
- *   <li><strong>bounded-context</strong> ({@link BoundedContextMcpTools} over
- *       {@link BoundedContextService} over an RDF-persisted bounded-context repository) - the
- *       nine bounded-context tools ({@code bc_add}/{@code bc_list}/{@code bc_get}/
- *       {@code bc_update}/{@code bc_link_term}/{@code bc_unlink_term}/{@code bc_link_context}/
- *       {@code bc_unlink_context}/{@code bc_delete}), assembled through
- *       {@link KognioRdfBoundedContextRepositoryFactory}. {@code bc_link_term}'s
- *       code-to-identity resolution is a separate {@code KognioRdfTermLookup} bean over the same
- *       shared dataset lifecycle; {@code bc_get}/{@code bc_list}'s reverse direction (identity
- *       back to a displayable term code) runs through the very same out-port and bean, offered to
- *       the adapter as the hexagon's own {@code ResolveLinkedTerms} in-port - no in-port of the
- *       ubiquitous-language hexagon is borrowed (ADR-49). {@code bc_link_context} records an {@code arkddd:ContextRelationship} between
- *       two existing bounded contexts, persisted through a second, separately assembled
- *       {@link ContextRelationshipRepository} bean
- *       ({@link KognioRdfContextRelationshipRepositoryFactory}) over the same shared dataset
- *       lifecycle - its own resource, not a field on either {@code BoundedContext}.</li>
- *   <li><strong>adr</strong> ({@link AdrMcpTools} over {@link AdrService} over an RDF-persisted
- *       ADR repository) - the eight ADR tools ({@code adr_add}/{@code adr_list}/{@code adr_get}/
- *       {@code adr_update}/{@code adr_set_status}/{@code adr_supersede}/{@code adr_unsupersede}/
- *       {@code adr_delete}, {@code adr_unsupersede} added by kogn-io/arknet#354), assembled through
- *       {@link KognioRdfAdrRepositoryFactory}. {@code adr_add}'s and {@code adr_update}'s two
- *       cross-BC code-to-identity
- *       resolutions are separate {@code KognioRdfRequirementLookup}/
- *       {@code KognioRdfBoundedContextLookup} beans over the same shared dataset lifecycle;
- *       {@code adr_get}/{@code adr_list}'s reverse direction (identity back to a displayable code)
- *       is the requirements hexagon's own {@link ResolveRequirements} and the bounded-context
- *       hexagon's own {@link ResolveBoundedContexts} in-port, wired straight into
- *       {@link AdrMcpTools} (Borrowed In-Port). Its other two relations, {@code supersededBy} and
- *       {@code relatedTo}, are self-referential and therefore resolved inside {@link AdrService} -
- *       no port is borrowed for either. Its reading check {@code adr_check} (kogn-io/arknet#387)
- *       sits in a tools class and an application service of its own
- *       ({@link AdrCheckMcpTools} over {@link AdrCheckService}) rather than in the two above,
- *       because it neither writes nor judges - see there.</li>
- *   <li><strong>project</strong> ({@link ProjectMcpTools} over {@link ProjectService} over the
- *       RDF-persisted registry) - the project tools ({@code project_add}/
- *       {@code project_adopt}/{@code project_attach_anchor}/{@code project_rename}/
- *       {@code project_update}/{@code project_delete}/{@code project_list}), assembled
- *       through {@link KognioRdfProjectRepositoryFactory}. This one is shaped differently from the
- *       model hexagons above and deliberately so: it manages identity rather than model, its
- *       registry lives in one reserved dataset instead of a per-project one, and it is the only
- *       hexagon here wired <em>without</em> a {@link ProjectResolver} - it reads the caller's
- *       anchor raw and looks it up, which is deliberate rather than an omission.
- *       Since it answers the routing question for everyone else, it cannot itself be routed.</li>
- *   <li><strong>actor</strong> ({@link ActorMcpTools} over {@link ActorService} over an
- *       RDF-persisted actor repository) - the five actor tools ({@code actor_add}/
- *       {@code actor_list}/{@code actor_get}/{@code actor_update}/{@code actor_delete}), assembled
- *       through {@link KognioRdfActorRepositoryFactory}. The plainest wiring of the seven: no
- *       cross-BC lookup bean on the write side and no borrowed neighbour in-port on the read side,
- *       because an {@code arkact:Actor} carries no reference to a term, a requirement or a bounded
- *       context in this scope - it exists as a resource of its own, independent of the actor facet
- *       the ubiquitous-language hexagon still sets on a {@code skos:Concept}. Its {@link
- *       VersionedWriteFunnel} is built once here as a bean of its own ({@link #actorWriteFunnel}) and
- *       <em>shared</em> with this hexagon's second resource type below, the same way
- *       {@link ConstraintMcpTools}'s repository shares the requirements funnel - the two write
- *       through one gate because they share both resource files ({@code actor-shapes.ttl},
- *       {@code arknet-actor.ttl}), while writing into two different named graphs.</li>
- *   <li><strong>role</strong> ({@link RoleMcpTools} over {@link RoleService} over an RDF-persisted
- *       role repository) - the five role tools ({@code role_add}/{@code role_list}/
- *       {@code role_get}/{@code role_update}/{@code role_delete}), assembled through
- *       {@link KognioRdfRoleRepositoryFactory} over the shared {@link #actorWriteFunnel}
- *       (ADR-37/kogn-io/arknet#405). Not an eighth hexagon but the actor hexagon's second resource
- *       type, which is why {@link RoleService} resolves an {@code arkact:filledBy} occupant
- *       against {@link ActorRepository} directly instead of borrowing an in-port: no bounded-context
- *       boundary is crossed here.</li>
- * </ul>
+ * <p><strong>The tool surface.</strong> The model is written through one path, {@code describe}
+ * and {@code submit} of the generic resource-access component (ADR-69), and read through its
+ * {@code resource_get}, {@code resource_history}, {@code resource_list} and {@code text_search};
+ * that component belongs to no bounded context. Beside it stand the analysis tools of the model
+ * analysis context, {@code adr_check}, the project registry and the store report. No model
+ * component offers tools of its own type any more.</p>
  *
- * <p>The generic resource-access component (ADR-69) belongs to no bounded context. Its read tools
- * ({@code resource_get}, {@code resource_history}, {@code resource_list}, {@code text_search}) are
- * always wired; its tools {@code describe} (the type description, read only) and {@code submit} (the
- * write path) only when {@code arknet.resource-access.enabled=true} - see
- * {@link ResourceAccessConfiguration}.</p>
+ * <p><strong>The model components behind it.</strong> The cores and store adapters of the six model
+ * components (requirements with constraints, use cases, ubiquitous language, bounded contexts with
+ * context relationships, architecture decisions, the actor register with roles) are still wired, each
+ * over its {@code KognioRdf*RepositoryFactory} and its {@link VersionedWriteFunnel}: the store
+ * report reads the model through their services ({@code ModelViews}), and the comparison tests of
+ * the generic write path measure it against them. Requirements and constraints share
+ * {@link #requirementsWriteFunnel}, actors and roles {@link #actorWriteFunnel}, because each pair
+ * shares its resource files. The cross-context lookups ({@code KognioRdf*Lookup}) and borrowed
+ * in-ports ({@link ResolveTerms}, {@link ResolveRequirements}, {@link ResolveConstraints},
+ * {@link ResolveRoles}, {@link ResolveBoundedContexts}) the services take stay wired with them.
+ * {@code adr_check} sits in a tools class and an application service of its own
+ * ({@link AdrCheckMcpTools} over {@link AdrCheckService}), because it neither writes nor judges.</p>
+ *
+ * <p><strong>The project registry</strong> ({@link ProjectMcpTools} over {@link ProjectService}
+ * over the RDF-persisted registry, assembled through {@link KognioRdfProjectRepositoryFactory}) is
+ * shaped differently and deliberately so: it manages identity rather than model, its registry lives
+ * in one reserved dataset instead of a per-project one, and it is the only component here wired
+ * <em>without</em> a {@link ProjectResolver} - it reads the caller's anchor raw and looks it up.
+ * Since it answers the routing question for everyone else, it cannot itself be routed, and a
+ * project has to be resolved before anything can be submitted to it.</p>
  *
  * <p>All persistence hexagons share the single {@link DatasetLifecycle} bean (one store under
  * {@code arknet.rdf.storage}, no competing locks); the model hexagons additionally share the
@@ -399,7 +299,7 @@ public class ArknetMcpConfiguration {
 
     /**
      * Resolves a glossary term's human-typed business code (e.g. {@code TERM-1}) to its opaque
-     * subject identity - the strict cross-BC lookup {@code req_link_term} needs.
+     * subject identity - the strict cross-BC lookup {@code RequirementService} needs to link a term.
      * Acquires datasets from the same shared {@link DatasetLifecycle} as
      * {@link #requirementRepository}, so it reads the same project the ubiquitous-language
      * hexagon writes into.
@@ -410,8 +310,9 @@ public class ArknetMcpConfiguration {
     }
 
     /**
-     * Supplies the {@code arkreq:} requirement vocabulary as data, backing {@code req_schema}.
-     * Reads only the classpath ontology ({@code arknet-requirements.ttl}), not the
+     * Supplies the {@code arkreq:} requirement vocabulary as data, which {@link RequirementService}
+     * takes as a constructor argument; no tool reads it any more ({@code describe} lists the same
+     * values from the shapes). Reads only the classpath ontology ({@code arknet-requirements.ttl}), not the
      * project store, so unlike every other bean in this hexagon it takes no
      * {@link DatasetLifecycle}.
      */
@@ -464,39 +365,6 @@ public class ArknetMcpConfiguration {
         return new RegisteredAnchorProjectResolver(projectService);
     }
 
-    /**
-     * {@code resolveTerms} is the ubiquitous-language hexagon's {@link ResolveTerms} in-port
-     * (implemented by its {@code TermService} bean below) - borrowed here purely so
-     * {@code req_get}/{@code req_list} can render a linked term's business code instead of its
-     * bare IRI. This wires an In-Adapter to a <em>different</em> hexagon's
-     * In-Port, not to that hexagon's core - see the "kein *-core* haengt an einem anderen BC"
-     * precision in CLAUDE.md.
-     */
-    @Bean
-    RequirementMcpTools requirementMcpTools(
-            final RequirementService service, final ResolveTerms resolveTerms,
-            final ConstraintService constraintService, final ProjectResolver projectResolver,
-            final StaleTranslationHint staleTranslationHint) {
-        return new RequirementMcpTools(
-                service, service, service, service, service, service, service, service, service, service,
-                service, service, service, resolveTerms, constraintService, projectResolver,
-                staleTranslationHint);
-    }
-
-    /**
-     * The five constraint tools ({@code constraint_add}, {@code constraint_list},
-     * {@code constraint_get}, {@code constraint_update}, {@code constraint_delete}).
-     * {@code req_link_constraint} itself stays on {@link #requirementMcpTools} - it mutates the
-     * requirement, not the constraint.
-     */
-    @Bean
-    ConstraintMcpTools constraintMcpTools(
-            final ConstraintService service, final ProjectResolver projectResolver,
-            final StaleTranslationHint staleTranslationHint) {
-        return new ConstraintMcpTools(service, service, service, service, service, service, projectResolver,
-                staleTranslationHint);
-    }
-
     // --- Ubiquitous-language hexagon -------------------------------------------
 
     /**
@@ -508,8 +376,8 @@ public class ArknetMcpConfiguration {
      * through a fixed fallback chain (requested language, {@code arknet.locale.requested} -> system
      * default, {@code arknet.locale.default} -> untagged literal -> a deterministic last resort) so
      * a term is never swallowed for lacking the requested language. Both properties default to
-     * English; a project with a configured {@code defaultLanguage} now has {@code
-     * term_add}/{@code term_update} write under that tag rather than untagged (issue #258), so the
+     * English; a project with a configured {@code defaultLanguage} now has the term
+     * service write under that tag rather than untagged (issue #258), so the
      * untagged step here only surfaces a term for a project without one, or an older term written
      * before it had one.
      */
@@ -530,14 +398,6 @@ public class ArknetMcpConfiguration {
         return new TermService(repository, resourceIdFactory);
     }
 
-    @Bean
-    UbiquitousLanguageMcpTools ubiquitousLanguageMcpTools(
-            final TermService service, final ProjectResolver projectResolver,
-            final StaleTranslationHint staleTranslationHint) {
-        return new UbiquitousLanguageMcpTools(service, service, service, service, service, service, service, service,
-                projectResolver, staleTranslationHint);
-    }
-
     // --- Use-cases hexagon -----------------------------------------------------
 
     /**
@@ -555,8 +415,8 @@ public class ArknetMcpConfiguration {
 
     /**
      * Resolves a requirement's human-typed business code (e.g. {@code FR-1}) to its opaque
-     * subject identity - the strict cross-BC lookup {@code uc_add}'s step-level
-     * {@code realises} references need. Acquires datasets from the same shared
+     * subject identity - the strict cross-BC lookup the step-level
+     * {@code realises} references of {@code UseCaseService#add} need. Acquires datasets from the same shared
      * {@link DatasetLifecycle} as {@link #requirementRepository}, so it reads the same
      * project the requirements hexagon writes into.
      */
@@ -567,8 +427,8 @@ public class ArknetMcpConfiguration {
 
     /**
      * Resolves a role's human-typed business code (e.g. {@code ROLE-4}) to its opaque subject
-     * identity - the strict cross-BC lookup {@code uc_add}'s {@code primaryRole}/
-     * {@code supportingRoles} references need (ADR-37/kogn-io/arknet#405 Part C). Acquires
+     * identity - the strict cross-BC lookup the {@code primaryRole}/
+     * {@code supportingRoles} references of {@code UseCaseService#add} need (ADR-37/kogn-io/arknet#405 Part C). Acquires
      * datasets from the same shared {@link DatasetLifecycle} as {@link #roleRepository}, so it
      * reads the same project the actor hexagon's role resource type writes into.
      */
@@ -579,7 +439,7 @@ public class ArknetMcpConfiguration {
 
     /**
      * Resolves a glossary term's human-typed business code (e.g. {@code TERM-1}) to its opaque
-     * subject identity - the strict cross-BC lookup {@code uc_link_term} needs (issue #329).
+     * subject identity - the strict cross-BC lookup {@code UseCaseService} needs to link a term (issue #329).
      * Own implementation in the use-cases adapter module (Borrowed In-Port), not the requirements
      * hexagon's identically-named {@code KognioRdfTermLookup} bean ({@link #requirementTermLookup}).
      * Acquires datasets from the same shared {@link DatasetLifecycle} as {@link #termRepository},
@@ -593,7 +453,7 @@ public class ArknetMcpConfiguration {
 
     /**
      * Resolves a constraint's human-typed business code (e.g. {@code TCON-1}) to its opaque
-     * subject identity - the strict cross-BC lookup {@code uc_link_constraint} needs
+     * subject identity - the strict cross-BC lookup {@code UseCaseService} needs to link a constraint
      * (issue #329). Acquires datasets from the same shared {@link DatasetLifecycle} as
      * {@link #constraintRepository}, so it reads the same project the requirements hexagon's
      * constraint resource type writes into.
@@ -614,30 +474,6 @@ public class ArknetMcpConfiguration {
                 useCaseTermLookup, useCaseConstraintLookup);
     }
 
-    /**
-     * {@code resolveRoles}/{@code resolveTerms} are the actor (role resource type) and
-     * ubiquitous-language hexagons' own driving ports (implemented by their {@code RoleService}/
-     * {@code TermService} beans) - borrowed here purely so {@code uc_get}/{@code uc_list} can
-     * render a referenced role's business code (ADR-37/kogn-io/arknet#405 Part C; the role
-     * register replaced the old actor register as the resolution source) or a linked term's
-     * business code instead of a bare IRI. This wires an In-Adapter to the In-Ports of
-     * <em>other</em> bounded contexts, not to their cores.
-     *
-     * <p>A referenced requirement's and a linked constraint's business codes come from the
-     * use-cases hexagon's <em>own</em> driving ports instead (the same {@code service} bean): both
-     * resources live in the sibling component of this very bounded context, and since ADR-49 a
-     * neighbour is read through its published language, by this component's own store adapter -
-     * so nothing here borrows the requirements component's ports any more.</p>
-     */
-    @Bean
-    UseCaseMcpTools useCaseMcpTools(
-            final UseCaseService service, final ResolveRoles resolveRoles, final ResolveTerms resolveTerms,
-            final ProjectResolver projectResolver, final StaleTranslationHint staleTranslationHint) {
-        return new UseCaseMcpTools(service, service, service, service, service, service, service, service,
-                service, service, resolveRoles, resolveTerms, service, service,
-                projectResolver, staleTranslationHint);
-    }
-
     // --- Bounded-context hexagon -----------------------------------------------
 
     @Bean
@@ -647,7 +483,7 @@ public class ArknetMcpConfiguration {
     }
 
     /**
-     * Persists {@code bc_link_context}'s {@code arkddd:ContextRelationship} resources - its own
+     * Persists the {@code arkddd:ContextRelationship} resources of {@code BoundedContextService} - its own
      * bean, not folded into {@link #boundedContextRepository}, since a relationship is its own
      * resource rather than a field on either {@code BoundedContext} it references (see
      * {@link de.hauschel.arknet.bc.domain.ContextRelationship}'s javadoc). Acquires datasets from
@@ -662,7 +498,7 @@ public class ArknetMcpConfiguration {
 
     /**
      * Resolves a glossary term's human-typed business code (e.g. {@code TERM-1}) to its opaque
-     * subject identity - the strict cross-BC lookup {@code bc_link_term} needs.
+     * subject identity - the strict cross-BC lookup {@code BoundedContextService} needs to link a term.
      * Acquires datasets from the same shared {@link DatasetLifecycle} as
      * {@link #termRepository}, so it reads the same project the ubiquitous-language hexagon
      * writes into.
@@ -682,22 +518,6 @@ public class ArknetMcpConfiguration {
                 repository, resourceIdFactory, boundedContextTermLookup, contextRelationshipRepository);
     }
 
-    /**
-     * Wired entirely from its own hexagon, including the display resolution of a linked term's
-     * business code: {@code BoundedContextService} answers that itself through its
-     * {@code ResolveLinkedTerms} in-port, backed by the {@code TermLookup} out-port that reads the
-     * glossary's published language (ADR-49, kogn-io/arknet#441). No in-port of the
-     * ubiquitous-language hexagon is borrowed here.
-     */
-    @Bean
-    BoundedContextMcpTools boundedContextMcpTools(
-            final BoundedContextService service,
-            final ProjectResolver projectResolver, final StaleTranslationHint staleTranslationHint) {
-        return new BoundedContextMcpTools(
-                service, service, service, service, service, service, service, service, service, service,
-                service, projectResolver, staleTranslationHint);
-    }
-
     // --- ADR hexagon -----------------------------------------------------------
 
     @Bean
@@ -707,8 +527,8 @@ public class ArknetMcpConfiguration {
 
     /**
      * Resolves a requirement's human-typed business code (e.g. {@code FR-1}) to its opaque subject
-     * identity - the strict cross-BC lookup {@code adr_add}'s {@code addressesRequirements}
-     * references need. A second, ADR-owned bean rather than a shared one with the use-cases hexagon:
+     * identity - the strict cross-BC lookup the {@code addressesRequirements}
+     * references of {@link AdrService} need. A second, ADR-owned bean rather than a shared one with the use-cases hexagon:
      * each hexagon declares the capability it needs on its own out-port, and the two implementations
      * only happen to read the same sibling graph. Acquires datasets from the same shared
      * {@link DatasetLifecycle} as {@link #requirementRepository}, so it reads the same project the
@@ -722,8 +542,8 @@ public class ArknetMcpConfiguration {
 
     /**
      * Resolves a bounded context's human-typed business code (e.g. {@code BC-1}) to its opaque
-     * subject identity - the strict cross-BC lookup {@code adr_add}'s {@code affectsContexts}
-     * references need. Acquires datasets from the same shared {@link DatasetLifecycle} as
+     * subject identity - the strict cross-BC lookup the {@code affectsContexts}
+     * references of {@link AdrService} need. Acquires datasets from the same shared {@link DatasetLifecycle} as
      * {@link #boundedContextRepository}, so it reads the same project the bounded-context hexagon
      * writes into.
      */
@@ -734,8 +554,8 @@ public class ArknetMcpConfiguration {
 
     /**
      * Resolves a glossary term's human-typed business code (e.g. {@code TERM-1}) to its opaque
-     * subject identity - the strict cross-BC lookup {@code adr_add}'s {@code usesTerms} references
-     * need (kogn-io/arknet#393). A third, ADR-owned bean rather than a shared one with the
+     * subject identity - the strict cross-BC lookup the {@code usesTerms} references of
+     * {@link AdrService} need (kogn-io/arknet#393). A third, ADR-owned bean rather than a shared one with the
      * requirements/use-cases/bounded-context hexagons' identically-shaped lookups: each hexagon
      * declares the capability it needs on its own out-port. Acquires datasets from the same shared
      * {@link DatasetLifecycle} as {@link #termRepository}, so it reads the same project the
@@ -747,7 +567,7 @@ public class ArknetMcpConfiguration {
     }
 
     /**
-     * The clock supplies the day {@code adr_set_status} stamps onto a decision it accepts or rejects
+     * The clock supplies the day {@link AdrService} stamps onto a decision it accepts or rejects
      * (kogn-io/arknet#374). System default zone rather than UTC: the date recorded is the one the
      * person making the decision would write down, and this is a local single-user client,
      * not a service serving callers in other zones.
@@ -760,27 +580,6 @@ public class ArknetMcpConfiguration {
             final de.hauschel.arknet.adr.application.port.out.TermLookup adrTermLookup) {
         return new AdrService(repository, resourceIdFactory, adrRequirementLookup, adrBoundedContextLookup,
                 adrTermLookup, Clock.systemDefaultZone());
-    }
-
-    /**
-     * {@code resolveRequirements}/{@code resolveBoundedContexts}/{@code resolveTerms} are the
-     * requirements, bounded-context and ubiquitous-language hexagons' own driving ports (implemented
-     * by their {@code RequirementService}/{@code BoundedContextService}/{@code TermService} beans) -
-     * borrowed here purely so {@code adr_get}/{@code adr_list} can render an addressed requirement's,
-     * an affected context's or a used term's business code instead of a bare IRI
-     * (kogn-io/arknet#393). This wires an In-Adapter to three <em>different</em> hexagons' In-Ports,
-     * not to those hexagons' cores - see the "kein *-core* haengt an einem anderen BC" precision in
-     * CLAUDE.md. The fourth relation, {@code supersededBy}, points back into the ADR hexagon itself
-     * and is resolved by {@link AdrService}, so it needs no borrowed port at all.
-     */
-    @Bean
-    AdrMcpTools adrMcpTools(
-            final AdrService service, final ResolveRequirements resolveRequirements,
-            final ResolveBoundedContexts resolveBoundedContexts, final ResolveTerms resolveTerms,
-            final ProjectResolver projectResolver, final StaleTranslationHint staleTranslationHint) {
-        return new AdrMcpTools(service, service, service, service, service, service, service, service,
-                service, service, service, service, resolveRequirements, resolveBoundedContexts, resolveTerms,
-                projectResolver, staleTranslationHint);
     }
 
     /**
@@ -798,8 +597,8 @@ public class ArknetMcpConfiguration {
     }
 
     /**
-     * The one reading ADR tool ({@code adr_check}), in a tools class of its own beside
-     * {@link #adrMcpTools} because it writes nothing and renders a report rather than a record.
+     * The one reading ADR tool ({@code adr_check}), in a tools class of its own
+     * because it writes nothing and renders a report rather than a record.
      * Takes the same {@link AdrService} bean a second time as its {@code CountSkippedAdrs} in-port,
      * so a check over a project with unreadable store-first records says so instead of reporting a
      * clean corpus (kogn-io/arknet#359).
@@ -846,19 +645,6 @@ public class ArknetMcpConfiguration {
     }
 
     /**
-     * No {@code ResolveTerms}/{@code ResolveRequirements}-style borrowed port here, unlike
-     * {@link #boundedContextMcpTools} or {@link #adrMcpTools}: an {@link ActorService} result
-     * carries no opaque identity of a neighbour hexagon's resource, so there is nothing to render
-     * as a business code and no Borrowed In-Port to justify.
-     */
-    @Bean
-    ActorMcpTools actorMcpTools(final ActorService service, final ProjectResolver projectResolver,
-            final StaleTranslationHint staleTranslationHint) {
-        return new ActorMcpTools(service, service, service, service, service, service, projectResolver,
-                staleTranslationHint);
-    }
-
-    /**
      * Persists {@code arkact:Role} resources - the second resource type of this hexagon
      * (ADR-37/kogn-io/arknet#405 Part B), sharing {@link #actorWriteFunnel} with
      * {@link #actorRepository} rather than getting a SHACL write-gate/write-funnel pair of its own
@@ -880,14 +666,6 @@ public class ArknetMcpConfiguration {
     RoleService roleService(final RoleRepository repository, final ActorRepository actorRepository,
             final ResourceIdFactory resourceIdFactory) {
         return new RoleService(repository, actorRepository, resourceIdFactory);
-    }
-
-    /** No borrowed neighbour port here either - mirrors {@link #actorMcpTools}'s own note. */
-    @Bean
-    RoleMcpTools roleMcpTools(final RoleService service, final ProjectResolver projectResolver,
-            final StaleTranslationHint staleTranslationHint) {
-        return new RoleMcpTools(service, service, service, service, service, service, projectResolver,
-                staleTranslationHint);
     }
 
     // --- Project hexagon (the registry) -------------------------------
@@ -994,9 +772,9 @@ public class ArknetMcpConfiguration {
     }
 
     /**
-     * The stale-translation signal every {@code *_update} tool that writes a multilingual field
-     * appends to its answer (kogn-io/arknet#474) - one mechanism for all seven of them, wired here
-     * rather than copied into each bounded context.
+     * The stale-translation signal an update tool that writes a multilingual field appends to its
+     * answer (kogn-io/arknet#474) - its one consumer is {@code project_update}, wired here rather
+     * than inside the project registry.
      *
      * <p>It sits in the composition root for the same reason {@link #projectResolver} does: the
      * question "which languages does this field already carry" is answered generically, out of
@@ -1010,8 +788,8 @@ public class ArknetMcpConfiguration {
 
     /**
      * Assembles the HTML report's per-bounded-context sections by borrowing all six hexagons'
-     * read In-Ports - the same In-Adapter-as-gateway role the Borrowed In-Port pattern grants {@code uc_get} when it
-     * borrows {@link ResolveTerms}, here for the report rather than for a tool response. A use
+     * read In-Ports - the same In-Adapter-as-gateway role the Borrowed In-Port pattern grants
+     * {@code UseCaseService} when it borrows {@link ResolveTerms}, here for the report. A use
      * case reconstructed from raw triples is not readable as a use case (its flow is a set of
      * opaque {@code arkreq:Step} subjects ordered by an {@code arknet:position} literal), so the
      * report asks the context that wrote it instead of re-deriving the answer here. The generic
@@ -1023,16 +801,14 @@ public class ArknetMcpConfiguration {
      * contexts' prose, and telling a linked mention from an unlinked one needs every term, not
      * just the ones an edge already points at.</p>
      *
-     * <p>{@link ActorCards} (issue #336) is the sixth: {@code actorService} was already wired for
-     * {@link #actorMcpTools}, and {@link ActorService} implements {@code ListActors} too, so no
+     * <p>{@link ActorCards} (issue #336) is the sixth: {@code actorService} is already wired, and {@link ActorService} implements {@code ListActors} too, so no
      * new bean is needed to read it a second time for the report.</p>
      *
      * <p>{@link ConstraintCards} (issue #390) reuses {@code constraintService} the same way:
-     * {@link ConstraintService} already implements {@code ListConstraints} for
-     * {@link #constraintMcpTools}, so reading it a second time here needs no new bean either.</p>
+     * {@link ConstraintService} already implements {@code ListConstraints}, so reading it a second time here needs no new bean either.</p>
      *
      * <p>{@link RoleCards} (ADR-37/kogn-io/arknet#405) mirrors {@link ActorCards} exactly:
-     * {@code roleService} was already wired for {@link #roleMcpTools}, and {@link RoleService}
+     * {@code roleService} is already wired, and {@link RoleService}
      * implements {@code ListRoles} too, so no new bean is needed to read it a second time here.
      * {@link UseCaseCards} (ADR-37/kogn-io/arknet#405 Part C) borrows the very same
      * {@code roleService} bean a third time, as its {@code ResolveRoles} in-port, to resolve a
@@ -1140,7 +916,7 @@ public class ArknetMcpConfiguration {
     }
 
     /**
-     * Stamps the server version onto every failing tool call, across all seven hexagons at once
+     * Stamps the server version onto every failing tool call, across every tool bean class at once
      * (issue #194). Declared {@code static} because a {@link org.springframework.beans.factory.config.BeanPostProcessor}
      * is instantiated before ordinary beans; {@link ServerVersion} is therefore taken as a
      * provider and resolved on the first failure rather than during wiring.
@@ -1231,11 +1007,9 @@ public class ArknetMcpConfiguration {
      * The read side of the generic resource-access component (ADR-69, ADR-60): resources of every
      * type by handle, their history and the listing of a type, rendered from shapes and ontology.
      * One bean serves {@link ReadResources}, {@link ResourceHistory}, {@link ListResources} and
-     * {@link FindText}, so the resource schema is built once per daemon start and they share it. Always wired, unlike
-     * {@link ResourceAccessConfiguration}: its tools replace the store read tools every daemon
-     * offered, and it writes nothing. Building it builds the resource schema from the shipped
-     * shapes, so a defect in their rule data now stops every daemon at start, not only one with
-     * {@value ResourceAccessMcpTools#ENABLED_PROPERTY} set.
+     * {@link FindText}, so the resource schema is built once per daemon start and they share it. It writes nothing.
+     * Building it builds the resource schema from the shipped shapes, so a defect in their rule
+     * data stops the daemon at start.
      */
     @Bean
     ReadService resourceReadService(final DatasetLifecycle datasetLifecycle, final DisplayLocale displayLocale) {
@@ -1243,8 +1017,7 @@ public class ArknetMcpConfiguration {
     }
 
     /**
-     * {@code resource_get} and {@code resource_history} of the generic resource-access component,
-     * offered by every daemon whatever {@value ResourceAccessMcpTools#ENABLED_PROPERTY} says.
+     * {@code resource_get} and {@code resource_history} of the generic resource-access component.
      */
     @Bean
     ResourceReadMcpTools resourceReadMcpTools(final ReadResources resourceReader,
@@ -1268,46 +1041,35 @@ public class ArknetMcpConfiguration {
         return new TextSearchMcpTools(textFinder, projectResolver);
     }
 
+    // --- Resource access: describe and submit ---------------------------------
+
+    @Bean
+    ResourceRepository resourceRepository(final DatasetLifecycle datasetLifecycle, final DisplayLocale displayLocale) {
+        return KognioRdfResourceRepositoryFactory.over(datasetLifecycle, displayLocale);
+    }
+
+    @Bean
+    SubmitService submitService(final ResourceRepository resourceRepository,
+            final ResourceIdFactory resourceIdFactory, final DatasetLifecycle datasetLifecycle) {
+        return new SubmitService(KognioRdfResourceRepositoryFactory.schema(), resourceRepository,
+                KognioRdfResourceRepositoryFactory.parser(), resourceIdFactory,
+                KognioRdfResourceRepositoryFactory.prefixes(),
+                KognioRdfResourceRepositoryFactory.handles(datasetLifecycle), Clock.systemDefaultZone());
+    }
+
+    @Bean
+    DescribeResourceType resourceDescriber(final DisplayLocale displayLocale) {
+        return KognioRdfResourceRepositoryFactory.describer(displayLocale);
+    }
+
     /**
      * The writing part of the generic resource-access component (ADR-69): {@code describe} and
-     * {@code submit} over the resources of every bounded context, wired over the same
-     * {@link DatasetLifecycle}, {@link DisplayLocale} and {@link ResourceIdFactory} beans the
-     * type-specific hexagons use.
-     *
-     * <p><strong>Off by default.</strong> Every bean of this class sits behind
-     * {@value ResourceAccessMcpTools#ENABLED_PROPERTY}{@code =true}; without it neither tool is
-     * offered and the type-specific tools remain the only write surface. One condition on this
-     * class rather than one per bean, so no bean of the writing part can be left switched on by
-     * itself. The read tools ({@link #resourceReadMcpTools}) are not part of it.</p>
+     * {@code submit} over the resources of every bounded context - the only write surface of the
+     * model, offered by every daemon.
      */
-    @Configuration(proxyBeanMethods = false)
-    @ConditionalOnProperty(name = ResourceAccessMcpTools.ENABLED_PROPERTY, havingValue = "true")
-    static class ResourceAccessConfiguration {
-
-        @Bean
-        ResourceRepository resourceRepository(final DatasetLifecycle datasetLifecycle,
-                final DisplayLocale displayLocale) {
-            return KognioRdfResourceRepositoryFactory.over(datasetLifecycle, displayLocale);
-        }
-
-        @Bean
-        SubmitService submitService(final ResourceRepository resourceRepository,
-                final ResourceIdFactory resourceIdFactory, final DatasetLifecycle datasetLifecycle) {
-            return new SubmitService(KognioRdfResourceRepositoryFactory.schema(), resourceRepository,
-                    KognioRdfResourceRepositoryFactory.parser(), resourceIdFactory,
-                    KognioRdfResourceRepositoryFactory.prefixes(),
-                    KognioRdfResourceRepositoryFactory.handles(datasetLifecycle), Clock.systemDefaultZone());
-        }
-
-        @Bean
-        DescribeResourceType resourceDescriber(final DisplayLocale displayLocale) {
-            return KognioRdfResourceRepositoryFactory.describer(displayLocale);
-        }
-
-        @Bean
-        ResourceAccessMcpTools resourceAccessMcpTools(final DescribeResourceType resourceDescriber,
-                final SubmitService submitService, final ProjectResolver projectResolver) {
-            return new ResourceAccessMcpTools(resourceDescriber, submitService, projectResolver);
-        }
+    @Bean
+    ResourceAccessMcpTools resourceAccessMcpTools(final DescribeResourceType resourceDescriber,
+            final SubmitService submitService, final ProjectResolver projectResolver) {
+        return new ResourceAccessMcpTools(resourceDescriber, submitService, projectResolver);
     }
 }

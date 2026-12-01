@@ -148,7 +148,7 @@ public final class KognioRdfUseCaseRepositoryFactory {
      * validated against the use-case/step shapes - not against {@code RequirementShape},
      * {@code ConstraintShape}, ... The adapter supplies minimal {@code rdf:type} assertions for the
      * referenced role/requirement nodes so the {@code sh:class} constraints on
-     * {@code primaryRole}/{@code stepRealises} are satisfied; without disabling the foreign
+     * {@code primaryRole}/{@code realises} are satisfied; without disabling the foreign
      * node shapes, those very type assertions would (correctly) pull the referenced resources
      * into e.g. {@code RequirementShape} and fail validation on data this adapter neither owns
      * nor carries. Disabling is done generically by removing every {@code sh:targetClass}

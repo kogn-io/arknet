@@ -27,7 +27,7 @@ How to read a row:
 - Section 7 lists the intended differences between a typed core and `submit` and the open findings
   of the comparison tests of kogn-io/arknet#744 (package `comparison` of
   `arknet-resource-access-adapter-kogniordf`, one `*ComparisonTest` per resource type with its own
-  `DeviationList`); section 6 carries the exceptions those tests list as a `Deviation` (ids `X-3-clear`, `X-3-repoint`); section 8
+  `DeviationList`); section 6 carries the exceptions those tests list as a `Deviation` (id `X-3-repoint`); section 8
   lists what looks like a rule but is none.
 - **Pinned by** names the test that submits a violating document and sees it rejected with a
   message naming the rule, as `Class#method`; for the one parametrised class
@@ -43,11 +43,11 @@ How to read a row:
 
 | Kind | Rules in sections 1-5 |
 |---|---|
-| `shape` | 59 |
+| `shape` | 60 |
 | `rule data` | 15 |
 | `engine` | 33 |
 | `exception` | 1 |
-| **total** | **108** |
+| **total** | **109** |
 
 Section 6 holds 5 documented exceptions (the 1 row above and 4 without a row of their own),
 section 7 holds 12 intended differences and 1 open finding, section 8 holds 10 items that are no
@@ -154,7 +154,8 @@ Shapes in `architecture-shapes.ttl`; tests in `ArchitectureDecisionsRulesRealSto
 | The decision date is frozen once decided | `Adr#unsupersede` keeps it | `rule data` | `ashapes:ADR-status` (`arkres:fieldGroup`) | `#theDateOfADecidedRecordIsKept`, `#undoingASupersessionClearsTheEdgeAndKeepsTheDate` |
 | Consequences and options are append-only once decided; type and outcome of a kept child stay | `Adr#without*`, `#withAppended*`, `#with*Corrections` | `rule data` | `ashapes:ADR-status` (`arkres:fieldGroup` over the owned fields) | `#theChildListsOfADecidedRecordKeepEveryChild`, `#anAcceptedDecisionWithoutAChosenOptionMayGetRejectedOptionsAppended` |
 | A kept child of a decided record takes text only in a new language | `Adr#with*Corrections` | `engine` | before/after comparison of a kept child by language under `ashapes:ADR-status` (`arkres:fieldGroup` over the owned fields), reached through `arkres:UpdateIn` | `#aKeptChildOfADecidedRecordTakesTextOnlyInANewLanguage` |
-| A Superseded record keeps its successor edge | `Adr` constructor, `Adr#supersededBy` | `exception` | section 6 | -- |
+| A Superseded record keeps its successor edge | `Adr` constructor | `shape` | `ashapes:ADR-supersededNeedsSuccessor` | `#aSupersededDecisionKeepsItsSuccessorEdge`, `#aDocumentReachingASupersededPeerPassesTheSuccessorRule` |
+| The successor of a Superseded record is not re-pointed | `Adr#supersededBy` | `exception` | section 6 | -- |
 
 ## 4. Actor (BC-4)
 
@@ -200,7 +201,7 @@ Rules every typed core enforces for its own resources, enforced once by the engi
 
 | Exception | Reason | Where it goes |
 |---|---|---|
-| A Superseded record keeps its successor edge (X-3-clear, X-3-repoint) | The core refuses to clear or re-point `supersededBy` of a Superseded record. `submit` allows both without a status change: no transition is taken, so no condition runs, and a field group cannot hold the edge because undoing the supersession must clear it. An end-state shape for "Superseded needs the edge" would trip the typed adapter's peer copies (kogn-io/arknet#359) as long as the typed cores write. A record whose edge was cleared drops out of the typed read path (`KognioRdfAdrRepository` skips it with a warning). Pinned by `AdrComparisonTest#clearingTheSuccessorEdgeOfASupersededDecisionOnlySubmitAccepts` and `#repointingTheSuccessorEdgeOfASupersededDecisionOnlySubmitAccepts`. | clearing: an end-state shape "Superseded needs the edge", planned in the kogn-io/arknet#746 PR provided the `submit` validation path forms no peer copies (kogn-io/arknet#359); otherwise it waits for kogn-io/arknet#747, which removes the typed cores. Re-pointing stays an intended difference |
+| The successor of a Superseded record can be re-pointed (X-3-repoint) | The core supersedes only an Accepted record, so it refuses to re-point `supersededBy` of a Superseded one. `submit` allows it without a status change: no transition is taken, so no condition runs, and a field group cannot hold the edge because undoing the supersession must clear it. Clearing the edge without the transition back to Accepted is refused by `ashapes:ADR-supersededNeedsSuccessor`; the typed adapter's gate leaves that shape out, because its validation-only peer copies carry no `supersededBy` (kogn-io/arknet#359), and its `Adr` record refuses the state itself. Pinned by `AdrComparisonTest#repointingTheSuccessorEdgeOfASupersededDecisionOnlySubmitAccepts`. | intended difference; the state after a re-point is legal (Superseded, one edge to an Accepted record at the time of writing) |
 | A legacy actor breaking the actor shapes | Written before the actor shapes held (for example two names in one language, `actshapes:Actor-name`). Both sides validate the full occupant slice of a role: the typed core through `KognioRdfRoleRepository#occupantContext`, `submit` as a reached neighbour. A role add or update that names such an actor is rejected on both sides; a delete is not covered. Way out: repair the actor. Pinned by `RoleComparisonTest#aRoleFilledByAnActorBreakingTheActorShapesIsRejectedByBoth` and `RoleComparisonTest#anUpdateFillingARoleWithAnActorBreakingTheActorShapesIsRejectedByBoth`. | kogn-io/arknet#745 (migration) |
 | Stored literals without a language tag | The cores never write one (`LanguageTag#resolveWriteLanguage` rejects a write without a tag), and `submit` rejects one in the document. The schema migration tags the stored ones of constraints, actors, roles, use cases, requirements and their acceptance criteria, bounded contexts, glossary terms and decision records with their consequences and considered options with the project's default language (steps `0210-constraint-language-tags`, `0220-actor-role-language-tags`, `0230-use-case-language-tags`, `0240-requirement-language-tags`, `0250-bounded-context-language-tags`, `0260-term-language-tags`, `0270-adr-language-tags`); steps `0281` to `0286` (`*-language-tags-rerun`) run them again on a dataset that recorded them in an earlier migration, when the migration did not yet read the default language from the project registry and they left every text untagged. What remains: a project without a default language keeps them, and the migration report lists them; an untagged `skos:prefLabel` stays and is reported when the term already carries a different word under the default tag or under another tag, because a label is one word under every tag and the choice is the user's (`term_update`); a stored one blocks no write, which is why there is no end-state shape for the tag. | kogn-io/arknet#745 (whether an end-state shape follows) |
 | Conditions see only outgoing edges | A transition condition sees the changed resource and what its outgoing edges reach; a condition over incoming edges would hold wrongly. No shipped condition needs incoming edges. | limit of the engine, stated in `arknet-resource-access/CLAUDE.md` |
@@ -238,7 +239,7 @@ Differences no package has fixed yet. They are not intended: each case flips whe
 
 | Id | Finding | Pinned by |
 |---|---|---|
-| F-bc-1 | Linking the same triple twice returns the existing relationship in the core; `submit` creates a second one, because no shape limits a triple to one relationship. Flips when a shape closes the gap. | `ContextRelationshipComparisonTest#linkingTheSameTripleTwiceLeavesOneRelationshipInTheCoreAndTwoThroughSubmit`, `SubmitLostUpdateRealStoreConcurrencyTest#theSameTripleLinkedByTwoRacersLeavesTwoRelationshipsFindingFbc1` |
+| F-bc-1 | Linking the same triple twice returns the existing relationship in the core; `submit` creates a second one, because no shape limits a triple to one relationship. Not closed: an end-state shape cannot see the stored relationship a new one duplicates, and how to close the gap is an open decision. The schema migration reports stored duplicates (step `0340`). | `ContextRelationshipComparisonTest#linkingTheSameTripleTwiceLeavesOneRelationshipInTheCoreAndTwoThroughSubmit`, `SubmitLostUpdateRealStoreConcurrencyTest#theSameTripleLinkedByTwoRacersLeavesTwoRelationshipsFindingFbc1` |
 
 ## 8. Not rule subjects
 

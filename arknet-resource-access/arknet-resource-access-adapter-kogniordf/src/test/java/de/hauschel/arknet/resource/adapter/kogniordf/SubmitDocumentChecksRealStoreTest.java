@@ -13,6 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Path;
 import java.time.Clock;
+import java.util.List;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -108,6 +109,28 @@ class SubmitDocumentChecksRealStoreTest {
         // then
         assertTrue(rejected.getMessage().contains(SKOS + "definition"), rejected.getMessage());
         assertTrue(rejected.getMessage().contains(fr), rejected.getMessage());
+    }
+
+    @Test
+    void anActivityOnAnIriWithAFragmentIsRejectedLikeEveryOtherProblem() {
+        // given
+        String fr = storedRequirementUsingATerm()[0];
+
+        // when
+        SubmitRejectedException child = assertThrows(SubmitRejectedException.class, () -> submit.submit(PROJECT,
+                PREFIXES + "[] a arkres:Update ; arkres:object <" + fr + "#criterion-1> ;"
+                        + " arkres:set [ arkreq:criterionText \"Works well.\"@en ] .\n"));
+        SubmitRejectedException term = assertThrows(SubmitRejectedException.class, () -> submit.submit(PROJECT,
+                PREFIXES + "[] a arkres:Delete ; arkres:object arkreq:Proposed .\n"));
+
+        // then
+        for (SubmitRejectedException rejected : List.of(child, term)) {
+            assertTrue(rejected.getMessage().contains("Nothing was written"), rejected.getMessage());
+            assertTrue(rejected.getMessage().contains("describe"), rejected.getMessage());
+            assertTrue(rejected.getMessage().contains("UpdateIn"), rejected.getMessage());
+        }
+        assertTrue(child.getMessage().contains(fr + "#criterion-1"), child.getMessage());
+        assertTrue(reader.findByIdentifier(PROJECT, "FR-1").size() == 1);
     }
 
     @Test

@@ -17,7 +17,6 @@
     <modules>
         <module>arknet-ubiquitous-language-core</module>
         <module>arknet-ubiquitous-language-adapter-kogniordf</module>
-        <module>arknet-ubiquitous-language-adapter-mcp</module>
     </modules>
 
     <dependencyManagement>
@@ -25,11 +24,6 @@
             <dependency>
                 <groupId>de.hauschel.arknet</groupId>
                 <artifactId>arknet-ubiquitous-language-core</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>de.hauschel.arknet</groupId>
-                <artifactId>arknet-ubiquitous-language-adapter-mcp</artifactId>
                 <version>${project.version}</version>
             </dependency>
         </dependencies>

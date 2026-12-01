@@ -52,7 +52,7 @@ class DigestRendererTest {
         assertThat(digest).contains("# Prefixes:");
         assertThat(digest).contains("req:").contains(REQ);
         assertThat(digest).contains("# Handle for resource_get: the bare business id, or the full IRI when it"
-                + " has none or shares it. NEVER the label.");
+                + " has none or shares it; a child names the resource holding it. NEVER the label.");
         assertThat(digest).contains("1 arkreq:FunctionalRequirement");
         assertThat(digest).contains("1 skos:Concept");
         assertThat(digest).contains(REQ + "FR-1 [FunctionalRequirement] \"Login\" Proposed MustHave"
@@ -159,6 +159,34 @@ class DigestRendererTest {
                 snapshot, DisplayLocale.DEFAULT);
 
         assertThat(digest).contains("\"Product Owner\"");
+    }
+
+    /**
+     * A named child - a {@code ConsideredOption} carries a name - is listed, but {@code resource_get}
+     * refuses a fragment IRI, so its line names the resource holding it as the drill-down instead.
+     */
+    @Test
+    void aNamedChildPointsToTheResourceHoldingItNotToItsOwnFragmentIri() {
+        String adr = OPAQUE + "store-overview-test-adr-1";
+        String option = adr + "#Option-1";
+        String orphan = OPAQUE + "store-overview-test-gone#Option-1";
+        StoreSnapshot snapshot = StoreSnapshot.of(List.of(
+                iri(adr, RDF_TYPE, "https://w3id.org/arknet/architecture#ArchitectureDecision"),
+                lit(adr, ARKNET_NAME, "Use a store"),
+                lit(adr, IDENTIFIER, "ADR-1"),
+                iri(adr, "https://w3id.org/arknet/architecture#consideredOption", option),
+                iri(option, RDF_TYPE, "https://w3id.org/arknet/architecture#ConsideredOption"),
+                lit(option, ARKNET_NAME, "Files"),
+                iri(orphan, RDF_TYPE, "https://w3id.org/arknet/architecture#ConsideredOption"),
+                lit(orphan, ARKNET_NAME, "Stray")));
+
+        String digest = renderer.render(new ProjectId("sample-project"), Optional.empty(), Optional.empty(),
+                snapshot, DisplayLocale.DEFAULT);
+
+        assertThat(digest).doesNotContain("resource_get(\"" + option + "\")")
+                .doesNotContain("resource_get(\"" + orphan + "\")");
+        assertThat(digest).contains("\"Files\"  (part of ADR-1) -> resource_get(\"ADR-1\")");
+        assertThat(digest).contains("\"Stray\"  (part of " + OPAQUE + "store-overview-test-gone");
     }
 
     /**

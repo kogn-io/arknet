@@ -23,9 +23,11 @@ import io.kogn.rdf.terms.Triple;
  * which gives the node its fragment name.
  *
  * <p>Healed only where the reading is unambiguous: one subdomain node, a fragment of the context
- * no other subject points at, with at most one classification, on a context that carries no flat
- * classification yet. A node without a classification goes without leaving one. Everything else -
- * several subdomain nodes, a node with several classifications, a node outside the context's own
+ * no other subject points at, with at most one classification, which is one of the three subdomain
+ * types, on a context that carries no flat classification yet. A node without a classification
+ * goes without leaving one. Everything else - several subdomain nodes, a node with several
+ * classifications, a classification that is none of the three subdomain types (the context's shape
+ * would refuse it, and with it every later write on the context), a node outside the context's own
  * slice, a context that already carries a flat classification, a {@code partOf} edge to a node that
  * is no subdomain (a real {@code arkddd:Domain}), a subdomain node no context points at - is left
  * as it is and reported.</p>
@@ -34,6 +36,10 @@ public final class SubdomainFlatStep implements SchemaMigrationStep {
 
     /** The step id; frozen once it reached a release. */
     public static final String ID = "0510-subdomain-flat";
+
+    /** The classifications the context's shape admits; any other value stays on its node. */
+    private static final List<String> SUBDOMAIN_TYPES = List.of(V0_12_0Iris.CORE_DOMAIN,
+            V0_12_0Iris.SUPPORTING_DOMAIN, V0_12_0Iris.GENERIC_DOMAIN);
 
     private final RDF rdf = new SimpleRdf();
     private final IRI type = rdf.createIRI(V0_12_0Iris.RDF_TYPE);
@@ -110,6 +116,11 @@ public final class SubdomainFlatStep implements SchemaMigrationStep {
         if (types.size() > 1) {
             work.note("left " + text(context) + " partOf " + text(node) + " in place: the subdomain node carries "
                     + types.size() + " classifications");
+            return false;
+        }
+        if (!types.isEmpty() && !SUBDOMAIN_TYPES.contains(text(types.getFirst()))) {
+            work.note("left " + text(context) + " partOf " + text(node) + " in place: its classification "
+                    + text(types.getFirst()) + " is none of " + String.join(", ", SUBDOMAIN_TYPES));
             return false;
         }
         if (content.stream(context, subdomainType, null).findAny().isPresent()) {

@@ -372,6 +372,28 @@ class ReadServiceTest {
     }
 
     @Test
+    void aHandleWithAFragmentAndNoLivingResourceBeforeItIsUnresolvedWithoutFailingTheOthers() {
+        storeT1();
+        String orphan = STORE + "gone#step-1";
+
+        List<ResourceReading> readings = service.read(PROJECT, List.of("T-1", "fx:Open", orphan), "en", false);
+
+        assertEquals("T-1", ((ResourceReading.Found) readings.get(0)).resource().handle());
+        assertTrue(((ResourceReading.Unresolved) readings.get(1)).reason().contains("describe"));
+        assertTrue(((ResourceReading.Unresolved) readings.get(2)).reason().contains("<" + orphan + ">"));
+    }
+
+    @Test
+    void theHistoryOfAHandleWithAFragmentIsRejectedLikeAnUnresolvedRead() {
+        storeT1();
+
+        IllegalArgumentException rejected = assertThrows(IllegalArgumentException.class,
+                () -> service.history(PROJECT, "fx:Open", "en"));
+
+        assertTrue(rejected.getMessage().contains("<" + OPEN.getIRIString() + ">"));
+    }
+
+    @Test
     void theHistoryNamesStateEntriesAndTheDeletion() {
         storeT1();
         reader.histories.put(GONE, List.of(
@@ -398,7 +420,7 @@ class ReadServiceTest {
     @Test
     void theHistoryOfAnIriOrPrefixedNameNamingNoResourceIsRejectedLikeAnUnresolvedRead() {
         storeT1();
-        String unknownIri = fx("nothing").getIRIString();
+        String unknownIri = STORE + "nothing";
 
         IllegalArgumentException byIri = assertThrows(IllegalArgumentException.class,
                 () -> service.history(PROJECT, unknownIri, "en"));
@@ -406,7 +428,7 @@ class ReadServiceTest {
                 () -> service.history(PROJECT, "fx:nothing", "en"));
 
         assertTrue(byIri.getMessage().contains("no resource " + unknownIri));
-        assertTrue(byPrefixedName.getMessage().contains("no resource " + unknownIri));
+        assertTrue(byPrefixedName.getMessage().contains("<" + fx("nothing").getIRIString() + "> names no resource"));
     }
 
     private void storeT1() {

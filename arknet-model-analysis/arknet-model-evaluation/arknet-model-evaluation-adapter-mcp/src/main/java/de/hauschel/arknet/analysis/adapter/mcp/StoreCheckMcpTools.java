@@ -91,7 +91,7 @@ public final class StoreCheckMcpTools {
             + "written - is indistinguishable from a field that is simply not multilingual and is "
             + "never reported; and it judges presence per language only, never whether one language's "
             + "text is a current translation of another's. ROLE_TERM_DUPLICATE reports every role "
-            + "(arkact:Role, role_add) and glossary term (skos:Concept, term_add) that carry the same "
+            + "(arkact:Role) and glossary term (skos:Concept) that carry the same "
             + "name, compared case-insensitively and trimmed across every language variant of the "
             + "role's name against the term's prefLabel - a report only, never a rejection: the two "
             + "resource types stay independent of each other (kogn-io/arknet#512). What ROLE_TERM_DUPLICATE does "

@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.net.URL;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Objects;
 
 import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
@@ -15,8 +16,11 @@ import io.kogn.rdf.rdf4j.dataset.GraphImportRdf4j;
 import io.kogn.rdf.rdf4j.dataset.hosting.DatasetLifecycleRdf4j;
 import io.kogn.rdf.rdf4j.shacl.ShaclValidationRdf4j;
 import io.kogn.rdf.shacl.ValidationOptions;
+import io.kogn.rdf.terms.Graph;
+import io.kogn.rdf.terms.IRI;
 import io.kogn.rdf.terms.ReadableGraph;
 import io.kogn.rdf.terms.SimpleRdf;
+import io.kogn.rdf.terms.Triple;
 
 import de.hauschel.arknet.adr.application.port.out.AdrRepository;
 import de.hauschel.arknet.kernel.DisplayLocale;
@@ -39,6 +43,17 @@ import de.hauschel.arknet.persistence.VersionedWriteFunnel;
 public final class KognioRdfAdrRepositoryFactory {
 
     private static final String SHAPES_RESOURCE = "/architecture-shapes.ttl";
+
+    private static final SimpleRdf RDF = new SimpleRdf();
+
+    /**
+     * The end-state rule "a Superseded decision keeps its successor edge", left out of this gate: it
+     * would fire on the validation-only copy {@link KognioRdfAdrRepository} builds for a Superseded
+     * peer, which carries no {@code supersededBy} (kogn-io/arknet#359). The core's {@code Adr} record
+     * refuses the same state on every write through this adapter.
+     */
+    static final IRI SUPERSEDED_NEEDS_SUCCESSOR =
+            RDF.createIRI("https://w3id.org/arknet/shapes/architecture#ADR-supersededNeedsSuccessor");
 
     private KognioRdfAdrRepositoryFactory() {
     }
@@ -104,8 +119,8 @@ public final class KognioRdfAdrRepositoryFactory {
      * superclass): an empty {@code axioms} graph and {@link ValidationOptions#defaults()} suffice,
      * exactly as for the bounded-context and glossary gates. The shapes graph loaded is the whole
      * active architecture shapes file, which today contains nothing but the ADR shapes - the
-     * remaining ISO-42010 shapes have no consumer and stay parked, so unlike the use-cases factory
-     * this one needs no shape filtering either.</p>
+     * remaining ISO-42010 shapes have no consumer and stay parked. One shape is left out:
+     * {@link #SUPERSEDED_NEEDS_SUCCESSOR}, which only {@code submit} enforces.</p>
      *
      * <p>Package-private (not private) so {@code KognioRdfAdrRepositoryTest} can drive the gate
      * directly, at gate level, without duplicating this shapes-loading logic.</p>
@@ -118,13 +133,15 @@ public final class KognioRdfAdrRepositoryFactory {
      * @return the assembled architecture SHACL write-gate
      */
     static ShaclWriteGate buildGate(DisplayLocale displayLocale) {
-        ReadableGraph shapes = loadGraph(SHAPES_RESOURCE);
+        Graph shapes = loadGraph(SHAPES_RESOURCE);
+        List<Triple> excluded = shapes.stream(null, null, SUPERSEDED_NEEDS_SUCCESSOR).toList();
+        excluded.forEach(shapes::remove);
         ReadableGraph axioms = new SimpleRdf().createGraph();
         return new ShaclWriteGate(new ShaclValidationRdf4j(), shapes, axioms, ValidationOptions.defaults(),
                 displayLocale);
     }
 
-    private static ReadableGraph loadGraph(String classpathResource) {
+    private static Graph loadGraph(String classpathResource) {
         URL resource = KognioRdfAdrRepositoryFactory.class.getResource(classpathResource);
         Objects.requireNonNull(resource, "missing classpath resource " + classpathResource);
         try (InputStream in = resource.openStream()) {

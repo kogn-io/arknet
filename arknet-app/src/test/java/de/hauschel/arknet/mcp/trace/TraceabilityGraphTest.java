@@ -358,7 +358,7 @@ class TraceabilityGraphTest {
 
         @Test
         void dependentsOfTerm1TransitivelyReachesFr1AndUc1ButNotTheStep() {
-            // TERM-1 -(usesTerm)- FR-1 -(stepRealises, backwards through the Step)- UC1.
+            // TERM-1 -(usesTerm)- FR-1 -(realises, backwards through the Step)- UC1.
             assertThat(graph.dependents(TERM_1_IRI)).containsExactlyInAnyOrder(FR_1_IRI, UC_1_IRI);
         }
 
