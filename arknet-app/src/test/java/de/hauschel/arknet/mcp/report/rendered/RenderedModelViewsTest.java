@@ -7,13 +7,18 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 
+import de.hauschel.arknet.persistence.ArkprocVocabulary;
+import de.hauschel.arknet.persistence.ArkreqVocabulary;
 import de.hauschel.arknet.kernel.ProjectId;
+import de.hauschel.arknet.mcp.report.ModelCard;
 import de.hauschel.arknet.mcp.report.ModelSection;
 import de.hauschel.arknet.mcp.report.ModelViews;
 import de.hauschel.arknet.resource.application.port.in.ListResources;
@@ -25,9 +30,9 @@ import de.hauschel.arknet.resource.application.port.in.ResourceReading;
 class RenderedModelViewsTest {
 
     private static final ProjectId PROJECT = new ProjectId("rendered-views-test");
-    private static final String TITLE = "http://purl.org/dc/terms/title";
-    private static final String DESCRIPTION = "http://purl.org/dc/terms/description";
-    private static final String NAME = "https://w3id.org/arknet/core#name";
+    private static final String TITLE = ModelFields.TITLE;
+    private static final String DESCRIPTION = ModelFields.DESCRIPTION;
+    private static final String NAME = ModelFields.NAME;
 
     @Test
     void readsATypeBeyondTheFirstPageAndAsksForTheFullRendering() {
@@ -48,11 +53,11 @@ class RenderedModelViewsTest {
     @Test
     void assemblesTheSectionsInReadingOrderAndLeavesOutTheEmptyOnes() {
         final FakeListing listing = new FakeListing();
-        listing.add("arkact:Actor", Rendered.resource("ACTOR-1", Rendered.ACTOR + "HumanActor",
+        listing.add("arkact:Actor", Rendered.resource("ACTOR-1", ArkprocVocabulary.HUMAN_ACTOR_TYPE,
                 Rendered.text(NAME, "Clerk")));
         listing.add("arkreq:Requirement", requirement("FR-1"));
-        listing.add("skos:Concept", Rendered.resource("TERM-1", "http://www.w3.org/2004/02/skos/core#Concept",
-                Rendered.text("http://www.w3.org/2004/02/skos/core#prefLabel", "Order")));
+        listing.add("skos:Concept", Rendered.resource("TERM-1", ArkreqVocabulary.CONCEPT_TYPE,
+                Rendered.text(ModelFields.PREF_LABEL, "Order"), Rendered.text(ModelFields.DEFINITION, "A request.")));
 
         final ModelViews.Views views = new RenderedModelViews(listing).of(PROJECT, "en");
 
@@ -61,11 +66,24 @@ class RenderedModelViewsTest {
     }
 
     @Test
+    void aResourceWithoutItsMandatoryTextCostsItsCardNotItsSection() {
+        final FakeListing listing = new FakeListing();
+        listing.add("arkreq:Requirement", requirement("FR-1"));
+        listing.add("arkreq:Requirement", Rendered.resource("FR-2", ArkreqVocabulary.FUNCTIONAL_REQUIREMENT_TYPE,
+                Rendered.text(TITLE, "no description")));
+
+        final ModelViews.Views views = new RenderedModelViews(listing).of(PROJECT, "en");
+
+        assertThat(views.failures()).isEmpty();
+        assertThat(views.sections()).singleElement()
+                .satisfies(section -> assertThat(section.cards()).extracting(ModelCard::code).containsExactly("FR-1"));
+    }
+
+    @Test
     void aSectionThatCannotBeReadIsDroppedWithAFailureAndTheRestStands() {
         final FakeListing listing = new FakeListing();
         listing.add("arkreq:Requirement", requirement("FR-1"));
-        listing.add("arkreq:Constraint", Rendered.resource("TCON-1", Rendered.REQ + "TechnicalConstraint",
-                Rendered.text(TITLE, "no statement")));
+        listing.failing.add("arkreq:Constraint");
 
         final ModelViews.Views views = new RenderedModelViews(listing).of(PROJECT, "en");
 
@@ -77,7 +95,7 @@ class RenderedModelViewsTest {
     void anUnreadableGlossaryLeavesTheOtherSectionsStanding() {
         final FakeListing listing = new FakeListing();
         listing.add("arkreq:Requirement", requirement("FR-1"));
-        listing.add("skos:Concept", Rendered.resource("TERM-1", "http://www.w3.org/2004/02/skos/core#Concept"));
+        listing.failing.add("skos:Concept");
 
         final ModelViews.Views views = new RenderedModelViews(listing).of(PROJECT, "en");
 
@@ -86,7 +104,7 @@ class RenderedModelViewsTest {
     }
 
     private static RenderedResource requirement(final String handle) {
-        return Rendered.resource(handle, Rendered.REQ + "FunctionalRequirement", Rendered.text(TITLE, "t"),
+        return Rendered.resource(handle, ArkreqVocabulary.FUNCTIONAL_REQUIREMENT_TYPE, Rendered.text(TITLE, "t"),
                 Rendered.text(DESCRIPTION, "d"));
     }
 
@@ -94,6 +112,7 @@ class RenderedModelViewsTest {
 
         private final Map<String, List<RenderedResource>> byType = new HashMap<>();
         private final List<Integer> offsets = new ArrayList<>();
+        private final Set<String> failing = new HashSet<>();
         private boolean full;
 
         void add(final String type, final RenderedResource resource) {
@@ -103,6 +122,9 @@ class RenderedModelViewsTest {
         @Override
         public ResourceListing list(final ProjectId projectId, final String type, final String status,
                 final String displayLocale, final boolean full, final int offset) {
+            if (failing.contains(type)) {
+                throw new IllegalStateException("the store cannot be read");
+            }
             if ("arkreq:Requirement".equals(type)) {
                 offsets.add(offset);
                 this.full = full;

@@ -28,13 +28,13 @@ public final class ConstraintCardMapper {
 
     /**
      * @param constraints the rendered constraints, in any order
-     * @return the section, its cards ordered by business code
+     * @return the section, its cards ordered by business code; a resource
+     *         no card can be built of is left out, as the component cores skip it
      */
     public static ModelSection section(final List<RenderedResource> constraints) {
-        final List<ModelCard> cards = constraints.stream()
+        final List<ModelCard> cards = Fields.readable(constraints.stream()
                 .sorted(Comparator.comparing(RenderedResource::handle, BusinessCodes.ORDER))
-                .map(ConstraintCardMapper::card)
-                .toList();
+                .toList(), ConstraintCardMapper::card);
         return new ModelSection(SECTION_TITLE, "constraints",
                 "the non-negotiable boundaries the solution space must stay inside", cards);
     }

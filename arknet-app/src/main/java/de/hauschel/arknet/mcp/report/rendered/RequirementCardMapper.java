@@ -32,19 +32,26 @@ public final class RequirementCardMapper {
     static final String SECTION_TITLE = "Requirements";
     static final String ACCEPTANCE_CRITERIA_LABEL = "Acceptance criteria";
 
+    /**
+     * Stands in for the acceptance criteria of a requirement that has none, or whose criteria
+     * positions have a gap or a duplicate - a record older than the mandatory criterion. The same
+     * text the requirements core reads such a record with.
+     */
+    static final String LEGACY_CRITERION_PLACEHOLDER = "(Altdatensatz - kein Akzeptanzkriterium hinterlegt)";
+
     private RequirementCardMapper() {
     }
 
     /**
      * @param requirements the rendered requirements, in any order
      * @param glossary     the project's glossary
-     * @return the section, its cards ordered by business code
+     * @return the section, its cards ordered by business code; a resource
+     *         no card can be built of is left out, as the component cores skip it
      */
     public static ModelSection section(final List<RenderedResource> requirements, final Glossary glossary) {
-        final List<ModelCard> cards = requirements.stream()
+        final List<ModelCard> cards = Fields.readable(requirements.stream()
                 .sorted(Comparator.comparing(RenderedResource::handle, BusinessCodes.ORDER))
-                .map(requirement -> card(requirement, glossary))
-                .toList();
+                .toList(), requirement -> card(requirement, glossary));
         return new ModelSection(SECTION_TITLE, "requirements",
                 "what the system shall do, and what counts as done", cards);
     }
@@ -58,8 +65,7 @@ public final class RequirementCardMapper {
         final String description = Fields.requiredText(requirement, ModelFields.DESCRIPTION);
         final String rationale = Fields.optionalText(requirement.fields(), ModelFields.RATIONALE);
         final String qualityCategory = Fields.optionalText(requirement.fields(), ModelFields.QUALITY_CATEGORY);
-        final List<RenderedValue.Child> criteria = Fields.children(requirement.fields(),
-                ModelFields.ACCEPTANCE_CRITERION);
+        final List<Criterion> criteria = criteria(requirement);
 
         final List<Badge> badges = new ArrayList<>();
         badges.add(new Badge(Badge.Kind.Known.TYPE, Fields.codePrefix(requirement.handle())));
@@ -72,16 +78,12 @@ public final class RequirementCardMapper {
                 .stream()
                 .map(term -> ResourceId.of(term.iri()))
                 .collect(Collectors.toCollection(LinkedHashSet::new));
-        final List<String> criterionTexts = new ArrayList<>();
-        for (final RenderedValue.Child criterion : criteria) {
-            criterionTexts.add(Fields.text(criterion.fields(), ModelFields.CRITERION_TEXT).orElse(""));
-        }
         final List<String> texts = new ArrayList<>();
         texts.add(description);
         if (rationale != null) {
             texts.add(rationale);
         }
-        texts.addAll(criterionTexts);
+        criteria.forEach(criterion -> texts.add(criterion.text()));
 
         final List<Block> blocks = new ArrayList<>();
         blocks.add(ProseMarkdown.prose(CardLabels.DESCRIPTION, description, text -> glossary.markUp(text, linked)));
@@ -89,9 +91,9 @@ public final class RequirementCardMapper {
             blocks.add(ProseMarkdown.prose(CardLabels.RATIONALE, rationale, text -> glossary.markUp(text, linked)));
         }
         final List<BulletItem> items = new ArrayList<>();
-        for (int index = 0; index < criteria.size(); index++) {
-            items.add(new BulletItem(Fields.position(criteria.get(index), index),
-                    ProseMarkdown.inline(criterionTexts.get(index), text -> glossary.markUp(text, linked))));
+        for (final Criterion criterion : criteria) {
+            items.add(new BulletItem(criterion.position(),
+                    ProseMarkdown.inline(criterion.text(), text -> glossary.markUp(text, linked))));
         }
         blocks.add(new Block.Bullets(ACCEPTANCE_CRITERIA_LABEL, items));
         if (qualityCategory != null) {
@@ -100,5 +102,25 @@ public final class RequirementCardMapper {
         UnmentionedTerms.addTo(blocks, linked, glossary, texts, "Uses terms", "not named in the text");
         return new ModelCard(requirement.handle(), Fields.requiredText(requirement, ModelFields.TITLE),
                 requirement.iri(), badges, blocks);
+    }
+
+    /**
+     * The acceptance criteria of {@code requirement} by position, without those that carry no text;
+     * the placeholder alone if none is left or their positions do not run 1, 2, 3 ...
+     */
+    private static List<Criterion> criteria(final RenderedResource requirement) {
+        final List<Criterion> criteria = new ArrayList<>();
+        for (final RenderedValue.Child child : Fields.children(requirement.fields(), ModelFields.ACCEPTANCE_CRITERION)) {
+            Fields.text(child.fields(), ModelFields.CRITERION_TEXT)
+                    .filter(text -> !text.isBlank())
+                    .ifPresent(text -> criteria.add(new Criterion(child.position().orElse(-1), text)));
+        }
+        if (criteria.isEmpty() || !Fields.consecutive(criteria.stream().map(Criterion::position).toList())) {
+            return List.of(new Criterion(1, LEGACY_CRITERION_PLACEHOLDER));
+        }
+        return criteria;
+    }
+
+    private record Criterion(int position, String text) {
     }
 }

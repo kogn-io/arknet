@@ -10,6 +10,7 @@ import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 
+import de.hauschel.arknet.persistence.ArkreqVocabulary;
 import de.hauschel.arknet.kernel.ResourceId;
 import de.hauschel.arknet.mcp.report.Badge;
 import de.hauschel.arknet.mcp.report.Block;
@@ -20,15 +21,15 @@ import de.hauschel.arknet.resource.application.port.in.RenderedResource;
 
 class RequirementCardMapperTest {
 
-    private static final String FR = Rendered.REQ + "FunctionalRequirement";
-    private static final String TITLE = "http://purl.org/dc/terms/title";
-    private static final String DESCRIPTION = "http://purl.org/dc/terms/description";
-    private static final String RATIONALE = Rendered.REQ + "rationale";
-    private static final String PRIORITY = Rendered.REQ + "priority";
-    private static final String QUALITY = Rendered.REQ + "qualityCategory";
-    private static final String USES_TERM = Rendered.REQ + "usesTerm";
-    private static final String CRITERION = Rendered.REQ + "acceptanceCriterion";
-    private static final String CRITERION_TEXT = Rendered.REQ + "criterionText";
+    private static final String FR = ArkreqVocabulary.FUNCTIONAL_REQUIREMENT_TYPE;
+    private static final String TITLE = ModelFields.TITLE;
+    private static final String DESCRIPTION = ModelFields.DESCRIPTION;
+    private static final String RATIONALE = ModelFields.RATIONALE;
+    private static final String PRIORITY = ModelFields.PRIORITY;
+    private static final String QUALITY = ModelFields.QUALITY_CATEGORY;
+    private static final String USES_TERM = ModelFields.REQUIREMENT_USES_TERM;
+    private static final String CRITERION = ModelFields.ACCEPTANCE_CRITERION;
+    private static final String CRITERION_TEXT = ModelFields.CRITERION_TEXT;
 
     @Test
     void showsTypeStatusAndPriorityAsBadgesAndTheTitleAsHeadline() {
@@ -54,7 +55,7 @@ class RequirementCardMapperTest {
 
     @Test
     void leavesOutWhatTheRequirementDoesNotCarryAndShowsTheQualityCategoryOfAnNfr() {
-        final RenderedResource nfr = Rendered.withStatus("NFR-1", Rendered.REQ + "NonFunctionalRequirement",
+        final RenderedResource nfr = Rendered.withStatus("NFR-1", ArkreqVocabulary.NON_FUNCTIONAL_REQUIREMENT_TYPE,
                 Rendered.REQ + "Accepted", Rendered.text(TITLE, "Fast"), Rendered.text(DESCRIPTION, "Quickly."),
                 Rendered.text(QUALITY, "Performance"));
 

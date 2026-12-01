@@ -30,13 +30,13 @@ public final class RoleCardMapper {
 
     /**
      * @param roles the rendered roles, in any order
-     * @return the section, its cards ordered by business code
+     * @return the section, its cards ordered by business code; a resource
+     *         no card can be built of is left out, as the component cores skip it
      */
     public static ModelSection section(final List<RenderedResource> roles) {
-        final List<ModelCard> cards = roles.stream()
+        final List<ModelCard> cards = Fields.readable(roles.stream()
                 .sorted(Comparator.comparing(RenderedResource::handle, BusinessCodes.ORDER))
-                .map(RoleCardMapper::card)
-                .toList();
+                .toList(), RoleCardMapper::card);
         return new ModelSection(SECTION_TITLE, "roles",
                 "the named functions someone or something may act or hold an interest in, independent "
                         + "of who currently fills them", cards);

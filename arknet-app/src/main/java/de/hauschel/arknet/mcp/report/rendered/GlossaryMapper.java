@@ -27,16 +27,17 @@ public final class GlossaryMapper {
     public static Glossary.Entry entry(final RenderedResource term) {
         return new Glossary.Entry(ResourceId.of(term.iri()), term.handle(),
                 Fields.requiredText(term, ModelFields.PREF_LABEL),
-                Fields.text(term.fields(), ModelFields.DEFINITION).orElse(""));
+                Fields.requiredText(term, ModelFields.DEFINITION));
     }
 
     /**
-     * @param terms         every rendered term of the project, in any order
+     * @param terms         every rendered term of the project, in any order; a term without a label
+     *                      or a definition is left out, as the glossary core does not read it
      * @param displayLocale the language the report's prose is shown in, or {@code null}
      * @return the glossary the other sections are marked up against
      */
     public static Glossary glossary(final List<RenderedResource> terms, final String displayLocale) {
-        return Glossary.ofEntries(terms.stream().map(GlossaryMapper::entry).toList(), displayLocale);
+        return Glossary.ofEntries(Fields.readable(terms, GlossaryMapper::entry), displayLocale);
     }
 
     /**

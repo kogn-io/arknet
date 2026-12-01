@@ -9,6 +9,7 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import de.hauschel.arknet.persistence.ArkdddVocabulary;
 import de.hauschel.arknet.kernel.ResourceId;
 import de.hauschel.arknet.mcp.report.Badge;
 import de.hauschel.arknet.mcp.report.Block;
@@ -19,21 +20,21 @@ import de.hauschel.arknet.resource.application.port.in.RenderedResource;
 
 class BoundedContextCardMapperTest {
 
-    private static final String BC = Rendered.DDD + "BoundedContext";
-    private static final String NAME = "https://w3id.org/arknet/core#name";
-    private static final String VISION = Rendered.DDD + "domainVision";
-    private static final String OWNED_BY = Rendered.DDD + "ownedBy";
-    private static final String SUBDOMAIN = Rendered.DDD + "subdomainType";
-    private static final String TERM = Rendered.DDD + "ubiquitousLanguageTerm";
-    private static final String UPSTREAM = Rendered.DDD + "upstream";
-    private static final String DOWNSTREAM = Rendered.DDD + "downstream";
-    private static final String TYPE = Rendered.DDD + "relationshipType";
+    private static final String BC = ArkdddVocabulary.BOUNDED_CONTEXT_TYPE;
+    private static final String NAME = ModelFields.NAME;
+    private static final String VISION = ModelFields.DOMAIN_VISION;
+    private static final String OWNED_BY = ModelFields.OWNED_BY;
+    private static final String SUBDOMAIN = ModelFields.SUBDOMAIN_TYPE;
+    private static final String TERM = ModelFields.UBIQUITOUS_LANGUAGE_TERM;
+    private static final String UPSTREAM = ModelFields.UPSTREAM;
+    private static final String DOWNSTREAM = ModelFields.DOWNSTREAM;
+    private static final String TYPE = ModelFields.RELATIONSHIP_TYPE;
 
     @Test
     void showsTheSubdomainAsABadgeAndVisionAndOwnerAsProse() {
         final RenderedResource context = Rendered.resource("BC-1", BC, Rendered.text(NAME, "Sales"),
                 Rendered.text(VISION, "Sells."), Rendered.text(OWNED_BY, "Team A"),
-                Rendered.individuals(SUBDOMAIN, Rendered.DDD + "CoreDomain"));
+                Rendered.individuals(SUBDOMAIN, ArkdddVocabulary.CORE_DOMAIN));
 
         final ModelCard card = BoundedContextCardMapper.card(context, List.of(), Glossary.empty());
 
@@ -90,7 +91,7 @@ class BoundedContextCardMapperTest {
 
     private static RenderedResource relationship(final String handle, final String upstream,
             final String downstream, final String type) {
-        return Rendered.resource(handle, Rendered.DDD + "ContextRelationship",
+        return Rendered.resource(handle, ArkdddVocabulary.CONTEXT_RELATIONSHIP_TYPE,
                 Rendered.refs(UPSTREAM, Rendered.ref(upstream, "u")),
                 Rendered.refs(DOWNSTREAM, Rendered.ref(downstream, "d")),
                 Rendered.individuals(TYPE, Rendered.DDD + type));

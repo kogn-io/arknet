@@ -33,19 +33,26 @@ public final class UseCaseCardMapper {
     static final String SECTION_TITLE = "Use Cases";
     static final String EXTENSIONS_LABEL = "Extensions";
 
+    /**
+     * The primary role a use case without one on record is shown with - a record older than the
+     * mandatory primary role. The identity the use-cases core reads such a record with; never a
+     * stored role.
+     */
+    static final String LEGACY_PRIMARY_ROLE = "https://w3id.org/arknet/legacy#no-primary-role";
+
     private UseCaseCardMapper() {
     }
 
     /**
      * @param useCases the rendered use cases, in any order
      * @param glossary the project's glossary
-     * @return the section, its cards ordered by business code
+     * @return the section, its cards ordered by business code; a resource
+     *         no card can be built of is left out, as the component cores skip it
      */
     public static ModelSection section(final List<RenderedResource> useCases, final Glossary glossary) {
-        final List<ModelCard> cards = useCases.stream()
+        final List<ModelCard> cards = Fields.readable(useCases.stream()
                 .sorted(Comparator.comparing(RenderedResource::handle, BusinessCodes.ORDER))
-                .map(useCase -> card(useCase, glossary))
-                .toList();
+                .toList(), useCase -> card(useCase, glossary));
         return new ModelSection(SECTION_TITLE, "use-cases",
                 "goal, roles and the ordered main flow - as authored, not as triples", cards);
     }
@@ -61,13 +68,19 @@ public final class UseCaseCardMapper {
         final String trigger = Fields.optionalText(useCase.fields(), ModelFields.TRIGGER);
         final String precondition = Fields.optionalText(useCase.fields(), ModelFields.PRECONDITION);
         final String postcondition = Fields.optionalText(useCase.fields(), ModelFields.POSTCONDITION);
-        final RenderedValue.Reference primaryRole = Fields.reference(useCase.fields(), ModelFields.PRIMARY_ROLE)
-                .orElseThrow(() -> new IllegalStateException(useCase.handle() + " has no primary role"));
+        final Ref primaryRole = Fields.reference(useCase.fields(), ModelFields.PRIMARY_ROLE)
+                .map(UseCaseCardMapper::roleRef)
+                .orElseGet(() -> Ref.of(LEGACY_PRIMARY_ROLE, LEGACY_PRIMARY_ROLE));
         final List<RenderedValue.Reference> supportingRoles = Fields.referencesByCode(useCase.fields(),
                 ModelFields.SUPPORTING_ROLE);
-        final List<RenderedValue.Child> steps = Fields.children(useCase.fields(), ModelFields.MAIN_STEP);
+        final List<RenderedValue.Child> steps = Fields.children(useCase.fields(), ModelFields.MAIN_STEP).stream()
+                .filter(step -> Fields.text(step.fields(), ModelFields.STEP_TEXT).isPresent())
+                .toList();
+        if (steps.isEmpty() || !Fields.consecutive(steps.stream().map(step -> step.position().orElse(-1)).toList())) {
+            throw new Fields.UnreadableResource(useCase.handle() + " has no main flow of consecutive steps");
+        }
         final List<String> extensions = Fields.children(useCase.fields(), ModelFields.EXTENSION_STEP).stream()
-                .map(extension -> Fields.text(extension.fields(), ModelFields.STEP_TEXT).orElse(""))
+                .flatMap(extension -> Fields.text(extension.fields(), ModelFields.STEP_TEXT).stream())
                 .toList();
 
         final Set<ResourceId> usesTerms = Fields.referencesByIri(useCase.fields(), ModelFields.USE_CASE_USES_TERM)
@@ -96,7 +109,7 @@ public final class UseCaseCardMapper {
         blocks.add(ProseMarkdown.prose(CardLabels.GOAL, goal, text -> glossary.markUp(text, linked)));
         addIfPresent(blocks, CardLabels.SCOPE, scope, glossary, linked);
         addIfPresent(blocks, CardLabels.TRIGGER, trigger, glossary, linked);
-        blocks.add(new Block.Refs(CardLabels.PRIMARY_ROLE, List.of(roleRef(primaryRole))));
+        blocks.add(new Block.Refs(CardLabels.PRIMARY_ROLE, List.of(primaryRole)));
         if (!supportingRoles.isEmpty()) {
             blocks.add(new Block.Refs(CardLabels.SUPPORTING_ROLES,
                     supportingRoles.stream().map(UseCaseCardMapper::roleRef).toList()));

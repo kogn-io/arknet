@@ -9,6 +9,7 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import de.hauschel.arknet.persistence.ArkreqVocabulary;
 import de.hauschel.arknet.mcp.report.Block;
 import de.hauschel.arknet.mcp.report.Glossary;
 import de.hauschel.arknet.mcp.report.ModelCard;
@@ -18,19 +19,19 @@ import de.hauschel.arknet.resource.application.port.in.RenderedResource;
 
 class UseCaseCardMapperTest {
 
-    private static final String UC = Rendered.REQ + "UseCase";
-    private static final String TITLE = "http://purl.org/dc/terms/title";
-    private static final String GOAL = Rendered.REQ + "goal";
-    private static final String SCOPE = Rendered.REQ + "designScope";
-    private static final String TRIGGER = Rendered.REQ + "trigger";
-    private static final String PRECONDITION = Rendered.REQ + "precondition";
-    private static final String POSTCONDITION = Rendered.REQ + "postcondition";
-    private static final String PRIMARY = Rendered.REQ + "primaryRole";
-    private static final String SUPPORTING = Rendered.REQ + "supportingRole";
-    private static final String MAIN_STEP = Rendered.REQ + "mainStep";
-    private static final String EXTENSION = Rendered.REQ + "extensionStep";
-    private static final String STEP_TEXT = Rendered.REQ + "stepText";
-    private static final String REALISES = Rendered.REQ + "realises";
+    private static final String UC = ArkreqVocabulary.USE_CASE_TYPE;
+    private static final String TITLE = ModelFields.TITLE;
+    private static final String GOAL = ModelFields.GOAL;
+    private static final String SCOPE = ModelFields.DESIGN_SCOPE;
+    private static final String TRIGGER = ModelFields.TRIGGER;
+    private static final String PRECONDITION = ModelFields.PRECONDITION;
+    private static final String POSTCONDITION = ModelFields.POSTCONDITION;
+    private static final String PRIMARY = ModelFields.PRIMARY_ROLE;
+    private static final String SUPPORTING = ModelFields.SUPPORTING_ROLE;
+    private static final String MAIN_STEP = ModelFields.MAIN_STEP;
+    private static final String EXTENSION = ModelFields.EXTENSION_STEP;
+    private static final String STEP_TEXT = ModelFields.STEP_TEXT;
+    private static final String REALISES = ModelFields.STEP_REALISES;
 
     @Test
     void showsGoalScopeTriggerRolesAndConditionsInReadingOrder() {
@@ -77,9 +78,10 @@ class UseCaseCardMapperTest {
     }
 
     @Test
-    void aUseCaseWithOnlyAGoalAndARoleHasAnEmptyFlowAndNoOptionalBlocks() {
+    void aUseCaseWithOnlyAGoalARoleAndOneStepHasNoOptionalBlocks() {
         final RenderedResource bare = Rendered.resource("UC2", UC, Rendered.text(TITLE, "Bare"),
-                Rendered.text(GOAL, "Just a goal."), Rendered.refs(PRIMARY, Rendered.ref("ROLE-1", "Reviewer")));
+                Rendered.text(GOAL, "Just a goal."), Rendered.refs(PRIMARY, Rendered.ref("ROLE-1", "Reviewer")),
+                oneStep());
 
         final ModelCard card = UseCaseCardMapper.card(bare, Glossary.empty());
 
@@ -89,12 +91,16 @@ class UseCaseCardMapperTest {
     @Test
     void theSectionOrdersTheCardsByRunningNumber() {
         final RenderedResource ten = Rendered.resource("UC10", UC, Rendered.text(TITLE, "x"),
-                Rendered.text(GOAL, "g"), Rendered.refs(PRIMARY, Rendered.ref("ROLE-1", "R")));
+                Rendered.text(GOAL, "g"), Rendered.refs(PRIMARY, Rendered.ref("ROLE-1", "R")), oneStep());
         final RenderedResource two = Rendered.resource("UC2", UC, Rendered.text(TITLE, "y"),
-                Rendered.text(GOAL, "g"), Rendered.refs(PRIMARY, Rendered.ref("ROLE-1", "R")));
+                Rendered.text(GOAL, "g"), Rendered.refs(PRIMARY, Rendered.ref("ROLE-1", "R")), oneStep());
 
         assertThat(UseCaseCardMapper.section(List.of(ten, two), Glossary.empty()).cards())
                 .extracting(ModelCard::code).containsExactly("UC2", "UC10");
+    }
+
+    private static RenderedField oneStep() {
+        return Rendered.children(MAIN_STEP, Rendered.child(1, Rendered.text(STEP_TEXT, "Do it.")));
     }
 
     private static RenderedResource useCase() {

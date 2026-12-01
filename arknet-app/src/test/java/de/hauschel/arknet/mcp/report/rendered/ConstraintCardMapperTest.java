@@ -9,6 +9,7 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import de.hauschel.arknet.persistence.ArkreqVocabulary;
 import de.hauschel.arknet.mcp.report.Badge;
 import de.hauschel.arknet.mcp.report.Block;
 import de.hauschel.arknet.mcp.report.ModelCard;
@@ -16,12 +17,12 @@ import de.hauschel.arknet.resource.application.port.in.RenderedResource;
 
 class ConstraintCardMapperTest {
 
-    private static final String TITLE = "http://purl.org/dc/terms/title";
-    private static final String STATEMENT = Rendered.REQ + "statement";
+    private static final String TITLE = ModelFields.TITLE;
+    private static final String STATEMENT = ModelFields.CONSTRAINT_STATEMENT;
 
     @Test
     void showsTheTypeAsABadgeTheTitleAsHeadlineAndTheStatementAsProse() {
-        final RenderedResource constraint = Rendered.resource("TCON-1", Rendered.REQ + "TechnicalConstraint",
+        final RenderedResource constraint = Rendered.resource("TCON-1", ArkreqVocabulary.TECHNICAL_CONSTRAINT_TYPE,
                 Rendered.text(TITLE, "JVM only"), Rendered.text(STATEMENT, "Must run on the JVM."));
 
         final ModelCard card = ConstraintCardMapper.card(constraint);
@@ -38,9 +39,9 @@ class ConstraintCardMapperTest {
 
     @Test
     void theSectionOrdersTheCardsByCode() {
-        final RenderedResource business = Rendered.resource("BCON-1", Rendered.REQ + "BusinessConstraint",
+        final RenderedResource business = Rendered.resource("BCON-1", ArkreqVocabulary.BUSINESS_CONSTRAINT_TYPE,
                 Rendered.text(TITLE, "b"), Rendered.text(STATEMENT, "s"));
-        final RenderedResource technical = Rendered.resource("TCON-1", Rendered.REQ + "TechnicalConstraint",
+        final RenderedResource technical = Rendered.resource("TCON-1", ArkreqVocabulary.TECHNICAL_CONSTRAINT_TYPE,
                 Rendered.text(TITLE, "t"), Rendered.text(STATEMENT, "s"));
 
         assertThat(ConstraintCardMapper.section(List.of(technical, business)).cards()).extracting(ModelCard::code)

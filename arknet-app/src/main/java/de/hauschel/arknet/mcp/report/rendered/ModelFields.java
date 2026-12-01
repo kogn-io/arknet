@@ -3,80 +3,77 @@
 
 package de.hauschel.arknet.mcp.report.rendered;
 
+import de.hauschel.arknet.persistence.ArkarchVocabulary;
+import de.hauschel.arknet.persistence.ArkdddVocabulary;
+import de.hauschel.arknet.persistence.ArknetVocabulary;
+import de.hauschel.arknet.persistence.ArkprocVocabulary;
+import de.hauschel.arknet.persistence.ArkreqVocabulary;
+
 /**
- * The fields and classes of the architecture model the mappers read, by full IRI - the one place
- * where the mapping names the ontology. A field renamed in the ontology fails the mapper test of
- * the card that reads it, instead of dropping out of the report unnoticed.
+ * The fields and classes of the architecture model the mappers read - the one place where the
+ * mapping names the ontology, under the names the cards use for them.
  *
- * <p>Spelled out here because the {@code Ark*Vocabulary} constants do not cover them all.</p>
+ * <p>Every field is the constant of its {@code Ark*Vocabulary} class, never a copy of the IRI: the
+ * {@code *VocabularyMatchesOntologyTest} of {@code arknet-architecture-tests} check those constants
+ * against the shipped ontologies, so a field renamed there fails a test instead of dropping out of
+ * the report unnoticed.</p>
  */
 final class ModelFields {
 
-    private static final String DCTERMS = "http://purl.org/dc/terms/";
-    private static final String SKOS = "http://www.w3.org/2004/02/skos/core#";
-    private static final String OSLC_RM = "http://open-services.net/ns/rm#";
-    private static final String CORE = "https://w3id.org/arknet/core#";
-    private static final String REQ = "https://w3id.org/arknet/requirements#";
-    private static final String ARCH = "https://w3id.org/arknet/architecture#";
-    private static final String DDD = "https://w3id.org/arknet/ddd#";
-    private static final String ACTOR = "https://w3id.org/arknet/actor#";
+    static final String TITLE = ArkreqVocabulary.TITLE;
+    static final String DESCRIPTION = ArkreqVocabulary.DESCRIPTION;
+    static final String NAME = ArkarchVocabulary.NAME;
+    static final String CORE_DESCRIPTION = ArknetVocabulary.DESCRIPTION;
 
-    static final String TITLE = DCTERMS + "title";
-    static final String DESCRIPTION = DCTERMS + "description";
-    static final String NAME = CORE + "name";
-    static final String CORE_DESCRIPTION = CORE + "description";
+    static final String PREF_LABEL = ArkreqVocabulary.PREF_LABEL;
+    static final String DEFINITION = ArkreqVocabulary.DEFINITION;
 
-    static final String PREF_LABEL = SKOS + "prefLabel";
-    static final String DEFINITION = SKOS + "definition";
+    static final String RATIONALE = ArkreqVocabulary.RATIONALE;
+    static final String PRIORITY = ArkreqVocabulary.PRIORITY;
+    static final String QUALITY_CATEGORY = ArkreqVocabulary.QUALITY_CATEGORY;
+    static final String REQUIREMENT_USES_TERM = ArkreqVocabulary.USES_TERM;
+    static final String ACCEPTANCE_CRITERION = ArkreqVocabulary.ACCEPTANCE_CRITERION;
+    static final String CRITERION_TEXT = ArkreqVocabulary.CRITERION_TEXT;
+    static final String CONSTRAINT_STATEMENT = ArkreqVocabulary.CONSTRAINT_STATEMENT;
 
-    static final String RATIONALE = REQ + "rationale";
-    static final String PRIORITY = REQ + "priority";
-    static final String STATUS = REQ + "status";
-    static final String QUALITY_CATEGORY = REQ + "qualityCategory";
-    static final String REQUIREMENT_USES_TERM = REQ + "usesTerm";
-    static final String ACCEPTANCE_CRITERION = REQ + "acceptanceCriterion";
-    static final String CRITERION_TEXT = REQ + "criterionText";
-    static final String CONSTRAINT_STATEMENT = REQ + "statement";
+    static final String GOAL = ArkreqVocabulary.USE_CASE_GOAL;
+    static final String DESIGN_SCOPE = ArkreqVocabulary.DESIGN_SCOPE;
+    static final String TRIGGER = ArkreqVocabulary.TRIGGER;
+    static final String PRECONDITION = ArkreqVocabulary.USE_CASE_PRECONDITION;
+    static final String POSTCONDITION = ArkreqVocabulary.USE_CASE_POSTCONDITION;
+    static final String PRIMARY_ROLE = ArkreqVocabulary.PRIMARY_ROLE;
+    static final String SUPPORTING_ROLE = ArkreqVocabulary.SUPPORTING_ROLE;
+    static final String MAIN_STEP = ArkreqVocabulary.MAIN_STEP;
+    static final String EXTENSION_STEP = ArkreqVocabulary.EXTENSION_STEP;
+    static final String STEP_TEXT = ArkreqVocabulary.STEP_TEXT;
+    static final String STEP_REALISES = ArkreqVocabulary.STEP_REALISES;
+    static final String USE_CASE_USES_TERM = ArkreqVocabulary.USES_TERM;
 
-    static final String GOAL = REQ + "goal";
-    static final String DESIGN_SCOPE = REQ + "designScope";
-    static final String TRIGGER = REQ + "trigger";
-    static final String PRECONDITION = REQ + "precondition";
-    static final String POSTCONDITION = REQ + "postcondition";
-    static final String PRIMARY_ROLE = REQ + "primaryRole";
-    static final String SUPPORTING_ROLE = REQ + "supportingRole";
-    static final String MAIN_STEP = REQ + "mainStep";
-    static final String EXTENSION_STEP = REQ + "extensionStep";
-    static final String STEP_TEXT = REQ + "stepText";
-    static final String STEP_REALISES = REQ + "realises";
-    static final String USE_CASE_USES_TERM = REQ + "usesTerm";
+    static final String FILLED_BY = ArkprocVocabulary.FILLED_BY;
 
-    static final String FILLED_BY = ACTOR + "filledBy";
+    static final String DOMAIN_VISION = ArkdddVocabulary.DOMAIN_VISION;
+    static final String OWNED_BY = ArkdddVocabulary.OWNED_BY_PROPERTY;
+    static final String SUBDOMAIN_TYPE = ArkdddVocabulary.SUBDOMAIN_TYPE_PROPERTY;
+    static final String UBIQUITOUS_LANGUAGE_TERM = ArkdddVocabulary.UBIQUITOUS_LANGUAGE_TERM;
+    static final String UPSTREAM = ArkdddVocabulary.UPSTREAM;
+    static final String DOWNSTREAM = ArkdddVocabulary.DOWNSTREAM;
+    static final String RELATIONSHIP_TYPE = ArkdddVocabulary.RELATIONSHIP_TYPE_PROPERTY;
 
-    static final String DOMAIN_VISION = DDD + "domainVision";
-    static final String OWNED_BY = DDD + "ownedBy";
-    static final String SUBDOMAIN_TYPE = DDD + "subdomainType";
-    static final String UBIQUITOUS_LANGUAGE_TERM = DDD + "ubiquitousLanguageTerm";
-    static final String UPSTREAM = DDD + "upstream";
-    static final String DOWNSTREAM = DDD + "downstream";
-    static final String RELATIONSHIP_TYPE = DDD + "relationshipType";
-
-    static final String ADR_STATUS = ARCH + "status";
-    static final String ADR_CONTEXT = ARCH + "context";
-    static final String ADR_DECISION = ARCH + "decision";
-    static final String ADR_DECISION_DATE = ARCH + "decisionDate";
-    static final String ADR_CONSEQUENCE = ARCH + "consequence";
-    static final String CONSEQUENCE_STATEMENT = ARCH + "statement";
-    static final String CONSEQUENCE_TYPE = ARCH + "consequenceType";
-    static final String ADR_CONSIDERED_OPTION = ARCH + "consideredOption";
-    static final String OPTION_RATIONALE = ARCH + "rationale";
-    static final String OPTION_OUTCOME = ARCH + "outcome";
-    static final String ADDRESSES_REQUIREMENT = ARCH + "addressesRequirement";
-    static final String AFFECTS_CONTEXT = ARCH + "affectsContext";
-    static final String ADR_USES_TERM = ARCH + "usesTerm";
-    static final String SUPERSEDES = ARCH + "supersedes";
-    static final String SUPERSEDED_BY = ARCH + "supersededBy";
-    static final String RELATED_TO = ARCH + "relatedTo";
+    static final String ADR_CONTEXT = ArkarchVocabulary.ADR_CONTEXT;
+    static final String ADR_DECISION = ArkarchVocabulary.ADR_DECISION;
+    static final String ADR_DECISION_DATE = ArkarchVocabulary.DECISION_DATE;
+    static final String ADR_CONSEQUENCE = ArkarchVocabulary.CONSEQUENCE;
+    static final String CONSEQUENCE_STATEMENT = ArkarchVocabulary.CONSEQUENCE_STATEMENT;
+    static final String CONSEQUENCE_TYPE = ArkarchVocabulary.CONSEQUENCE_TYPE_PROPERTY;
+    static final String ADR_CONSIDERED_OPTION = ArkarchVocabulary.CONSIDERED_OPTION;
+    static final String OPTION_RATIONALE = ArkarchVocabulary.OPTION_RATIONALE;
+    static final String OPTION_OUTCOME = ArkarchVocabulary.OPTION_OUTCOME_PROPERTY;
+    static final String ADDRESSES_REQUIREMENT = ArkarchVocabulary.ADDRESSES_REQUIREMENT;
+    static final String AFFECTS_CONTEXT = ArkarchVocabulary.AFFECTS_CONTEXT;
+    static final String ADR_USES_TERM = ArkarchVocabulary.USES_TERM;
+    static final String SUPERSEDES = ArkarchVocabulary.SUPERSEDES;
+    static final String SUPERSEDED_BY = ArkarchVocabulary.SUPERSEDED_BY;
+    static final String RELATED_TO = ArkarchVocabulary.RELATED_TO;
 
     /** Prefixed class names a listing is asked for; the engine expands the prefixes. */
     static final String TERM_CLASS = "skos:Concept";

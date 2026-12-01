@@ -3,10 +3,12 @@
 
 package de.hauschel.arknet.mcp.report.rendered;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.function.Function;
 
 import de.hauschel.arknet.mcp.report.BusinessCodes;
 import de.hauschel.arknet.resource.application.port.in.RenderedField;
@@ -31,10 +33,58 @@ final class Fields {
                 .findFirst();
     }
 
-    /** The first text of the field {@code iri}; a card cannot be built without it. */
+    /**
+     * The first non-blank text of the field {@code iri}; a card cannot be built without it.
+     *
+     * @throws UnreadableResource if the field holds none, which leaves this one resource out of
+     *                            its section, as the component cores skip it
+     */
     static String requiredText(final RenderedResource resource, final String iri) {
-        return text(resource.fields(), iri).orElseThrow(() -> new IllegalStateException(
-                resource.handle() + " has no value for " + iri));
+        return text(resource.fields(), iri).filter(value -> !value.isBlank())
+                .orElseThrow(() -> new UnreadableResource(resource.handle() + " has no value for " + iri));
+    }
+
+    /**
+     * The cards of {@code resources} that can be built: a resource whose card throws
+     * {@link UnreadableResource} is left out, the others keep their order.
+     */
+    static <T> List<T> readable(final List<RenderedResource> resources, final Function<RenderedResource, T> card) {
+        final List<T> cards = new ArrayList<>(resources.size());
+        for (final RenderedResource resource : resources) {
+            try {
+                cards.add(card.apply(resource));
+            } catch (final UnreadableResource skipped) {
+                // left out, as the component cores leave out a resource they cannot read
+            }
+        }
+        return cards;
+    }
+
+    /**
+     * Whether {@code positions} run 1, 2, 3 ... without gap or duplicate - what the component cores
+     * require of the children of a resource before they read it.
+     */
+    static boolean consecutive(final List<Integer> positions) {
+        for (int index = 0; index < positions.size(); index++) {
+            if (positions.get(index) != index + 1) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * A resource the store holds but no card can be built of - a store-first anomaly the write gate
+     * rejects today (a missing mandatory field, a gap in the positions of its children). The section
+     * leaves out this one resource and keeps the others, as the component cores do.
+     */
+    static final class UnreadableResource extends RuntimeException {
+
+        private static final long serialVersionUID = 1L;
+
+        UnreadableResource(final String message) {
+            super(message);
+        }
     }
 
     /** The first non-blank text of the field {@code iri}, or {@code null}. */

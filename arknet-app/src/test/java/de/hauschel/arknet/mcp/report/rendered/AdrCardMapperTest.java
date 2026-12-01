@@ -9,6 +9,7 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import de.hauschel.arknet.persistence.ArkarchVocabulary;
 import de.hauschel.arknet.mcp.report.Badge;
 import de.hauschel.arknet.mcp.report.Block;
 import de.hauschel.arknet.mcp.report.BulletItem;
@@ -20,17 +21,17 @@ import de.hauschel.arknet.resource.application.port.in.RenderedResource;
 
 class AdrCardMapperTest {
 
-    private static final String ADR = Rendered.ARCH + "ADR";
-    private static final String NAME = "https://w3id.org/arknet/core#name";
-    private static final String CONTEXT = Rendered.ARCH + "context";
-    private static final String DECISION = Rendered.ARCH + "decision";
-    private static final String DATE = Rendered.ARCH + "decisionDate";
-    private static final String CONSEQUENCE = Rendered.ARCH + "consequence";
-    private static final String STATEMENT = Rendered.ARCH + "statement";
-    private static final String CONSEQUENCE_TYPE = Rendered.ARCH + "consequenceType";
-    private static final String OPTION = Rendered.ARCH + "consideredOption";
-    private static final String RATIONALE = Rendered.ARCH + "rationale";
-    private static final String OUTCOME = Rendered.ARCH + "outcome";
+    private static final String ADR = ArkarchVocabulary.ADR_TYPE;
+    private static final String NAME = ModelFields.NAME;
+    private static final String CONTEXT = ModelFields.ADR_CONTEXT;
+    private static final String DECISION = ModelFields.ADR_DECISION;
+    private static final String DATE = ModelFields.ADR_DECISION_DATE;
+    private static final String CONSEQUENCE = ModelFields.ADR_CONSEQUENCE;
+    private static final String STATEMENT = ModelFields.CONSEQUENCE_STATEMENT;
+    private static final String CONSEQUENCE_TYPE = ModelFields.CONSEQUENCE_TYPE;
+    private static final String OPTION = ModelFields.ADR_CONSIDERED_OPTION;
+    private static final String RATIONALE = ModelFields.OPTION_RATIONALE;
+    private static final String OUTCOME = ModelFields.OPTION_OUTCOME;
 
     @Test
     void showsTheStatusAsABadgeAndContextAndDecisionAsProse() {
@@ -69,11 +70,11 @@ class AdrCardMapperTest {
     @Test
     void relationsListTheOtherDecisionsByRunningNumberFromTheMergedStatements() {
         final RenderedResource adr = Rendered.resource("ADR-3", ADR, ARCH_PROPOSED, List.of(), List.of(
-                        Rendered.refs(Rendered.ARCH + "supersedes", Rendered.ref("ADR-10", "b"),
+                        Rendered.refs(ModelFields.SUPERSEDES, Rendered.ref("ADR-10", "b"),
                                 Rendered.ref("ADR-2", "a")),
-                        Rendered.refs(Rendered.ARCH + "supersededBy", Rendered.ref("ADR-11", "c"))),
+                        Rendered.refs(ModelFields.SUPERSEDED_BY, Rendered.ref("ADR-11", "c"))),
                 Rendered.text(NAME, "n"), Rendered.text(CONTEXT, "c"), Rendered.text(DECISION, "d"),
-                Rendered.refs(Rendered.ARCH + "relatedTo", Rendered.ref("ADR-5", "e")));
+                Rendered.refs(ModelFields.RELATED_TO, Rendered.ref("ADR-5", "e")));
 
         final List<Block> blocks = AdrCardMapper.card(adr, Glossary.empty()).blocks();
 
@@ -85,10 +86,10 @@ class AdrCardMapperTest {
 
     @Test
     void theEdgesToRequirementsAndContextsAreListed() {
-        final RenderedResource adr = Rendered.withStatus("ADR-4", ADR, Rendered.ARCH + "Proposed",
+        final RenderedResource adr = Rendered.withStatus("ADR-4", ADR, ArkarchVocabulary.PROPOSED,
                 Rendered.text(NAME, "n"), Rendered.text(CONTEXT, "c"), Rendered.text(DECISION, "d"),
-                Rendered.refs(Rendered.ARCH + "addressesRequirement", Rendered.ref("FR-1", "r")),
-                Rendered.refs(Rendered.ARCH + "affectsContext", Rendered.ref("BC-1", "b")));
+                Rendered.refs(ModelFields.ADDRESSES_REQUIREMENT, Rendered.ref("FR-1", "r")),
+                Rendered.refs(ModelFields.AFFECTS_CONTEXT, Rendered.ref("BC-1", "b")));
 
         final List<Block> blocks = AdrCardMapper.card(adr, Glossary.empty()).blocks();
 
@@ -104,20 +105,20 @@ class AdrCardMapperTest {
         assertThat(section.subtitle()).doesNotContain("skipped");
     }
 
-    private static final String ARCH_PROPOSED = Rendered.ARCH + "Proposed";
+    private static final String ARCH_PROPOSED = ArkarchVocabulary.PROPOSED;
 
     private static RenderedResource adr(final String handle) {
         final RenderedField consequences = Rendered.children(CONSEQUENCE,
                 Rendered.child(1, Rendered.text(STATEMENT, "Linked."),
-                        Rendered.individuals(CONSEQUENCE_TYPE, Rendered.ARCH + "Positive")),
+                        Rendered.individuals(CONSEQUENCE_TYPE, ArkarchVocabulary.POSITIVE)),
                 Rendered.child(2, Rendered.text(STATEMENT, "Unsorted.")));
         final RenderedField options = Rendered.children(OPTION,
                 Rendered.child(1, Rendered.text(NAME, "Opaque keys"), Rendered.text(RATIONALE, "No meaning."),
-                        Rendered.individuals(OUTCOME, Rendered.ARCH + "Chosen")),
+                        Rendered.individuals(OUTCOME, ArkarchVocabulary.CHOSEN)),
                 Rendered.child(2, Rendered.text(NAME, "Natural keys"), Rendered.text(RATIONALE, "Names change."),
-                        Rendered.individuals(OUTCOME, Rendered.ARCH + "OptionRejected")),
+                        Rendered.individuals(OUTCOME, ArkarchVocabulary.OPTION_REJECTED)),
                 Rendered.child(3, Rendered.text(NAME, "Hashes"), Rendered.text(RATIONALE, "Unreadable.")));
-        return Rendered.withStatus(handle, ADR, Rendered.ARCH + "Accepted", Rendered.text(NAME, "Use RDF"),
+        return Rendered.withStatus(handle, ADR, ArkarchVocabulary.ACCEPTED, Rendered.text(NAME, "Use RDF"),
                 Rendered.text(CONTEXT, "Needs identities."), Rendered.text(DECISION, "Use RDF."), consequences,
                 options, Rendered.field(DATE, new de.hauschel.arknet.resource.application.port.in.RenderedValue.Text(
                         "2026-01-02", java.util.Optional.empty(), java.util.Optional.of("xsd:date"), false)));

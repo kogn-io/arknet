@@ -128,9 +128,16 @@ public final class AdrCards {
                 .sorted(Comparator.comparing(detail -> detail.adr().code().value(), BusinessCodes.ORDER))
                 .map(detail -> card(detail, requirements, contexts, idsByCode, glossary))
                 .toList();
-        final String subtitle = skipped == 0 ? "decisions made, their status, what they replace and what they relate to"
+        return new ModelSection(SECTION_TITLE, "architecture-decisions", subtitle(skipped), cards);
+    }
+
+    /**
+     * @param skipped how many decisions the store holds that no card could be built of
+     * @return the subtitle of the section, with a note on the skipped decisions if there are any
+     */
+    public static String subtitle(final int skipped) {
+        return skipped == 0 ? "decisions made, their status, what they replace and what they relate to"
                 : "decisions made, their status, what they replace and what they relate to. " + skippedNote(skipped);
-        return new ModelSection(SECTION_TITLE, "architecture-decisions", subtitle, cards);
     }
 
     /**

@@ -13,6 +13,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import de.hauschel.arknet.kernel.ResourceId;
+import de.hauschel.arknet.mcp.report.AdrCards;
 import de.hauschel.arknet.mcp.report.Badge;
 import de.hauschel.arknet.mcp.report.Block;
 import de.hauschel.arknet.mcp.report.BulletItem;
@@ -23,6 +24,7 @@ import de.hauschel.arknet.mcp.report.ModelSection;
 import de.hauschel.arknet.mcp.report.ProseMarkdown;
 import de.hauschel.arknet.mcp.report.Ref;
 import de.hauschel.arknet.mcp.report.UnmentionedTerms;
+import de.hauschel.arknet.persistence.ArkarchVocabulary;
 import de.hauschel.arknet.resource.application.port.in.RenderedField;
 import de.hauschel.arknet.resource.application.port.in.RenderedResource;
 import de.hauschel.arknet.resource.application.port.in.RenderedValue;
@@ -41,21 +43,24 @@ public final class AdrCardMapper {
 
     private static final String NEUTRAL = "Neutral";
 
+    private static final Set<String> STATUSES = Set.of(ArkarchVocabulary.PROPOSED, ArkarchVocabulary.ACCEPTED,
+            ArkarchVocabulary.REJECTED, ArkarchVocabulary.DEPRECATED, ArkarchVocabulary.SUPERSEDED);
+
     private AdrCardMapper() {
     }
 
     /**
      * @param adrs     the rendered decision records, in any order
      * @param glossary the project's glossary
-     * @return the section, its cards ordered by business code
+     * @return the section, its cards ordered by business code; a resource
+     *         no card can be built of is left out, as the component cores skip it
      */
     public static ModelSection section(final List<RenderedResource> adrs, final Glossary glossary) {
-        final List<ModelCard> cards = adrs.stream()
+        final List<ModelCard> cards = Fields.readable(adrs.stream()
                 .sorted(Comparator.comparing(RenderedResource::handle, BusinessCodes.ORDER))
-                .map(adr -> card(adr, glossary))
-                .toList();
-        return new ModelSection(SECTION_TITLE, "architecture-decisions",
-                "decisions made, their status, what they replace and what they relate to", cards);
+                .toList(), adr -> card(adr, glossary));
+        return new ModelSection(SECTION_TITLE, "architecture-decisions", AdrCards.subtitle(adrs.size() - cards.size()),
+                cards);
     }
 
     /**
@@ -64,10 +69,12 @@ public final class AdrCardMapper {
      * @return its card
      */
     public static ModelCard card(final RenderedResource adr, final Glossary glossary) {
+        final String name = Fields.requiredText(adr, ModelFields.NAME);
         final String context = Fields.requiredText(adr, ModelFields.ADR_CONTEXT);
         final String decision = Fields.requiredText(adr, ModelFields.ADR_DECISION);
         final List<RenderedValue.Child> consequences = Fields.children(adr.fields(), ModelFields.ADR_CONSEQUENCE);
         final List<RenderedValue.Child> options = Fields.children(adr.fields(), ModelFields.ADR_CONSIDERED_OPTION);
+        requireReadable(adr, consequences, options);
 
         final List<Badge> badges = new ArrayList<>();
         adr.status().ifPresent(status -> badges.add(new Badge(Badge.Kind.Known.STATUS, Fields.humanise(status))));
@@ -100,7 +107,35 @@ public final class AdrCardMapper {
         addRefs(blocks, "Superseded by", byRunningNumber(relations, ModelFields.SUPERSEDED_BY));
         addRefs(blocks, "Related to", byRunningNumber(relations, ModelFields.RELATED_TO));
         UnmentionedTerms.addTo(blocks, linked, glossary, texts, "Uses terms", "not named in the text");
-        return new ModelCard(adr.handle(), Fields.requiredText(adr, ModelFields.NAME), adr.iri(), badges, blocks);
+        return new ModelCard(adr.handle(), name, adr.iri(), badges, blocks);
+    }
+
+    /**
+     * Leaves out a decision the ADR core cannot read either: an unknown status, a gap in the
+     * positions of its consequences or options, more than one chosen option, a relation to itself,
+     * or a status {@code Superseded} without {@code supersededBy} (or the other way round).
+     */
+    private static void requireReadable(final RenderedResource adr, final List<RenderedValue.Child> consequences,
+            final List<RenderedValue.Child> options) {
+        final String status = adr.status().map(RenderedValue.Reference::iri).orElse("");
+        final List<RenderedValue.Reference> supersededBy = Fields.references(adr.fields(), ModelFields.SUPERSEDED_BY);
+        final long chosen = options.stream()
+                .filter(option -> Fields.reference(option.fields(), ModelFields.OPTION_OUTCOME)
+                        .filter(outcome -> outcome.iri().equals(ArkarchVocabulary.CHOSEN)).isPresent())
+                .count();
+        final boolean readable = STATUSES.contains(status)
+                && Fields.consecutive(positions(consequences)) && Fields.consecutive(positions(options))
+                && chosen <= 1
+                && supersededBy.isEmpty() != status.equals(ArkarchVocabulary.SUPERSEDED)
+                && Stream.concat(supersededBy.stream(), Fields.references(adr.fields(), ModelFields.RELATED_TO).stream())
+                        .noneMatch(reference -> reference.iri().equals(adr.iri()));
+        if (!readable) {
+            throw new Fields.UnreadableResource(adr.handle() + " is not a readable decision record");
+        }
+    }
+
+    private static List<Integer> positions(final List<RenderedValue.Child> children) {
+        return children.stream().map(child -> child.position().orElse(-1)).toList();
     }
 
     /**

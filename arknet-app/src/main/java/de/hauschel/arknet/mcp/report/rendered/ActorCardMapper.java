@@ -31,13 +31,13 @@ public final class ActorCardMapper {
 
     /**
      * @param actors the rendered actors, in any order
-     * @return the section, its cards ordered by business code
+     * @return the section, its cards ordered by business code; a resource
+     *         no card can be built of is left out, as the component cores skip it
      */
     public static ModelSection section(final List<RenderedResource> actors) {
-        final List<ModelCard> cards = actors.stream()
+        final List<ModelCard> cards = Fields.readable(actors.stream()
                 .sorted(Comparator.comparing(RenderedResource::handle, BusinessCodes.ORDER))
-                .map(ActorCardMapper::card)
-                .toList();
+                .toList(), ActorCardMapper::card);
         return new ModelSection(SECTION_TITLE, "actors",
                 "who or what acts on the system, or holds an interest in it", cards);
     }

@@ -6,6 +6,8 @@ package de.hauschel.arknet.mcp.report.rendered;
 import java.util.List;
 import java.util.Optional;
 
+import de.hauschel.arknet.persistence.ArkdddVocabulary;
+import de.hauschel.arknet.persistence.ArkreqVocabulary;
 import de.hauschel.arknet.resource.application.port.in.RenderedField;
 import de.hauschel.arknet.resource.application.port.in.RenderedResource;
 import de.hauschel.arknet.resource.application.port.in.RenderedValue;
@@ -17,12 +19,15 @@ import de.hauschel.arknet.resource.application.port.in.RenderedValue;
 final class Rendered {
 
     static final String ID = "https://w3id.org/arknet/id/";
-    static final String REQ = "https://w3id.org/arknet/requirements#";
-    static final String ARCH = "https://w3id.org/arknet/architecture#";
-    static final String DDD = "https://w3id.org/arknet/ddd#";
-    static final String ACTOR = "https://w3id.org/arknet/actor#";
+    /** The namespaces of the individuals no vocabulary constant names, derived, never re-typed. */
+    static final String REQ = namespaceOf(ArkreqVocabulary.REQUIREMENT_TYPE);
+    static final String DDD = namespaceOf(ArkdddVocabulary.BOUNDED_CONTEXT_TYPE);
 
     private Rendered() {
+    }
+
+    private static String namespaceOf(final String iri) {
+        return iri.substring(0, iri.indexOf('#') + 1);
     }
 
     static String iri(final String handle) {

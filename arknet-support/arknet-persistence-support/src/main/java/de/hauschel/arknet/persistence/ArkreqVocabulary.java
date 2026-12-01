@@ -43,6 +43,7 @@ public final class ArkreqVocabulary {
     private static final String NAMESPACE = "https://w3id.org/arknet/requirements#";
     private static final String SKOS_NAMESPACE = "http://www.w3.org/2004/02/skos/core#";
     private static final String OSLC_RM_NAMESPACE = "http://open-services.net/ns/rm#";
+    private static final String DCTERMS_NAMESPACE = "http://purl.org/dc/terms/";
 
     /** {@code arkreq:usesTerm} - Requirement/UseCase -&gt; glossary Term (issue #329). */
     public static final String USES_TERM = NAMESPACE + "usesTerm";
@@ -243,6 +244,30 @@ public final class ArkreqVocabulary {
 
     /** {@code arkreq:statement} - the statement of a constraint, multilingual. */
     public static final String CONSTRAINT_STATEMENT = NAMESPACE + "statement";
+
+    /** {@code dcterms:title} - the title of a requirement, a constraint or a use case, multilingual. */
+    public static final String TITLE = DCTERMS_NAMESPACE + "title";
+
+    /** {@code dcterms:description} - the description of a requirement, multilingual. */
+    public static final String DESCRIPTION = DCTERMS_NAMESPACE + "description";
+
+    /** {@code arkreq:rationale} - why a requirement exists; optional, multilingual. */
+    public static final String RATIONALE = NAMESPACE + "rationale";
+
+    /** {@code arkreq:priority} - the MoSCoW priority of a requirement, an individual of {@code arkreq:Priority}. */
+    public static final String PRIORITY = NAMESPACE + "priority";
+
+    /** {@code arkreq:status} - the lifecycle status of a requirement, an individual of {@code arkreq:RequirementStatus}. */
+    public static final String STATUS = NAMESPACE + "status";
+
+    /** {@code arkreq:qualityCategory} - the quality category of a non-functional requirement; optional. */
+    public static final String QUALITY_CATEGORY = NAMESPACE + "qualityCategory";
+
+    /**
+     * {@code skos:prefLabel} - the one word of a glossary term, the same under every language tag; the
+     * label a reference to the term is shown by.
+     */
+    public static final String PREF_LABEL = SKOS_NAMESPACE + "prefLabel";
 
     private ArkreqVocabulary() {
     }

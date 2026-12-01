@@ -9,16 +9,17 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import de.hauschel.arknet.persistence.ArkprocVocabulary;
 import de.hauschel.arknet.mcp.report.Block;
 import de.hauschel.arknet.mcp.report.ModelCard;
 import de.hauschel.arknet.resource.application.port.in.RenderedResource;
 
 class RoleCardMapperTest {
 
-    private static final String NAME = "https://w3id.org/arknet/core#name";
-    private static final String DESCRIPTION = "https://w3id.org/arknet/core#description";
-    private static final String FILLED_BY = Rendered.ACTOR + "filledBy";
-    private static final String ROLE = Rendered.ACTOR + "Role";
+    private static final String NAME = ModelFields.NAME;
+    private static final String DESCRIPTION = ModelFields.CORE_DESCRIPTION;
+    private static final String FILLED_BY = ModelFields.FILLED_BY;
+    private static final String ROLE = ArkprocVocabulary.ROLE_TYPE;
 
     @Test
     void showsDescriptionAndTheActorsFillingTheRoleByCodeAndName() {

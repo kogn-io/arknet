@@ -9,6 +9,7 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import de.hauschel.arknet.persistence.ArkprocVocabulary;
 import de.hauschel.arknet.mcp.report.Badge;
 import de.hauschel.arknet.mcp.report.Block;
 import de.hauschel.arknet.mcp.report.ModelCard;
@@ -16,12 +17,12 @@ import de.hauschel.arknet.resource.application.port.in.RenderedResource;
 
 class ActorCardMapperTest {
 
-    private static final String NAME = "https://w3id.org/arknet/core#name";
-    private static final String DESCRIPTION = "https://w3id.org/arknet/core#description";
+    private static final String NAME = ModelFields.NAME;
+    private static final String DESCRIPTION = ModelFields.CORE_DESCRIPTION;
 
     @Test
     void showsTheKindOfActorAsABadgeTheNameAsHeadlineAndTheDescription() {
-        final RenderedResource actor = Rendered.resource("ACTOR-1", Rendered.ACTOR + "HumanActor",
+        final RenderedResource actor = Rendered.resource("ACTOR-1", ArkprocVocabulary.HUMAN_ACTOR_TYPE,
                 Rendered.text(NAME, "Clerk"), Rendered.text(DESCRIPTION, "Files the orders."));
 
         final ModelCard card = ActorCardMapper.card(actor);
@@ -34,7 +35,7 @@ class ActorCardMapperTest {
 
     @Test
     void anActorWithoutADescriptionHasNoBlock() {
-        final RenderedResource actor = Rendered.resource("ACTOR-2", Rendered.ACTOR + "SystemActor",
+        final RenderedResource actor = Rendered.resource("ACTOR-2", ArkprocVocabulary.SYSTEM_ACTOR_TYPE,
                 Rendered.text(NAME, "Shop"));
 
         final ModelCard card = ActorCardMapper.card(actor);
@@ -45,9 +46,9 @@ class ActorCardMapperTest {
 
     @Test
     void theSectionOrdersTheCardsByRunningNumber() {
-        final RenderedResource ten = Rendered.resource("ACTOR-10", Rendered.ACTOR + "GroupActor",
+        final RenderedResource ten = Rendered.resource("ACTOR-10", ArkprocVocabulary.GROUP_ACTOR_TYPE,
                 Rendered.text(NAME, "x"));
-        final RenderedResource two = Rendered.resource("ACTOR-2", Rendered.ACTOR + "LegalActor",
+        final RenderedResource two = Rendered.resource("ACTOR-2", ArkprocVocabulary.LEGAL_ACTOR_TYPE,
                 Rendered.text(NAME, "y"));
 
         assertThat(ActorCardMapper.section(List.of(ten, two)).cards()).extracting(ModelCard::code)

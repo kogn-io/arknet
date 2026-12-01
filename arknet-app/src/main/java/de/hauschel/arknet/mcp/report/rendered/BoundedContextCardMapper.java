@@ -39,14 +39,14 @@ public final class BoundedContextCardMapper {
      * @param contexts      the rendered bounded contexts, in any order
      * @param relationships every rendered context relationship of the project
      * @param glossary      the project's glossary
-     * @return the section, its cards ordered by business code
+     * @return the section, its cards ordered by business code; a resource
+     *         no card can be built of is left out, as the component cores skip it
      */
     public static ModelSection section(final List<RenderedResource> contexts,
             final List<RenderedResource> relationships, final Glossary glossary) {
-        final List<ModelCard> cards = contexts.stream()
+        final List<ModelCard> cards = Fields.readable(contexts.stream()
                 .sorted(Comparator.comparing(RenderedResource::handle, BusinessCodes.ORDER))
-                .map(context -> card(context, relationships, glossary))
-                .toList();
+                .toList(), context -> card(context, relationships, glossary));
         return new ModelSection(SECTION_TITLE, "bounded-contexts",
                 "the strategic model boundaries and the language inside each", cards);
     }

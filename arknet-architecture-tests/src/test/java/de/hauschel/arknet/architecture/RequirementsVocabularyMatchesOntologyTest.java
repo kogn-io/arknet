@@ -51,14 +51,15 @@ class RequirementsVocabularyMatchesOntologyTest {
     private static final Map<String, String> DECLARED_WITHOUT_CONSTANT = declaredWithoutConstant();
 
     /**
-     * Foreign constants no requirements file mentions: the glossary's own SKOS relations, which the
-     * traceability read path follows from a glossary term and which the glossary ontology and shapes
-     * (not the requirements ones) carry.
+     * Foreign constants no requirements file mentions: the glossary's own SKOS terms, which the
+     * traceability read path and the specification report read from a glossary term and which the
+     * glossary ontology and shapes (not the requirements ones) carry.
      */
     private static final Set<String> FOREIGN_WITHOUT_MENTION = Set.of(
             "http://www.w3.org/2004/02/skos/core#broader",
             "http://www.w3.org/2004/02/skos/core#related",
-            "http://www.w3.org/2004/02/skos/core#definition");
+            "http://www.w3.org/2004/02/skos/core#definition",
+            "http://www.w3.org/2004/02/skos/core#prefLabel");
 
     private final Model ontology =
             parse("/arknet-requirements.ttl", RequirementsVocabularyMatchesOntologyTest.class);
@@ -140,21 +141,12 @@ class RequirementsVocabularyMatchesOntologyTest {
 
     private static Map<String, String> declaredWithoutConstant() {
         Map<String, String> terms = new TreeMap<>();
-        String owned = "written and read by the requirements context only; no other module names it";
         String individual = "status/priority value individual; no ArkreqVocabulary constant, the generic store "
                 + "read path (StoreResource) does not name individuals";
-        String statusProperty = "known open duplicate: StoreResource in arknet-persistence-support keeps its own "
-                + "private copy of this IRI, so a rename would not turn that read path red";
         String unused = "declared only: no Java code writes or reads it";
         String planning = "milestone/release planning term; no Java code writes or reads it";
-        for (String term : new String[] {"rationale", "qualityCategory"}) {
-            terms.put(ARKREQ_NAMESPACE + term, owned);
-        }
         for (String term : new String[] {"stepLabel", "stepOutcome"}) {
             terms.put(ARKREQ_NAMESPACE + term, unused);
-        }
-        for (String term : new String[] {"status", "priority"}) {
-            terms.put(ARKREQ_NAMESPACE + term, statusProperty);
         }
         for (String term : new String[] {"Priority", "MustHave", "ShouldHave", "CouldHave", "WontHave",
                 "RequirementStatus", "Proposed", "Accepted", "Implemented", "Verified", "Rejected",

@@ -11,6 +11,7 @@ import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 
+import de.hauschel.arknet.persistence.ArkreqVocabulary;
 import de.hauschel.arknet.kernel.ResourceId;
 import de.hauschel.arknet.mcp.report.Glossary;
 import de.hauschel.arknet.mcp.report.ModelSection;
@@ -19,9 +20,9 @@ import de.hauschel.arknet.resource.application.port.in.RenderedResource;
 
 class GlossaryMapperTest {
 
-    private static final String CONCEPT = "http://www.w3.org/2004/02/skos/core#Concept";
-    private static final String PREF_LABEL = "http://www.w3.org/2004/02/skos/core#prefLabel";
-    private static final String DEFINITION = "http://www.w3.org/2004/02/skos/core#definition";
+    private static final String CONCEPT = ArkreqVocabulary.CONCEPT_TYPE;
+    private static final String PREF_LABEL = ModelFields.PREF_LABEL;
+    private static final String DEFINITION = ModelFields.DEFINITION;
 
     @Test
     void mapsIdentityCodeLabelAndDefinitionOfATerm() {
@@ -34,17 +35,18 @@ class GlossaryMapperTest {
     }
 
     @Test
-    void readsAnAbsentDefinitionAsEmpty() {
+    void aTermWithoutADefinitionCannotBeMapped() {
         final RenderedResource term = Rendered.resource("TERM-2", CONCEPT, Rendered.text(PREF_LABEL, "Order"));
 
-        assertThat(GlossaryMapper.entry(term).definition()).isEmpty();
+        assertThatThrownBy(() -> GlossaryMapper.entry(term)).isInstanceOf(Fields.UnreadableResource.class)
+                .hasMessageContaining("TERM-2");
     }
 
     @Test
     void aTermWithoutALabelCannotBeMapped() {
         final RenderedResource term = Rendered.resource("TERM-3", CONCEPT, Rendered.text(DEFINITION, "Only that."));
 
-        assertThatThrownBy(() -> GlossaryMapper.entry(term)).isInstanceOf(IllegalStateException.class)
+        assertThatThrownBy(() -> GlossaryMapper.entry(term)).isInstanceOf(Fields.UnreadableResource.class)
                 .hasMessageContaining("TERM-3");
     }
 
