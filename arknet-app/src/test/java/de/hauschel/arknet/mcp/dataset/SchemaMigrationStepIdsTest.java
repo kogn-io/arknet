@@ -6,6 +6,7 @@ package de.hauschel.arknet.mcp.dataset;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
+import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 
@@ -16,10 +17,15 @@ import de.hauschel.arknet.persistence.SchemaMigrationSteps;
  * release is frozen: a step whose index line or module goes missing would not run and nothing else
  * would turn red, and a new dataset would be stamped without it. A step added later extends this
  * list; an id of a released step never leaves it.
+ *
+ * <p>Every step up to v0.13.0 is retired, its code kept only at that tag. A retired id that went
+ * missing from the index would turn every dataset that recorded it into one carrying an unknown
+ * step, which the daemon refuses - so the retired ids are pinned just as tightly as the running
+ * ones.</p>
  */
 class SchemaMigrationStepIdsTest {
 
-    private static final List<String> STEP_IDS = List.of(
+    private static final List<String> RETIRED_IDS = List.of(
             "0000-legacy-layout",
             "0110-adr-supersedes-direction",
             "0120-adr-proposed-date",
@@ -47,12 +53,22 @@ class SchemaMigrationStepIdsTest {
             "0900-vocabulary-renames");
 
     @Test
-    void theDaemonFindsExactlyTheStepsOfItsReleases() {
+    void theDaemonRunsNoStep() {
         // when
         List<String> found = SchemaMigrationSteps.fromClasspath(SchemaMigrationStepIdsTest.class.getClassLoader())
                 .ids();
 
         // then
-        assertThat(found).containsExactlyElementsOf(STEP_IDS);
+        assertThat(found).isEmpty();
+    }
+
+    @Test
+    void theDaemonKnowsExactlyTheRetiredStepsOfItsReleases() {
+        // when
+        Set<String> found = SchemaMigrationSteps.fromClasspath(SchemaMigrationStepIdsTest.class.getClassLoader())
+                .retired();
+
+        // then
+        assertThat(found).containsExactlyInAnyOrderElementsOf(RETIRED_IDS);
     }
 }

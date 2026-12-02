@@ -47,43 +47,7 @@
              statt sich auf Transitivitaet zu verlassen. -->
         <dependency>
             <groupId>de.hauschel.arknet</groupId>
-            <artifactId>arknet-requirements-adapter-kogniordf</artifactId>
-            <version>${project.version}</version>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>de.hauschel.arknet</groupId>
-            <artifactId>arknet-ubiquitous-language-adapter-kogniordf</artifactId>
-            <version>${project.version}</version>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>de.hauschel.arknet</groupId>
-            <artifactId>arknet-use-cases-adapter-kogniordf</artifactId>
-            <version>${project.version}</version>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>de.hauschel.arknet</groupId>
-            <artifactId>arknet-bounded-context-adapter-kogniordf</artifactId>
-            <version>${project.version}</version>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>de.hauschel.arknet</groupId>
             <artifactId>arknet-project-adapter-kogniordf</artifactId>
-            <version>${project.version}</version>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>de.hauschel.arknet</groupId>
-            <artifactId>arknet-adr-adapter-kogniordf</artifactId>
-            <version>${project.version}</version>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>de.hauschel.arknet</groupId>
-            <artifactId>arknet-actor-register-adapter-kogniordf</artifactId>
             <version>${project.version}</version>
             <scope>test</scope>
         </dependency>
@@ -105,43 +69,7 @@
         <!-- Regel 3: die technologieneutralen Hexagon-Inneren. -->
         <dependency>
             <groupId>de.hauschel.arknet</groupId>
-            <artifactId>arknet-requirements-core</artifactId>
-            <version>${project.version}</version>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>de.hauschel.arknet</groupId>
-            <artifactId>arknet-ubiquitous-language-core</artifactId>
-            <version>${project.version}</version>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>de.hauschel.arknet</groupId>
-            <artifactId>arknet-use-cases-core</artifactId>
-            <version>${project.version}</version>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>de.hauschel.arknet</groupId>
-            <artifactId>arknet-bounded-context-core</artifactId>
-            <version>${project.version}</version>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>de.hauschel.arknet</groupId>
             <artifactId>arknet-project-core</artifactId>
-            <version>${project.version}</version>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>de.hauschel.arknet</groupId>
-            <artifactId>arknet-adr-core</artifactId>
-            <version>${project.version}</version>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>de.hauschel.arknet</groupId>
-            <artifactId>arknet-actor-register-core</artifactId>
             <version>${project.version}</version>
             <scope>test</scope>
         </dependency>

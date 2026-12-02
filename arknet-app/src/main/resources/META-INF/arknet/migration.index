@@ -1,6 +1,30 @@
 # Schema migration steps of arknet-app (format: SchemaMigrationSteps). An id that reached a release is frozen.
-0000-legacy-layout java de.hauschel.arknet.mcp.dataset.LegacyLayoutMigration
-# The vocabulary renames of 0.13.0 (#745, #442): one table in three parts, each shipped by the ontology module
-# whose vocabulary it renames; listed here, where every ontology module is on the classpath, so a missing part
-# fails the start instead of leaving its renames out.
-0900-vocabulary-renames table META-INF/arknet/0900-vocabulary-renames-actor.tsv META-INF/arknet/0900-vocabulary-renames-architecture-decisions.tsv META-INF/arknet/0900-vocabulary-renames-product-requirements.tsv
+# Every step up to v0.13.0 is retired: the code of these steps lives at tag v0.13.0. A dataset that holds data
+# but lacks one of them is refused (NEEDS_EARLIER_VERSION) and has to be upgraded through v0.13.0 first; a
+# dataset without data gets them recorded. The ids stay listed so a dataset that ran them is not refused as
+# carrying unknown steps, and their numbers are never handed out again.
+0000-legacy-layout retired
+0110-adr-supersedes-direction retired
+0120-adr-proposed-date retired
+0130-adr-flat-consequences retired
+0210-constraint-language-tags retired
+0220-actor-role-language-tags retired
+0230-use-case-language-tags retired
+0240-requirement-language-tags retired
+0250-bounded-context-language-tags retired
+0260-term-language-tags retired
+0270-adr-language-tags retired
+0281-requirement-language-tags-rerun retired
+0282-actor-role-language-tags-rerun retired
+0283-use-case-language-tags-rerun retired
+0284-bounded-context-language-tags-rerun retired
+0285-term-language-tags-rerun retired
+0286-adr-language-tags-rerun retired
+0310-term-related-one-direction retired
+0320-term-scheme-edge-removed retired
+0330-term-actor-type-without-edge retired
+0340-context-relationship-duplicates-report retired
+0410-use-case-primary-role-report retired
+0420-use-case-literal-edges-dropped retired
+0510-subdomain-flat retired
+0900-vocabulary-renames retired
