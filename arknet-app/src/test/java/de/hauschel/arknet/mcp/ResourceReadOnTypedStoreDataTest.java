@@ -355,7 +355,7 @@ class ResourceReadOnTypedStoreDataTest {
     record Created(String code, String iri) {
     }
 
-    /** One registered project of a Spring context, its typed services and its read tools. */
+    /** One registered project of a Spring context, the project service and its read tools. */
     static final class Store {
 
         private final AssertableApplicationContext context;
