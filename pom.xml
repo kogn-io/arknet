@@ -45,7 +45,7 @@
              gegen RDF4J 6.0.0 gebaut ist (ShaclValidator.builder() existiert erst dort).
              Der Bump ist bewusst als eigener Schritt getrennt vom SHACL-Write-Gate (#38).
              6.2.0-M2: kognio-rdf 0.4.0-M1/-M2 ist dagegen gebaut; 0.4.0 final zieht auf 6.2.0 final. -->
-        <rdf4j.version>6.2.0-M2</rdf4j.version>
+        <rdf4j.version>6.2.0-M4</rdf4j.version>
         <asciidoctorj.version>3.0.0</asciidoctorj.version>
         <asciidoctorj-diagram.version>3.1.0</asciidoctorj-diagram.version>
         <mustache.version>0.9.14</mustache.version>
