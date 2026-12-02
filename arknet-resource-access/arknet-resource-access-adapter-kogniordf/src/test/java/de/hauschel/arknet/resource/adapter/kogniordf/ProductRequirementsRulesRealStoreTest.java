@@ -689,4 +689,70 @@ class ProductRequirementsRulesRealStoreTest {
                 + "[] a arkres:AddTo ; arkres:object <" + uc + "> ; arkres:field oslc_rm:satisfies ;"
                 + " arkres:value <" + fr + "> .\n"));
     }
+
+    // -- an edge a resource already holds, the shortest texts of a constraint ------------------------
+
+    static Stream<Arguments> edgesAlreadyHeld() {
+        return Stream.of(
+                Arguments.of("requirement", "arkreq:usesTerm", "TERM-1"),
+                Arguments.of("requirement", "oslc_rm:constrainedBy", "TCON-1"),
+                Arguments.of("use case", "arkreq:usesTerm", "TERM-1"),
+                Arguments.of("use case", "oslc_rm:constrainedBy", "TCON-1"));
+    }
+
+    /**
+     * Deviations G-9a and G-9b of {@code docs/rules-inventory.md}: adding a term or a constraint the
+     * resource already holds is rejected, not ignored.
+     */
+    @ParameterizedTest(name = "{0} {1}")
+    @MethodSource("edgesAlreadyHeld")
+    void linkingAnEdgeTheResourceAlreadyHoldsIsRejected(final String holder, final String field,
+            final String targetCode) {
+        // given
+        String term = SubmitRealStoreTest.iriOf(submit.submit(SubmitRealStoreTest.PROJECT, PREFIXES
+                + "[] a arkres:Create ; arkres:object _:t .\n_:t a skos:Concept ; skos:prefLabel \"Order\"@en ;"
+                + " skos:definition \"A placed order.\"@en .\n"), "TERM-1");
+        String constraint = SubmitRealStoreTest.iriOf(submit.submit(SubmitRealStoreTest.PROJECT, PREFIXES
+                + "[] a arkres:Create ; arkres:object _:c .\n_:c a arkreq:TechnicalConstraint ;"
+                + " dcterms:title \"Java 25\"@en ; arkreq:statement \"Runs on Java 25.\"@en .\n"), "TCON-1");
+        String target = "TERM-1".equals(targetCode) ? term : constraint;
+        String linked = field + " <" + target + ">";
+        String resource = "requirement".equals(holder)
+                ? SubmitRealStoreTest.iriOf(submit.submit(SubmitRealStoreTest.PROJECT,
+                        PREFIXES + functionalRequirement(linked + " ;")), "FR-1")
+                : SubmitRealStoreTest.iriOf(submit.submit(SubmitRealStoreTest.PROJECT,
+                        PREFIXES + useCase(storedRole(), GOAL, STEP, linked)), "UC1");
+
+        // when
+        SubmitRejectedException rejected = rejected("[] a arkres:AddTo ; arkres:object <" + resource + "> ;"
+                + " arkres:field " + field + " ; arkres:value <" + target + "> .\n");
+
+        // then
+        assertTrue(rejected.getMessage().contains("already holds"), rejected.getMessage());
+        assertEquals(1, reader.history(SubmitRealStoreTest.PROJECT, resource).size());
+    }
+
+    static Stream<Arguments> constraintTextsTooShort() {
+        return Stream.of(
+                Arguments.of("title of one character",
+                        "dcterms:title \"J\"@en ; arkreq:statement \"Runs on Java 25.\"@en",
+                        "http://purl.org/dc/terms/title", "A Constraint needs at least one dcterms:title"),
+                Arguments.of("statement of four characters",
+                        "dcterms:title \"Java 25\"@en ; arkreq:statement \"Java\"@en",
+                        REQ + "statement", "min. 5 characters"));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("constraintTextsTooShort")
+    void aConstraintTextShorterThanItsShapeAllowsIsRejected(final String text, final String fields,
+            final String path, final String rule) {
+        // when
+        SubmitRejectedException rejected = rejected("[] a arkres:Create ; arkres:object _:c .\n"
+                + "_:c a arkreq:TechnicalConstraint ; " + fields + " .\n");
+
+        // then
+        assertTrue(rejected.getMessage().contains(path), rejected.getMessage());
+        assertTrue(rejected.getMessage().contains(rule), rejected.getMessage());
+        assertNothingStored("TCON-1");
+    }
 }

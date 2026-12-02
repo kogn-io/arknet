@@ -34,6 +34,15 @@ class UnmentionedTermsTest {
     }
 
     @Test
+    void suffixesTheHeadingWhenTheTextNamesOnlyAGlossaryTermThatIsNotLinked() {
+        final List<Block> blocks = run(Set.of(BASKET), List.of("An Order."));
+
+        final Block.Refs refs = (Block.Refs) blocks.getFirst();
+        assertThat(refs.label()).isEqualTo("Uses terms (not named in the text)");
+        assertThat(refs.refs()).extracting(Ref::code).containsExactly("TERM-2");
+    }
+
+    @Test
     void keepsThePlainHeadingWhenNoTextNamesAnyTerm() {
         final List<Block> blocks = run(Set.of(ORDER), List.of("Nothing."));
 

@@ -400,6 +400,27 @@ class ArchitectureDecisionsRulesRealStoreTest {
     }
 
     /**
+     * Exception X-3-repoint of {@code docs/rules-inventory.md} section 6: re-pointing the edge takes
+     * no transition, so no condition runs, and no field group holds the edge.
+     */
+    @Test
+    void theSuccessorEdgeOfASupersededDecisionIsRepointedWithoutAStatusChange() {
+        // given
+        String superseded = accepted();
+        String successor = accepted();
+        String other = accepted();
+        setStatus(superseded, "Superseded", "arkarch:supersededBy <" + successor + ">");
+
+        // when
+        submit("[] a arkres:Update ; arkres:object <" + superseded + "> ;"
+                + " arkres:set [ arkarch:supersededBy <" + other + "> ] .\n");
+
+        // then
+        assertEquals(Set.of(other), field(superseded, ARKARCH + "supersededBy"));
+        assertEquals(Set.of(ARKARCH + "Superseded"), field(superseded, STATUS));
+    }
+
+    /**
      * The typed adapter's gate validates a validation-only copy of a peer that carries no
      * {@code supersededBy} (kogn-io/arknet#359), which is why it leaves the rule above out; the
      * engine validates the full slices a document reaches, so a Superseded peer passes.

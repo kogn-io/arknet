@@ -175,6 +175,51 @@ class DomainModellingRulesRealStoreTest {
         assertEquals(1, reader.history(PROJECT, resource).size());
     }
 
+    /**
+     * Deviation G-9c of {@code docs/rules-inventory.md}: relating a term to a term that already
+     * points back at it is rejected, not ignored.
+     */
+    @Test
+    void relatingATermToATermThatAlreadyPointsBackIsRejected() {
+        // given
+        String order = storedTerm("Order");
+        String basket = iriOf(submit.submit(PROJECT, PREFIXES + "[] a arkres:Create ; arkres:object _:t .\n"
+                + "_:t a skos:Concept ; skos:prefLabel \"Basket\"@en ; skos:definition \"Holds items.\"@en ;"
+                + " skos:related <" + order + "> .\n"), "TERM-2");
+
+        // when
+        SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class, () -> submit.submit(PROJECT,
+                PREFIXES + "[] a arkres:AddTo ; arkres:object <" + order + "> ; arkres:field skos:related ;"
+                        + " arkres:value <" + basket + "> .\n"));
+
+        // then
+        assertMessage(rejected, "in one direction only");
+        assertEquals(1, reader.history(PROJECT, order).size());
+    }
+
+    /**
+     * Deviation G-9 of {@code docs/rules-inventory.md}: adding a term the bounded context already
+     * carries is rejected, not ignored.
+     */
+    @Test
+    void linkingATermTheBoundedContextAlreadyCarriesIsRejected() {
+        // given
+        String term = storedTerm("Order");
+        String bc = iriOf(submit.submit(PROJECT, PREFIXES + "[] a arkres:Create ; arkres:object _:bc .\n"
+                + "_:bc a arkddd:BoundedContext ; arknet:name \"Ordering\"@en ;"
+                + " arkddd:domainVision \"Keeps the orders consistent.\"@en ;"
+                + " arkddd:ubiquitousLanguageTerm <" + term + "> .\n"), "BC-1");
+
+        // when
+        SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class, () -> submit.submit(PROJECT,
+                PREFIXES + "[] a arkres:AddTo ; arkres:object <" + bc + "> ;"
+                        + " arkres:field arkddd:ubiquitousLanguageTerm ; arkres:value <" + term + "> .\n"));
+
+        // then
+        assertMessage(rejected, "already holds");
+        assertEquals(1, reader.history(PROJECT, bc).size());
+    }
+
     static Stream<Arguments> boundedContextsBreakingAFieldRule() {
         return Stream.of(
                 Arguments.of("arknet:name \"   \"@en ; arkddd:domainVision \"Keeps the model consistent.\"@en",

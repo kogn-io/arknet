@@ -20,6 +20,8 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import io.kogn.rdf.dataset.hosting.DatasetHandle;
+import io.kogn.rdf.dataset.hosting.DatasetId;
 import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
 import io.kogn.rdf.dataset.hosting.DatasetStoreConfig;
 import io.kogn.rdf.rdf4j.dataset.hosting.DatasetLifecycleRdf4j;
@@ -177,5 +179,51 @@ class ActorRulesRealStoreTest {
 
         // then
         assertTrue(rejected.getMessage().contains("the type stays"), rejected.getMessage());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"arkact:HumanActor", "arkact:Role"})
+    void aNameOfOneCharacterIsRejected(final String type) {
+        // when
+        SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class, () -> submit.submit(PROJECT,
+                PREFIXES + CREATE + "a " + type + " ; arknet:name \"A\"@en .\n"));
+
+        // then
+        assertTrue(rejected.getMessage().contains("min. 2 characters"), rejected.getMessage());
+    }
+
+    /**
+     * Exception "a legacy actor breaking the actor shapes" of {@code docs/rules-inventory.md}
+     * section 6: an actor stored past the gate with two names in one language is a reached
+     * neighbour of the role, so a role naming it is rejected on create and on update.
+     */
+    @Test
+    void aRoleNamingAnActorThatBreaksTheActorShapesIsRejectedOnCreateAndOnUpdate() {
+        // given
+        String actor = SubmitRealStoreTest.iriOf(submit.submit(PROJECT,
+                PREFIXES + CREATE + "a arkact:HumanActor ; arknet:name \"Clerk\"@en .\n"), "ACTOR-1");
+        String role = SubmitRealStoreTest.iriOf(submit.submit(PROJECT,
+                PREFIXES + CREATE + "a arkact:Role ; arknet:name \"Reviewer\"@en .\n"), "ROLE-1");
+        try (DatasetHandle handle = lifecycle.acquire(new DatasetId(PROJECT.value()))) {
+            handle.transactor().inTransaction(tx -> {
+                tx.update("INSERT DATA { GRAPH <https://w3id.org/arknet/model/content> { <" + actor
+                        + "> <https://w3id.org/arknet/core#name> \"Second clerk\"@en } }");
+                return null;
+            });
+        }
+
+        // when
+        SubmitRejectedException onCreate = assertThrows(SubmitRejectedException.class, () -> submit.submit(PROJECT,
+                PREFIXES + CREATE + "a arkact:Role ; arknet:name \"Approver\"@en ; arkact:filledBy <" + actor
+                        + "> .\n"));
+        SubmitRejectedException onUpdate = assertThrows(SubmitRejectedException.class, () -> submit.submit(PROJECT,
+                PREFIXES + "[] a arkres:AddTo ; arkres:object <" + role + "> ; arkres:field arkact:filledBy ;"
+                        + " arkres:value <" + actor + "> .\n"));
+
+        // then
+        assertTrue(onCreate.getMessage().contains("sh:uniqueLang"), onCreate.getMessage());
+        assertTrue(onUpdate.getMessage().contains("sh:uniqueLang"), onUpdate.getMessage());
+        assertTrue(reader.findByIdentifier(PROJECT, "ROLE-2").isEmpty());
+        assertEquals(1, reader.history(PROJECT, role).size());
     }
 }

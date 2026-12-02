@@ -142,15 +142,19 @@ class CardTermMarkupTest {
     @Test
     void aUseCaseMarksAnUnrecordedGlossaryWordAsAGapAndAMentionOfItsOwnRolesAsALink() {
         final ResourceId role = ResourceId.of(Rendered.iri("ROLE-1"));
+        final ResourceId supporting = ResourceId.of(Rendered.iri("ROLE-2"));
         final Glossary withRole = Glossary.ofEntries(List.of(new Glossary.Entry(ORDER, "TERM-1", "Order", "x"),
                 new Glossary.Entry(BASKET, "TERM-2", "Basket", "x"),
-                new Glossary.Entry(role, "ROLE-1", "Reviewer", "x")), "en");
+                new Glossary.Entry(role, "ROLE-1", "Reviewer", "x"),
+                new Glossary.Entry(supporting, "ROLE-2", "Approver", "x")), "en");
 
         final ModelCard card = UseCaseCardMapper.card(useCase(
-                Rendered.text(ModelFields.GOAL, "The Reviewer fills the Basket.")), withRole);
+                Rendered.refs(ModelFields.SUPPORTING_ROLE, Rendered.ref("ROLE-2", "Approver")),
+                Rendered.text(ModelFields.GOAL, "The Reviewer fills the Basket for the Approver.")), withRole);
 
         assertThat(spans(card, "Goal")).contains(BASKET_GAP,
-                new Span.TermLink("Reviewer", role.value(), "ROLE-1"));
+                new Span.TermLink("Reviewer", role.value(), "ROLE-1"),
+                new Span.TermLink("Approver", supporting.value(), "ROLE-2"));
     }
 
     @Test
