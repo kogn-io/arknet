@@ -15,7 +15,6 @@ import de.hauschel.arknet.report.domain.ModelSection;
 import de.hauschel.arknet.report.domain.ProseMarkdown;
 import de.hauschel.arknet.report.domain.RichText;
 import de.hauschel.arknet.report.domain.SectionTitles;
-import de.hauschel.arknet.ul.domain.Term;
 
 /**
  * Builds the report's glossary cards from the {@link Glossary} the report read once.
@@ -44,16 +43,16 @@ public final class TermCards {
     public static ModelSection section(final Glossary glossary) {
         Objects.requireNonNull(glossary, "glossary");
         final List<ModelCard> cards = glossary.terms().stream()
-                .sorted(Comparator.comparing(Term::prefLabel, String.CASE_INSENSITIVE_ORDER))
+                .sorted(Comparator.comparing(Glossary.Entry::prefLabel, String.CASE_INSENSITIVE_ORDER))
                 .map(TermCards::card)
                 .toList();
         return new ModelSection(SECTION_TITLE, "glossary",
                 "the ubiquitous language - one agreed meaning per term", cards);
     }
 
-    private static ModelCard card(final Term term) {
+    private static ModelCard card(final Glossary.Entry term) {
         final List<Block> blocks = new ArrayList<>();
         blocks.add(ProseMarkdown.prose(CardLabels.DEFINITION, term.definition(), RichText::plain));
-        return new ModelCard(term.code().value(), term.prefLabel(), term.id().value().value(), List.of(), blocks);
+        return new ModelCard(term.code(), term.prefLabel(), term.id().value(), List.of(), blocks);
     }
 }

@@ -42,24 +42,24 @@ import de.hauschel.arknet.ul.domain.Term;
  */
 public final class Glossary {
 
-    private final Map<ResourceId, Term> byId;
-    private final List<Term> all;
-    private final LabelMentions<Term> mentions;
+    private final Map<ResourceId, Entry> byId;
+    private final List<Entry> all;
+    private final LabelMentions<Entry> mentions;
     private final String textLanguage;
 
-    private Glossary(final List<Term> terms, final String textLanguage) {
+    private Glossary(final List<Entry> terms, final String textLanguage) {
         this.textLanguage = textLanguage;
-        final Map<ResourceId, Term> ids = new LinkedHashMap<>();
-        for (final Term term : terms) {
-            ids.putIfAbsent(term.id().value(), term);
+        final Map<ResourceId, Entry> ids = new LinkedHashMap<>();
+        for (final Entry term : terms) {
+            ids.putIfAbsent(term.id(), term);
         }
         this.byId = Map.copyOf(ids);
         this.all = List.copyOf(ids.values());
         // Sorted by code so that two same-length labels break their matching tie
         // deterministically - LabelMentions.of only guarantees a stable sort of what it is given.
-        final List<Term> forMatching = new ArrayList<>(ids.values());
-        forMatching.sort(Comparator.comparing(term -> term.code().value()));
-        this.mentions = LabelMentions.of(forMatching, Term::prefLabel);
+        final List<Entry> forMatching = new ArrayList<>(ids.values());
+        forMatching.sort(Comparator.comparing(Entry::code));
+        this.mentions = LabelMentions.of(forMatching, Entry::prefLabel);
     }
 
     /**
@@ -83,7 +83,41 @@ public final class Glossary {
      */
     public static Glossary of(final List<Term> terms, final String textLanguage) {
         Objects.requireNonNull(terms, "terms");
-        return new Glossary(terms, textLanguage);
+        return new Glossary(terms.stream()
+                .map(term -> new Entry(term.id().value(), term.code().value(), term.prefLabel(), term.definition()))
+                .toList(), textLanguage);
+    }
+
+    /**
+     * The glossary of terms given by what the report shows of them, with no domain type behind
+     * them - the entry point of a source that reads the terms generically.
+     *
+     * @param entries      every term of the project, in any order; a duplicate identity keeps its
+     *                     first occurrence
+     * @param textLanguage as in {@link #of(List, String)}
+     * @return the glossary
+     */
+    public static Glossary ofEntries(final List<Entry> entries, final String textLanguage) {
+        Objects.requireNonNull(entries, "entries");
+        return new Glossary(entries, textLanguage);
+    }
+
+    /**
+     * One glossary term as the report shows it.
+     *
+     * @param id         the identity edges point at
+     * @param code       the business code
+     * @param prefLabel  the label prose is matched against
+     * @param definition the definition shown on the term's card
+     */
+    public record Entry(ResourceId id, String code, String prefLabel, String definition) {
+
+        public Entry {
+            Objects.requireNonNull(id, "id");
+            Objects.requireNonNull(code, "code");
+            Objects.requireNonNull(prefLabel, "prefLabel");
+            Objects.requireNonNull(definition, "definition");
+        }
     }
 
     /**
@@ -100,7 +134,7 @@ public final class Glossary {
      * @return every term of the project, in the order the glossary was read; the glossary
      *         section renders from this rather than reading the store a second time
      */
-    public List<Term> terms() {
+    public List<Entry> terms() {
         return all;
     }
 
@@ -115,7 +149,7 @@ public final class Glossary {
      *         has no such term - a dangling edge, which the caller renders as a dead reference
      *         rather than dropping
      */
-    public Term term(final ResourceId id) {
+    public Entry term(final ResourceId id) {
         return id == null ? null : byId.get(id);
     }
 
@@ -135,10 +169,10 @@ public final class Glossary {
      */
     public Ref ref(final ResourceId id) {
         Objects.requireNonNull(id, "id");
-        final Term term = term(id);
+        final Entry term = term(id);
         return term == null
                 ? Ref.of(id.value(), id.value())
-                : new Ref(term.prefLabel(), term.code().value(), id.value());
+                : new Ref(term.prefLabel(), term.code(), id.value());
     }
 
     /**
@@ -153,20 +187,20 @@ public final class Glossary {
     public RichText markUp(final String text, final Set<ResourceId> linked) {
         Objects.requireNonNull(text, "text");
         final Set<ResourceId> edges = linked == null ? Set.of() : linked;
-        final List<LabelMentions.Mention<Term>> found = mentions.in(text, textLanguage);
+        final List<LabelMentions.Mention<Entry>> found = mentions.in(text, textLanguage);
         if (found.isEmpty()) {
             return RichText.plain(text);
         }
         final List<Span> spans = new ArrayList<>();
         int cursor = 0;
-        for (final LabelMentions.Mention<Term> mention : found) {
+        for (final LabelMentions.Mention<Entry> mention : found) {
             if (mention.start() > cursor) {
                 spans.add(new Span.Plain(text.substring(cursor, mention.start())));
             }
             final String matched = text.substring(mention.start(), mention.end());
-            final String iri = mention.item().id().value().value();
-            final String code = mention.item().code().value();
-            spans.add(edges.contains(mention.item().id().value())
+            final String iri = mention.item().id().value();
+            final String code = mention.item().code();
+            spans.add(edges.contains(mention.item().id())
                     ? new Span.TermLink(matched, iri, code)
                     : new Span.TermGap(matched, iri, code));
             cursor = mention.end();
@@ -186,7 +220,7 @@ public final class Glossary {
      */
     public Set<ResourceId> mentionedIn(final Collection<String> texts) {
         return mentions.mentionedIn(texts, textLanguage).stream()
-                .map(term -> term.id().value())
+                .map(Entry::id)
                 .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 }

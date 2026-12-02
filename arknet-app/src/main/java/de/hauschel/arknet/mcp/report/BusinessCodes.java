@@ -19,9 +19,9 @@ import java.util.Comparator;
  * opposite job - it sorts codes from every hexagon at once and must therefore <em>derive</em> each
  * code's prefix to group by it, a question {@code CodeCounter} never asks.</p>
  */
-final class BusinessCodes {
+public final class BusinessCodes {
 
-    static final Comparator<String> ORDER = Comparator.comparing(BusinessCodes::prefix)
+    public static final Comparator<String> ORDER = Comparator.comparing(BusinessCodes::prefix)
             .thenComparing(BusinessCodes::runningNumber, Comparator.nullsLast(Integer::compareTo))
             .thenComparing(Comparator.naturalOrder());
 
