@@ -62,11 +62,10 @@ public final class KognioRdfRequirementRepositoryFactory {
      * already holding the storage directory's file lock: the kognio-rdf hosting port reports
      * it as {@link DatasetStoreLockedException}, so this one type is the complete signal - no
      * cause chain to walk.
-     * This is the predicate arknet-app's shared {@code DatasetLifecycle} bean wants; it is
-     * offered as a default rather than hard-wired, because a different store behind
-     * {@link DatasetLifecycle} may fail its lock conflicts differently, and this
-     * factory - the one place allowed to name RDF4J - would then be the wrong place to
-     * encode that for it.
+     * The composition root (arknet-app) takes its predicate from
+     * {@code KognioRdfResourceRepositoryFactory#DEFAULT_LOCK_CONFLICT}; this constant is
+     * kept for the tests of this and neighbouring modules, which still open their stores through
+     * this factory.
      */
     public static final Predicate<RuntimeException> DEFAULT_LOCK_CONFLICT =
             DatasetStoreLockedException.class::isInstance;
@@ -91,14 +90,12 @@ public final class KognioRdfRequirementRepositoryFactory {
      * under {@code storageDir}, returning only the technology-neutral
      * {@link DatasetLifecycle} type.
      *
-     * <p>This is the single place that constructs a persistent {@link DatasetLifecycleRdf4j}.
-     * The composition root (arknet-app) calls it once to obtain <em>one</em> shared lifecycle
-     * bean and hands that same instance to every consumer of the store - the requirements and
-     * ubiquitous-language repositories (via their {@code over(DatasetLifecycle)} factories) and
-     * the generic store report. Sharing a single lifecycle over one storage directory avoids
-     * several {@link DatasetLifecycleRdf4j} instances competing for a lock on the same
-     * {@code ~/.arknet/rdf} store. Because the return type is the neutral
-     * {@link DatasetLifecycle}, arknet-app obtains a working store without itself depending on
+     * <p>Used by the tests of this and neighbouring modules; the composition root (arknet-app)
+     * creates its one shared lifecycle through
+     * {@code KognioRdfResourceRepositoryFactory#persistentLifecycle}. Sharing a single lifecycle
+     * over one storage directory avoids several {@link DatasetLifecycleRdf4j} instances competing
+     * for a lock on the same store. Because the return type is the neutral
+     * {@link DatasetLifecycle}, callers obtain a working store without themselves depending on
      * {@code io.kogn.rdf.rdf4j.*} or RDF4J.</p>
      *
      * @param storageDir the directory the embedded RDF store persists into

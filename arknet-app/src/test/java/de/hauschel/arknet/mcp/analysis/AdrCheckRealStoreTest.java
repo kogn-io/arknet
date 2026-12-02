@@ -24,7 +24,7 @@ import de.hauschel.arknet.kernel.DisplayLocale;
 import de.hauschel.arknet.kernel.ProjectId;
 import de.hauschel.arknet.mcpsupport.ResolvedProject;
 import de.hauschel.arknet.persistence.StoreReader;
-import de.hauschel.arknet.req.adapter.kogniordf.KognioRdfRequirementRepositoryFactory;
+import de.hauschel.arknet.resource.adapter.kogniordf.KognioRdfResourceRepositoryFactory;
 
 /**
  * {@code adr_check} end to end over a real dataset: the model-analysis out-adapter reading the
@@ -199,7 +199,7 @@ class AdrCheckRealStoreTest {
 
     @BeforeEach
     void setUp() {
-        lifecycle = KognioRdfRequirementRepositoryFactory.persistentLifecycle(storageDir);
+        lifecycle = KognioRdfResourceRepositoryFactory.persistentLifecycle(storageDir);
         try (DatasetHandle handle = lifecycle.acquire(new DatasetId(PROJECT.value()))) {
             handle.transactor().inTransaction(tx -> {
                 tx.update(FIXTURE);

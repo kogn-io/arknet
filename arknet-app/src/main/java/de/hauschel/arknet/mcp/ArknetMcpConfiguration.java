@@ -202,7 +202,7 @@ public class ArknetMcpConfiguration {
      * <p>Extracted into one bean so all consumers acquire datasets from the <em>same</em>
      * persistent store under {@code arknet.rdf.storage} instead of each factory building its
      * own {@code DatasetLifecycleRdf4j} over the same directory (a lock risk). The lifecycle
-     * is created via {@link KognioRdfRequirementRepositoryFactory#persistentLifecycle(Path)},
+     * is created via {@link KognioRdfResourceRepositoryFactory#persistentLifecycle(Path)},
      * which returns the technology-neutral {@link DatasetLifecycle} - so this composition root
      * stays free of any direct RDF4J dependency.</p>
      *
@@ -211,7 +211,7 @@ public class ArknetMcpConfiguration {
      * MCP config that spawns arknet as a local {@code stdio} subprocess instead of pointing at the
      * one running daemon, say - the first {@code acquire} call fails with a storage-level lock
      * exception. The wrapper recognises that failure via the injected {@code isLockConflict}
-     * predicate ({@link KognioRdfRequirementRepositoryFactory#DEFAULT_LOCK_CONFLICT}, next to the
+     * predicate ({@link KognioRdfResourceRepositoryFactory#DEFAULT_LOCK_CONFLICT}, next to the
      * lifecycle that factory builds) and translates it into a message naming the actual cause
      * and its remedy instead of leaving a caller to decode a storage exception; a failure the
      * predicate does not recognise - a permissions problem, a full disk, a corrupted store -
@@ -243,8 +243,8 @@ public class ArknetMcpConfiguration {
             @Value("${arknet.rdf.storage:${user.home}/.arknet/rdf}") final Path storageDir,
             final DisplayLocale displayLocale, final ServerVersion serverVersion) {
         LockConflictReportingDatasetLifecycle store = new LockConflictReportingDatasetLifecycle(
-                KognioRdfRequirementRepositoryFactory.persistentLifecycle(storageDir), storageDir,
-                KognioRdfRequirementRepositoryFactory.DEFAULT_LOCK_CONFLICT);
+                KognioRdfResourceRepositoryFactory.persistentLifecycle(storageDir), storageDir,
+                KognioRdfResourceRepositoryFactory.DEFAULT_LOCK_CONFLICT);
         MigrationBackup backup = new StorageFolderBackup(store.storageDir(), serverVersion.version());
         SchemaMigrationSteps steps =
                 SchemaMigrationSteps.fromClasspath(ArknetMcpConfiguration.class.getClassLoader());

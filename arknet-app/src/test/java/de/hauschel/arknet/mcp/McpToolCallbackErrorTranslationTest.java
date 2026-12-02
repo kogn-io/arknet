@@ -25,7 +25,7 @@ import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
 import de.hauschel.arknet.mcp.dataset.LockConflictReportingDatasetLifecycle;
 import de.hauschel.arknet.prj.application.port.in.ResolveProject;
 import de.hauschel.arknet.prj.domain.UnknownAnchorException;
-import de.hauschel.arknet.req.adapter.kogniordf.KognioRdfRequirementRepositoryFactory;
+import de.hauschel.arknet.resource.adapter.kogniordf.KognioRdfResourceRepositoryFactory;
 
 /**
  * Reproduces #137 at the layer the bug actually lived in: Spring AI's
@@ -64,12 +64,12 @@ class McpToolCallbackErrorTranslationTest {
     @Test
     void lockConflictRemedyReachesTheCaller() throws NoSuchMethodException {
         final DatasetId id = new DatasetId("mcp-boundary-lock-test");
-        final DatasetLifecycle first = KognioRdfRequirementRepositoryFactory.persistentLifecycle(storageDir);
+        final DatasetLifecycle first = KognioRdfResourceRepositoryFactory.persistentLifecycle(storageDir);
         final DatasetHandle firstHandle = first.acquire(id);
         try {
-            final DatasetLifecycle second = KognioRdfRequirementRepositoryFactory.persistentLifecycle(storageDir);
+            final DatasetLifecycle second = KognioRdfResourceRepositoryFactory.persistentLifecycle(storageDir);
             final LockConflictReportingDatasetLifecycle guarded = new LockConflictReportingDatasetLifecycle(
-                    second, storageDir, KognioRdfRequirementRepositoryFactory.DEFAULT_LOCK_CONFLICT);
+                    second, storageDir, KognioRdfResourceRepositoryFactory.DEFAULT_LOCK_CONFLICT);
 
             final Method method = LockProbe.class.getDeclaredMethod("acquireLocked");
             final SyncMcpToolMethodCallback callback =
