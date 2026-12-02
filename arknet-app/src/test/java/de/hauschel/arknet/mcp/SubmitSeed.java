@@ -20,23 +20,11 @@ import de.hauschel.arknet.resource.application.port.in.SubmittedChange;
 
 /**
  * Seeds a real store for a test the way production writes it: through {@code submit}, one Turtle
- * document at a time, over the dataset lifecycle the test already owns. Prefixes are prepended, so
- * a document names only its activities. Extend with further short forms as tests need them.
+ * document at a time, over the dataset lifecycle the test already owns. The engine declares the
+ * prefixes itself, so a document names only its activities. Extend with further short forms as tests
+ * need them.
  */
 public final class SubmitSeed {
-
-    /** The prefixes every seeded document may use. */
-    public static final String PREFIXES = """
-            @prefix arkres:  <https://w3id.org/arknet/resource#> .
-            @prefix arknet:  <https://w3id.org/arknet/core#> .
-            @prefix arkreq:  <https://w3id.org/arknet/requirements#> .
-            @prefix arkarch: <https://w3id.org/arknet/architecture#> .
-            @prefix arkddd:  <https://w3id.org/arknet/ddd#> .
-            @prefix arkact:  <https://w3id.org/arknet/actor#> .
-            @prefix oslc_rm: <http://open-services.net/ns/rm#> .
-            @prefix skos:    <http://www.w3.org/2004/02/skos/core#> .
-            @prefix dcterms: <http://purl.org/dc/terms/> .
-            """;
 
     private static final String NEW_RESOURCE = "_:seeded";
 
@@ -58,14 +46,14 @@ public final class SubmitSeed {
     }
 
     /**
-     * Submits a document; {@link #PREFIXES} are prepended.
+     * Submits a document; the engine declares the prefixes itself.
      *
      * @param project  the project whose dataset is written
      * @param document the activities, as Turtle without prefix declarations
      * @return what the document changed
      */
     public SubmitResult submit(final ProjectId project, final String document) {
-        return submit.submit(project, PREFIXES + document);
+        return submit.submit(project, document);
     }
 
     /**

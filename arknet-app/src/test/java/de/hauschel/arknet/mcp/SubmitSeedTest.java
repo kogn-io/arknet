@@ -68,4 +68,23 @@ class SubmitSeedTest {
         // then
         assertEquals(2, SubmitSeed.codes(result).size());
     }
+
+    @Test
+    void everyPrefixSeedsNeedWorksWithoutOwnDeclaration() {
+        // given: one resource per prefix family the old seed constant carried, none declaring a prefix
+        final String[] documents = {
+            "a skos:Concept ; skos:prefLabel \"Pfx\"@en ; skos:definition \"d\"@en",
+            "a arkddd:BoundedContext ; arknet:name \"Ctx\"@en ; arkddd:domainVision \"Seeds a context.\"@en",
+            "a arkact:HumanActor ; arknet:name \"Act\"@en",
+            "a arkarch:ADR ; arknet:name \"Adr\"@en ; arkarch:context \"Why it was needed.\"@en ; arkarch:decision \"What was decided.\"@en",
+        };
+
+        // when
+        for (final String properties : documents) {
+            final String code = seed.create(PROJECT, properties);
+
+            // then
+            assertEquals(1, new StoreReader(lifecycle).findByIdentifier(PROJECT, code).size(), properties);
+        }
+    }
 }
