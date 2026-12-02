@@ -8,6 +8,14 @@ import java.util.List;
 import java.util.Objects;
 
 import de.hauschel.arknet.kernel.ProjectId;
+import de.hauschel.arknet.report.domain.Badge;
+import de.hauschel.arknet.report.domain.Block;
+import de.hauschel.arknet.report.domain.CardLabels;
+import de.hauschel.arknet.report.domain.ModelCard;
+import de.hauschel.arknet.report.domain.ModelSection;
+import de.hauschel.arknet.report.domain.ProseMarkdown;
+import de.hauschel.arknet.report.domain.RichText;
+import de.hauschel.arknet.report.domain.SectionTitles;
 import de.hauschel.arknet.req.application.port.in.ListConstraints;
 import de.hauschel.arknet.req.domain.Constraint;
 
@@ -30,7 +38,7 @@ import de.hauschel.arknet.req.domain.Constraint;
 public final class ConstraintCards {
 
     /** The section title, shared with {@link ModelViews}' failure message for this section. */
-    public static final String SECTION_TITLE = "Constraints";
+    public static final String SECTION_TITLE = SectionTitles.CONSTRAINTS;
 
     private final ListConstraints constraints;
 

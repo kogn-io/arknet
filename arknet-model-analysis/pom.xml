@@ -12,9 +12,10 @@
 
     <artifactId>arknet-model-analysis</artifactId>
     <packaging>pom</packaging>
-    <description>Model Analysis bounded context (BC-6): aggregates the arknet-model-evaluation component, its only component</description>
+    <description>Model Analysis bounded context (BC-6): aggregates its two components, arknet-model-evaluation and arknet-store-report</description>
 
     <modules>
         <module>arknet-model-evaluation</module>
+        <module>arknet-store-report</module>
     </modules>
 </project>

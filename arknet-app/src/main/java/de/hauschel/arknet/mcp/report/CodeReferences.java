@@ -10,6 +10,14 @@ import java.util.Map;
 import java.util.Objects;
 
 import de.hauschel.arknet.analysis.domain.LabelMentions;
+import de.hauschel.arknet.report.domain.Block;
+import de.hauschel.arknet.report.domain.BulletItem;
+import de.hauschel.arknet.report.domain.FlowStep;
+import de.hauschel.arknet.report.domain.ModelCard;
+import de.hauschel.arknet.report.domain.ModelSection;
+import de.hauschel.arknet.report.domain.ProsePart;
+import de.hauschel.arknet.report.domain.RichText;
+import de.hauschel.arknet.report.domain.Span;
 
 /**
  * Turns a business code written into someone's prose ("see ADR-3", "supersedes FR-12") into a

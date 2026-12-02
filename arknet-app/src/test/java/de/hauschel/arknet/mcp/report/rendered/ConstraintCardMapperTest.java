@@ -10,9 +10,9 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import de.hauschel.arknet.persistence.ArkreqVocabulary;
-import de.hauschel.arknet.mcp.report.Badge;
-import de.hauschel.arknet.mcp.report.Block;
-import de.hauschel.arknet.mcp.report.ModelCard;
+import de.hauschel.arknet.report.domain.Badge;
+import de.hauschel.arknet.report.domain.Block;
+import de.hauschel.arknet.report.domain.ModelCard;
 import de.hauschel.arknet.resource.application.port.in.RenderedResource;
 
 class ConstraintCardMapperTest {

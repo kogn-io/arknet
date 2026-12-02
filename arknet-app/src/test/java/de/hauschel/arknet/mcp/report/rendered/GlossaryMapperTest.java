@@ -11,11 +11,11 @@ import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 
-import de.hauschel.arknet.persistence.ArkreqVocabulary;
 import de.hauschel.arknet.kernel.ResourceId;
 import de.hauschel.arknet.mcp.report.Glossary;
-import de.hauschel.arknet.mcp.report.ModelSection;
-import de.hauschel.arknet.mcp.report.Span;
+import de.hauschel.arknet.persistence.ArkreqVocabulary;
+import de.hauschel.arknet.report.domain.ModelSection;
+import de.hauschel.arknet.report.domain.Span;
 import de.hauschel.arknet.resource.application.port.in.RenderedResource;
 
 class GlossaryMapperTest {

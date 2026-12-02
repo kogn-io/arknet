@@ -11,8 +11,9 @@ import java.util.function.Supplier;
 import de.hauschel.arknet.kernel.ProjectId;
 import de.hauschel.arknet.mcp.report.CodeReferences;
 import de.hauschel.arknet.mcp.report.Glossary;
-import de.hauschel.arknet.mcp.report.ModelSection;
 import de.hauschel.arknet.mcp.report.ModelViews;
+import de.hauschel.arknet.report.domain.ModelSection;
+import de.hauschel.arknet.report.domain.ReportSections;
 import de.hauschel.arknet.resource.application.port.in.ListResources;
 import de.hauschel.arknet.resource.application.port.in.RenderedResource;
 import de.hauschel.arknet.resource.application.port.in.ResourceListing;
@@ -51,7 +52,7 @@ public final class RenderedModelViews {
      * @return the sections that could be read and carry at least one card, with the code references
      *         of their prose marked up, plus the failures
      */
-    public ModelViews.Views of(final ProjectId projectId, final String displayLocale) {
+    public ReportSections of(final ProjectId projectId, final String displayLocale) {
         final List<ModelSection> sections = new ArrayList<>();
         final List<String> failures = new ArrayList<>();
         final Glossary glossary = glossary(projectId, displayLocale, failures);
@@ -71,7 +72,7 @@ public final class RenderedModelViews {
         collect(sections, failures, RoleCardMapper.SECTION_TITLE, () -> RoleCardMapper.section(
                 all(projectId, ModelFields.ROLE_CLASS, displayLocale)));
         collect(sections, failures, "Glossary", () -> GlossaryMapper.section(glossary));
-        return new ModelViews.Views(CodeReferences.markUp(sections), failures);
+        return new ReportSections(CodeReferences.markUp(sections), failures);
     }
 
     private Glossary glossary(final ProjectId projectId, final String displayLocale, final List<String> failures) {

@@ -6,6 +6,9 @@ package de.hauschel.arknet.mcp.report;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
+import de.hauschel.arknet.report.domain.Block;
+import de.hauschel.arknet.report.domain.ProsePart;
+import de.hauschel.arknet.report.domain.RichText;
 
 /**
  * Reads a {@link Block.Prose}'s structure in a test.

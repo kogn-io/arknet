@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>de.hauschel.arknet</groupId>
+        <artifactId>arknet-model-analysis</artifactId>
+        <version>${revision}</version>
+    </parent>
+
+    <artifactId>arknet-store-report</artifactId>
+    <packaging>pom</packaging>
+    <description>Store Report component (hexagonal): the read-only component that presents the model of a project as the HTML report, the specification page and the store digest. Owns no resource; reads every context over its published language.</description>
+
+    <modules>
+        <module>arknet-store-report-core</module>
+    </modules>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>de.hauschel.arknet</groupId>
+                <artifactId>arknet-store-report-core</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+</project>

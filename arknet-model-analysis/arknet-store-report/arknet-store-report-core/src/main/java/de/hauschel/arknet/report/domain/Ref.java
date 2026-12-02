@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Fred Hauschel
 
-package de.hauschel.arknet.mcp.report;
+package de.hauschel.arknet.report.domain;
 
 import java.util.Objects;
 
@@ -10,7 +10,7 @@ import java.util.Objects;
  *
  * <p>The bounded contexts carry their cross-references as opaque subject identities
  * ({@code ResourceId}), never as business labels - a human reading the report needs the word
- * back. Resolving an identity is the card builder's job (see {@link Glossary}); by the time a
+ * back. Resolving an identity is the card builder's job (see {@code Glossary}); by the time a
  * {@link Ref} reaches the renderer the lookup has already happened.</p>
  *
  * <p><strong>Label, not code.</strong> A glossary chip shows the term itself

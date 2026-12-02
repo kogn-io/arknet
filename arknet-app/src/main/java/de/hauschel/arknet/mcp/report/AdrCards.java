@@ -27,6 +27,17 @@ import de.hauschel.arknet.bc.application.port.in.ResolveBoundedContexts;
 import de.hauschel.arknet.bc.application.port.in.ResolveBoundedContexts.ResolvedBoundedContext;
 import de.hauschel.arknet.kernel.ProjectId;
 import de.hauschel.arknet.kernel.ResourceId;
+import de.hauschel.arknet.report.application.HtmlReportRenderer;
+import de.hauschel.arknet.report.domain.Badge;
+import de.hauschel.arknet.report.domain.Block;
+import de.hauschel.arknet.report.domain.BulletItem;
+import de.hauschel.arknet.report.domain.CardLabels;
+import de.hauschel.arknet.report.domain.ModelCard;
+import de.hauschel.arknet.report.domain.ModelSection;
+import de.hauschel.arknet.report.domain.ProseMarkdown;
+import de.hauschel.arknet.report.domain.Ref;
+import de.hauschel.arknet.report.domain.RichText;
+import de.hauschel.arknet.report.domain.SectionTitles;
 import de.hauschel.arknet.req.application.port.in.ResolveRequirements;
 import de.hauschel.arknet.req.application.port.in.ResolveRequirements.ResolvedRequirement;
 
@@ -64,7 +75,7 @@ import de.hauschel.arknet.req.application.port.in.ResolveRequirements.ResolvedRe
 public final class AdrCards {
 
     /** The section title, shared with {@link ModelViews}' failure message for this section. */
-    public static final String SECTION_TITLE = "Architecture Decisions";
+    public static final String SECTION_TITLE = SectionTitles.ARCHITECTURE_DECISIONS;
 
     /**
      * The consequences block's label, shared with {@link HtmlReportRenderer} - the key by which
@@ -72,10 +83,10 @@ public final class AdrCards {
      * UseCaseCards#EXTENSIONS_LABEL}/{@link RequirementCards#ACCEPTANCE_CRITERIA_LABEL} already
      * play.
      */
-    public static final String CONSEQUENCES_LABEL = "Consequences";
+    public static final String CONSEQUENCES_LABEL = CardLabels.CONSEQUENCES;
 
     /** The considered-options block's label, shared with {@link HtmlReportRenderer} likewise. */
-    public static final String CONSIDERED_OPTIONS_LABEL = "Considered options";
+    public static final String CONSIDERED_OPTIONS_LABEL = CardLabels.CONSIDERED_OPTIONS;
 
     private final ListAdrs adrs;
     private final ResolveRequirements resolveRequirements;

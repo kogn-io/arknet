@@ -9,10 +9,16 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import de.hauschel.arknet.kernel.ResourceId;
 import de.hauschel.arknet.kernel.ProjectId;
-import de.hauschel.arknet.req.domain.Constraint;
+import de.hauschel.arknet.kernel.ResourceId;
 import de.hauschel.arknet.pr.shared.ConstraintCode;
+import de.hauschel.arknet.report.domain.Badge;
+import de.hauschel.arknet.report.domain.Block;
+import de.hauschel.arknet.report.domain.ModelCard;
+import de.hauschel.arknet.report.domain.ProsePart;
+import de.hauschel.arknet.report.domain.RichText;
+import de.hauschel.arknet.report.domain.Span;
+import de.hauschel.arknet.req.domain.Constraint;
 import de.hauschel.arknet.req.domain.ConstraintId;
 import de.hauschel.arknet.req.domain.ConstraintType;
 

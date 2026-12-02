@@ -168,6 +168,16 @@
             <scope>test</scope>
         </dependency>
 
+        <!-- Rules 3, 11, 13, 14 and 20: the core of the store report component, the second
+             component of model analysis. Without it ArchUnit sees no class in
+             de.hauschel.arknet.report, and rule 20 fails on an empty that() clause. -->
+        <dependency>
+            <groupId>de.hauschel.arknet</groupId>
+            <artifactId>arknet-store-report-core</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+
         <!-- Rules 16 to 18 and ResourceAccessNamesNoModelNamespaceTest: all three modules of the
              component for generic resource access (ADR-69). Without them ArchUnit sees no class
              in de.hauschel.arknet.resource, and the rules fail on an empty that() clause. -->

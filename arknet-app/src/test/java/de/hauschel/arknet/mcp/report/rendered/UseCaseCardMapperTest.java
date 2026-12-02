@@ -9,11 +9,11 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import de.hauschel.arknet.persistence.ArkreqVocabulary;
-import de.hauschel.arknet.mcp.report.Block;
 import de.hauschel.arknet.mcp.report.Glossary;
-import de.hauschel.arknet.mcp.report.ModelCard;
-import de.hauschel.arknet.mcp.report.Ref;
+import de.hauschel.arknet.persistence.ArkreqVocabulary;
+import de.hauschel.arknet.report.domain.Block;
+import de.hauschel.arknet.report.domain.ModelCard;
+import de.hauschel.arknet.report.domain.Ref;
 import de.hauschel.arknet.resource.application.port.in.RenderedField;
 import de.hauschel.arknet.resource.application.port.in.RenderedResource;
 

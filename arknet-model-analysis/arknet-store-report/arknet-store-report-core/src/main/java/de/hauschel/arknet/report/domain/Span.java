@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Fred Hauschel
 
-package de.hauschel.arknet.mcp.report;
+package de.hauschel.arknet.report.domain;
 
 import java.util.Objects;
 
@@ -73,7 +73,7 @@ public sealed interface Span {
      * <p>Unlike {@link TermLink}, this says nothing about an edge: a sentence naming a decision
      * is prose, not a relationship the model was supposed to record, and there is accordingly no
      * gap counterpart. A code that names nothing in this project is left as plain text - see
-     * {@link CodeReferences}.</p>
+     * {@code CodeReferences}.</p>
      *
      * @param text  the matched text as written
      * @param iri   the referenced card's subject IRI

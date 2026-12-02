@@ -8,6 +8,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
+import de.hauschel.arknet.report.domain.Block;
+import de.hauschel.arknet.report.domain.BulletItem;
+import de.hauschel.arknet.report.domain.ModelCard;
+import de.hauschel.arknet.report.domain.ModelSection;
+import de.hauschel.arknet.report.domain.RichText;
+import de.hauschel.arknet.report.domain.Span;
 
 /** A code written into prose reaches the card it names - and only when that card exists. */
 class CodeReferencesTest {

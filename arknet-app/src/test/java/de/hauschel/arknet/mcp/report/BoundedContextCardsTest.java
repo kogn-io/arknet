@@ -17,10 +17,15 @@ import de.hauschel.arknet.bc.domain.BoundedContextId;
 import de.hauschel.arknet.bc.domain.ContextRelationshipId;
 import de.hauschel.arknet.bc.domain.RelationshipType;
 import de.hauschel.arknet.bc.domain.Subdomain;
-import de.hauschel.arknet.kernel.ResourceId;
-import de.hauschel.arknet.kernel.ProjectId;
-import de.hauschel.arknet.ul.domain.Term;
 import de.hauschel.arknet.dm.shared.TermCode;
+import de.hauschel.arknet.kernel.ProjectId;
+import de.hauschel.arknet.kernel.ResourceId;
+import de.hauschel.arknet.report.domain.Block;
+import de.hauschel.arknet.report.domain.ModelCard;
+import de.hauschel.arknet.report.domain.Ref;
+import de.hauschel.arknet.report.domain.RichText;
+import de.hauschel.arknet.report.domain.Span;
+import de.hauschel.arknet.ul.domain.Term;
 import de.hauschel.arknet.ul.domain.TermId;
 
 /**

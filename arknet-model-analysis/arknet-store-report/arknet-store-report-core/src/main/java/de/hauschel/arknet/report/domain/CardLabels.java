@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Fred Hauschel
 
-package de.hauschel.arknet.mcp.report;
+package de.hauschel.arknet.report.domain;
 
 /**
  * The labels of the blocks the card builders put on their {@link ModelCard}s, kept in one place
- * because a renderer that picks blocks by purpose (e.g. {@link SpecificationRenderer}) matches
+ * because a renderer that picks blocks by purpose (e.g. the specification renderer) matches
  * on them. Builder and renderer share the constant, so renaming a label cannot silently drop a
  * block from a renderer that selects by it.
  */
@@ -41,6 +41,14 @@ public final class CardLabels {
     public static final String POSTCONDITION = "Postcondition";
     /** A use case's ordered main flow. */
     public static final String MAIN_FLOW = "Main flow";
+    /** A requirement's acceptance criteria, as a bullet list. */
+    public static final String ACCEPTANCE_CRITERIA = "Acceptance criteria";
+    /** A use case's extensions, as a bullet list. */
+    public static final String EXTENSIONS = "Extensions";
+    /** A decision's consequences, as a bullet list. */
+    public static final String CONSEQUENCES = "Consequences";
+    /** A decision's considered options, as a bullet list. */
+    public static final String CONSIDERED_OPTIONS = "Considered options";
 
     private CardLabels() {
     }

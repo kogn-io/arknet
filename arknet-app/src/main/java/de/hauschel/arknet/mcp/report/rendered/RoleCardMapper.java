@@ -8,13 +8,13 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
 
-import de.hauschel.arknet.mcp.report.Block;
 import de.hauschel.arknet.mcp.report.BusinessCodes;
-import de.hauschel.arknet.mcp.report.CardLabels;
-import de.hauschel.arknet.mcp.report.ModelCard;
-import de.hauschel.arknet.mcp.report.ModelSection;
-import de.hauschel.arknet.mcp.report.ProseMarkdown;
-import de.hauschel.arknet.mcp.report.RichText;
+import de.hauschel.arknet.report.domain.Block;
+import de.hauschel.arknet.report.domain.CardLabels;
+import de.hauschel.arknet.report.domain.ModelCard;
+import de.hauschel.arknet.report.domain.ModelSection;
+import de.hauschel.arknet.report.domain.ProseMarkdown;
+import de.hauschel.arknet.report.domain.RichText;
 import de.hauschel.arknet.resource.application.port.in.RenderedResource;
 import de.hauschel.arknet.resource.application.port.in.RenderedValue;
 

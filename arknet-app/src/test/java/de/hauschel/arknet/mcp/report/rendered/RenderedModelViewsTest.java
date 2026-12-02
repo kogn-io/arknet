@@ -15,12 +15,13 @@ import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 
+import de.hauschel.arknet.kernel.ProjectId;
+import de.hauschel.arknet.mcp.report.ModelViews;
 import de.hauschel.arknet.persistence.ArkprocVocabulary;
 import de.hauschel.arknet.persistence.ArkreqVocabulary;
-import de.hauschel.arknet.kernel.ProjectId;
-import de.hauschel.arknet.mcp.report.ModelCard;
-import de.hauschel.arknet.mcp.report.ModelSection;
-import de.hauschel.arknet.mcp.report.ModelViews;
+import de.hauschel.arknet.report.domain.ModelCard;
+import de.hauschel.arknet.report.domain.ModelSection;
+import de.hauschel.arknet.report.domain.ReportSections;
 import de.hauschel.arknet.resource.application.port.in.ListResources;
 import de.hauschel.arknet.resource.application.port.in.ListedResource;
 import de.hauschel.arknet.resource.application.port.in.RenderedResource;
@@ -41,7 +42,7 @@ class RenderedModelViewsTest {
             listing.add("arkreq:Requirement", requirement("FR-" + number));
         }
 
-        final ModelViews.Views views = new RenderedModelViews(listing).of(PROJECT, "en");
+        final ReportSections views = new RenderedModelViews(listing).of(PROJECT, "en");
 
         assertThat(views.failures()).isEmpty();
         assertThat(views.sections()).hasSize(1);
@@ -59,7 +60,7 @@ class RenderedModelViewsTest {
         listing.add("skos:Concept", Rendered.resource("TERM-1", ArkreqVocabulary.CONCEPT_TYPE,
                 Rendered.text(ModelFields.PREF_LABEL, "Order"), Rendered.text(ModelFields.DEFINITION, "A request.")));
 
-        final ModelViews.Views views = new RenderedModelViews(listing).of(PROJECT, "en");
+        final ReportSections views = new RenderedModelViews(listing).of(PROJECT, "en");
 
         assertThat(views.sections()).extracting(ModelSection::title)
                 .containsExactly("Requirements", "Actors", "Glossary");
@@ -72,7 +73,7 @@ class RenderedModelViewsTest {
         listing.add("arkreq:Requirement", Rendered.resource("FR-2", ArkreqVocabulary.FUNCTIONAL_REQUIREMENT_TYPE,
                 Rendered.text(TITLE, "no description")));
 
-        final ModelViews.Views views = new RenderedModelViews(listing).of(PROJECT, "en");
+        final ReportSections views = new RenderedModelViews(listing).of(PROJECT, "en");
 
         assertThat(views.failures()).isEmpty();
         assertThat(views.sections()).singleElement()
@@ -85,7 +86,7 @@ class RenderedModelViewsTest {
         listing.add("arkreq:Requirement", requirement("FR-1"));
         listing.failing.add("arkreq:Constraint");
 
-        final ModelViews.Views views = new RenderedModelViews(listing).of(PROJECT, "en");
+        final ReportSections views = new RenderedModelViews(listing).of(PROJECT, "en");
 
         assertThat(views.sections()).extracting(ModelSection::title).containsExactly("Requirements");
         assertThat(views.failures()).singleElement().asString().startsWith("Constraints: could not be read");
@@ -97,7 +98,7 @@ class RenderedModelViewsTest {
         listing.add("arkreq:Requirement", requirement("FR-1"));
         listing.failing.add("skos:Concept");
 
-        final ModelViews.Views views = new RenderedModelViews(listing).of(PROJECT, "en");
+        final ReportSections views = new RenderedModelViews(listing).of(PROJECT, "en");
 
         assertThat(views.sections()).extracting(ModelSection::title).containsExactly("Requirements");
         assertThat(views.failures()).singleElement().asString().startsWith("Glossary: could not be read");

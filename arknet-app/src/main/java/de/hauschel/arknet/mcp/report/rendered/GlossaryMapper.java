@@ -7,8 +7,8 @@ import java.util.List;
 
 import de.hauschel.arknet.kernel.ResourceId;
 import de.hauschel.arknet.mcp.report.Glossary;
-import de.hauschel.arknet.mcp.report.ModelSection;
 import de.hauschel.arknet.mcp.report.TermCards;
+import de.hauschel.arknet.report.domain.ModelSection;
 import de.hauschel.arknet.resource.application.port.in.RenderedResource;
 
 /**

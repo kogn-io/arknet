@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>de.hauschel.arknet</groupId>
+        <artifactId>arknet-store-report</artifactId>
+        <version>${revision}</version>
+    </parent>
+
+    <artifactId>arknet-store-report-core</artifactId>
+    <description>Pure hexagon interior: the presentation model of the report (sections, cards, blocks, rich text) and the renderers that turn it and a store snapshot into the HTML report, the specification page and the store digest. Technology-neutral.</description>
+
+    <dependencies>
+        <dependency>
+            <groupId>de.hauschel.arknet</groupId>
+            <artifactId>arknet-shared-kernel</artifactId>
+        </dependency>
+        <!-- Like arknet-model-evaluation-core, this core names the persistence support module: the
+             report shows the published language itself. The type-agnostic read model (Triple,
+             RdfNode, StoreResource, StoreSnapshot), the shipped prefixes and the Ark*Vocabulary
+             constants are what the renderers draw the raw view and the digest from. Nothing of
+             kognio-rdf is used here; the architecture rules pin that (arknet-architecture-tests,
+             rule 3). -->
+        <dependency>
+            <groupId>de.hauschel.arknet</groupId>
+            <artifactId>arknet-persistence-support</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- Version managed by the Spring Boot BOM imported in the root pom; the tests moved here
+             with the classes they pin and keep their AssertJ assertions unchanged. -->
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+</project>

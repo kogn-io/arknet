@@ -14,8 +14,15 @@ import de.hauschel.arknet.bc.application.port.in.BoundedContextDetail;
 import de.hauschel.arknet.bc.application.port.in.ListBoundedContexts;
 import de.hauschel.arknet.bc.application.port.in.RelatedContext;
 import de.hauschel.arknet.bc.domain.BoundedContext;
-import de.hauschel.arknet.kernel.ResourceId;
 import de.hauschel.arknet.kernel.ProjectId;
+import de.hauschel.arknet.kernel.ResourceId;
+import de.hauschel.arknet.report.domain.Badge;
+import de.hauschel.arknet.report.domain.Block;
+import de.hauschel.arknet.report.domain.ModelCard;
+import de.hauschel.arknet.report.domain.ModelSection;
+import de.hauschel.arknet.report.domain.ProseMarkdown;
+import de.hauschel.arknet.report.domain.Ref;
+import de.hauschel.arknet.report.domain.SectionTitles;
 
 /**
  * Builds the report's bounded-context cards from the bounded-context context's read in-port.
@@ -44,7 +51,7 @@ public final class BoundedContextCards {
     public static final String CONTEXT_MAP_LABEL = "Context map";
 
     /** The section title, shared with {@link ModelViews}' failure message for this section. */
-    public static final String SECTION_TITLE = "Bounded Contexts";
+    public static final String SECTION_TITLE = SectionTitles.BOUNDED_CONTEXTS;
 
     private final ListBoundedContexts contexts;
 

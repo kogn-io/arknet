@@ -36,10 +36,11 @@ import de.hauschel.arknet.bc.domain.BoundedContext;
 import de.hauschel.arknet.bc.domain.RelationshipType;
 import de.hauschel.arknet.bc.domain.Subdomain;
 import de.hauschel.arknet.bc.domain.TermRelation;
-import de.hauschel.arknet.mcp.report.ModelCard;
-import de.hauschel.arknet.mcp.report.ModelSection;
 import de.hauschel.arknet.mcp.report.ModelViews;
 import de.hauschel.arknet.mcp.report.rendered.RenderedModelViews;
+import de.hauschel.arknet.report.domain.ModelCard;
+import de.hauschel.arknet.report.domain.ModelSection;
+import de.hauschel.arknet.report.domain.ReportSections;
 import de.hauschel.arknet.req.application.ConstraintService;
 import de.hauschel.arknet.req.application.RequirementService;
 import de.hauschel.arknet.req.application.port.in.AddConstraint.NewConstraint;
@@ -50,10 +51,10 @@ import de.hauschel.arknet.req.domain.Priority;
 import de.hauschel.arknet.req.domain.Requirement;
 import de.hauschel.arknet.req.domain.RequirementType;
 import de.hauschel.arknet.resource.application.port.in.ListResources;
-import de.hauschel.arknet.ul.domain.Term;
 import de.hauschel.arknet.uc.application.UseCaseService;
 import de.hauschel.arknet.uc.application.port.in.AddUseCase.NewStep;
 import de.hauschel.arknet.uc.application.port.in.AddUseCase.NewUseCase;
+import de.hauschel.arknet.ul.domain.Term;
 
 /**
  * The cards of the specification report, built from the generic read path, equal the cards the
@@ -83,8 +84,8 @@ class SpecificationMapperComparisonTest {
             fill(store);
 
             for (final String locale : Arrays.asList(LANGUAGE, SECOND_LANGUAGE, null)) {
-                final ModelViews.Views viaCores = store.bean(ModelViews.class).of(store.project(), locale);
-                final ModelViews.Views viaEngine = new RenderedModelViews(store.bean(ListResources.class))
+                final ReportSections viaCores = store.bean(ModelViews.class).of(store.project(), locale);
+                final ReportSections viaEngine = new RenderedModelViews(store.bean(ListResources.class))
                         .of(store.project(), locale);
 
                 // the fixture reaches the cases it is there for: two-digit codes, a second language

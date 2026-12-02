@@ -9,6 +9,8 @@ import java.util.Objects;
 import java.util.function.Supplier;
 
 import de.hauschel.arknet.kernel.ProjectId;
+import de.hauschel.arknet.report.domain.ModelSection;
+import de.hauschel.arknet.report.domain.ReportSections;
 import de.hauschel.arknet.ul.application.port.in.ListTerms;
 
 /**
@@ -72,21 +74,6 @@ public final class ModelViews {
     }
 
     /**
-     * The assembled sections plus whatever went wrong assembling them.
-     *
-     * @param sections the non-empty sections, in reading order; never {@code null}
-     * @param failures one human-readable line per section that could not be read; never
-     *                 {@code null}, and rendered as a visible warning rather than swallowed -
-     *                 a silently missing section would read as "the store is empty"
-     */
-    public record Views(List<ModelSection> sections, List<String> failures) {
-        public Views {
-            sections = sections == null ? List.of() : List.copyOf(sections);
-            failures = failures == null ? List.of() : List.copyOf(failures);
-        }
-    }
-
-    /**
      * Reads every context and assembles its section.
      *
      * @param projectId     the project to read
@@ -100,7 +87,7 @@ public final class ModelViews {
      *         section in hand and therefore runs here rather than in a card builder) - plus the
      *         failures
      */
-    public Views of(final ProjectId projectId, final String displayLocale) {
+    public ReportSections of(final ProjectId projectId, final String displayLocale) {
         final List<ModelSection> sections = new ArrayList<>();
         final List<String> failures = new ArrayList<>();
         final Glossary glossary = glossary(projectId, displayLocale, failures);
@@ -116,7 +103,7 @@ public final class ModelViews {
         collect(sections, failures, ActorCards.SECTION_TITLE, () -> actors.section(projectId, displayLocale));
         collect(sections, failures, RoleCards.SECTION_TITLE, () -> roles.section(projectId, displayLocale));
         collect(sections, failures, TermCards.SECTION_TITLE, () -> TermCards.section(glossary));
-        return new Views(CodeReferences.markUp(sections), failures);
+        return new ReportSections(CodeReferences.markUp(sections), failures);
     }
 
     /**

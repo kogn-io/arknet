@@ -15,16 +15,26 @@ import java.util.stream.Stream;
 
 import de.hauschel.arknet.actor.application.port.in.ResolveRoles;
 import de.hauschel.arknet.actor.application.port.in.ResolveRoles.ResolvedRole;
-import de.hauschel.arknet.kernel.ResourceId;
-import de.hauschel.arknet.kernel.ProjectId;
 import de.hauschel.arknet.analysis.domain.TraceabilityGraph;
+import de.hauschel.arknet.kernel.ProjectId;
+import de.hauschel.arknet.kernel.ResourceId;
+import de.hauschel.arknet.pr.shared.TermRef;
+import de.hauschel.arknet.report.application.HtmlReportRenderer;
+import de.hauschel.arknet.report.domain.Block;
+import de.hauschel.arknet.report.domain.BulletItem;
+import de.hauschel.arknet.report.domain.CardLabels;
+import de.hauschel.arknet.report.domain.FlowStep;
+import de.hauschel.arknet.report.domain.ModelCard;
+import de.hauschel.arknet.report.domain.ModelSection;
+import de.hauschel.arknet.report.domain.ProseMarkdown;
+import de.hauschel.arknet.report.domain.Ref;
+import de.hauschel.arknet.report.domain.SectionTitles;
 import de.hauschel.arknet.req.application.port.in.ResolveRequirements;
 import de.hauschel.arknet.req.application.port.in.ResolveRequirements.ResolvedRequirement;
 import de.hauschel.arknet.uc.application.port.in.ListUseCases;
 import de.hauschel.arknet.uc.domain.RequirementRef;
 import de.hauschel.arknet.uc.domain.RoleRef;
 import de.hauschel.arknet.uc.domain.Step;
-import de.hauschel.arknet.pr.shared.TermRef;
 import de.hauschel.arknet.uc.domain.UseCase;
 
 /**
@@ -77,14 +87,14 @@ import de.hauschel.arknet.uc.domain.UseCase;
 public final class UseCaseCards {
 
     /** The section title, shared with {@link ModelViews}' failure message for this section. */
-    public static final String SECTION_TITLE = "Use Cases";
+    public static final String SECTION_TITLE = SectionTitles.USE_CASES;
 
     /**
      * The extensions block's label, shared with {@link HtmlReportRenderer#langSources} so it can
      * pair this specific {@link Block.Bullets} list with its own sub-resources rather than another
      * {@link Block.Bullets} list the same card might carry (issue #358).
      */
-    public static final String EXTENSIONS_LABEL = "Extensions";
+    public static final String EXTENSIONS_LABEL = CardLabels.EXTENSIONS;
 
     private final ListUseCases useCases;
     private final ResolveRequirements requirements;

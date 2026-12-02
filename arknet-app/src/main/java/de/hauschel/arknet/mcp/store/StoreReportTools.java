@@ -18,9 +18,7 @@ import org.springframework.ai.mcp.annotation.context.McpSyncRequestContext;
 
 import de.hauschel.arknet.kernel.DisplayLocale;
 import de.hauschel.arknet.kernel.ProjectId;
-import de.hauschel.arknet.mcp.report.HtmlReportRenderer;
 import de.hauschel.arknet.mcp.report.ModelViews;
-import de.hauschel.arknet.mcp.report.SpecificationRenderer;
 import de.hauschel.arknet.mcpsupport.FileNameSanitizer;
 import de.hauschel.arknet.mcpsupport.ProjectResolver;
 import de.hauschel.arknet.mcpsupport.ResolvedProject;
@@ -30,6 +28,10 @@ import de.hauschel.arknet.persistence.StoreReader;
 import de.hauschel.arknet.persistence.StoreSnapshot;
 import de.hauschel.arknet.prj.application.port.in.FindProject;
 import de.hauschel.arknet.prj.domain.Project;
+import de.hauschel.arknet.report.application.DigestRenderer;
+import de.hauschel.arknet.report.application.HtmlReportRenderer;
+import de.hauschel.arknet.report.application.SpecificationRenderer;
+import de.hauschel.arknet.report.domain.ReportSections;
 
 /**
  * The read-only store overview exposed over MCP: {@code store_overview}. It is fed by one generic
@@ -203,7 +205,7 @@ public final class StoreReportTools {
 
         final StoreSnapshot snapshot = storeReader.readSnapshot(projectId);
         final String digest = digestRenderer.render(projectId, label, description, snapshot, effective);
-        final ModelViews.Views views = modelViews.of(projectId, resolved.defaultLanguage());
+        final ReportSections views = modelViews.of(projectId, resolved.defaultLanguage());
         final String html = htmlRenderer.render(projectId, label, description, snapshot, digest, views, effective);
         return new RenderedReport(projectId, digest, html,
                 () -> specificationRenderer.render(label, description, views, effective));
