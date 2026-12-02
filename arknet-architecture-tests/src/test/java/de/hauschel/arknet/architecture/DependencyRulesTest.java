@@ -761,7 +761,7 @@ class DependencyRulesTest {
         };
     }
 
-    /** The class {@code name} or one nested in it. */
+    /** One of the {@code RESOURCE_ACCESS_READ_TYPES} of generic resource access, or a class nested in it. */
     private static DescribedPredicate<JavaClass> aReadTypeOfResourceAccess() {
         return new DescribedPredicate<>("a read type of generic resource access") {
             @Override
@@ -772,6 +772,7 @@ class DependencyRulesTest {
         };
     }
 
+    /** The class {@code name} or one nested in it. */
     private static DescribedPredicate<JavaClass> aClassOrNestedClassOf(final String name) {
         return new DescribedPredicate<>(name + " or a class nested in it") {
             @Override
