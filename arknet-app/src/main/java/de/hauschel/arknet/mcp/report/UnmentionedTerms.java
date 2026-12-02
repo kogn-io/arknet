@@ -7,6 +7,8 @@ import java.util.List;
 import java.util.Set;
 
 import de.hauschel.arknet.kernel.ResourceId;
+import de.hauschel.arknet.report.domain.Block;
+import de.hauschel.arknet.report.domain.Ref;
 
 /**
  * The "linked terms the prose never names" block both {@link RequirementCards} and

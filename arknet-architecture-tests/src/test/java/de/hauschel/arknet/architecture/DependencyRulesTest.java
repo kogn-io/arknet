@@ -62,12 +62,14 @@ import com.tngtech.archunit.lang.SimpleConditionEvent;
  * {@code de.hauschel.arknet.mcp} class such as {@code StoreReportTools} (rule 5), or to a
  * {@code de.hauschel.arknet.kernel} class (rule 6) -- and confirm the rule fails before
  * trusting it. All six were confirmed to fail this way when introduced. Rule 13 is broken the
- * same way, by naming a neighbour's type in a {@code de.hauschel.arknet.analysis} class, and
+ * same way, by naming a neighbour's type in a {@code de.hauschel.arknet.analysis} or
+ * {@code de.hauschel.arknet.report} class, and
  * rule 14 by naming {@code VersionedWriteFunnel} there, rule 15 by calling
  * {@code migratePublished} from any class of its package but the schema migration. Rule 16 is broken by
  * naming a type of a bounded context in a {@code de.hauschel.arknet.resource} class, rule 17 by naming a class of that package from any
  * bounded context, rule 18 by naming an RDF4J or Spring type in its core, rule 19 by calling
- * {@code Prefixes.defaults()} from one of its classes. Rule 12 is the one
+ * {@code Prefixes.defaults()} from one of its classes, rule 20 by naming a Spring type in a
+ * {@code de.hauschel.arknet.report} class outside its adapters. Rule 12 is the one
  * rule that does not need the exercise: it turns red on any class in the kernel package whose
  * name is not on its list, which is the whole of what it claims.</p>
  *
@@ -125,7 +127,10 @@ class DependencyRulesTest {
             "UnresolvedReferenceException",
             "SparqlTerms");
 
-    /** The bounded contexts, by their package abbreviation (see CLAUDE.md). */
+    /**
+     * The bounded contexts, by the package abbreviation of each of their components (see
+     * CLAUDE.md); model analysis has two, {@code analysis} and {@code report}.
+     */
     private static final String[] BOUNDED_CONTEXT_PACKAGES = {
             "de.hauschel.arknet.req..",
             "de.hauschel.arknet.ul..",
@@ -134,14 +139,15 @@ class DependencyRulesTest {
             "de.hauschel.arknet.adr..",
             "de.hauschel.arknet.prj..",
             "de.hauschel.arknet.actor..",
-            "de.hauschel.arknet.analysis.."
+            "de.hauschel.arknet.analysis..",
+            "de.hauschel.arknet.report.."
     };
 
     /**
      * The contexts that own a piece of the architecture model, and their vocabulary modules --
      * everything model analysis reads but must not name (rule 13). Deliberately not
-     * {@link #BOUNDED_CONTEXT_PACKAGES}: that set contains model analysis itself, and a rule
-     * cannot ban a context from depending on its own packages.
+     * {@link #BOUNDED_CONTEXT_PACKAGES}: that set contains the components of model analysis
+     * themselves, and a rule cannot ban a context from depending on its own packages.
      */
     private static final String[] MODEL_CONTEXT_PACKAGES = {
             "de.hauschel.arknet.req..",
@@ -152,6 +158,12 @@ class DependencyRulesTest {
             "de.hauschel.arknet.prj..",
             "de.hauschel.arknet.actor..",
             "de.hauschel.arknet.*.shared.."
+    };
+
+    /** The components of model analysis: the evaluation and the store report. */
+    private static final String[] MODEL_ANALYSIS_PACKAGES = {
+            "de.hauschel.arknet.analysis..",
+            "de.hauschel.arknet.report.."
     };
 
     /**
@@ -168,6 +180,7 @@ class DependencyRulesTest {
             "de.hauschel.arknet.prj..",
             "de.hauschel.arknet.actor..",
             "de.hauschel.arknet.analysis..",
+            "de.hauschel.arknet.report..",
             "de.hauschel.arknet.*.shared.."
     };
 
@@ -439,7 +452,9 @@ class DependencyRulesTest {
                             + "an unlisted type in the kernel is a decision nobody made");
 
     /**
-     * Rule 13 -- model analysis names no module of the contexts it reads (ADR-54, ADR-49).
+     * Rule 13 -- model analysis names no module of the contexts it reads (ADR-54, ADR-49), in
+     * either of its components: the evaluation ({@code analysis}) and the store report
+     * ({@code report}).
      *
      * <p>It is the one context that knows the metamodel of every other, and it knows it the only
      * way a context may know a neighbour: as the published language in the store, read through
@@ -457,7 +472,7 @@ class DependencyRulesTest {
     @ArchTest
     static final ArchRule model_analysis_names_no_module_of_the_contexts_it_reads =
             noClasses()
-                    .that().resideInAPackage("de.hauschel.arknet.analysis..")
+                    .that().resideInAnyPackage(MODEL_ANALYSIS_PACKAGES)
                     .should().dependOnClassesThat().resideInAnyPackage(MODEL_CONTEXT_PACKAGES)
                     .because("model analysis owns no resource and reads every context over its "
                             + "published language in the store, never over one of its modules");
@@ -466,7 +481,7 @@ class DependencyRulesTest {
      * Rule 14 -- the one context that never writes stays off the write half of
      * {@code arknet-persistence-support}.
      *
-     * <p>Model analysis is the only bounded context whose core depends on that module: its subject
+     * <p>Model analysis is the only bounded context whose cores depend on that module: its subject
      * is the published language itself, so it speaks the type-independent read model and the
      * {@code Ark*Vocabulary} constants. The module carries more than that, and the same dependency
      * hands a read-only context the SHACL write gate, the write funnel and the SPARQL term
@@ -483,7 +498,7 @@ class DependencyRulesTest {
     @ArchTest
     static final ArchRule model_analysis_stays_off_the_write_half_of_the_persistence_support =
             noClasses()
-                    .that().resideInAPackage("de.hauschel.arknet.analysis..")
+                    .that().resideInAnyPackage(MODEL_ANALYSIS_PACKAGES)
                     .should().dependOnClassesThat(theWriteHalfOfThePersistenceSupport())
                     .because("a context that owns no resource and never writes has no business "
                             + "with the write gate, the write funnel or the SPARQL term "
@@ -601,6 +616,30 @@ class DependencyRulesTest {
                     .because("generic resource access reads label, status and handles from the shapes and "
                             + "the shipped prefixes; the persistence support's defaults name the bounded "
                             + "contexts (ADR-69)");
+
+    /**
+     * Rule 20 -- the core of the store report stays free of Spring, the tool adapter support and
+     * generic resource access.
+     *
+     * <p>The counterpart of rule 18 for the second component of model analysis. Rule 3 keeps RDF
+     * technology out of it and rule 11 the tool adapter support, but no rule keeps a context's
+     * core off Spring: the other cores hold it by their POMs alone. This one renders whole pages,
+     * and the HTTP endpoints and the {@code store_overview} tool that serve them sit one step
+     * away. Generic resource access is named here as well as by rule 17, so that this rule states
+     * on its own what the core may not reach for: the component may reach it from an
+     * out-adapter only, never from its core.</p>
+     */
+    @ArchTest
+    static final ArchRule store_report_core_stays_free_of_spring_tool_support_and_resource_access =
+            noClasses()
+                    .that().resideInAPackage("de.hauschel.arknet.report..")
+                    .and().resideOutsideOfPackage("..adapter..")
+                    .should().dependOnClassesThat().resideInAnyPackage(
+                            "org.springframework..", "de.hauschel.arknet.mcpsupport..",
+                            "de.hauschel.arknet.resource..")
+                    .because("the core of the store report builds and renders the presentation "
+                            + "model; the framework, the transport and the read path through "
+                            + "generic resource access stay in its adapters");
 
     /** Every module of a bounded context: its components' packages and the vocabulary modules. */
     private static String[] boundedContextModulePackages() {

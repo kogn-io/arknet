@@ -11,12 +11,21 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import de.hauschel.arknet.kernel.ResourceId;
 import de.hauschel.arknet.kernel.ProjectId;
+import de.hauschel.arknet.kernel.ResourceId;
+import de.hauschel.arknet.pr.shared.TermRef;
+import de.hauschel.arknet.report.application.HtmlReportRenderer;
+import de.hauschel.arknet.report.domain.Badge;
+import de.hauschel.arknet.report.domain.Block;
+import de.hauschel.arknet.report.domain.BulletItem;
+import de.hauschel.arknet.report.domain.CardLabels;
+import de.hauschel.arknet.report.domain.ModelCard;
+import de.hauschel.arknet.report.domain.ModelSection;
+import de.hauschel.arknet.report.domain.ProseMarkdown;
+import de.hauschel.arknet.report.domain.SectionTitles;
 import de.hauschel.arknet.req.application.port.in.ListRequirements;
 import de.hauschel.arknet.req.domain.AcceptanceCriterion;
 import de.hauschel.arknet.req.domain.Requirement;
-import de.hauschel.arknet.pr.shared.TermRef;
 
 /**
  * Builds the report's requirement cards from the requirements context's read in-port.
@@ -37,14 +46,14 @@ import de.hauschel.arknet.pr.shared.TermRef;
 public final class RequirementCards {
 
     /** The section title, shared with {@link ModelViews}' failure message for this section. */
-    public static final String SECTION_TITLE = "Requirements";
+    public static final String SECTION_TITLE = SectionTitles.REQUIREMENTS;
 
     /**
      * The acceptance-criteria block's label, shared with {@link HtmlReportRenderer#langSources}
      * so it can pair this specific {@link Block.Bullets} list with its own sub-resources rather
      * than another {@link Block.Bullets} list the same card might carry (issue #358).
      */
-    public static final String ACCEPTANCE_CRITERIA_LABEL = "Acceptance criteria";
+    public static final String ACCEPTANCE_CRITERIA_LABEL = CardLabels.ACCEPTANCE_CRITERIA;
 
     private final ListRequirements requirements;
 

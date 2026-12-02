@@ -14,8 +14,11 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import de.hauschel.arknet.kernel.ResourceId;
 import de.hauschel.arknet.analysis.domain.LabelMentions;
+import de.hauschel.arknet.kernel.ResourceId;
+import de.hauschel.arknet.report.domain.Ref;
+import de.hauschel.arknet.report.domain.RichText;
+import de.hauschel.arknet.report.domain.Span;
 import de.hauschel.arknet.ul.domain.Term;
 
 /**

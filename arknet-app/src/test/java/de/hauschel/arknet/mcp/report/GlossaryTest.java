@@ -11,9 +11,12 @@ import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 
-import de.hauschel.arknet.kernel.ResourceId;
-import de.hauschel.arknet.ul.domain.Term;
 import de.hauschel.arknet.dm.shared.TermCode;
+import de.hauschel.arknet.kernel.ResourceId;
+import de.hauschel.arknet.report.domain.Ref;
+import de.hauschel.arknet.report.domain.RichText;
+import de.hauschel.arknet.report.domain.Span;
+import de.hauschel.arknet.ul.domain.Term;
 import de.hauschel.arknet.ul.domain.TermId;
 
 /**

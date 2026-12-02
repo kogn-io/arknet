@@ -11,6 +11,14 @@ import java.util.Objects;
 import de.hauschel.arknet.actor.application.port.in.ListActors;
 import de.hauschel.arknet.actor.domain.Actor;
 import de.hauschel.arknet.kernel.ProjectId;
+import de.hauschel.arknet.report.domain.Badge;
+import de.hauschel.arknet.report.domain.Block;
+import de.hauschel.arknet.report.domain.CardLabels;
+import de.hauschel.arknet.report.domain.ModelCard;
+import de.hauschel.arknet.report.domain.ModelSection;
+import de.hauschel.arknet.report.domain.ProseMarkdown;
+import de.hauschel.arknet.report.domain.RichText;
+import de.hauschel.arknet.report.domain.SectionTitles;
 
 /**
  * Builds the report's actor cards from the actor context's {@link ListActors} in-port.
@@ -33,7 +41,7 @@ import de.hauschel.arknet.kernel.ProjectId;
 public final class ActorCards {
 
     /** The section title, shared with {@link ModelViews}' failure message for this section. */
-    public static final String SECTION_TITLE = "Actors";
+    public static final String SECTION_TITLE = SectionTitles.ACTORS;
 
     private final ListActors actors;
 

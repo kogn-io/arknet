@@ -48,7 +48,7 @@ where the recorded relationships differ from the code.
 | BC-3 | Architecture & Decisions     | ADR, Consequence, ConsideredOption                            | ADR-10                    |
 | BC-4 | Actor                        | Actor, Role                                                   | ADR-36, ADR-37 |
 | BC-5 | Project Registry             | Project, Anchor, language commitment -- supporting context outside the eight lifecycle contexts, upstream of every other | ADR-53 (succeeds ADR-13) |
-| BC-6 | Model Analysis               | no resource of its own; reads every other context: impact analysis, trace matrix, orphans, role/use-case matrix, term co-occurrence, `store_check`, `adr_check`; the HTML report is its target too and still sits in the composition root | ADR-54 |
+| BC-6 | Model Analysis               | no resource of its own; reads every other context: impact analysis, trace matrix, orphans, role/use-case matrix, term co-occurrence, `store_check`, `adr_check`; presents the model as the HTML report, the specification and the digest (`arknet-store-report`, whose renderers it holds; the card sources, `store_overview` and the HTTP endpoints still sit in the composition root) | ADR-54 |
 
 Three core contexts (BC-1..3) are the realised part of the eight-context lifecycle
 target cut (ADR-46); three supporting contexts (BC-4..6) sit outside it, each resting
@@ -92,9 +92,10 @@ the generic read tools; their cores stay for the store report and the comparison
 above its Component(s) -- module schema, no record behind it. The two Bounded
 Contexts with more than one Component, Product &
 Requirements and Domain Modelling, additionally carry a `<bc>-shared` vocabulary
-module (typed codes, the context's one `TermRef`); Architecture & Decisions, Actor,
-Project Registry and Model Analysis hold one Component each and need none.
-Model Analysis is an eighth Component (ADR-54).
+module (typed codes, the context's one `TermRef`); Architecture & Decisions, Actor and
+Project Registry hold one Component each and need none, Model Analysis holds two
+without one. Model Analysis is an eighth Component (ADR-54); the store report is its
+second.
 
 `arknet-product-requirements` is the Maven parent of its two Components
 (`arknet-requirements`, `arknet-use-cases`) and of the vocabulary module
@@ -105,10 +106,11 @@ and the context's one `TermRef`.
 (`arknet-ubiquitous-language`, `arknet-bounded-context`) and of the vocabulary module
 `arknet-domain-modelling-shared`, which holds `TermCode`.
 
-`arknet-architecture-decisions`, `arknet-actor`, `arknet-project-registry` and
-`arknet-model-analysis` are the Maven parents of their one Component each --
-`arknet-adr`, `arknet-actor-register`, `arknet-project` and
-`arknet-model-evaluation`; none carries a vocabulary module (ADR-57).
+`arknet-architecture-decisions`, `arknet-actor` and `arknet-project-registry` are the
+Maven parents of their one Component each -- `arknet-adr`, `arknet-actor-register` and
+`arknet-project`; `arknet-model-analysis` is the Maven parent of its two,
+`arknet-model-evaluation` and `arknet-store-report`. None carries a vocabulary module
+(ADR-57).
 
 `arknet-model-evaluation`'s core holds the traced graph, the store checks and the check
 of the decision corpus, its `-adapter-kogniordf` serves the three out-ports
@@ -149,14 +151,15 @@ The three technical-library modules (`arknet-persistence-support`,
 | Actor                            | (ontology module, no Component)       | arknet-actor-ontology                       |
 | Project Registry                | arknet-project (Maven parent: `arknet-project-registry`) | -core, -adapter-kogniordf, -adapter-mcp (the project tools and the backup `project_export`) |
 | Project Registry                | (ontology module)                     | arknet-project-registry-ontology            |
-| Model Analysis                   | arknet-model-evaluation (Maven parent: `arknet-model-analysis`) | -core, -adapter-kogniordf, -adapter-mcp (an -adapter-html follows with the report, #642) |
+| Model Analysis                   | arknet-model-evaluation (Maven parent: `arknet-model-analysis`) | -core, -adapter-kogniordf, -adapter-mcp |
+| Model Analysis                   | arknet-store-report (Maven parent: `arknet-model-analysis`) | -core (presentation model and renderers; its adapters follow with the move of the card sources, `store_overview` and the HTTP endpoints, #747) |
 | (none, ADR-69)                   | arknet-resource-access (Maven parent: itself, directly under the root) | -core, -adapter-kogniordf, -adapter-mcp |
 
 Outside every Bounded Context:
 
 | Role in the schema                 | Module                          | Note |
 |------------------------------------|---------------------------------|------|
-| Application (composition root)     | arknet-app                      | Spring Boot daemon; carries the type-independent tool `store_overview` and its HTML report, which composes the in-ports of every context; their target is Model Analysis (ADR-54, #747, #642). `project_export` belongs to the Project Registry |
+| Application (composition root)     | arknet-app                      | Spring Boot daemon; carries the type-independent tool `store_overview` and the card sources of its HTML report, which compose the in-ports of every context, and calls the renderers in `arknet-store-report-core`; their target is Model Analysis (ADR-54, #747, #642). `project_export` belongs to the Project Registry |
 | Shared Kernel                      | arknet-shared-kernel            | ADR-56: ProjectId, ResourceId + factory, CodeCounter/CodeAssignment, LanguageTag, DisplayLocale, LocalizedLiteral. `DependencyRulesTest` rule 12 lists the admitted terms, so a new type in the package turns a test red |
 | Technical library                  | arknet-persistence-support      | Under the `arknet-support` aggregator. SHACL gate, the versioned write path VersionedWriteFunnel (draft, publish and tombstone over kognio-rdf rdf-versioning, one content graph per project dataset), vocabulary constants, ExportMetadata (the envelope of every `project_export` dump) and the type-independent read path over a project's dataset (StoreReader, the triple read model, Prefixes, HandleResolver, ResourceRenderer) -- no model term, hence neither Shared Kernel nor vocabulary |
 | Technical library                  | arknet-mcp-support              | Under the `arknet-support` aggregator. Support of the driving MCP adapters and the composition root: ProjectResolver/ResolvedProject, StaleTranslationHint/FieldLanguageLookup, WriteResponse, ToolParameterDescriptions, FileNameSanitizer. No core and no vocabulary module depends on it (rule 11) |
@@ -175,7 +178,10 @@ As built (from the POMs):
   `arknet-persistence-support`, because its subject is the published language itself --
   the type-independent read model and the `Ark*Vocabulary` constants are what a snapshot
   of that language is made of. It uses nothing of kognio-rdf (`DependencyRulesTest`
-  rule 3) and nothing of the module's write half (rule 14).
+  rule 3) and nothing of the module's write half (rule 14). `arknet-store-report-core`
+  names it for the same reason (the raw view and the digest render a store snapshot),
+  under the same two rules and rule 20 (no Spring, no tool support, no generic resource
+  access).
 - Every `-adapter-kogniordf` depends on its own core and `arknet-persistence-support`,
   the writing ones additionally on their own context's ontology module; on no neighbouring module. It resolves neighbour codes
   by SPARQL in the neighbour's graph (Published Language).
@@ -206,7 +212,7 @@ a module of another; for the driving adapters this already holds.
 | `core` per Component, framework-free          | present                                              |
 | one adapter per technology per Component      | present (kogniordf, mcp)                             |
 | `<bc>-shared` once ownerless identities exist | built for both contexts that need one: `arknet-product-requirements-shared` (RequirementCode, ConstraintCode, TermRef) and `arknet-domain-modelling-shared` (TermCode) |
-| Application outside every Bounded Context     | present (arknet-app); it holds no evaluation; besides the wiring it carries the type-independent tool `store_overview` and the HTML report, which move to Model Analysis (ADR-54, #747, #642) |
+| Application outside every Bounded Context     | present (arknet-app); it holds no evaluation; besides the wiring it carries the type-independent tool `store_overview` and the card sources of the HTML report, which move to Model Analysis (ADR-54, #747, #642); the renderers already sit there (`arknet-store-report-core`) |
 | dependency rules as a checker                 | partial: ArchUnit carries the rule that no module of a Component depends on a module of another for Product & Requirements and Domain Modelling, plus that a driving adapter sees only in-ports and domain types, that a `<bc>-shared` hangs on nothing but the Shared Kernel, that no core or vocabulary module reaches into `arknet-mcp-support`, that the Shared Kernel holds exactly the terms ADR-56 admits, and that Model Analysis names no module of the contexts it reads; the other contexts still borrow in-ports (ADR-49); generic resource access names no module of a context, only the composition root names it, and its core stays free of RDF4J and Spring, with a scan of its class files for any namespace of the model |
 | extension stages (starter, bom, adapter-events) | no trigger met -- correctly absent                 |
 
@@ -224,8 +230,8 @@ a module of another; for the driving adapters this already holds.
 
 ## 7. What moves this file
 
-- #642: the HTML report leaves the composition root into an
-  `-adapter-html` of Model Analysis, with its read model separated from its rendering,
+- #642, #747: the HTML report leaves the composition root into `arknet-store-report`,
+  the second Component of Model Analysis, with its read model separated from its rendering,
   which is what ends the report's borrowed in-ports into every context (ADR-49,
   ADR-70). Sections 3 to 5 then describe one shape instead of two.
 - #77: the building-block view moves into the store; this file goes away. Before

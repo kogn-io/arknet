@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Fred Hauschel
 
-package de.hauschel.arknet.mcp.report;
+package de.hauschel.arknet.report.domain;
 
 import java.util.List;
 import java.util.Objects;
@@ -11,7 +11,7 @@ import java.util.Objects;
  * carries.
  *
  * <p>Splitting happens in the card builders, which know both the text and the model's edges
- * ({@link Glossary#markUp}); the renderer only decides what a span <em>looks</em> like. That is
+ * ({@code Glossary.markUp}); the renderer only decides what a span <em>looks</em> like. That is
  * the same division of labour {@link Block} rests on, and the reason a future Vaadin review UI
  * can become a second renderer without a second text analysis.</p>
  *
@@ -37,7 +37,7 @@ public record RichText(String text, List<Span> spans) {
 
     /**
      * Spans that consumed nothing, so the source text is what they concatenate to - the shape
-     * every markup pass that only splits a text ({@link Glossary#markUp}, {@link CodeReferences})
+     * every markup pass that only splits a text ({@code Glossary.markUp}, {@code CodeReferences})
      * produces.
      *
      * @param spans the runs in reading order

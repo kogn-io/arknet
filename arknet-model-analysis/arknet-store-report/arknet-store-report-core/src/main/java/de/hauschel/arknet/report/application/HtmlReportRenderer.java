@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Fred Hauschel
 
-package de.hauschel.arknet.mcp.report;
+package de.hauschel.arknet.report.application;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -22,22 +22,35 @@ import java.util.stream.Collectors;
 import de.hauschel.arknet.kernel.DisplayLocale;
 import de.hauschel.arknet.kernel.LanguageTag;
 import de.hauschel.arknet.kernel.ProjectId;
+import de.hauschel.arknet.persistence.ArkarchVocabulary;
+import de.hauschel.arknet.persistence.ArkdddVocabulary;
+import de.hauschel.arknet.persistence.ArknetVocabulary;
+import de.hauschel.arknet.persistence.ArkreqVocabulary;
 import de.hauschel.arknet.persistence.Prefixes;
 import de.hauschel.arknet.persistence.RdfNode;
 import de.hauschel.arknet.persistence.StoreResource;
 import de.hauschel.arknet.persistence.StoreSnapshot;
 import de.hauschel.arknet.persistence.Triple;
-import de.hauschel.arknet.persistence.ArknetVocabulary;
-import de.hauschel.arknet.persistence.ArkarchVocabulary;
-import de.hauschel.arknet.persistence.ArkdddVocabulary;
-import de.hauschel.arknet.persistence.ArkreqVocabulary;
+import de.hauschel.arknet.report.domain.Badge;
+import de.hauschel.arknet.report.domain.Block;
+import de.hauschel.arknet.report.domain.BulletItem;
+import de.hauschel.arknet.report.domain.CardLabels;
+import de.hauschel.arknet.report.domain.FlowStep;
+import de.hauschel.arknet.report.domain.ModelCard;
+import de.hauschel.arknet.report.domain.ModelSection;
+import de.hauschel.arknet.report.domain.ProseMarkdown;
+import de.hauschel.arknet.report.domain.ProsePart;
+import de.hauschel.arknet.report.domain.Ref;
+import de.hauschel.arknet.report.domain.ReportSections;
+import de.hauschel.arknet.report.domain.RichText;
+import de.hauschel.arknet.report.domain.Span;
 
 /**
  * Renders the self-contained human HTML report for {@code store_overview}: a single file with
  * inline CSS and JS and no external dependencies.
  *
  * <p><strong>Model-shaped, not triple-shaped.</strong> The report's skeleton is one section per
- * bounded context ({@link ModelViews}), each holding {@link ModelCard}s built from that
+ * bounded context ({@code ModelViews}), each holding {@link ModelCard}s built from that
  * context's own domain objects: a use case reads as a goal with a numbered flow, a requirement
  * as a statement with acceptance criteria, a term as a definition. The flat
  * {@code SELECT ?s ?p ?o} snapshot is still the report's safety net, but no longer its
@@ -53,7 +66,7 @@ import de.hauschel.arknet.persistence.ArkreqVocabulary;
  * <em>not</em> suppressed - an orphan is exactly what this report should surface. Since issue
  * #297, {@code arkreq:AcceptanceCriterion} resources reached from a requirement's own
  * {@code arkreq:acceptanceCriterion} edge get the same treatment, for the same reason: every
- * requirement carries at least one, and {@link RequirementCards} already renders their text as
+ * requirement carries at least one, and {@code RequirementCards} already renders their text as
  * bullets inside the requirement's own card.</p>
  */
 public final class HtmlReportRenderer {
@@ -139,7 +152,7 @@ public final class HtmlReportRenderer {
      * suppressions above it is reached backwards: from the relationship's own
      * {@code arkddd:upstream}/{@code arkddd:downstream} edge to a carded context, not from a
      * carded resource's own outgoing edge to it. Inlined into that context's "Context map" block
-     * ({@link BoundedContextCards}) instead of shown as a raw resource (issue #570, mirroring
+     * ({@code BoundedContextCards}) instead of shown as a raw resource (issue #570, mirroring
      * {@link #ACCEPTANCE_CRITERION_TYPE}'s suppression).
      */
     private static final String CONTEXT_RELATIONSHIP_TYPE = ArkdddVocabulary.CONTEXT_RELATIONSHIP_TYPE;
@@ -184,7 +197,7 @@ public final class HtmlReportRenderer {
             final Optional<String> description,
             final StoreSnapshot snapshot,
             final String digest,
-            final ModelViews.Views views,
+            final ReportSections views,
             final DisplayLocale displayLocale) {
         Objects.requireNonNull(projectId, "projectId");
         Objects.requireNonNull(label, "label");
@@ -687,7 +700,7 @@ public final class HtmlReportRenderer {
      *
      * <p>Only the active language carries {@code activeHtml} (which may itself hold glossary
      * markup); every other language is rendered by {@code inactive} from its own literal. A
-     * variant is <em>not</em> re-run through {@link Glossary#markUp}, since that would need that
+     * variant is <em>not</em> re-run through {@code Glossary.markUp}, since that would need that
      * language's own term labels, a related but separate concern; it is run through
      * {@link ProseMarkdown} though, because the accepted markup subset is the same in every
      * language, and showing raw asterisks after a language switch would look like the switch
@@ -736,8 +749,8 @@ public final class HtmlReportRenderer {
      * matched against each other's positions (issue #358: before this, a second bullet list
      * would either collide with the first's positions or, if the two happened not to collide,
      * silently borrow the wrong sub-resource). The label is a fixed, shared constant between a
-     * card builder ({@link RequirementCards#ACCEPTANCE_CRITERIA_LABEL}, {@link
-     * UseCaseCards#EXTENSIONS_LABEL}, {@link AdrCards#CONSEQUENCES_LABEL}, {@link
+     * card builder ({@code CardLabels.ACCEPTANCE_CRITERIA}, {@link
+     * UseCaseCards#EXTENSIONS_LABEL}, {@code CardLabels.CONSEQUENCES}, {@link
      * AdrCards#CONSIDERED_OPTIONS_LABEL} - issue #382 is the "future pair" this javadoc already
      * anticipated, an ADR card carrying both at once) and this renderer, not a guess back from the
      * rendered text - the same "known key beats a text-equality guess" choice {@link
@@ -803,10 +816,10 @@ public final class HtmlReportRenderer {
         collectPositioned(card, bySubject, CONSIDERED_OPTION_EDGE, ArknetVocabulary.POSITION, OPTION_RATIONALE,
                 ArkarchVocabulary.NAME, consideredOptions);
         final Map<String, Map<Integer, SubResource>> bullets = new LinkedHashMap<>();
-        bullets.put(UseCaseCards.EXTENSIONS_LABEL, unambiguous(extensions));
-        bullets.put(RequirementCards.ACCEPTANCE_CRITERIA_LABEL, unambiguous(acceptanceCriteria));
-        bullets.put(AdrCards.CONSEQUENCES_LABEL, unambiguous(consequences));
-        bullets.put(AdrCards.CONSIDERED_OPTIONS_LABEL, unambiguous(consideredOptions));
+        bullets.put(CardLabels.EXTENSIONS, unambiguous(extensions));
+        bullets.put(CardLabels.ACCEPTANCE_CRITERIA, unambiguous(acceptanceCriteria));
+        bullets.put(CardLabels.CONSEQUENCES, unambiguous(consequences));
+        bullets.put(CardLabels.CONSIDERED_OPTIONS, unambiguous(consideredOptions));
         return new LangSources(unambiguous(flow), bullets);
     }
 
@@ -977,7 +990,7 @@ public final class HtmlReportRenderer {
      * model holds a relationship that nobody ever recorded.</p>
      *
      * <p>A business code naming another card ({@link Span.CodeRef}, marked up across sections by
-     * {@link CodeReferences}) becomes a link to it, carrying that card's title as its tooltip -
+     * {@code CodeReferences}) becomes a link to it, carrying that card's title as its tooltip -
      * "see ADR-3" is navigable, and says what ADR-3 is without the reader leaving the
      * sentence.</p>
      *

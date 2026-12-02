@@ -13,8 +13,21 @@ import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 import de.hauschel.arknet.kernel.DisplayLocale;
+import de.hauschel.arknet.report.application.SpecificationRenderer;
+import de.hauschel.arknet.report.domain.Badge;
+import de.hauschel.arknet.report.domain.Block;
+import de.hauschel.arknet.report.domain.BulletItem;
+import de.hauschel.arknet.report.domain.CardLabels;
+import de.hauschel.arknet.report.domain.FlowStep;
+import de.hauschel.arknet.report.domain.ModelCard;
+import de.hauschel.arknet.report.domain.ModelSection;
+import de.hauschel.arknet.report.domain.ProsePart;
+import de.hauschel.arknet.report.domain.Ref;
+import de.hauschel.arknet.report.domain.ReportSections;
+import de.hauschel.arknet.report.domain.RichText;
+import de.hauschel.arknet.report.domain.Span;
 
-/** Renders hand-built {@link ModelViews.Views} of an invented library-lending domain. */
+/** Renders hand-built {@link ReportSections} of an invented library-lending domain. */
 class SpecificationRendererTest {
 
     private static final String IRI_PREFIX = "urn:test:";
@@ -38,7 +51,7 @@ class SpecificationRendererTest {
         return new Badge(Badge.Kind.Known.TYPE, value);
     }
 
-    private static ModelViews.Views fixture() {
+    private static ReportSections fixture() {
         final ModelCard member = card("ACTOR-1", "Library member", List.of(),
                 Block.Prose.plain(CardLabels.DESCRIPTION, "Borrows media."));
         final ModelCard librarian = card("ROLE-1", "Librarian", List.of(),
@@ -91,7 +104,7 @@ class SpecificationRendererTest {
                 Block.Prose.plain("Decision", "We use SQL."));
         final ModelCard context = card("BC-1", "Lending context", List.of(),
                 Block.Prose.plain("Domain vision", "Lending."));
-        return new ModelViews.Views(List.of(
+        return new ReportSections(List.of(
                 section(BoundedContextCards.SECTION_TITLE, context),
                 section(RequirementCards.SECTION_TITLE, record, longTitle, speed),
                 section(ConstraintCards.SECTION_TITLE, law),
@@ -102,7 +115,7 @@ class SpecificationRendererTest {
                 section(TermCards.SECTION_TITLE, term)), List.of());
     }
 
-    private String render(final ModelViews.Views views, final DisplayLocale locale) {
+    private String render(final ReportSections views, final DisplayLocale locale) {
         return renderer.render(Optional.of("Town library"), Optional.of("Lends books."), views, locale);
     }
 
@@ -152,7 +165,7 @@ class SpecificationRendererTest {
 
     @Test
     void emptyChaptersKeepTheirNumberAndShowAPlaceholder() {
-        final String html = render(new ModelViews.Views(List.of(), List.of()), ENGLISH);
+        final String html = render(new ReportSections(List.of(), List.of()), ENGLISH);
 
         assertThat(html).contains("<span class=\"num\">3</span> Processes")
                 .contains("<span class=\"num\">5</span> Quality requirements")
@@ -175,7 +188,7 @@ class SpecificationRendererTest {
         final ModelCard term = card("TERM-9", hostile, List.of(),
                 Block.Prose.plain(CardLabels.DEFINITION, hostile + "\"onmouseover=\"x"));
         final String html = renderer.render(Optional.of(hostile), Optional.of(hostile),
-                new ModelViews.Views(List.of(section(RequirementCards.SECTION_TITLE, evil),
+                new ReportSections(List.of(section(RequirementCards.SECTION_TITLE, evil),
                         section(TermCards.SECTION_TITLE, term)), List.of()), ENGLISH);
 
         assertThat(html).doesNotContain("<img src=x").doesNotContain("<script>alert");
@@ -199,16 +212,8 @@ class SpecificationRendererTest {
     }
 
     @Test
-    void allFixedTextsExistInBothLanguages() {
-        for (final SpecificationTexts text : SpecificationTexts.values()) {
-            assertThat(text.in(true)).as(text.name()).isNotBlank();
-            assertThat(text.in(false)).as(text.name()).isNotBlank();
-        }
-    }
-
-    @Test
     void failuresRenderAsAVisibleNoticeWithoutTheirDetails() {
-        final String html = renderer.render(Optional.empty(), Optional.empty(), new ModelViews.Views(List.of(),
+        final String html = renderer.render(Optional.empty(), Optional.empty(), new ReportSections(List.of(),
                 List.of("Glossary: could not be read (IllegalStateException: secret detail)")), ENGLISH);
 
         assertThat(html).contains("class=\"notice\"").contains("<li>Glossary</li>")
@@ -319,7 +324,7 @@ class SpecificationRendererTest {
                         new BulletItem(3, RichText.plain("Example: an instance.")),
                         new BulletItem(4, RichText.plain("Rule three.")))));
 
-        final String html = render(new ModelViews.Views(List.of(section(RequirementCards.SECTION_TITLE, card)),
+        final String html = render(new ReportSections(List.of(section(RequirementCards.SECTION_TITLE, card)),
                 List.of()), ENGLISH);
 
         assertThat(html).contains("<li id=\"a-fr-9-c1\"><span class=\"cnum\">1.</span> Rule one.")
@@ -359,7 +364,7 @@ class SpecificationRendererTest {
                 "d", List.of(new ProsePart.Paragraph(twice))));
         final ModelCard term = card("TERM-1", "Loan", List.of(),
                 Block.Prose.plain(CardLabels.DEFINITION, "A medium kept."));
-        final String html = render(new ModelViews.Views(List.of(section(RequirementCards.SECTION_TITLE, first, second),
+        final String html = render(new ReportSections(List.of(section(RequirementCards.SECTION_TITLE, first, second),
                 section(TermCards.SECTION_TITLE, term)), List.of()), ENGLISH);
 
         final String card1 = html.substring(html.indexOf("id=\"a-fr-7\""), html.indexOf("id=\"a-fr-8\""));

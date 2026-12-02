@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Fred Hauschel
 
-package de.hauschel.arknet.mcp.report;
+package de.hauschel.arknet.report.domain;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -26,7 +26,7 @@ import java.util.function.Function;
  *
  * <p><strong>Why here and not in a renderer.</strong> {@link Block} is a closed vocabulary of
  * shapes: the card builder decides the shape, the renderer decides the look. Parsing in
- * {@link HtmlReportRenderer} would put the author's structure behind one output channel, and a
+ * {@code HtmlReportRenderer} would put the author's structure behind one output channel, and a
  * future Vaadin review UI would have to re-derive it. The store literal itself stays raw -
  * nothing is rewritten on write, and {@code project_export} is untouched.</p>
  *
@@ -35,7 +35,7 @@ import java.util.function.Function;
  * is the accepted price - the alternative would be a write-time gate on prose, which is a much
  * bigger promise than "structure renders".</p>
  */
-final class ProseMarkdown {
+public final class ProseMarkdown {
 
     private static final char EMPHASIS = '*';
     private static final char CODE = '`';
@@ -54,7 +54,7 @@ final class ProseMarkdown {
      *               edges to compare against
      * @return the block; its {@link Block.Prose#source()} is {@code source} unchanged
      */
-    static Block.Prose prose(final String label, final String source, final Function<String, RichText> inline) {
+    public static Block.Prose prose(final String label, final String source, final Function<String, RichText> inline) {
         Objects.requireNonNull(source, "source");
         return new Block.Prose(label, source, parts(source, inline));
     }
@@ -66,7 +66,7 @@ final class ProseMarkdown {
      * @param inline how to mark up a run of plain text
      * @return the parts in reading order; never empty for a non-blank {@code source}
      */
-    static List<ProsePart> parts(final String source, final Function<String, RichText> inline) {
+    public static List<ProsePart> parts(final String source, final Function<String, RichText> inline) {
         Objects.requireNonNull(source, "source");
         Objects.requireNonNull(inline, "inline");
         final List<ProsePart> parts = new ArrayList<>();
@@ -102,7 +102,7 @@ final class ProseMarkdown {
      * @param inline how to mark up a run of plain text
      * @return the marked-up text, carrying {@code source} as its {@link RichText#text()}
      */
-    static RichText inline(final String source, final Function<String, RichText> inline) {
+    public static RichText inline(final String source, final Function<String, RichText> inline) {
         Objects.requireNonNull(source, "source");
         Objects.requireNonNull(inline, "inline");
         return new RichText(source, spans(source, inline));

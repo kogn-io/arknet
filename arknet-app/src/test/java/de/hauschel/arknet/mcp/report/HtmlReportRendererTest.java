@@ -23,6 +23,18 @@ import de.hauschel.arknet.persistence.Prefixes;
 import de.hauschel.arknet.persistence.RdfNode;
 import de.hauschel.arknet.persistence.StoreSnapshot;
 import de.hauschel.arknet.persistence.Triple;
+import de.hauschel.arknet.report.application.HtmlReportRenderer;
+import de.hauschel.arknet.report.domain.Badge;
+import de.hauschel.arknet.report.domain.Block;
+import de.hauschel.arknet.report.domain.BulletItem;
+import de.hauschel.arknet.report.domain.FlowStep;
+import de.hauschel.arknet.report.domain.ModelCard;
+import de.hauschel.arknet.report.domain.ModelSection;
+import de.hauschel.arknet.report.domain.ProseMarkdown;
+import de.hauschel.arknet.report.domain.Ref;
+import de.hauschel.arknet.report.domain.ReportSections;
+import de.hauschel.arknet.report.domain.RichText;
+import de.hauschel.arknet.report.domain.Span;
 
 /**
  * The report renders the model the way it was authored, and still cannot lose anything the
@@ -151,7 +163,7 @@ class HtmlReportRendererTest {
                 iri(FR_1, ARKREQ + "acceptanceCriterion", ac),
                 iri(ac, RDF_TYPE, ARKREQ + "AcceptanceCriterion"),
                 literal(ac, ARKREQ + "criterionText", "Bestellung ist abgeschlossen")));
-        final ModelViews.Views views = new ModelViews.Views(
+        final ReportSections views = new ReportSections(
                 List.of(), List.of("Requirements: could not be read (IllegalStateException: store closed)"));
 
         final String html = renderer.render(PROJECT, Optional.empty(), Optional.empty(), snapshot, "digest", views, DisplayLocale.DEFAULT);
@@ -209,7 +221,7 @@ class HtmlReportRendererTest {
                 iri(adr, ARKARCH + "consideredOption", option),
                 iri(option, RDF_TYPE, ARKARCH + "ConsideredOption"),
                 literal(option, ARKARCH + "rationale", "Zu aufwendig")));
-        final ModelViews.Views views = new ModelViews.Views(
+        final ReportSections views = new ReportSections(
                 List.of(), List.of("Architecture Decisions: could not be read (IllegalStateException: store closed)"));
 
         final String html = renderer.render(PROJECT, Optional.empty(), Optional.empty(), snapshot, "digest", views, DisplayLocale.DEFAULT);
@@ -266,7 +278,7 @@ class HtmlReportRendererTest {
                 iri(relationship, RDF_TYPE, ARKDDD + "ContextRelationship"),
                 iri(relationship, ARKDDD + "upstream", bc1),
                 iri(relationship, ARKDDD + "downstream", bc2)));
-        final ModelViews.Views views = new ModelViews.Views(
+        final ReportSections views = new ReportSections(
                 List.of(), List.of("Bounded Contexts: could not be read (IllegalStateException: store closed)"));
 
         final String html = renderer.render(PROJECT, Optional.empty(), Optional.empty(), snapshot, "digest", views, DisplayLocale.DEFAULT);
@@ -394,7 +406,7 @@ class HtmlReportRendererTest {
     /** A section that could not be read is stated, not silently dropped - a missing section reads as "empty store". */
     @Test
     void showsSectionFailuresInsteadOfPretendingTheStoreIsEmpty() {
-        final ModelViews.Views views = new ModelViews.Views(
+        final ReportSections views = new ReportSections(
                 List.of(), List.of("Use Cases: could not be read (IllegalStateException: store closed)"));
 
         final String html = renderer.render(PROJECT, Optional.empty(), Optional.empty(), snapshot(), "digest", views, DisplayLocale.DEFAULT);
@@ -410,7 +422,7 @@ class HtmlReportRendererTest {
      */
     @Test
     void keepsUseCaseStepsInOtherResourcesWhenTheUseCasesSectionItselfFailed() {
-        final ModelViews.Views views = new ModelViews.Views(
+        final ReportSections views = new ReportSections(
                 List.of(), List.of("Use Cases: could not be read (IllegalStateException: store closed)"));
 
         final String html = renderer.render(PROJECT, Optional.empty(), Optional.empty(), snapshot(), "digest", views, DisplayLocale.DEFAULT);
@@ -1131,8 +1143,8 @@ class HtmlReportRendererTest {
 
     // --- fixtures --------------------------------------------------------------
 
-    private static ModelViews.Views views(final ModelSection... sections) {
-        return new ModelViews.Views(List.of(sections), List.of());
+    private static ReportSections views(final ModelSection... sections) {
+        return new ReportSections(List.of(sections), List.of());
     }
 
     private static ModelSection useCaseSection() {

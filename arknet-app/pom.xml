@@ -130,6 +130,16 @@
             <version>${project.version}</version>
         </dependency>
 
+        <!-- Store-Report-Hexagon (BC-6, zweite Komponente der Modellanalyse): das
+             Darstellungsmodell des Berichts und die Renderer von /report, /specification und des
+             Digests. Der Kern haengt an keinem Modellkontext; die Kartenquellen, store_overview
+             und die HTTP-Endpunkte liegen im Composition Root. -->
+        <dependency>
+            <groupId>de.hauschel.arknet</groupId>
+            <artifactId>arknet-store-report-core</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+
         <!-- Generischer Ressourcenzugriff (ADR-69, ausserhalb jedes Bounded Context): describe und
              submit ueber die Ressourcen aller Kontexte. In-Adapter mit @McpTool-Beans + Out-Adapter
              ueber den geteilten DatasetLifecycle; der einzige Schreibweg des Modells. -->

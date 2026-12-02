@@ -8,6 +8,13 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 
+import de.hauschel.arknet.report.domain.Block;
+import de.hauschel.arknet.report.domain.CardLabels;
+import de.hauschel.arknet.report.domain.ModelCard;
+import de.hauschel.arknet.report.domain.ModelSection;
+import de.hauschel.arknet.report.domain.ProseMarkdown;
+import de.hauschel.arknet.report.domain.RichText;
+import de.hauschel.arknet.report.domain.SectionTitles;
 import de.hauschel.arknet.ul.domain.Term;
 
 /**
@@ -25,7 +32,7 @@ import de.hauschel.arknet.ul.domain.Term;
 public final class TermCards {
 
     /** The section title, shared with {@link ModelViews}' failure message for this section. */
-    public static final String SECTION_TITLE = "Glossary";
+    public static final String SECTION_TITLE = SectionTitles.GLOSSARY;
 
     private TermCards() {
     }

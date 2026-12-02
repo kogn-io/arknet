@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Fred Hauschel
 
-package de.hauschel.arknet.mcp.report;
+package de.hauschel.arknet.report.application;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -20,10 +20,23 @@ import java.util.Optional;
 import java.util.Set;
 
 import de.hauschel.arknet.kernel.DisplayLocale;
+import de.hauschel.arknet.report.domain.Badge;
+import de.hauschel.arknet.report.domain.Block;
+import de.hauschel.arknet.report.domain.BulletItem;
+import de.hauschel.arknet.report.domain.CardLabels;
+import de.hauschel.arknet.report.domain.FlowStep;
+import de.hauschel.arknet.report.domain.ModelCard;
+import de.hauschel.arknet.report.domain.ProseMarkdown;
+import de.hauschel.arknet.report.domain.ProsePart;
+import de.hauschel.arknet.report.domain.Ref;
+import de.hauschel.arknet.report.domain.ReportSections;
+import de.hauschel.arknet.report.domain.RichText;
+import de.hauschel.arknet.report.domain.SectionTitles;
+import de.hauschel.arknet.report.domain.Span;
 
 /**
  * Renders the project model as a business-reader specification: numbered chapters, prose instead
- * of cards, no technical internals. The second consumer of {@link ModelViews.Views}, next to
+ * of cards, no technical internals. The second consumer of {@link ReportSections}, next to
  * {@link HtmlReportRenderer}.
  *
  * <p><strong>What it takes from the presentation model.</strong> Cards are picked by their
@@ -85,7 +98,7 @@ public final class SpecificationRenderer {
     public String render(
             final Optional<String> label,
             final Optional<String> description,
-            final ModelViews.Views views,
+            final ReportSections views,
             final DisplayLocale displayLocale) {
         Objects.requireNonNull(label, "label");
         Objects.requireNonNull(description, "description");
@@ -156,7 +169,7 @@ public final class SpecificationRenderer {
         private final boolean german;
         private final Optional<String> label;
         private final Optional<String> description;
-        private final ModelViews.Views views;
+        private final ReportSections views;
 
         private final List<ModelCard> actors;
         private final List<ModelCard> roles;
@@ -174,19 +187,19 @@ public final class SpecificationRenderer {
         private final Set<String> linkedTerms = new HashSet<>();
 
         Page(final boolean german, final Optional<String> label, final Optional<String> description,
-                final ModelViews.Views views) {
+                final ReportSections views) {
             this.german = german;
             this.label = label;
             this.description = description;
             this.views = views;
-            this.actors = cards(ActorCards.SECTION_TITLE);
-            this.roles = cards(RoleCards.SECTION_TITLE);
-            this.useCases = cards(UseCaseCards.SECTION_TITLE);
-            this.constraints = cards(ConstraintCards.SECTION_TITLE);
-            this.terms = cards(TermCards.SECTION_TITLE).stream()
+            this.actors = cards(SectionTitles.ACTORS);
+            this.roles = cards(SectionTitles.ROLES);
+            this.useCases = cards(SectionTitles.USE_CASES);
+            this.constraints = cards(SectionTitles.CONSTRAINTS);
+            this.terms = cards(SectionTitles.GLOSSARY).stream()
                     .sorted(Comparator.comparing(ModelCard::title, String.CASE_INSENSITIVE_ORDER))
                     .toList();
-            for (final ModelCard card : cards(RequirementCards.SECTION_TITLE)) {
+            for (final ModelCard card : cards(SectionTitles.REQUIREMENTS)) {
                 (isQuality(card) ? quality : functional).add(card);
             }
             indexTargets();
@@ -493,7 +506,7 @@ public final class SpecificationRenderer {
             appendUseCaseRoles(card);
             card.blocks().stream().filter(Block.Flow.class::isInstance).map(Block.Flow.class::cast).findFirst()
                     .ifPresent(this::appendFlow);
-            bulletsOf(card, UseCaseCards.EXTENSIONS_LABEL).ifPresent(extensions -> {
+            bulletsOf(card, CardLabels.EXTENSIONS).ifPresent(extensions -> {
                 openFold(SpecificationTexts.EXTENSIONS, Optional.of(extensions.items().size()),
                         target(card).anchor() + "-extensions");
                 appendBulletList(extensions);
@@ -595,7 +608,7 @@ public final class SpecificationRenderer {
             });
             proseOf(card, CardLabels.QUALITY_CATEGORY)
                     .ifPresent(prose -> labelled(SpecificationTexts.QUALITY_CATEGORY, prose));
-            bulletsOf(card, RequirementCards.ACCEPTANCE_CRITERIA_LABEL).ifPresent(criteria -> {
+            bulletsOf(card, CardLabels.ACCEPTANCE_CRITERIA).ifPresent(criteria -> {
                 final String anchor = target(card).anchor();
                 final long rules = criteria.items().stream().filter(item -> !isExample(item)).count();
                 openFold(SpecificationTexts.ACCEPTANCE, Optional.of((int) rules), anchor + "-criteria");

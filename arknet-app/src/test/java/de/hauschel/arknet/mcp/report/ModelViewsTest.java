@@ -24,16 +24,19 @@ import de.hauschel.arknet.bc.domain.BoundedContext;
 import de.hauschel.arknet.bc.domain.BoundedContextCode;
 import de.hauschel.arknet.bc.domain.BoundedContextId;
 import de.hauschel.arknet.bc.domain.Subdomain;
-import de.hauschel.arknet.kernel.ResourceId;
+import de.hauschel.arknet.dm.shared.TermCode;
 import de.hauschel.arknet.kernel.ProjectId;
+import de.hauschel.arknet.kernel.ResourceId;
+import de.hauschel.arknet.pr.shared.ConstraintCode;
+import de.hauschel.arknet.pr.shared.RequirementCode;
+import de.hauschel.arknet.report.domain.ModelSection;
+import de.hauschel.arknet.report.domain.ReportSections;
 import de.hauschel.arknet.req.domain.AcceptanceCriterion;
 import de.hauschel.arknet.req.domain.Constraint;
-import de.hauschel.arknet.pr.shared.ConstraintCode;
 import de.hauschel.arknet.req.domain.ConstraintId;
 import de.hauschel.arknet.req.domain.ConstraintType;
 import de.hauschel.arknet.req.domain.Priority;
 import de.hauschel.arknet.req.domain.Requirement;
-import de.hauschel.arknet.pr.shared.RequirementCode;
 import de.hauschel.arknet.req.domain.RequirementId;
 import de.hauschel.arknet.req.domain.RequirementStatus;
 import de.hauschel.arknet.req.domain.RequirementType;
@@ -43,7 +46,6 @@ import de.hauschel.arknet.uc.domain.UseCase;
 import de.hauschel.arknet.uc.domain.UseCaseCode;
 import de.hauschel.arknet.uc.domain.UseCaseId;
 import de.hauschel.arknet.ul.domain.Term;
-import de.hauschel.arknet.dm.shared.TermCode;
 import de.hauschel.arknet.ul.domain.TermId;
 
 /**
@@ -68,7 +70,7 @@ class ModelViewsTest {
                 emptyActorCards(),
                 emptyRoleCards());
 
-        final ModelViews.Views result = views.of(PROJECT, null);
+        final ReportSections result = views.of(PROJECT, null);
 
         assertThat(result.sections()).extracting(ModelSection::title).containsExactly("Glossary");
         assertThat(result.failures()).singleElement().asString()
@@ -99,7 +101,7 @@ class ModelViewsTest {
                 emptyActorCards(),
                 emptyRoleCards());
 
-        final ModelViews.Views result = views.of(PROJECT, null);
+        final ReportSections result = views.of(PROJECT, null);
 
         assertThat(result.sections()).extracting(ModelSection::title)
                 .containsExactly("Bounded Contexts", "Requirements", "Use Cases");
@@ -123,7 +125,7 @@ class ModelViewsTest {
                 emptyActorCards(),
                 emptyRoleCards());
 
-        final ModelViews.Views result = views.of(PROJECT, null);
+        final ReportSections result = views.of(PROJECT, null);
 
         assertThat(result.sections()).extracting(ModelSection::title).containsExactly("Glossary");
         assertThat(result.failures()).isEmpty();
