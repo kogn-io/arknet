@@ -3,9 +3,9 @@
 
 package de.hauschel.arknet.resource.adapter.kogniordf;
 
-import static de.hauschel.arknet.resource.adapter.kogniordf.comparison.Document.document;
-import static de.hauschel.arknet.resource.adapter.kogniordf.comparison.Document.iri;
-import static de.hauschel.arknet.resource.adapter.kogniordf.comparison.Document.text;
+import static de.hauschel.arknet.resource.adapter.kogniordf.Document.document;
+import static de.hauschel.arknet.resource.adapter.kogniordf.Document.iri;
+import static de.hauschel.arknet.resource.adapter.kogniordf.Document.text;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -21,8 +21,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import de.hauschel.arknet.persistence.ArkreqVocabulary;
-import de.hauschel.arknet.resource.adapter.kogniordf.comparison.Document;
-import de.hauschel.arknet.resource.adapter.kogniordf.comparison.Document.Node;
+import de.hauschel.arknet.resource.adapter.kogniordf.Document.Node;
 import de.hauschel.arknet.resource.domain.SubmitRejectedException;
 
 /**

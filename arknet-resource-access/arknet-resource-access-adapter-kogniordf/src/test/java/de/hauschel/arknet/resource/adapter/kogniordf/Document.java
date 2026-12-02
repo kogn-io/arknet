@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Fred Hauschel
 
-package de.hauschel.arknet.resource.adapter.kogniordf.comparison;
+package de.hauschel.arknet.resource.adapter.kogniordf;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -13,7 +13,7 @@ import de.hauschel.arknet.resource.domain.ArkresVocabulary;
 /**
  * A {@code submit} document built from IRI constants, never from Turtle text with prefixes: every
  * class and property a case names comes from an {@code Ark*Vocabulary} constant, so renaming a
- * vocabulary term (kogn-io/arknet#745) renames it in every comparison case as well.
+ * vocabulary term (kogn-io/arknet#745) renames it in every test that builds a document as well.
  *
  * <p>Each activity is rendered as one Turtle statement over full IRIs; a created resource is the
  * blank node {@code _:new<n>}, a nested node (a child) a {@code [ ... ]} blank node.</p>

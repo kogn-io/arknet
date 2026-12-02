@@ -136,10 +136,10 @@ Welche Regel der typgenauen Kerne als Shape, als Regeldatum, als Garantie der En
 Die Regeltests je Kontext (`ProductRequirementsRulesRealStoreTest`, `DomainModellingRulesRealStoreTest`, `ArchitectureDecisionsRulesRealStoreTest`, `ActorRulesRealStoreTest`) reichen je Regel ein Dokument, das sie bricht, gegen einen echten Store ein und pruefen, dass `submit` ablehnt, die Regel nennt und den Store unveraendert laesst; die Statusregeln haelt `StatusTransitionsRealStoreTest` fest, die Vorher/Nachher-Regeln `BeforeAfterRulesRealStoreTest`.
 Dort stehen auch die festgehaltenen Ausnahmen aus Abschnitt 6 von `docs/rules-inventory.md` (`X-3-repoint`, der Actor, der die Actor-Shapes bricht) und die Ablehnungen, in denen `submit` strenger ist als ein Kern es war (`already holds` beim AddTo eines schon gehaltenen Werts, die Gegenrichtung von `skos:related`).
 Der offene Fund `F-bc-1` (dasselbe Tripel zweimal verknuepft ergibt zwei Beziehungen) steht in `SubmitLostUpdateRealStoreConcurrencyTest`.
-`Document` im Paket `..kogniordf.comparison` baut ein `submit`-Dokument aus Java heraus; es nutzen `SubmitRace` und die `Submit*RealStoreConcurrencyTest`.
+`Document` (Testklasse im Paket `..adapter.kogniordf`) baut ein `submit`-Dokument aus Java heraus; es nutzen `SubmitRace` und die `Submit*RealStoreConcurrencyTest`.
 Die Garantien der Engine, fuer die es keine Shape gibt (Code und IRI vergibt der Store, der Typ bleibt, keine Ressource inline, Positionen nummeriert die Engine), haelt `EngineGuaranteesRealStoreTest` fest, die Kanten- und Pflichtfeld-Shapes aller vier Kontexte `EdgeAndRequiredFieldRulesRealStoreTest`.
 
-Die Verschraenkungen zweier Schreiber, die die typgenauen Kerne in ihren `*RealStoreConcurrencyTest` festnageln, haelt `submit` in eigenen Tests fest: ein Schreiber pausiert hinter einem gewaehlten Read in seiner Schreibtransaktion (`PausingBatch`), bis der andere committet hat (`SubmitRace`); geprueft wird die Invariante, kein Graphvergleich.
+Die Verschraenkungen zweier Schreiber, die die typgenauen Kerne bis v0.13.0 in ihren `*RealStoreConcurrencyTest` festnagelten, haelt `submit` in eigenen Tests fest: ein Schreiber pausiert hinter einem gewaehlten Read in seiner Schreibtransaktion (`PausingBatch`), bis der andere committet hat (`SubmitRace`); geprueft wird die Invariante, kein Graphvergleich.
 
 | Kern-Test (Klasse#Methode) | Invariante | submit-Test |
 |---|---|---|
