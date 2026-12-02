@@ -104,7 +104,7 @@ public final class KognioRdfProjectRepositoryFactory {
         return new KognioRdfProjectSelfDescription(lifecycle, buildGate(displayLocale));
     }
 
-    private static DatasetLifecycle persistentLifecycle(Path storageDir) {
+    static DatasetLifecycle persistentLifecycle(Path storageDir) {
         Objects.requireNonNull(storageDir, "storageDir");
         return new DatasetLifecycleRdf4j(DatasetStoreConfig.persistentDefault(), storageDir);
     }

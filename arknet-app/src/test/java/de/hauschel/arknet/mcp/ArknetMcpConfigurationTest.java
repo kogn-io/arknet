@@ -8,8 +8,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.List;
-import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -23,6 +21,7 @@ import de.hauschel.arknet.kernel.ProjectId;
 import de.hauschel.arknet.mcpsupport.ProjectResolver;
 import de.hauschel.arknet.mcpsupport.UnresolvedProjectAnchorException;
 import de.hauschel.arknet.persistence.ArkprjVocabulary;
+import de.hauschel.arknet.resource.adapter.mcp.ResourceReadMcpTools;
 import de.hauschel.arknet.prj.adapter.mcp.ProjectMcpTools;
 import de.hauschel.arknet.prj.application.ProjectService;
 import de.hauschel.arknet.prj.domain.Anchor;
@@ -30,36 +29,16 @@ import de.hauschel.arknet.prj.domain.AnchorType;
 import de.hauschel.arknet.prj.domain.OwnProjectDeletionException;
 import de.hauschel.arknet.prj.domain.Project;
 import de.hauschel.arknet.prj.domain.UnconfirmedProjectDeletionException;
-import de.hauschel.arknet.req.application.RequirementService;
-import de.hauschel.arknet.req.application.port.in.AddRequirement.NewRequirement;
-import de.hauschel.arknet.req.domain.Requirement;
-import de.hauschel.arknet.req.domain.RequirementType;
-import de.hauschel.arknet.ul.application.TermService;
-import de.hauschel.arknet.ul.application.port.in.AddTerm.NewTerm;
-import de.hauschel.arknet.ul.domain.Term;
 
 /**
  * Verifies the composition root wiring in isolation: {@link ArknetMcpConfiguration}
- * must assemble the requirements hexagon (kognio-rdf repository via factory ->
- * service) from just the {@code arknet.rdf.storage} property, and the
- * wired stack must actually persist and read a requirement back.
+ * must assemble the project registry, the resolver and the tool beans from just the
+ * {@code arknet.rdf.storage} property.
  *
  * <p>Uses {@link ApplicationContextRunner} to load only this configuration - the full
  * Spring AI MCP server auto-configuration and its HTTP transport are out of scope here.</p>
  */
 class ArknetMcpConfigurationTest {
-
-    /**
-     * The project the hexagon-wiring tests below write into.
-     *
-     * <p>They used to pin it through the {@code arknet.workspace.id} property, which is gone with
-     * the rest of the derived resolution path. Nothing needs to replace it
-     * here: these tests drive the application services directly, and a service takes the project
-     * as a parameter. The property was only ever pinning the <em>resolver</em>, which these tests
-     * never went through - see {@link #resolvesProjectIdByLookingUpARegisteredAnchor} for the one
-     * that does.</p>
-     */
-    private static final ProjectId PROJECT = new ProjectId("test-project");
 
     @TempDir
     Path storageDir;
@@ -73,47 +52,6 @@ class ArknetMcpConfigurationTest {
 
     private final ApplicationContextRunner contextRunner = new ApplicationContextRunner()
             .withUserConfiguration(ArknetMcpConfiguration.class);
-
-    @Test
-    void wiresRequirementsHexagonFromStoragePropertyAndRoundTrips() {
-        contextRunner
-                .withPropertyValues(
-                        "arknet.rdf.storage=" + storageDir)
-                .run(context -> {
-                    assertThat(context).hasNotFailed();
-                    assertThat(context).hasSingleBean(RequirementService.class);
-
-                    RequirementService service = context.getBean(RequirementService.class);
-                    Requirement created = service.add(PROJECT,
-                            new NewRequirement("Wired via composition root",
-                                    "The composition root shall wire the requirements hexagon.", null,
-                                    RequirementType.FUNCTIONAL, null, null,
-                                    List.of("The requirement round-trips through the store"), null), "en");
-
-                    assertThat(created.code().value()).isEqualTo("FR-1");
-                    assertThat(service.get(PROJECT, created.code(), null))
-                            .isEqualTo(Optional.of(created));
-                });
-    }
-
-    @Test
-    void wiresUbiquitousLanguageHexagonFromStoragePropertyAndRoundTrips() {
-        contextRunner
-                .withPropertyValues(
-                        "arknet.rdf.storage=" + storageDir)
-                .run(context -> {
-                    assertThat(context).hasNotFailed();
-                    assertThat(context).hasSingleBean(TermService.class);
-
-                    TermService service = context.getBean(TermService.class);
-                    Term created = service.add(PROJECT,
-                            new NewTerm("Gutschrift", "Rueckerstattung eines bereits gezahlten Betrags.", null, null), "en");
-
-                    assertThat(created.code().value()).isEqualTo("TERM-1");
-                    assertThat(service.get(PROJECT, created.code(), null))
-                            .isEqualTo(Optional.of(created));
-                });
-    }
 
     /**
      * The project hexagon round-trips through the composition root: a registered
@@ -240,12 +178,13 @@ class ArknetMcpConfigurationTest {
                 .run(context -> {
                     assertThat(context).hasNotFailed();
                     ProjectId legacy = new ProjectId("arknet");
-                    RequirementService requirements = context.getBean(RequirementService.class);
-                    Requirement before = requirements.add(legacy,
-                            new NewRequirement("Written before the registered-anchor model",
-                                    "The system shall keep data written under a derived id reachable.", null,
-                                    RequirementType.FUNCTIONAL, null, null,
-                                    List.of("The requirement survives adoption"), null), "en");
+                    String before = new SubmitSeed(context.getBean(DatasetLifecycle.class)).create(legacy,
+                            "a arkreq:FunctionalRequirement ;"
+                                    + " dcterms:title \"Written before the registered-anchor model\"@en ;"
+                                    + " dcterms:description"
+                                    + " \"The system shall keep data written under a derived id reachable.\"@en ;"
+                                    + " arkreq:acceptanceCriterion [ arknet:position 1 ;"
+                                    + " arkreq:criterionText \"The requirement survives adoption\"@en ]");
 
                     ProjectService projects = context.getBean(ProjectService.class);
                     ProjectResolver resolver = context.getBean(ProjectResolver.class);
@@ -263,10 +202,10 @@ class ArknetMcpConfigurationTest {
                     assertThat(adopted.id()).as("the dataset keeps its identity").isEqualTo(legacy);
                     assertThat(projects.adoptable()).doesNotContain(legacy);
 
-                    ProjectId routed = resolver.resolve("/home/a/DEV/arknet").id();
-                    assertThat(requirements.get(routed, before.code(), null))
+                    assertThat(context.getBean(ResourceReadMcpTools.class)
+                            .resourceGet(null, before, null, null, "/home/a/DEV/arknet"))
                             .as("the data written before adoption reads back through the routing path")
-                            .isEqualTo(Optional.of(before));
+                            .contains(before, "Written before the registered-anchor model");
                 });
     }
 
@@ -292,10 +231,11 @@ class ArknetMcpConfigurationTest {
                             new Anchor(checkout.toString(), AnchorType.PATH), null, null, null, null);
                     Project kept = projects.register("arknet",
                             new Anchor("/home/a/DEV/arknet", AnchorType.PATH), null, null, null, null);
-                    context.getBean(RequirementService.class).add(doomed.id(),
-                            new NewRequirement("Doomed", "This requirement goes with its project.", null,
-                                    RequirementType.FUNCTIONAL, null, null, List.of("It is gone afterwards"), null),
-                            "en");
+                    new SubmitSeed(lifecycle).create(doomed.id(), "a arkreq:FunctionalRequirement ;"
+                            + " dcterms:title \"Doomed\"@en ;"
+                            + " dcterms:description \"This requirement goes with its project.\"@en ;"
+                            + " arkreq:acceptanceCriterion [ arknet:position 1 ;"
+                            + " arkreq:criterionText \"It is gone afterwards\"@en ]");
                     Files.delete(checkout);
 
                     assertThatThrownBy(() -> tools.delete(null, "arknet-plugin", null, null))

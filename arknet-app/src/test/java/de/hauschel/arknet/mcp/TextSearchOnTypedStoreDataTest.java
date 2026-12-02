@@ -7,28 +7,16 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Path;
 import java.util.Arrays;
-import java.util.List;
 import java.util.function.Consumer;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 
-import de.hauschel.arknet.actor.application.RoleService;
-import de.hauschel.arknet.actor.application.port.in.AddRole.NewRole;
-import de.hauschel.arknet.actor.application.port.in.RoleDetail;
 import de.hauschel.arknet.mcp.ResourceReadOnTypedStoreDataTest.Store;
-import de.hauschel.arknet.req.application.RequirementService;
-import de.hauschel.arknet.req.application.port.in.AddRequirement.NewRequirement;
-import de.hauschel.arknet.req.domain.Requirement;
-import de.hauschel.arknet.req.domain.RequirementType;
-import de.hauschel.arknet.uc.application.UseCaseService;
-import de.hauschel.arknet.uc.application.port.in.AddUseCase.NewStep;
-import de.hauschel.arknet.uc.application.port.in.AddUseCase.NewUseCase;
-import de.hauschel.arknet.uc.domain.UseCase;
 
 /**
- * {@code text_search} over data the typed cores wrote and over data written past them, through the
+ * {@code text_search} over data written through {@code submit} and over data written past it, through the
  * beans of {@link ArknetMcpConfiguration}: takes over the end-to-end cases of the search tool from
  * the time it lived in the composition root.
  */
@@ -49,15 +37,17 @@ class TextSearchOnTypedStoreDataTest {
     @Test
     void hitsOnTitleAndRationaleAreGroupedUnderTheSameResource() {
         onStore(store -> {
-            Requirement fr = store.bean(RequirementService.class).add(store.project(), new NewRequirement("Login form",
-                    "The system shall authenticate a user.", "Users must be able to log in securely.",
-                    RequirementType.FUNCTIONAL, null, null, List.of("Nothing to do with the search term"), null),
-                    "en");
+            ResourceReadOnTypedStoreDataTest.Created fr = store.create("a arkreq:FunctionalRequirement ;"
+                    + " dcterms:title \"Login form\"@en ;"
+                    + " dcterms:description \"The system shall authenticate a user.\"@en ;"
+                    + " arkreq:rationale \"Users must be able to log in securely.\"@en ;"
+                    + " arkreq:acceptanceCriterion [ arknet:position 1 ;"
+                    + " arkreq:criterionText \"Nothing to do with the search term\"@en ]");
 
             String report = store.search("log", null);
 
             assertThat(report).contains("dcterms:title").contains("arkreq:rationale");
-            assertThat(Arrays.stream(report.split("\n")).filter(line -> line.equals("## " + fr.code().value()))
+            assertThat(Arrays.stream(report.split("\n")).filter(line -> line.equals("## " + fr.code()))
                     .count()).as("both matches land under one group").isEqualTo(1);
         });
     }
@@ -65,9 +55,10 @@ class TextSearchOnTypedStoreDataTest {
     @Test
     void matchingIsCaseInsensitiveAndReportsTheLanguageTag() {
         onStore(store -> {
-            store.bean(RequirementService.class).add(store.project(), new NewRequirement("Anmeldung",
-                    "Das System muss einen Benutzer authentifizieren.", null, RequirementType.FUNCTIONAL, null, null,
-                    List.of("Anmeldung gelingt mit gueltigen Zugangsdaten"), null), "de");
+            store.create("a arkreq:FunctionalRequirement ; dcterms:title \"Anmeldung\"@de ;"
+                    + " dcterms:description \"Das System muss einen Benutzer authentifizieren.\"@de ;"
+                    + " arkreq:acceptanceCriterion [ arknet:position 1 ;"
+                    + " arkreq:criterionText \"Anmeldung gelingt mit gueltigen Zugangsdaten\"@de ]");
 
             String report = store.search("ANMELDUNG", null);
 
@@ -78,16 +69,17 @@ class TextSearchOnTypedStoreDataTest {
     @Test
     void aStepMatchIsReportedUnderItsOwningUseCase() {
         onStore(store -> {
-            RoleDetail role = store.bean(RoleService.class).add(store.project(),
-                    new NewRole("Customer", null, List.of(), "en"), "en");
-            UseCase uc = store.bean(UseCaseService.class).add(store.project(), new NewUseCase("Log in",
-                    "Customer authenticates", null, null, role.role().code().value(), List.of(), null, null,
-                    List.of(new NewStep(1, "Customer enters a zzzcredential token", List.of())), List.of(), null),
-                    "en");
+            ResourceReadOnTypedStoreDataTest.Created role = store.create("a arkact:Role ;"
+                    + " arknet:name \"Customer\"@en");
+            ResourceReadOnTypedStoreDataTest.Created uc = store.create("a arkreq:UseCase ;"
+                    + " dcterms:title \"Log in\"@en ; arkreq:goal \"Customer authenticates\"@en ;"
+                    + " arkreq:primaryRole <" + role.iri() + "> ;"
+                    + " arkreq:mainStep [ arknet:position 1 ;"
+                    + " arkreq:stepText \"Customer enters a zzzcredential token\"@en ]");
 
             String report = store.search("zzzcredential", null);
 
-            assertThat(report).contains("## " + uc.code().value()).contains("arkreq:stepText");
+            assertThat(report).contains("## " + uc.code()).contains("arkreq:stepText");
             assertThat(report).containsPattern("via arkreq:\\w*[Ss]tep");
         });
     }
@@ -95,14 +87,16 @@ class TextSearchOnTypedStoreDataTest {
     @Test
     void anAcceptanceCriterionMatchIsReportedUnderItsRequirementAndATypeFiltersByResourceClass() {
         onStore(store -> {
-            Requirement fr = store.bean(RequirementService.class).add(store.project(), new NewRequirement("Login",
-                    "The system shall authenticate a user.", null, RequirementType.FUNCTIONAL, null, null,
-                    List.of("Login succeeds with a zzzvalidcredential"), null), "en");
+            ResourceReadOnTypedStoreDataTest.Created fr = store.create("a arkreq:FunctionalRequirement ;"
+                    + " dcterms:title \"Login\"@en ;"
+                    + " dcterms:description \"The system shall authenticate a user.\"@en ;"
+                    + " arkreq:acceptanceCriterion [ arknet:position 1 ;"
+                    + " arkreq:criterionText \"Login succeeds with a zzzvalidcredential\"@en ]");
 
             String report = store.search("zzzvalidcredential", null);
             String other = store.search("zzzvalidcredential", "UseCase");
 
-            assertThat(report).contains("## " + fr.code().value()).contains("arkreq:criterionText")
+            assertThat(report).contains("## " + fr.code()).contains("arkreq:criterionText")
                     .contains("via arkreq:acceptanceCriterion");
             assertThat(other).startsWith("No hits");
         });

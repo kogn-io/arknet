@@ -10,7 +10,6 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
-import java.util.List;
 import java.util.regex.Pattern;
 
 import org.eclipse.rdf4j.model.Model;
@@ -34,19 +33,11 @@ import io.kogn.rdf.versioning.VersioningGraphs;
 
 import de.hauschel.arknet.kernel.DisplayLocale;
 import de.hauschel.arknet.kernel.ProjectId;
-import de.hauschel.arknet.kernel.ResourceId;
 import de.hauschel.arknet.persistence.ExportMetadata;
 import de.hauschel.arknet.persistence.ExportMetadataVocabulary;
 import de.hauschel.arknet.persistence.StoreReader;
-import de.hauschel.arknet.pr.shared.RequirementCode;
-import de.hauschel.arknet.req.adapter.kogniordf.KognioRdfRequirementRepositoryFactory;
-import de.hauschel.arknet.req.application.port.out.RequirementRepository;
-import de.hauschel.arknet.req.domain.AcceptanceCriterion;
-import de.hauschel.arknet.req.domain.Priority;
-import de.hauschel.arknet.req.domain.Requirement;
-import de.hauschel.arknet.req.domain.RequirementId;
-import de.hauschel.arknet.req.domain.RequirementStatus;
-import de.hauschel.arknet.req.domain.RequirementType;
+import de.hauschel.arknet.persistence.VersionedWriteFunnel;
+import de.hauschel.arknet.persistence.ContentGraph;
 
 /**
  * Tests for {@link KognioRdfProjectDatasets#export}: unlike {@link StoreReader}, the backup export must
@@ -65,7 +56,10 @@ class KognioRdfProjectDatasetsExportTest {
     private static final ProjectId PROJECT = new ProjectId("store-exporter-test");
     private static final String FR_1_IRI = "https://w3id.org/arknet/id/store-exporter-test-fr-1";
     private static final String FR_2_IRI = "https://w3id.org/arknet/id/store-exporter-test-fr-2";
-    private static final String REQUIREMENTS_GRAPH = "https://w3id.org/arknet/model/content";
+    private static final String REQUIREMENTS_GRAPH = ContentGraph.GRAPH_IRI;
+    private static final String RDF_TYPE = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type";
+    private static final String DCTERMS_IDENTIFIER = "http://purl.org/dc/terms/identifier";
+    private static final String FUNCTIONAL_REQUIREMENT = "https://w3id.org/arknet/requirements#FunctionalRequirement";
     private static final String DCTERMS_TITLE = "http://purl.org/dc/terms/title";
 
     @TempDir
@@ -76,9 +70,8 @@ class KognioRdfProjectDatasetsExportTest {
 
     @BeforeEach
     void setUp() {
-        lifecycle = KognioRdfRequirementRepositoryFactory.persistentLifecycle(storageDir);
-        RequirementRepository requirements = KognioRdfRequirementRepositoryFactory.over(lifecycle, DisplayLocale.DEFAULT);
-        requirements.create(PROJECT, requirementTitled("Login"), null);
+        lifecycle = KognioRdfProjectRepositoryFactory.persistentLifecycle(storageDir);
+        seedRequirement(FR_1_IRI, "FR-1", "Login");
         exporter = ExportFixtures.exporterOver(lifecycle);
     }
 
@@ -87,16 +80,24 @@ class KognioRdfProjectDatasetsExportTest {
         lifecycle.shutDown(new DatasetId(PROJECT.value()));
     }
 
-    private static Requirement requirementTitled(String title) {
-        return requirementIdentifiedAndTitled(FR_1_IRI, "FR-1", title);
-    }
-
-    private static Requirement requirementIdentifiedAndTitled(String iri, String code, String title) {
-        return new Requirement(
-                new RequirementId(ResourceId.of(iri)), new RequirementCode(code), title,
-                "The system shall authenticate a user.", null,
-                RequirementType.FUNCTIONAL, RequirementStatus.PROPOSED, Priority.MUST_HAVE, null, null,
-                List.of(new AcceptanceCriterion(1, "Login succeeds with valid credentials")), List.of());
+    /**
+     * Writes a requirement's triples through the versioned writer, so the dump carries the content
+     * graph, the library configuration and real literals. The seed is raw triples: this adapter
+     * cannot name the generic resource access.
+     */
+    private void seedRequirement(String iri, String code, String title) {
+        VersionedWriteFunnel funnel = new VersionedWriteFunnel(lifecycle,
+                KognioRdfProjectRepositoryFactory.buildGate(DisplayLocale.DEFAULT), ContentGraph.GRAPH_IRI,
+                VersionedWriteFunnel.DEFAULT_WRITE_CONFLICT);
+        RDF rdf = new SimpleRdf();
+        funnel.create(new DatasetId(PROJECT.value()), iri, code, null, IllegalStateException::new,
+                IllegalStateException::new, (tx, current) -> {
+                    Graph slice = rdf.createGraph();
+                    slice.add(rdf.createIRI(iri), rdf.createIRI(RDF_TYPE), rdf.createIRI(FUNCTIONAL_REQUIREMENT));
+                    slice.add(rdf.createIRI(iri), rdf.createIRI(DCTERMS_IDENTIFIER), rdf.createLiteral(code));
+                    slice.add(rdf.createIRI(iri), rdf.createIRI(DCTERMS_TITLE), rdf.createLiteral(title));
+                    return slice;
+                });
     }
 
     private String exportTrig() {
@@ -163,10 +164,7 @@ class KognioRdfProjectDatasetsExportTest {
     @Test
     void exportTrigEscapesEmbeddedQuotesAndNewlinesInLiteralValues() throws Exception {
         String awkwardTitle = "Say \"hi\" then\nnew line";
-        RequirementRepository requirements = KognioRdfRequirementRepositoryFactory.over(lifecycle, DisplayLocale.DEFAULT);
-        requirements.create(PROJECT, requirementIdentifiedAndTitled(FR_2_IRI, "FR-2", awkwardTitle), null);
-        // A distinct IRI/code, not FR_1_IRI: create() rejects a subject that already exists
-        // (the "Login" seed from setUp), so the awkward-title requirement is a second one.
+        seedRequirement(FR_2_IRI, "FR-2", awkwardTitle);
 
         String trig = exportTrig();
 
@@ -178,7 +176,7 @@ class KognioRdfProjectDatasetsExportTest {
     /**
      * Regression test: {@code arkreq:usesTerm} carries no {@code sh:nodeKind} constraint, so its
      * target is RDF-legally allowed to be a blank node (see
-     * {@code KognioRdfRequirementRepository#replaceTriplesForUpdate}), and a store-first edge can and does
+     * a typed write path), and a store-first edge can and does
      * point at one. Seeded directly through the raw dataset API - the requirement domain path
      * never produces one itself - to prove the export path serialises a blank-node subject's own
      * triples instead of silently dropping them.
@@ -206,7 +204,7 @@ class KognioRdfProjectDatasetsExportTest {
     void exportOfADatasetLockedByAnotherLifecycleThrows() {
         DatasetHandle heldOpen = lifecycle.acquire(new DatasetId(PROJECT.value()));
         try {
-            DatasetLifecycle competingLifecycle = KognioRdfRequirementRepositoryFactory.persistentLifecycle(storageDir);
+            DatasetLifecycle competingLifecycle = KognioRdfProjectRepositoryFactory.persistentLifecycle(storageDir);
             KognioRdfProjectDatasets competing = ExportFixtures.exporterOver(competingLifecycle);
 
             assertThatThrownBy(() -> competing.export(PROJECT, new ByteArrayOutputStream()))

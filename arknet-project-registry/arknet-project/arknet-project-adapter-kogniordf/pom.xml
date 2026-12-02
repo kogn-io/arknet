@@ -70,13 +70,5 @@
             <artifactId>assertj-core</artifactId>
             <scope>test</scope>
         </dependency>
-        <!-- Test only: the backup tests seed a project dataset through a real versioned writer, so
-             the dump carries the content graph, the library configuration and real literals. -->
-        <dependency>
-            <groupId>de.hauschel.arknet</groupId>
-            <artifactId>arknet-requirements-adapter-kogniordf</artifactId>
-            <version>${project.version}</version>
-            <scope>test</scope>
-        </dependency>
     </dependencies>
 </project>
