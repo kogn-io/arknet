@@ -165,7 +165,7 @@ Die eine hier gepruefte Haelfte der Bi-Implikation ist eine eigene `sh:NodeShape
 `arkarch:relatedTo` bleibt bewusst draussen, obwohl `adr_add`/`adr_update` sie inzwischen schreiben -- eine symmetrische "siehe auch"-Kante machte jedes verwandte ADR von jedem anderen erreichbar und den Impact-Report zum Cluster-Dump.
 Die Alt-Schreibform `arkarch:supersedes` bleibt fuer store-first verbliebene Faelle rueckwaerts in der ohnehin rueckwaerts gefolgten Kantenmenge -- `TraceabilityGraph` unterscheidet nicht, ob eine Alt-Kante oder eine store-first inkonsistente Neu-Kante vorliegt, sondern folgt schlicht, was an Tripeln vorhanden ist.
 Kein `adr_impact`.
-Der HTML-Report traegt einen eigenen "Architecture Decisions"-Abschnitt (`AdrCards` in arknet-app, siehe dort).
+Der HTML-Report traegt einen eigenen "Architecture Decisions"-Abschnitt (siehe `arknet-model-analysis/arknet-store-report/CLAUDE.md`).
 
 **Hinweis auf veraltete Uebersetzungen (kogn-io/arknet#474).**
 `adr_update` haengt an seine Antwort, welche der vom Projekt gefuehrten Sprachen die geschriebenen Felder noch tragen, ohne dass dieser Aufruf sie geschrieben haette -- gerendert vom geteilten `StaleTranslationHint` aus `arknet-mcp-support`, blockt nie.

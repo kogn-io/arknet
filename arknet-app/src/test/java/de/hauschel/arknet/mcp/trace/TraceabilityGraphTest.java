@@ -6,7 +6,6 @@ package de.hauschel.arknet.mcp.trace;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Path;
-import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
@@ -28,197 +27,122 @@ import io.kogn.rdf.terms.RDF;
 import io.kogn.rdf.terms.SimpleRdf;
 
 import de.hauschel.arknet.analysis.domain.TraceabilityGraph;
-import de.hauschel.arknet.actor.adapter.kogniordf.KognioRdfActorRepositoryFactory;
-import de.hauschel.arknet.actor.adapter.kogniordf.KognioRdfRoleRepositoryFactory;
-import de.hauschel.arknet.actor.application.port.out.ActorRepository;
-import de.hauschel.arknet.actor.application.port.out.RoleRepository;
-import de.hauschel.arknet.actor.domain.Actor;
-import de.hauschel.arknet.actor.domain.ActorCode;
-import de.hauschel.arknet.actor.domain.ActorId;
-import de.hauschel.arknet.actor.domain.ActorType;
-import de.hauschel.arknet.actor.domain.Role;
-import de.hauschel.arknet.actor.domain.RoleCode;
-import de.hauschel.arknet.actor.domain.RoleId;
-import de.hauschel.arknet.bc.adapter.kogniordf.KognioRdfBoundedContextRepositoryFactory;
-import de.hauschel.arknet.bc.adapter.kogniordf.KognioRdfContextRelationshipRepositoryFactory;
-import de.hauschel.arknet.bc.application.port.out.BoundedContextRepository;
-import de.hauschel.arknet.bc.application.port.out.ContextRelationshipRepository;
-import de.hauschel.arknet.bc.domain.BoundedContext;
-import de.hauschel.arknet.bc.domain.BoundedContextCode;
-import de.hauschel.arknet.bc.domain.BoundedContextId;
-import de.hauschel.arknet.bc.domain.ContextRelationship;
-import de.hauschel.arknet.bc.domain.ContextRelationshipId;
-import de.hauschel.arknet.bc.domain.RelationshipType;
 import de.hauschel.arknet.kernel.DisplayLocale;
-import de.hauschel.arknet.kernel.ResourceId;
 import de.hauschel.arknet.kernel.ProjectId;
+import de.hauschel.arknet.mcp.SeededResources;
+import de.hauschel.arknet.mcp.SubmitSeed;
+import de.hauschel.arknet.persistence.ContentGraph;
 import de.hauschel.arknet.persistence.StoreReader;
 import de.hauschel.arknet.persistence.StoreSnapshot;
-import de.hauschel.arknet.persistence.VersionedWriteFunnel;
-import de.hauschel.arknet.req.adapter.kogniordf.KognioRdfConstraintRepositoryFactory;
-import de.hauschel.arknet.req.adapter.kogniordf.KognioRdfRequirementRepositoryFactory;
-import de.hauschel.arknet.req.application.port.out.ConstraintRepository;
-import de.hauschel.arknet.req.application.port.out.RequirementRepository;
-import de.hauschel.arknet.req.domain.Constraint;
-import de.hauschel.arknet.pr.shared.ConstraintCode;
-import de.hauschel.arknet.req.domain.ConstraintId;
-import de.hauschel.arknet.req.domain.ConstraintRef;
-import de.hauschel.arknet.req.domain.ConstraintType;
-import de.hauschel.arknet.req.domain.Priority;
-import de.hauschel.arknet.req.domain.AcceptanceCriterion;
-import de.hauschel.arknet.req.domain.Requirement;
-import de.hauschel.arknet.pr.shared.RequirementCode;
-import de.hauschel.arknet.req.domain.RequirementId;
-import de.hauschel.arknet.req.domain.RequirementStatus;
-import de.hauschel.arknet.req.domain.RequirementType;
-import de.hauschel.arknet.pr.shared.TermRef;
-import de.hauschel.arknet.uc.adapter.kogniordf.KognioRdfUseCaseRepositoryFactory;
-import de.hauschel.arknet.uc.application.port.out.UseCaseRepository;
-import de.hauschel.arknet.uc.domain.RequirementRef;
-import de.hauschel.arknet.uc.domain.RoleRef;
-import de.hauschel.arknet.uc.domain.Step;
-import de.hauschel.arknet.uc.domain.UseCase;
-import de.hauschel.arknet.uc.domain.UseCaseCode;
-import de.hauschel.arknet.uc.domain.UseCaseId;
-import de.hauschel.arknet.ul.adapter.kogniordf.KognioRdfTermRepositoryFactory;
-import de.hauschel.arknet.ul.application.port.out.TermRepository;
-import de.hauschel.arknet.ul.domain.Term;
-import de.hauschel.arknet.dm.shared.TermCode;
-import de.hauschel.arknet.ul.domain.TermId;
-import de.hauschel.arknet.persistence.ContentGraph;
+import de.hauschel.arknet.resource.adapter.kogniordf.KognioRdfResourceRepositoryFactory;
 
 /**
- * Lower-level, pure-graph tests: a real kognio-rdf store, seeded through the real repositories
- * of all three bounded contexts (never hand-written triples), then queried through {@link
- * TraceabilityGraph} directly - no MCP/rendering layer involved.
+ * Lower-level, pure-graph tests: a real kognio-rdf store, seeded through {@code submit} the way
+ * production writes it (never hand-written triples, except where a test needs a shape the write
+ * path refuses), then queried through {@link TraceabilityGraph} directly - no MCP/rendering layer
+ * involved.
  *
  * <p>Split into two nested classes by how each test uses the fixture (issue #367): {@link
  * BaseFixtureQueries} builds the base fixture exactly once for all its purely-reading tests,
  * while {@link FixtureExtendingQueries} keeps the original per-test fixture for the tests that
- * add their own resources on top of it.
+ * add their own resources on top of it. The store mints every IRI, so the base fixture's IRIs are
+ * fields of the enclosing instance, set by {@link #buildBaseFixture}.</p>
  */
 class TraceabilityGraphTest {
 
     private static final ProjectId PROJECT = new ProjectId("trace-graph-test");
 
-    private static final String TERM_1_IRI = "https://w3id.org/arknet/id/trace-test-term-1";
-    private static final String TERM_2_IRI = "https://w3id.org/arknet/id/trace-test-term-2";
-    private static final String TERM_4_IRI = "https://w3id.org/arknet/id/trace-test-term-4";
-    private static final String TERM_5_IRI = "https://w3id.org/arknet/id/trace-test-term-5";
-    private static final String ACTOR_IRI = "https://w3id.org/arknet/id/trace-test-actor";
-    private static final String ROLE_IRI = "https://w3id.org/arknet/id/trace-test-role";
-    private static final String FR_1_IRI = "https://w3id.org/arknet/id/trace-test-fr-1";
-    private static final String FR_2_IRI = "https://w3id.org/arknet/id/trace-test-fr-2";
-    private static final String UC_1_IRI = "https://w3id.org/arknet/id/trace-test-uc-1";
-    private static final String UC_2_IRI = "https://w3id.org/arknet/id/trace-test-uc-2";
-    private static final String BC_1_IRI = "https://w3id.org/arknet/id/trace-test-bc-1";
-    private static final String CON_1_IRI = "https://w3id.org/arknet/id/trace-test-con-1";
-    private static final String CON_2_IRI = "https://w3id.org/arknet/id/trace-test-con-2";
-    private static final String CON_3_IRI = "https://w3id.org/arknet/id/trace-test-con-3";
-
     private static final String RDF_TYPE = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type";
     private static final String DCTERMS_DESCRIPTION = "http://purl.org/dc/terms/description";
 
-    /**
-     * Builds the shared base fixture (CON-1..3, TERM-1/2/4/5, the actor, FR-1/2, UC1, BC-1) into
-     * {@code lifecycle} and returns the resulting graph - shared verbatim between {@link
-     * BaseFixtureQueries#setUp()} (built once) and {@link FixtureExtendingQueries#setUp()} (built
-     * per test), so the two nested classes cannot drift apart on what "the base fixture" means.
-     */
-    private static TraceabilityGraph buildBaseFixture(DatasetLifecycle lifecycle) {
-        RequirementRepository requirements =
-                KognioRdfRequirementRepositoryFactory.over(lifecycle, DisplayLocale.DEFAULT);
-        TermRepository terms = KognioRdfTermRepositoryFactory.over(lifecycle);
-        UseCaseRepository useCases = KognioRdfUseCaseRepositoryFactory.over(
-                lifecycle, DisplayLocale.DEFAULT);
-        VersionedWriteFunnel requirementsFunnel = KognioRdfRequirementRepositoryFactory.buildFunnel(
-                lifecycle, DisplayLocale.DEFAULT);
-        ConstraintRepository constraints = KognioRdfConstraintRepositoryFactory.over(
-                lifecycle, DisplayLocale.DEFAULT, requirementsFunnel);
-        ActorRepository actors = KognioRdfActorRepositoryFactory.over(lifecycle, DisplayLocale.DEFAULT);
-        VersionedWriteFunnel actorFunnel = KognioRdfActorRepositoryFactory.buildFunnel(lifecycle, DisplayLocale.DEFAULT);
-        RoleRepository roles = KognioRdfRoleRepositoryFactory.over(lifecycle, DisplayLocale.DEFAULT, actorFunnel);
+    private String term1;
+    private String term2;
+    private String term4;
+    private String term5;
+    private String actor;
+    private String role;
+    private String fr1;
+    private String fr2;
+    private String uc1;
+    private String bc1;
+    private String con1;
+    private String con2;
+    private String con3;
 
+    /**
+     * Builds the shared base fixture (CON-1..3, TERM-1/2/4/5, the actor, the role, FR-1/2, UC1, BC-1)
+     * into {@code lifecycle} and returns the resulting graph - shared verbatim between {@link
+     * BaseFixtureQueries#setUp()} (built once) and {@link FixtureExtendingQueries#setUp()} (built
+     * per test), so the two nested classes cannot drift apart on what "the base fixture" means. The
+     * names (TERM-4, CON-3, ...) are the fixture's own; the store assigns its codes in order.
+     */
+    private TraceabilityGraph buildBaseFixture(final SubmitSeed seed, final DatasetLifecycle lifecycle) {
         // CON-1: bound to FR-1 via constrainedBy. CON-2: never referenced (orphan, issue #223).
         // CON-3: bound ONLY to UC1 via constrainedBy (issue #329) - never to any requirement.
-        constraints.create(PROJECT, new Constraint(new ConstraintId(ResourceId.of(CON_1_IRI)),
-                new ConstraintCode("CON-1"), "JVM only", "Must run on the JVM.", ConstraintType.TECHNICAL), "en");
-        constraints.create(PROJECT, new Constraint(new ConstraintId(ResourceId.of(CON_2_IRI)),
-                new ConstraintCode("CON-2"), "Budget cap", "Total spend must not exceed the approved budget.",
-                ConstraintType.BUSINESS), "en");
-        constraints.create(PROJECT, new Constraint(new ConstraintId(ResourceId.of(CON_3_IRI)),
-                new ConstraintCode("CON-3"), "Accessibility", "Must meet WCAG AA.", ConstraintType.REGULATORY),
-                "en");
+        con1 = SeededResources.create(seed, PROJECT, "a arkreq:TechnicalConstraint ; dcterms:title \"JVM only\"@en ;"
+                + " arkreq:statement \"Must run on the JVM.\"@en");
+        con2 = SeededResources.create(seed, PROJECT, "a arkreq:BusinessConstraint ; dcterms:title \"Budget cap\"@en ;"
+                + " arkreq:statement \"Total spend must not exceed the approved budget.\"@en");
+        con3 = SeededResources.create(seed, PROJECT, "a arkreq:RegulatoryConstraint ;"
+                + " dcterms:title \"Accessibility\"@en ; arkreq:statement \"Must meet WCAG AA.\"@en");
 
         // TERM-1: used by FR-1. TERM-2: never referenced (orphan).
-        terms.create(PROJECT, new Term(
-                new TermId(ResourceId.of(TERM_1_IRI)), new TermCode("TERM-1"), "Anmeldung",
-                "The act of proving one's identity.", null), null);
-        terms.create(PROJECT, new Term(
-                new TermId(ResourceId.of(TERM_2_IRI)), new TermCode("TERM-2"), "Passwort",
-                "A secret credential.", null), null);
+        term1 = term(seed, "Anmeldung", "The act of proving one's identity.");
+        term2 = term(seed, "Passwort", "A secret credential.");
         // Actor (since issue #336, its own resource type in arknet-actor's register, no longer a
         // glossary term): never usesTerm'd, never filledBy'd, never referenced by any use case -
         // must show up in actorIris() regardless (issue #147).
-        actors.create(PROJECT, new Actor(
-                new ActorId(ResourceId.of(ACTOR_IRI)), new ActorCode("ACTOR-1"), ActorType.HUMAN, "Customer", null),
-                "en");
+        actor = SeededResources.create(seed, PROJECT, "a arkact:HumanActor ; arknet:name \"Customer\"@en");
         // Role (ADR-37/kogn-io/arknet#405 Part C, its own resource type in the same register):
         // never usesTerm'd but referenced as UC1's primary role - must show up in roleIris()
         // independent of that reference (issue #147), the same way the actor above does.
-        roles.create(PROJECT, new Role(
-                new RoleId(ResourceId.of(ROLE_IRI)), new RoleCode("ROLE-1"), "Customer", null, List.of()), "en");
+        role = SeededResources.create(seed, PROJECT, "a arkact:Role ; arknet:name \"Customer\"@en");
         // TERM-4: never usesTerm'd, referenced only through BC-1's ubiquitousLanguageTerm edge -
         // must NOT count as an orphan term either.
-        terms.create(PROJECT, new Term(
-                new TermId(ResourceId.of(TERM_4_IRI)), new TermCode("TERM-4"), "Vertrag",
-                "A binding agreement.", null), null);
+        term4 = term(seed, "Vertrag", "A binding agreement.");
         // TERM-5: used ONLY by UC1's own arkreq:usesTerm edge (issue #329) - never by a
         // requirement - must NOT count as an orphan term either.
-        terms.create(PROJECT, new Term(
-                new TermId(ResourceId.of(TERM_5_IRI)), new TermCode("TERM-5"), "Warenkorb",
-                "Where selected items are held before checkout.", null), null);
+        term5 = term(seed, "Warenkorb", "Where selected items are held before checkout.");
 
         // FR-1: uses TERM-1, realised by UC1. FR-2: uses nothing, realised by nothing (orphan).
-        requirements.create(PROJECT, new Requirement(
-                new RequirementId(ResourceId.of(FR_1_IRI)), new RequirementCode("FR-1"), "Login",
-                "The system shall authenticate a user.", null,
-                RequirementType.FUNCTIONAL, RequirementStatus.PROPOSED, Priority.MUST_HAVE, null,
-                List.of(new TermRef(ResourceId.of(TERM_1_IRI))),
-                List.of(new AcceptanceCriterion(1, "Login succeeds with valid credentials")),
-                List.of(new ConstraintRef(ResourceId.of(CON_1_IRI)))), null);
-        requirements.create(PROJECT, new Requirement(
-                new RequirementId(ResourceId.of(FR_2_IRI)), new RequirementCode("FR-2"), "Logout",
-                "The system shall let a user log out.", null,
-                RequirementType.FUNCTIONAL, RequirementStatus.PROPOSED, Priority.MUST_HAVE, null,
-                List.of(), List.of(new AcceptanceCriterion(1, "Logout succeeds")), List.of()), null);
+        fr1 = SeededResources.create(seed, PROJECT, "a arkreq:FunctionalRequirement ; dcterms:title \"Login\"@en ;"
+                + " dcterms:description \"The system shall authenticate a user.\"@en ;"
+                + " arkreq:priority arkreq:MustHave ; arkreq:usesTerm <" + term1 + "> ;"
+                + " oslc_rm:constrainedBy <" + con1 + "> ;"
+                + " arkreq:acceptanceCriterion [ arknet:position 1 ;"
+                + " arkreq:criterionText \"Login succeeds with valid credentials\"@en ]");
+        fr2 = SeededResources.create(seed, PROJECT, "a arkreq:FunctionalRequirement ; dcterms:title \"Logout\"@en ;"
+                + " dcterms:description \"The system shall let a user log out.\"@en ;"
+                + " arkreq:priority arkreq:MustHave ;"
+                + " arkreq:acceptanceCriterion [ arknet:position 1 ; arkreq:criterionText \"Logout succeeds\"@en ]");
 
         // UC1 additionally uses TERM-5 and is bound by CON-3 (issue #329) - neither edge exists
         // on any requirement, so isReferencedTerm(TERM-5)/isConstraintReferenced(CON-3) are only
         // true if the predicate-based traversal is genuinely subject-agnostic.
-        useCases.create(PROJECT, new UseCase(
-                new UseCaseId(ResourceId.of(UC_1_IRI)), new UseCaseCode("UC1"), "Log in",
-                "Customer authenticates", null, null,
-                new RoleRef(ResourceId.of(ROLE_IRI)), List.of(), null, null,
-                List.of(new Step(1, "Customer enters credentials",
-                        List.of(new RequirementRef(ResourceId.of(FR_1_IRI))))),
-                List.of(),
-                List.of(new de.hauschel.arknet.pr.shared.TermRef(ResourceId.of(TERM_5_IRI))),
-                List.of(new de.hauschel.arknet.uc.domain.ConstraintRef(ResourceId.of(CON_3_IRI)))), null);
+        uc1 = SeededResources.create(seed, PROJECT, "a arkreq:UseCase ; dcterms:title \"Log in\"@en ;"
+                + " arkreq:goal \"Customer authenticates\"@en ; arkreq:primaryRole <" + role + "> ;"
+                + " oslc_rm:satisfies <" + fr1 + "> ;"
+                + " arkreq:mainStep [ arknet:position 1 ; arkreq:stepText \"Customer enters credentials\"@en ;"
+                + " arkreq:realises <" + fr1 + "> ] ;"
+                + " arkreq:usesTerm <" + term5 + "> ; oslc_rm:constrainedBy <" + con3 + ">");
 
         // BC-1: links TERM-4 via ubiquitousLanguageTerm, its own vision text does not name it -
         // graph-level accessors are what is under test here, text-mention matching is a
         // TraceabilityRenderer concern (see TraceabilityRendererTest).
-        BoundedContextRepository boundedContexts = KognioRdfBoundedContextRepositoryFactory.over(
-                lifecycle, DisplayLocale.DEFAULT);
-        boundedContexts.create(PROJECT, new BoundedContext(
-                new BoundedContextId(ResourceId.of(BC_1_IRI)), new BoundedContextCode("BC-1"), "Ordering",
-                "Wir verarbeiten Bestellungen.", null, null,
-                List.of(ResourceId.of(TERM_4_IRI))), "en");
+        bc1 = SeededResources.create(seed, PROJECT, "a arkddd:BoundedContext ; arknet:name \"Ordering\"@en ;"
+                + " arkddd:domainVision \"Wir verarbeiten Bestellungen.\"@en ;"
+                + " arkddd:ubiquitousLanguageTerm <" + term4 + ">");
 
         StoreSnapshot snapshot = new StoreReader(lifecycle).readSnapshot(PROJECT);
         return TraceabilityGraph.of(snapshot, DisplayLocale.DEFAULT);
     }
+
+    /** Creates a glossary term with an English label and definition and returns its IRI. */
+    private static String term(final SubmitSeed seed, final String label, final String definition) {
+        return SeededResources.create(seed, PROJECT, "a skos:Concept ; skos:prefLabel \"" + label + "\"@en ;"
+                + " skos:definition \"" + definition + "\"@en");
+    }
+
 
     /**
      * The 41 tests that only read from the base fixture, never adding anything to the store -
@@ -230,12 +154,14 @@ class TraceabilityGraphTest {
     class BaseFixtureQueries {
 
         private DatasetLifecycle lifecycle;
+        private SubmitSeed seed;
         private TraceabilityGraph graph;
 
         @BeforeAll
         void setUp(@TempDir Path storageDir) {
-            lifecycle = KognioRdfRequirementRepositoryFactory.persistentLifecycle(storageDir);
-            graph = buildBaseFixture(lifecycle);
+            lifecycle = KognioRdfResourceRepositoryFactory.persistentLifecycle(storageDir);
+            seed = new SubmitSeed(lifecycle);
+            graph = buildBaseFixture(seed, lifecycle);
         }
 
         @AfterAll
@@ -245,17 +171,17 @@ class TraceabilityGraphTest {
 
         @Test
         void requirementIrisContainsBothFunctionalRequirements() {
-            assertThat(graph.requirementIris()).containsExactlyInAnyOrder(FR_1_IRI, FR_2_IRI);
+            assertThat(graph.requirementIris()).containsExactlyInAnyOrder(fr1, fr2);
         }
 
         /**
-         * Since issue #336 an actor is no longer a glossary term - {@link #ACTOR_IRI} therefore does
+         * Since issue #336 an actor is no longer a glossary term - {@link #actor} therefore does
          * not appear here any more, unlike before the facet was removed.
          */
         @Test
         void termIrisContainsAllFourConcepts() {
             assertThat(graph.termIris())
-                    .containsExactlyInAnyOrder(TERM_1_IRI, TERM_2_IRI, TERM_4_IRI, TERM_5_IRI);
+                    .containsExactlyInAnyOrder(term1, term2, term4, term5);
         }
 
         /**
@@ -267,99 +193,99 @@ class TraceabilityGraphTest {
          */
         @Test
         void isReferencedTermIsTrueForATermUsedOnlyByAUseCase() {
-            assertThat(graph.isReferencedTerm(TERM_5_IRI)).isTrue();
+            assertThat(graph.isReferencedTerm(term5)).isTrue();
         }
 
         @Test
         void usedTermsOfUc1ContainsTerm5() {
-            assertThat(graph.usedTerms(UC_1_IRI)).containsExactly(TERM_5_IRI);
+            assertThat(graph.usedTerms(uc1)).containsExactly(term5);
         }
 
         @Test
         void dependentsOfTerm5ReachesUc1Directly() {
-            assertThat(graph.dependents(TERM_5_IRI)).containsExactly(UC_1_IRI);
+            assertThat(graph.dependents(term5)).containsExactly(uc1);
         }
 
         @Test
         void usedTermsOfFr1ContainsTerm1() {
-            assertThat(graph.usedTerms(FR_1_IRI)).containsExactly(TERM_1_IRI);
+            assertThat(graph.usedTerms(fr1)).containsExactly(term1);
         }
 
         @Test
         void usedTermsOfFr2IsEmpty() {
-            assertThat(graph.usedTerms(FR_2_IRI)).isEmpty();
+            assertThat(graph.usedTerms(fr2)).isEmpty();
         }
 
         @Test
         void realisingUseCasesOfFr1ContainsUc1ViaTheStepHop() {
-            assertThat(graph.realisingUseCases(FR_1_IRI)).containsExactly(UC_1_IRI);
+            assertThat(graph.realisingUseCases(fr1)).containsExactly(uc1);
         }
 
         @Test
         void realisingUseCasesOfFr2IsEmpty() {
-            assertThat(graph.realisingUseCases(FR_2_IRI)).isEmpty();
+            assertThat(graph.realisingUseCases(fr2)).isEmpty();
         }
 
         @Test
         void isReferencedTermIsTrueForTheUsedTerm() {
-            assertThat(graph.isReferencedTerm(TERM_1_IRI)).isTrue();
+            assertThat(graph.isReferencedTerm(term1)).isTrue();
         }
 
         @Test
         void isReferencedTermIsFalseForTheOrphanTerm() {
-            assertThat(graph.isReferencedTerm(TERM_2_IRI)).isFalse();
+            assertThat(graph.isReferencedTerm(term2)).isFalse();
         }
 
         /** A term linked only through a bounded context's ubiquitous language is not orphaned either. */
         @Test
         void isReferencedTermIsTrueForATermLinkedOnlyThroughABoundedContext() {
-            assertThat(graph.isReferencedTerm(TERM_4_IRI)).isTrue();
+            assertThat(graph.isReferencedTerm(term4)).isTrue();
         }
 
         @Test
         void broaderTermOfATermWithNoBroaderIsEmpty() {
-            assertThat(graph.broaderTerm(TERM_1_IRI)).isEmpty();
+            assertThat(graph.broaderTerm(term1)).isEmpty();
         }
 
         @Test
         void termFieldTextsOfATermContainsItsDefinition() {
-            assertThat(graph.termFieldTexts(TERM_1_IRI).stream().map(TraceabilityGraph.FieldText::text).toList()).containsExactly("The act of proving one's identity.");
+            assertThat(graph.termFieldTexts(term1).stream().map(TraceabilityGraph.FieldText::text).toList()).containsExactly("The act of proving one's identity.");
         }
 
         @Test
         void boundedContextIrisContainsBc1() {
-            assertThat(graph.boundedContextIris()).containsExactly(BC_1_IRI);
+            assertThat(graph.boundedContextIris()).containsExactly(bc1);
         }
 
         @Test
         void linkedTermsOfBc1ContainsTerm4() {
-            assertThat(graph.linkedTerms(BC_1_IRI)).containsExactly(TERM_4_IRI);
+            assertThat(graph.linkedTerms(bc1)).containsExactly(term4);
         }
 
         @Test
         void boundedContextFieldTextsOfBc1ContainsItsDomainVision() {
-            assertThat(graph.boundedContextFieldTexts(BC_1_IRI).stream().map(TraceabilityGraph.FieldText::text).toList()).containsExactly("Wir verarbeiten Bestellungen.");
+            assertThat(graph.boundedContextFieldTexts(bc1).stream().map(TraceabilityGraph.FieldText::text).toList()).containsExactly("Wir verarbeiten Bestellungen.");
         }
 
         @Test
         void requirementFieldTextsOfFr1ContainsDescriptionAndAcceptanceCriteria() {
-            assertThat(graph.requirementFieldTexts(FR_1_IRI).stream().map(TraceabilityGraph.FieldText::text).toList()).containsExactlyInAnyOrder(
+            assertThat(graph.requirementFieldTexts(fr1).stream().map(TraceabilityGraph.FieldText::text).toList()).containsExactlyInAnyOrder(
                     "The system shall authenticate a user.", "Login succeeds with valid credentials");
         }
 
         @Test
         void termLabelsMapsEveryTermIriToItsPrefLabel() {
-            // ACTOR_IRI is deliberately absent: since issue #336 it is registered in arknet-actor's
+            // actor is deliberately absent: since issue #336 it is registered in arknet-actor's
             // own register, no longer a glossary term.
             assertThat(graph.termLabels()).containsExactlyInAnyOrderEntriesOf(Map.of(
-                    TERM_1_IRI, "Anmeldung", TERM_2_IRI, "Passwort", TERM_4_IRI, "Vertrag",
-                    TERM_5_IRI, "Warenkorb"));
+                    term1, "Anmeldung", term2, "Passwort", term4, "Vertrag",
+                    term5, "Warenkorb"));
         }
 
         @Test
         void dependentsOfTerm1TransitivelyReachesFr1AndUc1ButNotTheStep() {
             // TERM-1 -(usesTerm)- FR-1 -(realises, backwards through the Step)- UC1.
-            assertThat(graph.dependents(TERM_1_IRI)).containsExactlyInAnyOrder(FR_1_IRI, UC_1_IRI);
+            assertThat(graph.dependents(term1)).containsExactlyInAnyOrder(fr1, uc1);
         }
 
         /**
@@ -370,39 +296,39 @@ class TraceabilityGraphTest {
          */
         @Test
         void dependentsOfTerm1WithDirectOnlyReachesOnlyFr1() {
-            assertThat(graph.dependents(TERM_1_IRI, true)).containsExactly(FR_1_IRI);
+            assertThat(graph.dependents(term1, true)).containsExactly(fr1);
         }
 
         /** Without {@code directOnly}, {@link #dependentsOfTerm1TransitivelyReachesFr1AndUc1ButNotTheStep}. */
         @Test
         void dependentsOfTerm1WithoutDirectOnlyStillReachesFr1AndUc1() {
-            assertThat(graph.dependents(TERM_1_IRI, false)).containsExactlyInAnyOrder(FR_1_IRI, UC_1_IRI);
+            assertThat(graph.dependents(term1, false)).containsExactlyInAnyOrder(fr1, uc1);
         }
 
         @Test
         void dependentsOfTheRoleReachesUc1Directly() {
-            assertThat(graph.dependents(ROLE_IRI)).containsExactly(UC_1_IRI);
+            assertThat(graph.dependents(role)).containsExactly(uc1);
         }
 
         /** {@code arkddd:ubiquitousLanguageTerm} must be a traversable dependent edge too. */
         @Test
         void dependentsOfTerm4ReachesBc1ViaTheUbiquitousLanguageTermEdge() {
-            assertThat(graph.dependents(TERM_4_IRI)).containsExactly(BC_1_IRI);
+            assertThat(graph.dependents(term4)).containsExactly(bc1);
         }
 
         @Test
         void dependentsOfFr2IsEmpty() {
-            assertThat(graph.dependents(FR_2_IRI)).isEmpty();
+            assertThat(graph.dependents(fr2)).isEmpty();
         }
 
         @Test
         void dependentsOfTheOrphanTermIsEmpty() {
-            assertThat(graph.dependents(TERM_2_IRI)).isEmpty();
+            assertThat(graph.dependents(term2)).isEmpty();
         }
 
         @Test
         void constraintIrisContainsAllThreeConstraints() {
-            assertThat(graph.constraintIris()).containsExactlyInAnyOrder(CON_1_IRI, CON_2_IRI, CON_3_IRI);
+            assertThat(graph.constraintIris()).containsExactlyInAnyOrder(con1, con2, con3);
         }
 
         /**
@@ -414,22 +340,22 @@ class TraceabilityGraphTest {
          */
         @Test
         void isConstraintReferencedIsTrueForAConstraintBoundOnlyByAUseCase() {
-            assertThat(graph.isConstraintReferenced(CON_3_IRI)).isTrue();
+            assertThat(graph.isConstraintReferenced(con3)).isTrue();
         }
 
         @Test
         void dependentsOfCon3ReachesUc1Directly() {
-            assertThat(graph.dependents(CON_3_IRI)).containsExactly(UC_1_IRI);
+            assertThat(graph.dependents(con3)).containsExactly(uc1);
         }
 
         @Test
         void isConstraintReferencedIsTrueForTheLinkedConstraint() {
-            assertThat(graph.isConstraintReferenced(CON_1_IRI)).isTrue();
+            assertThat(graph.isConstraintReferenced(con1)).isTrue();
         }
 
         @Test
         void isConstraintReferencedIsFalseForTheOrphanConstraint() {
-            assertThat(graph.isConstraintReferenced(CON_2_IRI)).isFalse();
+            assertThat(graph.isConstraintReferenced(con2)).isFalse();
         }
 
         /**
@@ -439,56 +365,56 @@ class TraceabilityGraphTest {
          */
         @Test
         void dependentsOfTheConstraintTransitivelyReachesFr1AndUc1() {
-            assertThat(graph.dependents(CON_1_IRI)).containsExactlyInAnyOrder(FR_1_IRI, UC_1_IRI);
+            assertThat(graph.dependents(con1)).containsExactlyInAnyOrder(fr1, uc1);
         }
 
         @Test
         void dependentsOfTheOrphanConstraintIsEmpty() {
-            assertThat(graph.dependents(CON_2_IRI)).isEmpty();
+            assertThat(graph.dependents(con2)).isEmpty();
         }
 
         @Test
         void useCaseIrisContainsUc1() {
-            assertThat(graph.useCaseIris()).containsExactly(UC_1_IRI);
+            assertThat(graph.useCaseIris()).containsExactly(uc1);
         }
 
         /**
-         * Since issue #336 {@link #ACTOR_IRI} is registered in {@code arknet-actor}'s own register
+         * Since issue #336 {@link #actor} is registered in {@code arknet-actor}'s own register
          * rather than written as a term - {@link TraceabilityGraph#actorIris()} is graph-agnostic, so
          * it finds it there exactly as it used to find the old term-facetted actor. Since
          * ADR-37/kogn-io/arknet#405 Part C no use case references it any more (a use case's
-         * {@code primaryRole}/{@code supportingRole} targets {@link #ROLE_IRI} instead), so this
+         * {@code primaryRole}/{@code supportingRole} targets {@link #role} instead), so this
          * actor is unreferenced by anything in the fixture - exactly the case {@code actorIris()}
          * must still not silently drop (issue #147).
          */
         @Test
         void actorIrisContainsTheRegisteredActor() {
-            assertThat(graph.actorIris()).containsExactly(ACTOR_IRI);
+            assertThat(graph.actorIris()).containsExactly(actor);
         }
 
         /**
          * Mirrors {@link #actorIrisContainsTheRegisteredActor()} for the role register: {@link
-         * #ROLE_IRI} is registered in {@code arknet-actor}'s role graph and found there regardless
+         * #role} is registered in {@code arknet-actor}'s role graph and found there regardless
          * of the reference below (issue #147).
          */
         @Test
         void roleIrisContainsTheRegisteredRole() {
-            assertThat(graph.roleIris()).containsExactly(ROLE_IRI);
+            assertThat(graph.roleIris()).containsExactly(role);
         }
 
         @Test
         void rolesOfUc1ContainsTheRole() {
-            assertThat(graph.rolesOf(UC_1_IRI)).containsExactly(ROLE_IRI);
+            assertThat(graph.rolesOf(uc1)).containsExactly(role);
         }
 
         @Test
         void useCasesOfTheRoleContainsUc1() {
-            assertThat(graph.useCasesOf(ROLE_IRI)).containsExactly(UC_1_IRI);
+            assertThat(graph.useCasesOf(role)).containsExactly(uc1);
         }
 
         /**
-         * The base fixture's {@link #ROLE_IRI} is created with an empty {@code filledBy} list
-         * (see {@link #buildBaseFixture(DatasetLifecycle)}), so {@link #ACTOR_IRI} - itself never
+         * The base fixture's {@link #role} is created with an empty {@code filledBy} list
+         * (see {@link #buildBaseFixture(DatasetLifecycle)}), so {@link #actor} - itself never
          * named by any role's {@code filledBy} - must report no occupying role, not an absent-key
          * default that happens to look the same. This is the issue #147 promise for the reverse
          * direction: an actor no role fills yet still appears in {@code role_usecase_matrix}'s
@@ -496,12 +422,12 @@ class TraceabilityGraphTest {
          */
         @Test
         void rolesFilledByAnActorNoRoleOccupiesIsEmpty() {
-            assertThat(graph.rolesFilledBy(ACTOR_IRI)).isEmpty();
+            assertThat(graph.rolesFilledBy(actor)).isEmpty();
         }
 
         @Test
         void useCasesOfATermThatIsNeverARoleIsEmpty() {
-            assertThat(graph.useCasesOf(TERM_1_IRI)).isEmpty();
+            assertThat(graph.useCasesOf(term1)).isEmpty();
         }
 
         /**
@@ -510,13 +436,13 @@ class TraceabilityGraphTest {
          */
         @Test
         void useCaseFieldTextsOfUc1ContainsItsGoalAndStepText() {
-            assertThat(graph.useCaseFieldTexts(UC_1_IRI).stream().map(TraceabilityGraph.FieldText::text).toList())
+            assertThat(graph.useCaseFieldTexts(uc1).stream().map(TraceabilityGraph.FieldText::text).toList())
                     .containsExactlyInAnyOrder("Customer authenticates", "Customer enters credentials");
         }
 
         /**
          * UC1's goal names its own primary role ("Customer authenticates" mentions {@code
-         * Customer}, {@link #ROLE_IRI}'s name). Neither an actor nor a role is a glossary term by
+         * Customer}, {@link #role}'s name). Neither an actor nor a role is a glossary term by
          * default, so {@code Customer} is not even a mention candidate here - this holds
          * vacuously rather than by the {@code rolesOf(useCaseIri)} suppression
          * {@link TraceabilityGraph#unlinkedMentions()} still applies. That suppression remains live
@@ -530,15 +456,15 @@ class TraceabilityGraphTest {
         @Test
         void unlinkedMentionsDoesNotFlagAUseCasesOwnPrimaryRoleMentionInItsGoal() {
             assertThat(graph.unlinkedMentions())
-                    .filteredOn(mention -> mention.sourceIri().equals(UC_1_IRI))
+                    .filteredOn(mention -> mention.sourceIri().equals(uc1))
                     .isEmpty();
         }
 
         @Test
         void knowsIsTrueForEveryResourceWithAtLeastOneStatement() {
-            assertThat(graph.knows(FR_1_IRI)).isTrue();
-            assertThat(graph.knows(TERM_2_IRI)).isTrue();
-            assertThat(graph.knows(BC_1_IRI)).isTrue();
+            assertThat(graph.knows(fr1)).isTrue();
+            assertThat(graph.knows(term2)).isTrue();
+            assertThat(graph.knows(bc1)).isTrue();
         }
 
         @Test
@@ -551,8 +477,8 @@ class TraceabilityGraphTest {
      * The 12 tests that add their own resources on top of the base fixture and then re-read a
      * freshly-built graph - each keeps its own store, rebuilt per test exactly as before issue
      * #367, since a shared fixture would leak one test's added resources into the next (a real
-     * collision already existed: two tests independently created a resource under the same {@link
-     * #UC_2_IRI}, which only isolation, not a shared store, can tolerate).
+     * collision already existed: two tests independently created a second use case, which only
+     * isolation, not a shared store, can tolerate).
      */
     @Nested
     class FixtureExtendingQueries {
@@ -561,12 +487,14 @@ class TraceabilityGraphTest {
         Path storageDir;
 
         private DatasetLifecycle lifecycle;
+        private SubmitSeed seed;
         private TraceabilityGraph graph;
 
         @BeforeEach
         void setUp() {
-            lifecycle = KognioRdfRequirementRepositoryFactory.persistentLifecycle(storageDir);
-            graph = buildBaseFixture(lifecycle);
+            lifecycle = KognioRdfResourceRepositoryFactory.persistentLifecycle(storageDir);
+            seed = new SubmitSeed(lifecycle);
+            graph = buildBaseFixture(seed, lifecycle);
         }
 
         @AfterEach
@@ -681,7 +609,7 @@ class TraceabilityGraphTest {
         @Test
         void unlinkedMentionsFlagsATermsMentionOfAnotherTermThatIsNotItsBroaderTerm() {
             // Since issue #336 the actor is no longer a term itself, so this regression needs its own,
-            // unrelated glossary term to be mentioned - it used to reuse ACTOR_IRI's old "Customer"
+            // unrelated glossary term to be mentioned - it used to reuse actor's old "Customer"
             // term facet for that.
             String otherTermIri = "https://w3id.org/arknet/id/trace-test-unrelated-customer-term";
             seedTermWithBroader(otherTermIri, "TERM-MU-0", "Customer", "Someone who buys.", null);
@@ -755,7 +683,7 @@ class TraceabilityGraphTest {
         void unlinkedMentionsFindsAGermanMentionOfATermWhoseOtherLabelIsEnglish() {
             String multilingualTermIri = "https://w3id.org/arknet/id/trace-test-term-multilingual";
             seedMultilingualPrefLabel(multilingualTermIri, "Customer", "en", "Kunde", "de");
-            seedRequirementDescription(FR_2_IRI, "Der Kunde meldet sich ab.");
+            seedRequirementDescription(fr2, "Der Kunde meldet sich ab.");
             StoreSnapshot snapshot = new StoreReader(lifecycle).readSnapshot(PROJECT);
 
             TraceabilityGraph germanGraph = TraceabilityGraph.of(
@@ -789,9 +717,9 @@ class TraceabilityGraphTest {
         /**
          * Writes a fresh {@code skos:Concept} with a code, {@code skos:prefLabel}, {@code
          * skos:definition} and, if {@code broaderIri} is non-{@code null}, a {@code skos:broader}
-         * edge to it - directly, bypassing {@link de.hauschel.arknet.ul.application.TermService} and
-         * its cycle protection, since these graph-level tests only need the resulting triples, not
-         * the write path's own validation (issue #252).
+         * edge to it - directly, bypassing {@code submit} and the write gate's checks, since these
+         * graph-level tests only need the resulting triples, not the write path's own validation
+         * (issue #252).
          */
         private void seedTermWithBroader(String termIri, String code, String prefLabel, String definition,
                 String broaderIri) {
@@ -842,14 +770,44 @@ class TraceabilityGraphTest {
         }
 
         /**
-         * Registers a fresh actor of {@code type} via the real {@link ActorRepository} - no use
+         * Registers a fresh actor of {@code type} through {@code submit} and returns its IRI - no use
          * case can reference it at all any more since ADR-37/kogn-io/arknet#405 Part C repointed
          * {@code primaryRole}/{@code supportingRole} at {@code arkact:Role} - for {@link
          * #actorIrisIncludesAnActorNoUseCaseReferencesYet()} and its GROUP/LEGAL siblings.
          */
-        private void seedActor(String actorIri, ActorCode code, ActorType type, String name) {
-            ActorRepository actors = KognioRdfActorRepositoryFactory.over(lifecycle, DisplayLocale.DEFAULT);
-            actors.create(PROJECT, new Actor(new ActorId(ResourceId.of(actorIri)), code, type, name, null), "en");
+        private String seedActor(final String type, final String name) {
+            return SeededResources.create(seed, PROJECT, "a arkact:" + type + " ; arknet:name \"" + name + "\"@en");
+        }
+
+        /** Creates a role through {@code submit}, filled by the given actors, and returns its IRI. */
+        private String seedRole(final String name, final String description, final String... filledBy) {
+            StringBuilder properties = new StringBuilder("a arkact:Role ; arknet:name \"" + name + "\"@en ;"
+                    + " arknet:description \"" + description + "\"@en");
+            for (String actorIri : filledBy) {
+                properties.append(" ; arkact:filledBy <").append(actorIri).append('>');
+            }
+            return SeededResources.create(seed, PROJECT, properties.toString());
+        }
+
+        /** Creates a bounded context through {@code submit} and returns its IRI. */
+        private String seedBoundedContext(final String name, final String vision, final String more) {
+            return SeededResources.create(seed, PROJECT, "a arkddd:BoundedContext ; arknet:name \"" + name + "\"@en ;"
+                    + " arkddd:domainVision \"" + vision + "\"@en" + more);
+        }
+
+        /** Creates a customer-supplier relationship from {@code upstream} to {@code downstream}. */
+        private String seedCustomerSupplier(final String upstream, final String downstream) {
+            return SeededResources.create(seed, PROJECT, "a arkddd:ContextRelationship ; arkddd:upstream <"
+                    + upstream + "> ; arkddd:downstream <" + downstream + "> ;"
+                    + " arkddd:relationshipType arkddd:CustomerSupplier");
+        }
+
+        /** Creates a use case with one main step through {@code submit} and returns its IRI. */
+        private String seedUseCase(final String title, final String goal, final String roleIri, final String step,
+                final String more) {
+            return SeededResources.create(seed, PROJECT, "a arkreq:UseCase ; dcterms:title \"" + title + "\"@en ;"
+                    + " arkreq:goal \"" + goal + "\"@en ; arkreq:primaryRole <" + roleIri + "> ;"
+                    + " arkreq:mainStep [ arknet:position 1 ; arkreq:stepText \"" + step + "\"@en ]" + more);
         }
 
         /** Overwrites a requirement's {@code dcterms:description} with raw prose, for prose-matching tests. */
@@ -867,7 +825,7 @@ class TraceabilityGraphTest {
         }
 
         /**
-         * Regression test for issue #293: a {@code bc_link_context}-created {@code
+         * Regression test for issue #293: a recorded {@code
          * arkddd:ContextRelationship} must show up in {@code impact_analysis} on either of the two
          * bounded contexts it names - before the fix, {@code arkddd:upstream}/{@code arkddd:downstream}
          * were missing from {@link TraceabilityGraph}'s {@code DEPENDENT_EDGE_PREDICATES}, so a
@@ -878,144 +836,86 @@ class TraceabilityGraphTest {
         /**
          * Regression test for the {@code arkact:filledBy} edge (ADR-37/kogn-io/arknet#405): the
          * same consistency obligation issue #293 pinned for {@code arkddd:upstream}/{@code
-         * downstream}. {@code KognioRdfActorRepository}'s delete guard refuses to remove an actor a
+         * downstream}. The delete guard of {@code submit} refuses to remove an actor a
          * role still occupies, so {@code impact_analysis} must report that role as affected - a
          * missing entry in {@code DEPENDENT_EDGE_PREDICATES} would have the "what breaks if this
-         * changes" tool answer "nothing" for exactly the actor {@code actor_delete} then refuses to
-         * delete. Seeded through the real {@link RoleRepository}, never hand-written triples, like
-         * every other fixture here.
+         * changes" tool answer "nothing" for exactly the actor a delete then refuses to remove.
+         * Seeded through {@code submit}, never hand-written triples, like every other fixture here.
          */
         @Test
         void dependentsOfAnActorReachesTheRoleWhoseFilledByOccupiesIt() {
-            // ROLE-1 is already taken by the base fixture's own role (buildBaseFixture) - this
-            // fixture's own role code must not collide with it.
-            String roleIri = "https://w3id.org/arknet/id/trace-test-role-filledby";
-            VersionedWriteFunnel actorFunnel = KognioRdfActorRepositoryFactory.buildFunnel(
-                    lifecycle, DisplayLocale.DEFAULT);
-            RoleRepository roles = KognioRdfRoleRepositoryFactory.over(
-                    lifecycle, DisplayLocale.DEFAULT, actorFunnel);
-            roles.create(PROJECT, new Role(
-                    new RoleId(ResourceId.of(roleIri)), new RoleCode("ROLE-2"), "Requirements Engineer",
-                    "Writes and maintains requirements.",
-                    List.of(new ActorId(ResourceId.of(ACTOR_IRI)))), "en");
+            String roleIri = seedRole("Requirements Engineer", "Writes and maintains requirements.", actor);
 
             StoreSnapshot snapshot = new StoreReader(lifecycle).readSnapshot(PROJECT);
             TraceabilityGraph freshGraph = TraceabilityGraph.of(snapshot, DisplayLocale.DEFAULT);
 
-            assertThat(freshGraph.dependents(ACTOR_IRI)).contains(roleIri);
+            assertThat(freshGraph.dependents(actor)).contains(roleIri);
         }
 
         /**
          * Regression test for kogn-io/arknet#524 (P2 review finding): {@link
          * TraceabilityGraph#rolesFilledBy(String)} must find every role occupying an actor via
-         * {@code arkact:filledBy}, not just one - two roles seeded through the real {@link
-         * RoleRepository}, both naming {@link #ACTOR_IRI}, must both come back.
+         * {@code arkact:filledBy}, not just one - two roles seeded through {@code submit}, both
+         * naming the base fixture's actor, must both come back.
          */
         @Test
         void rolesFilledByAnActorContainsBothRolesThatOccupyIt() {
-            String roleIri1 = "https://w3id.org/arknet/id/trace-test-role-filledby-1";
-            String roleIri2 = "https://w3id.org/arknet/id/trace-test-role-filledby-2";
-            VersionedWriteFunnel actorFunnel = KognioRdfActorRepositoryFactory.buildFunnel(
-                    lifecycle, DisplayLocale.DEFAULT);
-            RoleRepository roles = KognioRdfRoleRepositoryFactory.over(
-                    lifecycle, DisplayLocale.DEFAULT, actorFunnel);
-            roles.create(PROJECT, new Role(
-                    new RoleId(ResourceId.of(roleIri1)), new RoleCode("ROLE-2"), "Requirements Engineer",
-                    "Writes and maintains requirements.",
-                    List.of(new ActorId(ResourceId.of(ACTOR_IRI)))), "en");
-            roles.create(PROJECT, new Role(
-                    new RoleId(ResourceId.of(roleIri2)), new RoleCode("ROLE-3"), "Auditor",
-                    "Reviews compliance.",
-                    List.of(new ActorId(ResourceId.of(ACTOR_IRI)))), "en");
+            String roleIri1 = seedRole("Requirements Engineer", "Writes and maintains requirements.", actor);
+            String roleIri2 = seedRole("Auditor", "Reviews compliance.", actor);
 
             StoreSnapshot snapshot = new StoreReader(lifecycle).readSnapshot(PROJECT);
             TraceabilityGraph freshGraph = TraceabilityGraph.of(snapshot, DisplayLocale.DEFAULT);
 
-            assertThat(freshGraph.rolesFilledBy(ACTOR_IRI)).containsExactlyInAnyOrder(roleIri1, roleIri2);
+            assertThat(freshGraph.rolesFilledBy(actor)).containsExactlyInAnyOrder(roleIri1, roleIri2);
         }
 
         @Test
         void dependentsOfEitherBoundedContextReachesTheirContextRelationship() {
-            String bc2Iri = "https://w3id.org/arknet/id/trace-test-bc-2";
-            String relationshipIri = "https://w3id.org/arknet/id/trace-test-context-relationship";
-            BoundedContextRepository boundedContexts = KognioRdfBoundedContextRepositoryFactory.over(
-                    lifecycle, DisplayLocale.DEFAULT);
-            boundedContexts.create(PROJECT, new BoundedContext(
-                    new BoundedContextId(ResourceId.of(bc2Iri)), new BoundedContextCode("BC-2"), "Billing",
-                    "Wir stellen Rechnungen.", null, null, List.of()), "en");
-            ContextRelationshipRepository contextRelationships =
-                    KognioRdfContextRelationshipRepositoryFactory.over(lifecycle, DisplayLocale.DEFAULT);
-            contextRelationships.createIfAbsent(PROJECT, new ContextRelationship(
-                    new ContextRelationshipId(ResourceId.of(relationshipIri)),
-                    new BoundedContextId(ResourceId.of(BC_1_IRI)), new BoundedContextId(ResourceId.of(bc2Iri)),
-                    RelationshipType.CUSTOMER_SUPPLIER));
+            String bc2Iri = seedBoundedContext("Billing", "Wir stellen Rechnungen.", "");
+            String relationshipIri = seedCustomerSupplier(bc1, bc2Iri);
 
             StoreSnapshot snapshot = new StoreReader(lifecycle).readSnapshot(PROJECT);
             TraceabilityGraph freshGraph = TraceabilityGraph.of(snapshot, DisplayLocale.DEFAULT);
 
-            assertThat(freshGraph.dependents(BC_1_IRI)).contains(relationshipIri);
+            assertThat(freshGraph.dependents(bc1)).contains(relationshipIri);
             assertThat(freshGraph.dependents(bc2Iri)).contains(relationshipIri);
         }
 
         /**
-         * Regression guard for issue #565: {@code bc_unlink_context} removes every triple of the
-         * relationship, so a fresh {@link TraceabilityGraph} snapshot taken after the removal must
+         * Regression guard for issue #565: deleting a relationship removes every triple of it, so a fresh {@link TraceabilityGraph} snapshot taken after the removal must
          * no longer report it as a dependent of either bounded context - {@code impact_analysis}
          * reads the same snapshot, so this is what keeps it from naming a relationship that no
          * longer exists.
          */
         @Test
-        void dependentsNoLongerReachesAContextRelationshipRemovedByUnlink() {
-            String bc2Iri = "https://w3id.org/arknet/id/trace-test-bc-2-unlinked";
-            String relationshipIri = "https://w3id.org/arknet/id/trace-test-context-relationship-unlinked";
-            BoundedContextRepository boundedContexts = KognioRdfBoundedContextRepositoryFactory.over(
-                    lifecycle, DisplayLocale.DEFAULT);
-            boundedContexts.create(PROJECT, new BoundedContext(
-                    new BoundedContextId(ResourceId.of(bc2Iri)), new BoundedContextCode("BC-3"), "Payments",
-                    "Wir verarbeiten Zahlungen.", null, null, List.of()), "en");
-            ContextRelationshipRepository contextRelationships =
-                    KognioRdfContextRelationshipRepositoryFactory.over(lifecycle, DisplayLocale.DEFAULT);
-            BoundedContextId upstream = new BoundedContextId(ResourceId.of(BC_1_IRI));
-            BoundedContextId downstream = new BoundedContextId(ResourceId.of(bc2Iri));
-            contextRelationships.createIfAbsent(PROJECT, new ContextRelationship(
-                    new ContextRelationshipId(ResourceId.of(relationshipIri)), upstream, downstream,
-                    RelationshipType.CUSTOMER_SUPPLIER));
+        void dependentsNoLongerReachesAContextRelationshipRemovedFromTheStore() {
+            String bc2Iri = seedBoundedContext("Payments", "Wir verarbeiten Zahlungen.", "");
+            String relationshipIri = seedCustomerSupplier(bc1, bc2Iri);
 
-            contextRelationships.deleteByEdge(PROJECT, upstream, downstream, RelationshipType.CUSTOMER_SUPPLIER);
+            seed.submit(PROJECT, "[] a arkres:Delete ; arkres:object <" + relationshipIri + "> .\n");
 
             StoreSnapshot snapshot = new StoreReader(lifecycle).readSnapshot(PROJECT);
             TraceabilityGraph freshGraph = TraceabilityGraph.of(snapshot, DisplayLocale.DEFAULT);
 
-            assertThat(freshGraph.dependents(BC_1_IRI)).doesNotContain(relationshipIri);
+            assertThat(freshGraph.dependents(bc1)).doesNotContain(relationshipIri);
             assertThat(freshGraph.dependents(bc2Iri)).doesNotContain(relationshipIri);
         }
 
         /**
-         * Regression guard for kogn-io/arknet#567: {@code bc_update}'s {@code terms} tri-state
-         * removes a bounded context's {@code arkddd:ubiquitousLanguageTerm} edge via the out-port's
-         * replace-by-identity write, so a fresh {@link TraceabilityGraph} snapshot taken afterwards
+         * Regression guard for kogn-io/arknet#567: removing a bounded context's {@code
+         * arkddd:ubiquitousLanguageTerm} edge, so a fresh {@link TraceabilityGraph} snapshot taken afterwards
          * must report the term as unreferenced again - exactly the sibling regression
-         * {@link #dependentsNoLongerReachesAContextRelationshipRemovedByUnlink} guards for
-         * {@code bc_unlink_context}.
+         * {@link #dependentsNoLongerReachesAContextRelationshipRemovedFromTheStore} guards for
+         * a deleted relationship.
          */
         @Test
-        void isReferencedTermIsFalseForATermUnlinkedByBcUpdate() {
-            String bc2Iri = "https://w3id.org/arknet/id/trace-test-bc-2-term-unlinked";
-            String termIri = "https://w3id.org/arknet/id/trace-test-term-unlinked";
-            BoundedContextRepository boundedContexts = KognioRdfBoundedContextRepositoryFactory.over(
-                    lifecycle, DisplayLocale.DEFAULT);
-            BoundedContextId id = new BoundedContextId(ResourceId.of(bc2Iri));
-            boundedContexts.create(PROJECT, new BoundedContext(
-                    id, new BoundedContextCode("BC-4"), "Fulfilment", "Wir versenden Bestellungen.", null, null,
-                    List.of(ResourceId.of(termIri))), "en");
+        void isReferencedTermIsFalseForATermUnlinkedFromItsBoundedContext() {
+            String termIri = term(seed, "Lieferung", "Was versendet wird.");
+            String bc2Iri = seedBoundedContext("Fulfilment", "Wir versenden Bestellungen.",
+                    " ; arkddd:ubiquitousLanguageTerm <" + termIri + ">");
 
-            BoundedContextRepository.CurrentBoundedContext current =
-                    boundedContexts.findCurrentByCode(PROJECT, new BoundedContextCode("BC-4"), null).orElseThrow();
-            BoundedContext unlinked = new BoundedContext(id, current.value().code(), current.value().name(),
-                    current.value().domainVision(), current.value().subdomain(), current.value().ownedBy(),
-                    List.of());
-            boundedContexts.compareAndUpdate(PROJECT, current.head(), unlinked, current.nameLanguage(),
-                    current.domainVisionLanguage(), null);
+            seed.submit(PROJECT, "[] a arkres:RemoveFrom ; arkres:object <" + bc2Iri + "> ;"
+                    + " arkres:field arkddd:ubiquitousLanguageTerm ; arkres:value <" + termIri + "> .\n");
 
             StoreSnapshot snapshot = new StoreReader(lifecycle).readSnapshot(PROJECT);
             TraceabilityGraph freshGraph = TraceabilityGraph.of(snapshot, DisplayLocale.DEFAULT);
@@ -1031,26 +931,24 @@ class TraceabilityGraphTest {
          */
         @Test
         void actorIrisIncludesAnActorNoUseCaseReferencesYet() {
-            String unreferencedActorIri = "https://w3id.org/arknet/id/trace-test-actor-unreferenced";
-            seedActor(unreferencedActorIri, new ActorCode("ACTOR-2"), ActorType.HUMAN, "Auditor");
+            String unreferencedActorIri = seedActor("HumanActor", "Auditor");
             StoreSnapshot snapshot = new StoreReader(lifecycle).readSnapshot(PROJECT);
 
             TraceabilityGraph freshGraph = TraceabilityGraph.of(snapshot, DisplayLocale.DEFAULT);
 
-            assertThat(freshGraph.actorIris()).containsExactlyInAnyOrder(ACTOR_IRI, unreferencedActorIri);
+            assertThat(freshGraph.actorIris()).containsExactlyInAnyOrder(actor, unreferencedActorIri);
             assertThat(freshGraph.useCasesOf(unreferencedActorIri)).isEmpty();
         }
 
         /** Same regression as {@link #actorIrisIncludesAnActorNoUseCaseReferencesYet()}, for the third actor kind. */
         @Test
         void actorIrisIncludesALegalActorNoUseCaseReferencesYet() {
-            String legalActorIri = "https://w3id.org/arknet/id/trace-test-legal-actor-unreferenced";
-            seedActor(legalActorIri, new ActorCode("ACTOR-3"), ActorType.LEGAL, "Kunde GmbH");
+            String legalActorIri = seedActor("LegalActor", "Kunde GmbH");
             StoreSnapshot snapshot = new StoreReader(lifecycle).readSnapshot(PROJECT);
 
             TraceabilityGraph freshGraph = TraceabilityGraph.of(snapshot, DisplayLocale.DEFAULT);
 
-            assertThat(freshGraph.actorIris()).containsExactlyInAnyOrder(ACTOR_IRI, legalActorIri);
+            assertThat(freshGraph.actorIris()).containsExactlyInAnyOrder(actor, legalActorIri);
         }
 
         /**
@@ -1061,13 +959,12 @@ class TraceabilityGraphTest {
          */
         @Test
         void actorIrisIncludesAGroupActorNoUseCaseReferencesYet() {
-            String groupActorIri = "https://w3id.org/arknet/id/trace-test-group-actor-unreferenced";
-            seedActor(groupActorIri, new ActorCode("ACTOR-4"), ActorType.GROUP, "Compliance Team");
+            String groupActorIri = seedActor("GroupActor", "Compliance Team");
             StoreSnapshot snapshot = new StoreReader(lifecycle).readSnapshot(PROJECT);
 
             TraceabilityGraph freshGraph = TraceabilityGraph.of(snapshot, DisplayLocale.DEFAULT);
 
-            assertThat(freshGraph.actorIris()).containsExactlyInAnyOrder(ACTOR_IRI, groupActorIri);
+            assertThat(freshGraph.actorIris()).containsExactlyInAnyOrder(actor, groupActorIri);
         }
 
         /**
@@ -1076,18 +973,14 @@ class TraceabilityGraphTest {
          */
         @Test
         void useCaseFieldTextsCoversEveryOptionalFieldAndEveryStepAndExtension() {
-            UseCaseRepository useCases = KognioRdfUseCaseRepositoryFactory.over(
-                    lifecycle, DisplayLocale.DEFAULT);
-            useCases.create(PROJECT, new UseCase(
-                    new UseCaseId(ResourceId.of(UC_2_IRI)), new UseCaseCode("UC2"), "Manage cart",
-                    "Customer manages the cart", "Checkout subsystem", "Customer opens the cart",
-                    new RoleRef(ResourceId.of(ACTOR_IRI)), List.of(), "Cart is empty", "Cart is saved",
-                    List.of(new Step(1, "Customer adds an item", List.of())),
-                    List.of("Customer cancels"), List.of(), List.of()), null);
+            String uc2 = seedUseCase("Manage cart", "Customer manages the cart", role, "Customer adds an item",
+                    " ; arkreq:designScope \"Checkout subsystem\"@en ; arkreq:trigger \"Customer opens the cart\"@en ;"
+                    + " arkreq:precondition \"Cart is empty\"@en ; arkreq:postcondition \"Cart is saved\"@en ;"
+                    + " arkreq:extensionStep [ arknet:position 1 ; arkreq:stepText \"Customer cancels\"@en ]");
             StoreSnapshot snapshot = new StoreReader(lifecycle).readSnapshot(PROJECT);
             TraceabilityGraph freshGraph = TraceabilityGraph.of(snapshot, DisplayLocale.DEFAULT);
 
-            assertThat(freshGraph.useCaseFieldTexts(UC_2_IRI).stream().map(TraceabilityGraph.FieldText::text).toList()).containsExactlyInAnyOrder(
+            assertThat(freshGraph.useCaseFieldTexts(uc2).stream().map(TraceabilityGraph.FieldText::text).toList()).containsExactlyInAnyOrder(
                     "Customer manages the cart", "Checkout subsystem", "Customer opens the cart",
                     "Cart is empty", "Cart is saved", "Customer adds an item", "Customer cancels");
         }
@@ -1098,20 +991,14 @@ class TraceabilityGraphTest {
          */
         @Test
         void unlinkedMentionsFlagsAUseCaseGoalMentionWithNoUsesTermEdge() {
-            UseCaseRepository useCases = KognioRdfUseCaseRepositoryFactory.over(
-                    lifecycle, DisplayLocale.DEFAULT);
-            useCases.create(PROJECT, new UseCase(
-                    new UseCaseId(ResourceId.of(UC_2_IRI)), new UseCaseCode("UC2"), "Reset",
-                    "Customer resets their Passwort", null, null,
-                    new RoleRef(ResourceId.of(ACTOR_IRI)), List.of(), null, null,
-                    List.of(new Step(1, "Customer confirms", List.of())), List.of(), List.of(), List.of()), null);
+            String uc2 = seedUseCase("Reset", "Customer resets their Passwort", role, "Customer confirms", "");
             StoreSnapshot snapshot = new StoreReader(lifecycle).readSnapshot(PROJECT);
             TraceabilityGraph freshGraph = TraceabilityGraph.of(snapshot, DisplayLocale.DEFAULT);
 
             assertThat(freshGraph.unlinkedMentions())
-                    .filteredOn(mention -> mention.sourceIri().equals(UC_2_IRI))
+                    .filteredOn(mention -> mention.sourceIri().equals(uc2))
                     .extracting(TraceabilityGraph.UnlinkedMention::termIri, TraceabilityGraph.UnlinkedMention::edgeLocalName)
-                    .containsExactly(org.assertj.core.api.Assertions.tuple(TERM_2_IRI, "usesTerm"));
+                    .containsExactly(org.assertj.core.api.Assertions.tuple(term2, "usesTerm"));
         }
 
         /**
@@ -1126,25 +1013,12 @@ class TraceabilityGraphTest {
          */
         @Test
         void unlinkedMentionsFlagsATermSharingItsLabelWithTheUseCasesOwnRole() {
-            String roleIri = "https://w3id.org/arknet/id/trace-test-unlinked-role-samename";
+            String roleIri = seedRole("Reviewer", "Reviews a submission.");
             String termIri = "https://w3id.org/arknet/id/trace-test-unlinked-term-samename";
-            VersionedWriteFunnel actorFunnel = KognioRdfActorRepositoryFactory.buildFunnel(
-                    lifecycle, DisplayLocale.DEFAULT);
-            RoleRepository roles = KognioRdfRoleRepositoryFactory.over(
-                    lifecycle, DisplayLocale.DEFAULT, actorFunnel);
-            roles.create(PROJECT, new Role(
-                    new RoleId(ResourceId.of(roleIri)), new RoleCode("ROLE-UM-1"), "Reviewer",
-                    "Reviews a submission.", List.of()), "en");
             seedTermWithBroader(termIri, "TERM-UM-1", "Reviewer", "Someone who reviews a submission.", null);
 
-            UseCaseRepository useCases = KognioRdfUseCaseRepositoryFactory.over(
-                    lifecycle, DisplayLocale.DEFAULT);
-            String useCaseIri = "https://w3id.org/arknet/id/trace-test-unlinked-uc-samename";
-            useCases.create(PROJECT, new UseCase(
-                    new UseCaseId(ResourceId.of(useCaseIri)), new UseCaseCode("UC-UM1"), "Approve submission",
-                    "Reviewer approves the submission", null, null,
-                    new RoleRef(ResourceId.of(roleIri)), List.of(), null, null,
-                    List.of(new Step(1, "Details are logged", List.of())), List.of(), List.of(), List.of()), null);
+            String useCaseIri = seedUseCase("Approve submission", "Reviewer approves the submission", roleIri,
+                    "Details are logged", "");
             StoreSnapshot snapshot = new StoreReader(lifecycle).readSnapshot(PROJECT);
             TraceabilityGraph freshGraph = TraceabilityGraph.of(snapshot, DisplayLocale.DEFAULT);
 
@@ -1159,21 +1033,18 @@ class TraceabilityGraphTest {
          * actually fires (kogn-io/arknet#524 review): the role IRI and the term IRI are the very
          * same resource, multi-typed {@code arkact:Role} and {@code skos:Concept} at once with a
          * matching {@code skos:prefLabel} - the "still legal" case the predecessor test's javadoc
-         * named but never pinned. A regular {@code role_add} never produces this multi-typing on
+         * named but never pinned. A role written through {@code submit} never produces this multi-typing on
          * its own (a role's name lives under {@code arknet:name}, not {@code skos:prefLabel}), so
          * the term facet is added directly, the same way {@link #seedTermWithBroader} bypasses the
          * write path for a graph-level-only fixture.
          */
         @Test
         void unlinkedMentionsExemptsAUseCasesPrimaryRoleOnlyWhenItIsAlsoRegisteredAsATerm() {
-            String roleTermIri = "https://w3id.org/arknet/id/trace-test-unlinked-role-and-term";
-            VersionedWriteFunnel actorFunnel = KognioRdfActorRepositoryFactory.buildFunnel(
-                    lifecycle, DisplayLocale.DEFAULT);
-            RoleRepository roles = KognioRdfRoleRepositoryFactory.over(
-                    lifecycle, DisplayLocale.DEFAULT, actorFunnel);
-            roles.create(PROJECT, new Role(
-                    new RoleId(ResourceId.of(roleTermIri)), new RoleCode("ROLE-UM-2"), "Approver",
-                    "Signs off a request.", List.of()), "en");
+            String roleTermIri = seedRole("Approver", "Signs off a request.");
+            String useCaseIri = seedUseCase("Approve request", "Approver signs off the request", roleTermIri,
+                    "Details are logged", "");
+            // the term facet comes last: the write path never produces it, so nothing written after
+            // it has to pass the write gate over a multi-typed resource
             RDF rdf = new SimpleRdf();
             Graph graph = rdf.createGraph();
             IRI roleTerm = rdf.createIRI(roleTermIri);
@@ -1186,15 +1057,6 @@ class TraceabilityGraphTest {
                     return null;
                 });
             }
-
-            UseCaseRepository useCases = KognioRdfUseCaseRepositoryFactory.over(
-                    lifecycle, DisplayLocale.DEFAULT);
-            String useCaseIri = "https://w3id.org/arknet/id/trace-test-unlinked-uc-role-and-term";
-            useCases.create(PROJECT, new UseCase(
-                    new UseCaseId(ResourceId.of(useCaseIri)), new UseCaseCode("UC-UM2"), "Approve request",
-                    "Approver signs off the request", null, null,
-                    new RoleRef(ResourceId.of(roleTermIri)), List.of(), null, null,
-                    List.of(new Step(1, "Details are logged", List.of())), List.of(), List.of(), List.of()), null);
             StoreSnapshot snapshot = new StoreReader(lifecycle).readSnapshot(PROJECT);
             TraceabilityGraph freshGraph = TraceabilityGraph.of(snapshot, DisplayLocale.DEFAULT);
 

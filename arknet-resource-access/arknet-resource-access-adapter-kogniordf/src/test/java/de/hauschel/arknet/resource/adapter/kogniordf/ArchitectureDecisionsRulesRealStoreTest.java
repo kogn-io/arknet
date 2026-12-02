@@ -361,6 +361,29 @@ class ArchitectureDecisionsRulesRealStoreTest {
         assertEquals(Set.of(ARKARCH + "Accepted"), field(superseded, STATUS));
     }
 
+    /**
+     * Intended difference "Superseding by a new successor" of {@code docs/rules-inventory.md}
+     * section 7: one document accepts the successor and supersedes by it, because the condition sees
+     * the successor as it stands after the document.
+     */
+    @Test
+    void supersedingByASuccessorAcceptedInTheSameDocumentPasses() {
+        // given
+        String superseded = accepted();
+        String successor = proposed("");
+
+        // when
+        submit("[] a arkres:Update ; arkres:object <" + successor + "> ;"
+                + " arkres:set [ arkarch:status arkarch:Accepted ] .\n"
+                + "[] a arkres:Update ; arkres:object <" + superseded + "> ;"
+                + " arkres:set [ arkarch:status arkarch:Superseded ; arkarch:supersededBy <" + successor + "> ] .\n");
+
+        // then
+        assertEquals(Set.of(ARKARCH + "Accepted"), field(successor, STATUS));
+        assertEquals(Set.of(ARKARCH + "Superseded"), field(superseded, STATUS));
+        assertEquals(Set.of(successor), field(superseded, ARKARCH + "supersededBy"));
+    }
+
     @Test
     void undoingASupersessionClearsTheEdgeAndKeepsTheDate() {
         // given
@@ -397,6 +420,27 @@ class ArchitectureDecisionsRulesRealStoreTest {
         assertTrue(rejected.getMessage().contains("A Superseded ADR needs its arkarch:supersededBy edge"),
                 rejected.getMessage());
         assertEquals(Set.of(successor), field(superseded, ARKARCH + "supersededBy"));
+    }
+
+    /**
+     * Exception X-3-repoint of {@code docs/rules-inventory.md} section 6: re-pointing the edge takes
+     * no transition, so no condition runs, and no field group holds the edge.
+     */
+    @Test
+    void theSuccessorEdgeOfASupersededDecisionIsRepointedWithoutAStatusChange() {
+        // given
+        String superseded = accepted();
+        String successor = accepted();
+        String other = accepted();
+        setStatus(superseded, "Superseded", "arkarch:supersededBy <" + successor + ">");
+
+        // when
+        submit("[] a arkres:Update ; arkres:object <" + superseded + "> ;"
+                + " arkres:set [ arkarch:supersededBy <" + other + "> ] .\n");
+
+        // then
+        assertEquals(Set.of(other), field(superseded, ARKARCH + "supersededBy"));
+        assertEquals(Set.of(ARKARCH + "Superseded"), field(superseded, STATUS));
     }
 
     /**
@@ -542,6 +586,31 @@ class ArchitectureDecisionsRulesRealStoreTest {
         // then
         assertTrue(consequenceRemoved.getMessage().contains("removes the child"), consequenceRemoved.getMessage());
         assertTrue(optionRemoved.getMessage().contains("removes the child"), optionRemoved.getMessage());
+    }
+
+    /**
+     * Intended difference "Consequence type and option outcome" of {@code docs/rules-inventory.md}
+     * section 7: while Proposed, {@code arkres:UpdateIn} corrects both in place, and each child keeps
+     * its IRI.
+     */
+    @Test
+    void aProposedDecisionCorrectsTheTypeOfAConsequenceAndTheOutcomeOfAnOptionInPlace() {
+        // given
+        String adr = proposed("arkarch:consequence " + CONSEQUENCE_OK + " ; arkarch:consideredOption " + OPTION_OK);
+        String consequence = field(adr, ARKARCH + "consequence").iterator().next();
+        String option = field(adr, ARKARCH + "consideredOption").iterator().next();
+
+        // when
+        submit("[] a arkres:UpdateIn ; arkres:object <" + adr + "> ; arkres:field arkarch:consequence ;"
+                + " arkres:position 1 ; arkres:set [ arkarch:consequenceType arkarch:Negative ] .\n"
+                + "[] a arkres:UpdateIn ; arkres:object <" + adr + "> ; arkres:field arkarch:consideredOption ;"
+                + " arkres:position 1 ; arkres:set [ arkarch:outcome arkarch:OptionRejected ] .\n");
+
+        // then
+        assertEquals(Set.of(consequence), field(adr, ARKARCH + "consequence"));
+        assertEquals(Set.of(option), field(adr, ARKARCH + "consideredOption"));
+        assertEquals(Set.of(ARKARCH + "Negative"), field(consequence, ARKARCH + "consequenceType"));
+        assertEquals(Set.of(ARKARCH + "OptionRejected"), field(option, ARKARCH + "outcome"));
     }
 
     @Test

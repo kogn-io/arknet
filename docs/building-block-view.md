@@ -87,8 +87,7 @@ Eight Components with a `core` and an `adapter-kogniordf` module each, no `api` 
 offer tools - Project Registry, Model Analysis (including `adr_check`, which reads the
 decision records over their published language) and generic resource access. The six model Components
 have no tools of their own: their resources are written through `submit` and read through
-the generic read tools; their cores stay for the store report and the comparison tests of
-`submit` until #747. Every Bounded Context is a Maven parent
+the generic read tools; their cores stay for the store report until #747. Every Bounded Context is a Maven parent
 above its Component(s) -- module schema, no record behind it. The two Bounded
 Contexts with more than one Component, Product &
 Requirements and Domain Modelling, additionally carry a `<bc>-shared` vocabulary
