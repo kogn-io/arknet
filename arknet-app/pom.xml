@@ -11,7 +11,7 @@
     </parent>
 
     <artifactId>arknet-app</artifactId>
-    <description>Composition root: Spring Boot MCP server (Streamable HTTP, loopback) that bundles the tools of the hexagonal BCs (requirements, ubiquitous-language, use-cases) behind a shared DatasetLifecycle, plus the generic store read path (store_overview/resource_get)</description>
+    <description>Composition root: Spring Boot MCP server (Streamable HTTP, loopback) that bundles generic resource access (describe/submit, resource_get/resource_list/text_search), the project registry, model analysis and the store report behind a shared DatasetLifecycle</description>
 
     <!-- Lokale Versions-Anhebungen fuer diese (einzige) Spring-Boot-Anwendung. Die rdf4j-BOM
          wird im arknet-parent zuerst importiert und zieht ueber ihren rdf4j-Parent veraltete
@@ -171,7 +171,7 @@
         </dependency>
         <!-- DatasetLifecycle/DatasetHandle/DatasetId live in this dedicated hosting port module
              since kognio-rdf 0.2.x (#173); this composition root only needs the technology-neutral
-             port, the RDF4J-backed lifecycle is built inside KognioRdfRequirementRepositoryFactory. -->
+             port, the RDF4J-backed lifecycle is built inside KognioRdfResourceRepositoryFactory. -->
         <dependency>
             <groupId>io.kogn.rdf</groupId>
             <artifactId>rdf-dataset-hosting</artifactId>
