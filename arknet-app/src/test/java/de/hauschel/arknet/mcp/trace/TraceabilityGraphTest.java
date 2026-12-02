@@ -888,7 +888,7 @@ class TraceabilityGraphTest {
          * longer exists.
          */
         @Test
-        void dependentsNoLongerReachesAContextRelationshipRemovedByUnlink() {
+        void dependentsNoLongerReachesAContextRelationshipRemovedFromTheStore() {
             String bc2Iri = seedBoundedContext("Payments", "Wir verarbeiten Zahlungen.", "");
             String relationshipIri = seedCustomerSupplier(bc1, bc2Iri);
 
@@ -905,11 +905,11 @@ class TraceabilityGraphTest {
          * Regression guard for kogn-io/arknet#567: removing a bounded context's {@code
          * arkddd:ubiquitousLanguageTerm} edge, so a fresh {@link TraceabilityGraph} snapshot taken afterwards
          * must report the term as unreferenced again - exactly the sibling regression
-         * {@link #dependentsNoLongerReachesAContextRelationshipRemovedByUnlink} guards for
+         * {@link #dependentsNoLongerReachesAContextRelationshipRemovedFromTheStore} guards for
          * a deleted relationship.
          */
         @Test
-        void isReferencedTermIsFalseForATermUnlinkedByBcUpdate() {
+        void isReferencedTermIsFalseForATermUnlinkedFromItsBoundedContext() {
             String termIri = term(seed, "Lieferung", "Was versendet wird.");
             String bc2Iri = seedBoundedContext("Fulfilment", "Wir versenden Bestellungen.",
                     " ; arkddd:ubiquitousLanguageTerm <" + termIri + ">");
