@@ -25,10 +25,8 @@ How to read a row:
     (codes, IRIs, types, child positions); no shape exists for it,
   - `exception` -- not enforced by `submit`, with the reason in section 6.
 - Section 7 lists the intended differences between a typed core and `submit` and the open findings
-  of the comparison tests of kogn-io/arknet#744 (package `comparison` of
-  `arknet-resource-access-adapter-kogniordf`, one `*ComparisonTest` per resource type with its own
-  `DeviationList`); section 6 carries the exceptions those tests list as a `Deviation` (id `X-3-repoint`); section 8
-  lists what looks like a rule but is none.
+  of kogn-io/arknet#744; section 6 carries one exception with an id of that kind (`X-3-repoint`);
+  section 8 lists what looks like a rule but is none.
 - **Pinned by** names the test that submits a violating document and sees it rejected with a
   message naming the rule, as `Class#method`; for the one parametrised class
   `EdgeAndRequiredFieldRulesRealStoreTest#aDocumentBreakingAnEdgeOrRequiredFieldRuleIsRejectedWithTheField`
@@ -209,12 +207,8 @@ Rules every typed core enforces for its own resources, enforced once by the engi
 
 ## 7. Intended differences and open findings of kogn-io/arknet#744
 
-Every row is named by a case of the comparison test of its resource type; a row with an id is a
-`Deviation` of that class's `DeviationList`, which fails when no case names it any more, except
-F-bc-1, whose case states the difference itself. A row
-without an id differs in the way the operation is composed, not in the graph or the refusal: the
-case pins that the composed path writes the same graph. Classes live in package `comparison` of
-`arknet-resource-access-adapter-kogniordf`.
+**Pinned by** names the `submit` test that holds the row; a row no test holds says so. A row
+without an id differs in the way the operation is composed, not in the graph or the refusal.
 
 ### Intended differences
 
@@ -222,16 +216,16 @@ case pins that the composed path writes the same graph. Classes live in package 
 |---|---|---|---|---|
 | -- | Blank text | `String#isBlank()` in the record, which lets a text of no-break spaces (U+00A0) pass; the write gate after it holds the same shapes as `submit` | the non-blank pattern `[^\s\p{Z}\p{Cc}]` of the shape | no observable difference: every text field's shape carries the pattern and every core write passes the gate, so both sides reject a text of no-break spaces with the shape's message: `ActorRulesRealStoreTest#aBlankNameIsRejected`, `ArchitectureDecisionsRulesRealStoreTest#everyTextTheCoreCallsBlankIsRejected`, `ProductRequirementsRulesRealStoreTest#everyKindOfBlankCharacterCountsAsWhitespace`; the typed side: no test pins it since the comparison tests were removed (kogn-io/arknet#747) |
 | -- | Renaming a term | `term_update` without a language renames under every tag at once | a document writes each tag itself; `ulshapes:Term-prefLabel-oneWord` keeps them equal | `DomainModellingRulesRealStoreTest#aTermLabelledWithAnotherWordInAnotherLanguageIsRejected`; that both sides write the same graph: no test pins it since the comparison tests were removed (kogn-io/arknet#747) |
-| -- | Superseding by a new successor | two calls: accept the successor, then supersede | one document may do both; the condition sees the state after the document | no test pins it since the comparison tests were removed (kogn-io/arknet#747) |
+| -- | Superseding by a new successor | two calls: accept the successor, then supersede | one document may do both; the condition sees the state after the document | `ArchitectureDecisionsRulesRealStoreTest#supersedingByASuccessorAcceptedInTheSameDocumentPasses` |
 | -- | Correcting or translating the text of a criterion or a step | the child is patched in place and keeps its IRI | `arkres:UpdateIn` names the child by field and position and changes it in place: it keeps its IRI and position, and a tagged value replaces only its own language | `SubmitRealStoreTest#anUpdateInChangesAChildInPlaceAndAddsALanguage` (criterion); a step: no test pins it since the comparison tests were removed (kogn-io/arknet#747) |
 | G-4 | Choosing the option when accepting | `adr_update` corrects the outcome, then `adr_set_status` accepts: two versions | one document may do both: one version, same content | `ArchitectureDecisionsRulesRealStoreTest#aProposedDecisionChoosesAnOptionInTheDocumentThatAcceptsIt` |
-| -- | Consequence type and option outcome | `Adr#with*Corrections` lets a Proposed record correct them | the same, through `arkres:UpdateIn`; frozen outside Proposed by the field group, not by `arkres:immutable`: a kept child of a decided record takes text only in a language it does not carry yet, on both sides | `ArchitectureDecisionsRulesRealStoreTest#aKeptChildOfADecidedRecordTakesTextOnlyInANewLanguage`; correcting type and outcome while Proposed: no test pins it since the comparison tests were removed (kogn-io/arknet#747) |
+| -- | Consequence type and option outcome | `Adr#with*Corrections` lets a Proposed record correct them | the same, through `arkres:UpdateIn`; frozen outside Proposed by the field group, not by `arkres:immutable`: a kept child of a decided record takes text only in a language it does not carry yet, on both sides | `ArchitectureDecisionsRulesRealStoreTest#aProposedDecisionCorrectsTheTypeOfAConsequenceAndTheOutcomeOfAnOptionInPlace`, `ArchitectureDecisionsRulesRealStoreTest#aKeptChildOfADecidedRecordTakesTextOnlyInANewLanguage` |
 | -- | Requirement status | `req_update` never changes it, `req_accept`/`req_propose` do | an update changes it along the two transitions | `ProductRequirementsRulesRealStoreTest#aRequirementMovesBetweenProposedAndAccepted` |
 | G-9 | Linking a term a bounded context already carries | idempotent | rejected (`already holds`) | `DomainModellingRulesRealStoreTest#linkingATermTheBoundedContextAlreadyCarriesIsRejected` |
 | G-9a | Linking a term a requirement or use case already uses | idempotent | rejected (`already holds`) | `ProductRequirementsRulesRealStoreTest#linkingAnEdgeTheResourceAlreadyHoldsIsRejected` |
 | G-9b | Linking a constraint a requirement or use case already has | idempotent | rejected (`already holds`) | `ProductRequirementsRulesRealStoreTest#linkingAnEdgeTheResourceAlreadyHoldsIsRejected` |
 | G-9c | Linking a term already related the other way | idempotent (`linkRelated(A, B)` writes nothing when B points at A) | rejected (`ulshapes:Term-related-oneDirection`) | `DomainModellingRulesRealStoreTest#relatingATermToATermThatAlreadyPointsBackIsRejected` |
-| G-10 | Unlinking a related term | `unlinkRelated(A, B)` removes the edge from whichever term holds it | a document names the holder; `RemoveFrom` on the other term finds nothing to remove | no test pins it since the comparison tests were removed (kogn-io/arknet#747) |
+| G-10 | Unlinking a related term | `unlinkRelated(A, B)` removes the edge from whichever term holds it | a document names the holder; `RemoveFrom` on the other term finds nothing to remove and is rejected (`holds no`) | `DomainModellingRulesRealStoreTest#unlinkingARelatedTermFromTheTermThatDoesNotHoldTheEdgeIsRejected` |
 
 ### Open findings
 
