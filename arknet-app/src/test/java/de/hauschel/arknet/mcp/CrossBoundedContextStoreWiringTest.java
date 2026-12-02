@@ -13,54 +13,44 @@ import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import org.springframework.context.ApplicationContext;
 
 import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
 
-import de.hauschel.arknet.actor.application.RoleService;
-import de.hauschel.arknet.actor.application.port.in.AddRole.NewRole;
-import de.hauschel.arknet.actor.application.port.in.RoleDetail;
-import de.hauschel.arknet.kernel.ResourceId;
 import de.hauschel.arknet.kernel.ProjectId;
-import de.hauschel.arknet.persistence.UnresolvedReferenceException;
-import de.hauschel.arknet.req.application.RequirementService;
-import de.hauschel.arknet.req.application.port.in.AddRequirement.NewRequirement;
-import de.hauschel.arknet.req.domain.Requirement;
-import de.hauschel.arknet.req.domain.RequirementType;
-import de.hauschel.arknet.pr.shared.TermRef;
-import de.hauschel.arknet.uc.application.UseCaseService;
-import de.hauschel.arknet.uc.application.port.in.AddUseCase.NewStep;
-import de.hauschel.arknet.uc.application.port.in.AddUseCase.NewUseCase;
-import de.hauschel.arknet.uc.domain.RequirementRef;
-import de.hauschel.arknet.uc.domain.UseCase;
-import de.hauschel.arknet.ul.application.TermService;
-import de.hauschel.arknet.ul.application.port.in.AddTerm.NewTerm;
-import de.hauschel.arknet.ul.domain.Term;
+import de.hauschel.arknet.resource.application.ReadService;
+import de.hauschel.arknet.resource.application.SubmitService;
+import de.hauschel.arknet.resource.application.port.in.RenderedField;
+import de.hauschel.arknet.resource.application.port.in.RenderedResource;
+import de.hauschel.arknet.resource.application.port.in.RenderedValue;
+import de.hauschel.arknet.resource.application.port.in.ResourceReading;
+import de.hauschel.arknet.resource.domain.SubmitRejectedException;
 
 /**
- * The regression proof: four bounded contexts (requirements,
- * ubiquitous-language, use-cases, actor) wired by {@link ArknetMcpConfiguration} must share the
- * <em>single</em> {@link DatasetLifecycle} bean, so a use case can strictly resolve its
- * requirement/role references against the very resources the other contexts wrote (ADR-37/
+ * The regression proof: the model contexts (requirements, glossary, use cases, actors and roles)
+ * wired by {@link ArknetMcpConfiguration} must share the <em>single</em> {@link DatasetLifecycle}
+ * bean, so a use case can strictly resolve its requirement/role references against the very
+ * resources an earlier document wrote, and the context's own read side sees them (ADR-37/
  * kogn-io/arknet#405 Part C - a use case's role reference used to be an actor reference resolved
- * by name; the proof now goes through {@code RoleService#add} and {@code RoleLookup} instead, since that
- * is the port whose cross-graph resolution over the shared lifecycle actually needs pinning).
+ * by name; the proof now names the role by its {@code ROLE-N} code).
  *
  * <p>Every earlier adapter test ran each context on its own in-memory lifecycle, which is
  * exactly what hid the store-lock/isolation bug: cross-context lookup was never exercised over
- * a shared store. Here all services are obtained from one Spring context - hence one
- * shared lifecycle bean - and the real out-adapters (not fakes) are used end to end.</p>
+ * a shared store. Here the documents are submitted over the context's lifecycle bean, one
+ * document per resource type, and read back through the context's own {@link ReadService}.</p>
  */
 class CrossBoundedContextStoreWiringTest {
 
-    /**
-     * The project all four hexagons write into here.
-     *
-     * <p>These tests used to additionally pin {@code arknet.workspace.id}, a property removed with
-     * the derived resolution path. Dropping it costs this test nothing: it
-     * drives the application services directly, and each of them takes the project as a parameter -
-     * the property only ever configured the resolver, which is not on this path.</p>
-     */
+    /** The project all documents write into here. */
     private static final ProjectId PROJECT = new ProjectId("cross-bc");
+
+    private static final String REQ = "https://w3id.org/arknet/requirements#";
+
+    private static final String REQUIREMENT = "a arkreq:FunctionalRequirement ;"
+            + " dcterms:title \"Customer can order\"@en ;"
+            + " dcterms:description \"The system shall let a customer place an order.\"@en ;"
+            + " arkreq:acceptanceCriterion [ arknet:position 1 ;"
+            + " arkreq:criterionText \"An order is placed and confirmed\"@en ]";
 
     @TempDir
     Path storageDir;
@@ -69,28 +59,28 @@ class CrossBoundedContextStoreWiringTest {
             .withUserConfiguration(ArknetMcpConfiguration.class);
 
     @Test
-    void wiresASingleSharedDatasetLifecycleAndTheUseCaseService() {
+    void wiresASingleSharedDatasetLifecycleAndTheResourceAccess() {
         contextRunner
                 .withPropertyValues(
                         "arknet.rdf.storage=" + storageDir)
                 .run(context -> {
                     assertThat(context).hasNotFailed();
-                    // One shared lifecycle, and the use-cases hexagon is wired as a tool bean.
+                    // One shared lifecycle, and the write and read side of the resource access wired.
                     assertThat(context).hasSingleBean(DatasetLifecycle.class);
-                    assertThat(context).hasSingleBean(UseCaseService.class);
+                    assertThat(context).hasSingleBean(SubmitService.class);
+                    assertThat(context).hasSingleBean(ReadService.class);
                 });
     }
 
     /**
-     * Shared setup for the domain-resolution assertions below: {@code req_add} (FR) and {@code
-     * role_add} (role) into the same shared project store, then {@code uc_add} referencing that
-     * FR (by its code) and that role (by its {@code ROLE-N} code) - the service resolves both raw
-     * strings to opaque identities via RoleLookup/RequirementLookup before the real UseCase is
-     * constructed. {@code uc_get} reads the resolved cross-context edges back (looked up by
+     * Shared setup for the domain-resolution assertions below: a requirement and a role, each in
+     * its own document, into the same shared project store, then a use case naming that FR and that
+     * role by their codes - the engine resolves both to opaque identities before the use case is
+     * written. The context's read side reads the resolved cross-context edges back (looked up by
      * code), so the resolved identity, not a label, is what the reference carries.
      *
      * <p>Split from a formerly bundled test (issue #118) that mixed this domain-resolution proof
-     * with the wiring assertions now in {@link #wiresASingleSharedDatasetLifecycleAndTheUseCaseService()}.</p>
+     * with the wiring assertions now in {@link #wiresASingleSharedDatasetLifecycleAndTheResourceAccess()}.</p>
      */
     private void assertOnResolvedUseCaseRoundTrip(final Consumer<ResolvedUseCaseRoundTrip> assertion) {
         contextRunner
@@ -98,45 +88,37 @@ class CrossBoundedContextStoreWiringTest {
                         "arknet.rdf.storage=" + storageDir)
                 .run(context -> {
                     assertThat(context).hasNotFailed();
+                    SubmitSeed seed = new SubmitSeed(context.getBean(DatasetLifecycle.class));
 
-                    RequirementService requirements = context.getBean(RequirementService.class);
-                    RoleService roles = context.getBean(RoleService.class);
-                    UseCaseService useCases = context.getBean(UseCaseService.class);
+                    String fr = seed.create(PROJECT, REQUIREMENT);
+                    String role = seed.create(PROJECT, "a arkact:Role ; arknet:name \"Customer\"@en");
+                    String useCase = seed.create(PROJECT, "a arkreq:UseCase ; dcterms:title \"Place order\"@en ;"
+                            + " arkreq:goal \"Customer places an order\"@en ; arkreq:primaryRole <" + role + "> ;"
+                            + " oslc_rm:satisfies <" + fr + "> ; arkreq:mainStep [ arknet:position 1 ;"
+                            + " arkreq:stepText \"Customer selects items and confirms\"@en ; arkreq:realises <" + fr
+                            + "> ]");
 
-                    Requirement fr = requirements.add(PROJECT, new NewRequirement("Customer can order",
-                            "The system shall let a customer place an order.", null,
-                            RequirementType.FUNCTIONAL, null, null,
-                            List.of("An order is placed and confirmed"), null), "en");
-                    RoleDetail role = roles.add(PROJECT, new NewRole("Customer", null, List.of(), "en"), "en");
-
-                    UseCase created = useCases.add(PROJECT, new NewUseCase("Place order",
-                            "Customer places an order", null, null, role.role().code().value(),
-                            List.of(), null, null,
-                            List.of(new NewStep(1, "Customer selects items and confirms",
-                                    List.of(fr.code().value()))),
-                            List.of(), null), "en");
-
-                    UseCase reloaded = useCases.get(PROJECT, created.code(), null).orElseThrow();
-                    assertion.accept(new ResolvedUseCaseRoundTrip(created, reloaded, fr.id().value()));
+                    assertion.accept(new ResolvedUseCaseRoundTrip(read(context, useCase), read(context, role).iri(),
+                            read(context, fr).iri()));
                 });
     }
 
-    /** The created/reloaded pair a resolved-round-trip assertion inspects, plus the FR's opaque identity. */
-    private record ResolvedUseCaseRoundTrip(UseCase created, UseCase reloaded, ResourceId requirementId) { }
+    /** The use case as the context reads it back, plus the opaque identities of its role and FR. */
+    private record ResolvedUseCaseRoundTrip(RenderedResource useCase, String roleIri, String requirementIri) { }
 
     @Test
     void useCaseResolvesTheRoleWrittenByTheOtherContextOverTheSharedStore() {
         assertOnResolvedUseCaseRoundTrip(roundTrip ->
-                assertThat(roundTrip.reloaded().primaryRole()).isEqualTo(roundTrip.created().primaryRole()));
+                assertThat(references(roundTrip.useCase().fields(), REQ + "primaryRole"))
+                        .containsExactly(roundTrip.roleIri()));
     }
 
     @Test
     void useCaseResolvesTheRequirementWrittenByTheOtherContextOverTheSharedStore() {
         assertOnResolvedUseCaseRoundTrip(roundTrip ->
-                assertThat(roundTrip.reloaded().steps()).singleElement()
-                        .satisfies(step -> assertThat(step.realises())
-                                .extracting(RequirementRef::value)
-                                .containsExactly(roundTrip.requirementId())));
+                assertThat(children(roundTrip.useCase().fields(), REQ + "mainStep")).singleElement()
+                        .satisfies(step -> assertThat(references(step.fields(), REQ + "realises"))
+                                .containsExactly(roundTrip.requirementIri())));
     }
 
     @Test
@@ -146,32 +128,28 @@ class CrossBoundedContextStoreWiringTest {
                         "arknet.rdf.storage=" + storageDir)
                 .run(context -> {
                     assertThat(context).hasNotFailed();
-                    RoleService roles = context.getBean(RoleService.class);
-                    UseCaseService useCases = context.getBean(UseCaseService.class);
+                    SubmitSeed seed = new SubmitSeed(context.getBean(DatasetLifecycle.class));
 
                     // The role exists, but the referenced requirement FR-1 was never created:
-                    // strict step-realises resolution must abort on the unknown FR (order in the
-                    // application service resolves the primary role first, hence seed it).
-                    RoleDetail role = roles.add(PROJECT, new NewRole("Customer", null, List.of(), "en"), "en");
+                    // strict resolution of the step's realises edge must abort on the unknown FR.
+                    String role = seed.create(PROJECT, "a arkact:Role ; arknet:name \"Customer\"@en");
 
-                    NewUseCase danglingFr = new NewUseCase("Broken", "Unresolvable requirement",
-                            null, null, role.role().code().value(), List.of(), null, null,
-                            List.of(new NewStep(1, "does something", List.of("FR-1"))),
-                            List.of(), null);
+                    assertThatThrownBy(() -> seed.create(PROJECT, "a arkreq:UseCase ; dcterms:title \"Broken\"@en ;"
+                            + " arkreq:goal \"Unresolvable requirement\"@en ; arkreq:primaryRole <" + role + "> ;"
+                            + " oslc_rm:satisfies <FR-1> ; arkreq:mainStep [ arknet:position 1 ;"
+                            + " arkreq:stepText \"does something\"@en ; arkreq:realises <FR-1> ]"))
+                            .isInstanceOf(SubmitRejectedException.class)
+                            .hasMessageContaining("FR-1");
 
-                    assertThatThrownBy(() -> useCases.add(PROJECT, danglingFr, "en"))
-                            .isInstanceOf(UnresolvedReferenceException.class)
-                            .hasMessageContaining("FR-1")
-                            .hasMessageContaining("req_add");
-
-                    assertThat(useCases.list(PROJECT, null)).isEmpty();
+                    assertThat(context.getBean(ReadService.class)
+                            .list(PROJECT, "UseCase", null, null, false, 0).resources()).isEmpty();
                 });
     }
 
     /**
-     * The same proof for the requirement -&gt; glossary-term edge: {@code term_add}
-     * writes a concept, {@code req_link_term} resolves it over the shared store and
-     * {@code req_get} reads the edge back.
+     * The same proof for the requirement -&gt; glossary-term edge: a term written in one document,
+     * a later document adds the requirement's {@code usesTerm} edge to it by code over the shared
+     * store, and the context's read side reads the edge back.
      */
     @Test
     void requirementLinksATermWrittenByTheOtherContextOverTheSharedStore() {
@@ -180,25 +158,23 @@ class CrossBoundedContextStoreWiringTest {
                         "arknet.rdf.storage=" + storageDir)
                 .run(context -> {
                     assertThat(context).hasNotFailed();
-                    RequirementService requirements = context.getBean(RequirementService.class);
-                    TermService terms = context.getBean(TermService.class);
+                    SubmitSeed seed = new SubmitSeed(context.getBean(DatasetLifecycle.class));
 
-                    Requirement fr = requirements.add(PROJECT, new NewRequirement("Customer can order",
-                            "The system shall let a customer place an order.", null,
-                            RequirementType.FUNCTIONAL, null, null,
-                            List.of("An order is placed and confirmed"), null), "en");
-                    Term order = terms.add(PROJECT, new NewTerm("Order", "A customer's request to buy.", null, null), "en");
+                    String fr = seed.create(PROJECT, REQUIREMENT);
+                    String order = seed.create(PROJECT, "a skos:Concept ; skos:prefLabel \"Order\"@en ;"
+                            + " skos:definition \"A customer's request to buy.\"@en");
 
-                    requirements.linkTerm(PROJECT, fr.code(), order.code().value(), "en");
+                    seed.submit(PROJECT, "[] a arkres:AddTo ; arkres:object <" + fr + "> ;"
+                            + " arkres:field arkreq:usesTerm ; arkres:value <" + order + "> .\n");
 
-                    assertThat(requirements.get(PROJECT, fr.code(), null).orElseThrow().usesTerms())
-                            .containsExactly(new TermRef(order.id().value()));
+                    assertThat(references(read(context, fr).fields(), REQ + "usesTerm"))
+                            .containsExactly(read(context, order).iri());
                 });
     }
 
     /**
-     * A term identity that no concept carries must abort the link with a didactic message and
-     * persist nothing - the requirements BC never creates a dangling {@code arkreq:usesTerm}.
+     * A term code that no concept carries must abort the link with a message naming it and
+     * persist nothing - the store never holds a dangling {@code arkreq:usesTerm}.
      */
     @Test
     void linkingAnUnknownTermIsRejectedWithDidacticMessageAndNothingPersisted() {
@@ -207,19 +183,40 @@ class CrossBoundedContextStoreWiringTest {
                         "arknet.rdf.storage=" + storageDir)
                 .run(context -> {
                     assertThat(context).hasNotFailed();
-                    RequirementService requirements = context.getBean(RequirementService.class);
+                    SubmitSeed seed = new SubmitSeed(context.getBean(DatasetLifecycle.class));
 
-                    Requirement fr = requirements.add(PROJECT, new NewRequirement("Customer can order",
-                            "The system shall let a customer place an order.", null,
-                            RequirementType.FUNCTIONAL, null, null,
-                            List.of("An order is placed and confirmed"), null), "en");
+                    String fr = seed.create(PROJECT, REQUIREMENT);
 
-                    assertThatThrownBy(() -> requirements.linkTerm(PROJECT, fr.code(), "TERM-99", "en"))
-                            .isInstanceOf(UnresolvedReferenceException.class)
-                            .hasMessageContaining("TERM-99")
-                            .hasMessageContaining("term_add");
+                    assertThatThrownBy(() -> seed.submit(PROJECT, "[] a arkres:AddTo ; arkres:object <" + fr + "> ;"
+                            + " arkres:field arkreq:usesTerm ; arkres:value <TERM-99> .\n"))
+                            .isInstanceOf(SubmitRejectedException.class)
+                            .hasMessageContaining("TERM-99");
 
-                    assertThat(requirements.get(PROJECT, fr.code(), null).orElseThrow().usesTerms()).isEmpty();
+                    assertThat(references(read(context, fr).fields(), REQ + "usesTerm")).isEmpty();
                 });
+    }
+
+    /** Reads one resource by its code through the context's own read side. */
+    private static RenderedResource read(final ApplicationContext context, final String code) {
+        List<ResourceReading> readings = context.getBean(ReadService.class).read(PROJECT, List.of(code), null, false);
+        assertThat(readings).singleElement().isInstanceOf(ResourceReading.Found.class);
+        return ((ResourceReading.Found) readings.getFirst()).resource();
+    }
+
+    /** The IRIs a field of the given predicate references. */
+    private static List<String> references(final List<RenderedField> fields, final String predicate) {
+        return values(fields, predicate).stream().filter(RenderedValue.Reference.class::isInstance)
+                .map(value -> ((RenderedValue.Reference) value).iri()).toList();
+    }
+
+    /** The child resources a field of the given predicate holds. */
+    private static List<RenderedValue.Child> children(final List<RenderedField> fields, final String predicate) {
+        return values(fields, predicate).stream().filter(RenderedValue.Child.class::isInstance)
+                .map(RenderedValue.Child.class::cast).toList();
+    }
+
+    private static List<RenderedValue> values(final List<RenderedField> fields, final String predicate) {
+        return fields.stream().filter(field -> field.iri().equals(predicate))
+                .flatMap(field -> field.values().stream()).toList();
     }
 }
