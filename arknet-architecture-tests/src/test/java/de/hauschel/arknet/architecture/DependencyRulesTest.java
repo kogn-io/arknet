@@ -69,7 +69,8 @@ import com.tngtech.archunit.lang.SimpleConditionEvent;
  * naming a type of a bounded context in a {@code de.hauschel.arknet.resource} class, rule 17 by naming a class of that package from any
  * bounded context, rule 18 by naming an RDF4J or Spring type in its core, rule 19 by calling
  * {@code Prefixes.defaults()} from one of its classes, rule 20 by naming a Spring type in a
- * {@code de.hauschel.arknet.report} class outside its adapters. Rule 12 is the one
+ * {@code de.hauschel.arknet.report} class outside its adapters, rule 21 by naming a
+ * {@code de.hauschel.arknet.report} type in a {@code de.hauschel.arknet.analysis} class. Rule 12 is the one
  * rule that does not need the exercise: it turns red on any class in the kernel package whose
  * name is not on its list, which is the whole of what it claims.</p>
  *
@@ -640,6 +641,22 @@ class DependencyRulesTest {
                     .because("the core of the store report builds and renders the presentation "
                             + "model; the framework, the transport and the read path through "
                             + "generic resource access stay in its adapters");
+
+    /**
+     * Rule 21 -- the model evaluation names nothing of the store report.
+     *
+     * <p>The two components of model analysis share a Maven parent, which is aggregation, not
+     * permission (rules 9 and 10 say the same for the other two contexts with two components).
+     * The evaluation has no reason to know how the model is presented. Only this direction is
+     * fixed: whether the store report may use a type of the evaluation's core is not decided, so
+     * there is no counterpart rule.</p>
+     */
+    @ArchTest
+    static final ArchRule model_evaluation_stays_off_the_store_report =
+            noClasses()
+                    .that().resideInAPackage("de.hauschel.arknet.analysis..")
+                    .should().dependOnClassesThat().resideInAPackage("de.hauschel.arknet.report..")
+                    .because("the evaluation of the model knows nothing of its presentation");
 
     /** Every module of a bounded context: its components' packages and the vocabulary modules. */
     private static String[] boundedContextModulePackages() {

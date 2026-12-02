@@ -749,9 +749,9 @@ public final class HtmlReportRenderer {
      * matched against each other's positions (issue #358: before this, a second bullet list
      * would either collide with the first's positions or, if the two happened not to collide,
      * silently borrow the wrong sub-resource). The label is a fixed, shared constant between a
-     * card builder ({@code CardLabels.ACCEPTANCE_CRITERIA}, {@link
-     * UseCaseCards#EXTENSIONS_LABEL}, {@code CardLabels.CONSEQUENCES}, {@link
-     * AdrCards#CONSIDERED_OPTIONS_LABEL} - issue #382 is the "future pair" this javadoc already
+     * card builder ({@link CardLabels#ACCEPTANCE_CRITERIA}, {@link
+     * CardLabels#EXTENSIONS}, {@link CardLabels#CONSEQUENCES}, {@link
+     * CardLabels#CONSIDERED_OPTIONS} - issue #382 is the "future pair" this javadoc already
      * anticipated, an ADR card carrying both at once) and this renderer, not a guess back from the
      * rendered text - the same "known key beats a text-equality guess" choice {@link
      * #itemVariants} already makes over {@link #languageVariants} for a single item. The card's
