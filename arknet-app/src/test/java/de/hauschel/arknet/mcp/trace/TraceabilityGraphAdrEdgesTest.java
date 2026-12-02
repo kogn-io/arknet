@@ -6,7 +6,6 @@ package de.hauschel.arknet.mcp.trace;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Path;
-import java.util.List;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -18,48 +17,19 @@ import io.kogn.rdf.dataset.hosting.DatasetId;
 import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
 
 import de.hauschel.arknet.analysis.domain.TraceabilityGraph;
-import de.hauschel.arknet.adr.adapter.kogniordf.KognioRdfAdrRepositoryFactory;
-import de.hauschel.arknet.adr.application.port.out.AdrRepository;
-import de.hauschel.arknet.adr.domain.Adr;
-import de.hauschel.arknet.adr.domain.AdrCode;
-import de.hauschel.arknet.adr.domain.AdrId;
-import de.hauschel.arknet.adr.domain.AdrStatus;
-import de.hauschel.arknet.adr.domain.BoundedContextRef;
-import de.hauschel.arknet.adr.domain.Consequence;
-import de.hauschel.arknet.adr.domain.ConsequenceType;
-import de.hauschel.arknet.adr.domain.ConsideredOption;
-import de.hauschel.arknet.adr.domain.OptionOutcome;
-import de.hauschel.arknet.adr.domain.RequirementRef;
-import de.hauschel.arknet.adr.domain.TermRef;
-import de.hauschel.arknet.bc.adapter.kogniordf.KognioRdfBoundedContextRepositoryFactory;
-import de.hauschel.arknet.bc.application.port.out.BoundedContextRepository;
-import de.hauschel.arknet.bc.domain.BoundedContext;
-import de.hauschel.arknet.bc.domain.BoundedContextCode;
-import de.hauschel.arknet.bc.domain.BoundedContextId;
 import de.hauschel.arknet.kernel.DisplayLocale;
 import de.hauschel.arknet.kernel.ProjectId;
-import de.hauschel.arknet.kernel.ResourceId;
+import de.hauschel.arknet.mcp.SeededResources;
+import de.hauschel.arknet.mcp.SubmitSeed;
 import de.hauschel.arknet.persistence.StoreReader;
 import de.hauschel.arknet.persistence.StoreSnapshot;
-import de.hauschel.arknet.req.adapter.kogniordf.KognioRdfRequirementRepositoryFactory;
-import de.hauschel.arknet.req.application.port.out.RequirementRepository;
-import de.hauschel.arknet.req.domain.Priority;
-import de.hauschel.arknet.req.domain.AcceptanceCriterion;
-import de.hauschel.arknet.req.domain.Requirement;
-import de.hauschel.arknet.pr.shared.RequirementCode;
-import de.hauschel.arknet.req.domain.RequirementId;
-import de.hauschel.arknet.req.domain.RequirementStatus;
-import de.hauschel.arknet.req.domain.RequirementType;
-import de.hauschel.arknet.ul.adapter.kogniordf.KognioRdfTermRepositoryFactory;
-import de.hauschel.arknet.ul.application.port.out.TermRepository;
-import de.hauschel.arknet.ul.domain.Term;
-import de.hauschel.arknet.dm.shared.TermCode;
-import de.hauschel.arknet.ul.domain.TermId;
+import de.hauschel.arknet.resource.adapter.kogniordf.KognioRdfResourceRepositoryFactory;
+import de.hauschel.arknet.resource.application.port.in.SubmitResult;
 
 /**
- * The ADR side of the traceability traversal (issue #69), seeded through the real repositories of
- * the requirements, bounded-context and ADR hexagons - never hand-written triples - and queried
- * through {@link TraceabilityGraph} directly.
+ * The ADR side of the traceability traversal (issue #69), seeded through {@code submit} the way
+ * production writes it - hand-written triples only for the legacy edge no write path produces any
+ * more - and queried through {@link TraceabilityGraph} directly.
  *
  * <p>Kept in its own class rather than folded into {@link TraceabilityGraphTest}: an ADR pointing at
  * that fixture's requirements and bounded context would enlarge every one of its
@@ -70,16 +40,6 @@ class TraceabilityGraphAdrEdgesTest {
 
     private static final ProjectId PROJECT = new ProjectId("trace-graph-adr-test");
 
-    private static final String FR_1_IRI = "https://w3id.org/arknet/id/trace-adr-fr-1";
-    private static final String BC_1_IRI = "https://w3id.org/arknet/id/trace-adr-bc-1";
-    private static final String TERM_1_IRI = "https://w3id.org/arknet/id/trace-adr-term-1";
-    private static final String TERM_2_IRI = "https://w3id.org/arknet/id/trace-adr-term-2";
-    private static final String ADR_1_IRI = "https://w3id.org/arknet/id/trace-adr-adr-1";
-    private static final String ADR_2_IRI = "https://w3id.org/arknet/id/trace-adr-adr-2";
-    private static final String ADR_3_IRI = "https://w3id.org/arknet/id/trace-adr-adr-3";
-    private static final String ADR_4_IRI = "https://w3id.org/arknet/id/trace-adr-adr-4";
-    private static final String ADR_5_IRI = "https://w3id.org/arknet/id/trace-adr-adr-5";
-    private static final String ADR_6_IRI = "https://w3id.org/arknet/id/trace-adr-adr-6";
     private static final String ADR_GRAPH = "https://w3id.org/arknet/model/content";
 
     @TempDir
@@ -88,94 +48,117 @@ class TraceabilityGraphAdrEdgesTest {
     private DatasetLifecycle lifecycle;
     private TraceabilityGraph graph;
 
+    private String fr1;
+    private String bc1;
+    private String term1;
+    private String term2;
+    private String adr1;
+    private String adr2;
+    private String adr3;
+    private String adr4;
+    private String adr5;
+    private String adr6;
+
     @BeforeEach
     void setUp() {
-        lifecycle = KognioRdfRequirementRepositoryFactory.persistentLifecycle(storageDir);
-        RequirementRepository requirements =
-                KognioRdfRequirementRepositoryFactory.over(lifecycle, DisplayLocale.DEFAULT);
-        BoundedContextRepository boundedContexts = KognioRdfBoundedContextRepositoryFactory.over(
-                lifecycle, DisplayLocale.DEFAULT);
-        AdrRepository adrs =
-                KognioRdfAdrRepositoryFactory.over(lifecycle, DisplayLocale.DEFAULT);
-        TermRepository terms = KognioRdfTermRepositoryFactory.over(lifecycle);
+        lifecycle = KognioRdfResourceRepositoryFactory.persistentLifecycle(storageDir);
+        SubmitSeed seed = new SubmitSeed(lifecycle);
 
-        terms.create(PROJECT, new Term(new TermId(ResourceId.of(TERM_1_IRI)), new TermCode("TERM-1"),
-                "Bounded Context", "Eine explizite Grenze, innerhalb derer ein Domaenenmodell gilt."), null);
         // TERM-2 (issue #406): never usesTerm'd by anything - mentioned only in ADR prose, once
         // without the edge (ADR-5) and once with it (ADR-6).
-        terms.create(PROJECT, new Term(new TermId(ResourceId.of(TERM_2_IRI)), new TermCode("TERM-2"),
-                "Checkpoint", "Ein wiederherstellbarer Zwischenstand."), null);
-        requirements.create(PROJECT, new Requirement(
-                new RequirementId(ResourceId.of(FR_1_IRI)), new RequirementCode("FR-1"), "Login",
-                "The system shall authenticate a user.", null,
-                RequirementType.FUNCTIONAL, RequirementStatus.PROPOSED, Priority.MUST_HAVE, null,
-                List.of(), List.of(new AcceptanceCriterion(1, "Login succeeds with valid credentials")), List.of()), null);
-        boundedContexts.create(PROJECT, new BoundedContext(
-                new BoundedContextId(ResourceId.of(BC_1_IRI)), new BoundedContextCode("BC-1"), "Ordering",
-                "Wir verarbeiten Bestellungen.", null, null, List.of()), "en");
+        SubmitResult model = seed.submit(PROJECT, """
+                [] a arkres:Create ; arkres:object _:term1 .
+                _:term1 a skos:Concept ; skos:prefLabel "Bounded Context"@en ;
+                    skos:definition "Eine explizite Grenze, innerhalb derer ein Domaenenmodell gilt."@en .
+                [] a arkres:Create ; arkres:object _:term2 .
+                _:term2 a skos:Concept ; skos:prefLabel "Checkpoint"@en ;
+                    skos:definition "Ein wiederherstellbarer Zwischenstand."@en .
+                [] a arkres:Create ; arkres:object _:fr1 .
+                _:fr1 a arkreq:FunctionalRequirement ; dcterms:title "Login"@en ;
+                    dcterms:description "The system shall authenticate a user."@en ; arkreq:priority arkreq:MustHave ;
+                    arkreq:acceptanceCriterion [ arknet:position 1 ;
+                        arkreq:criterionText "Login succeeds with valid credentials"@en ] .
+                [] a arkres:Create ; arkres:object _:bc1 .
+                _:bc1 a arkddd:BoundedContext ; arknet:name "Ordering"@en ;
+                    arkddd:domainVision "Wir verarbeiten Bestellungen."@en .
+                """);
+        term1 = SeededResources.iriOf(model, "TERM-1");
+        term2 = SeededResources.iriOf(model, "TERM-2");
+        fr1 = SeededResources.iriOf(model, "FR-1");
+        bc1 = SeededResources.iriOf(model, "BC-1");
 
-        // ADR-2 (the successor) must exist before ADR-1 is written: ashapes:ADR-supersededBy
-        // carries sh:class arkarch:ADR, and the write gate's asserted
-        // context for that constraint is read from the store, not from the candidate being
-        // written - so the successor has to be committed first.
-        adrs.create(PROJECT, new Adr(
-                new AdrId(ResourceId.of(ADR_2_IRI)), new AdrCode("ADR-2"), "Swap the store",
-                AdrStatus.ACCEPTED, "The embedded store no longer covers the team case.",
-                "Move to a remote endpoint behind the same out-port.", null, null, null,
-                List.of(), List.of(), List.of(new TermRef(ResourceId.of(TERM_1_IRI))), null, List.of()), "de");
         // ADR-1 addresses FR-1 and affects BC-1; ADR-2 supersedes ADR-1 (kogn-io/arknet#357: the
         // supersededBy edge - and the SUPERSEDED status it is coupled to - is written on the
         // superseded decision, ADR-1, pointing at its successor ADR-2). ADR-2 also uses TERM-1
-        // (kogn-io/arknet#393).
-        adrs.create(PROJECT, new Adr(
-                new AdrId(ResourceId.of(ADR_1_IRI)), new AdrCode("ADR-1"), "Use an embedded triple store",
-                AdrStatus.SUPERSEDED, "A single-user client must work without a server.",
-                "Use kognio-rdf behind an out-port.", null, null, null,
-                List.of(new RequirementRef(ResourceId.of(FR_1_IRI))),
-                List.of(new BoundedContextRef(ResourceId.of(BC_1_IRI))), List.of(),
-                new AdrId(ResourceId.of(ADR_2_IRI)), List.of()), "de");
+        // (kogn-io/arknet#393). ADR-5 (issue #406) names TERM-2's label ("Checkpoint") in context,
+        // decision, a consequence's statement and a considered option's name/rationale - none of
+        // that prose is backed by an arkarch:usesTerm edge, the exact gap orphan_check's mention
+        // scan used to miss for ADRs. ADR-6 names the same label but DOES carry the
+        // arkarch:usesTerm edge to TERM-2 - the relationship is already recorded, so this must not
+        // be reported as an unlinked mention. The store assigns the codes in document order.
+        SubmitResult decisions = seed.submit(PROJECT, """
+                [] a arkres:Create ; arkres:object _:adr1 .
+                _:adr1 a arkarch:ADR ; arknet:name "Use an embedded triple store"@de ;
+                    arkarch:context "A single-user client must work without a server."@de ;
+                    arkarch:decision "Use kognio-rdf behind an out-port."@de ;
+                    arkarch:addressesRequirement <%s> ; arkarch:affectsContext <%s> .
+                [] a arkres:Create ; arkres:object _:adr2 .
+                _:adr2 a arkarch:ADR ; arknet:name "Swap the store"@de ;
+                    arkarch:context "The embedded store no longer covers the team case."@de ;
+                    arkarch:decision "Move to a remote endpoint behind the same out-port."@de ;
+                    arkarch:usesTerm <%s> .
+                [] a arkres:Create ; arkres:object _:adr3 .
+                _:adr3 a arkarch:ADR ; arknet:name "Store data in files"@de ;
+                    arkarch:context "An earlier storage choice."@de ;
+                    arkarch:decision "Use plain files behind an out-port."@de .
+                [] a arkres:Create ; arkres:object _:adr4 .
+                _:adr4 a arkarch:ADR ; arknet:name "Swap to files, then back"@de ;
+                    arkarch:context "The file-based approach did not scale either."@de ;
+                    arkarch:decision "Revisit the embedded triple store."@de .
+                [] a arkres:Create ; arkres:object _:adr5 .
+                _:adr5 a arkarch:ADR ; arknet:name "Add checkpoints"@en ;
+                    arkarch:context "Recovery needs a way to resume from a Checkpoint after a crash."@en ;
+                    arkarch:decision "Introduce periodic checkpoints."@en ;
+                    arkarch:consequence [ arknet:position 1 ; arkarch:statement "Adds Checkpoint overhead on write."@en ;
+                        arkarch:consequenceType arkarch:Neutral ] ;
+                    arkarch:consideredOption [ arknet:position 1 ; arknet:name "Checkpoint replay"@en ;
+                        arkarch:rationale "Never adds a Checkpoint but is slower."@en ;
+                        arkarch:outcome arkarch:OptionRejected ] .
+                [] a arkres:Create ; arkres:object _:adr6 .
+                _:adr6 a arkarch:ADR ; arknet:name "Reuse the checkpoint format"@en ;
+                    arkarch:context "This decision also introduces a Checkpoint mechanism."@en ;
+                    arkarch:decision "Reuse the same Checkpoint format as ADR-5."@en ;
+                    arkarch:usesTerm <%s> .
+                """.formatted(fr1, bc1, term1, term2));
+        adr1 = SeededResources.iriOf(decisions, "ADR-1");
+        adr2 = SeededResources.iriOf(decisions, "ADR-2");
+        adr3 = SeededResources.iriOf(decisions, "ADR-3");
+        adr4 = SeededResources.iriOf(decisions, "ADR-4");
+        adr5 = SeededResources.iriOf(decisions, "ADR-5");
+        adr6 = SeededResources.iriOf(decisions, "ADR-6");
 
-        // ADR-4 legacy-supersedes ADR-3 (pre-#357 shape, store-first only - no tool writes it any
-        // more): a raw triple, inserted directly rather than through any repository, the same way
-        // store-first data would have arrived before this issue.
-        adrs.create(PROJECT, new Adr(
-                new AdrId(ResourceId.of(ADR_3_IRI)), new AdrCode("ADR-3"), "Store data in files",
-                AdrStatus.DEPRECATED, "An earlier storage choice.",
-                "Use plain files behind an out-port.", null, null, null,
-                List.of(), List.of(), List.of(), null, List.of()), "de");
-        adrs.create(PROJECT, new Adr(
-                new AdrId(ResourceId.of(ADR_4_IRI)), new AdrCode("ADR-4"), "Swap to files, then back",
-                AdrStatus.PROPOSED, "The file-based approach did not scale either.",
-                "Revisit the embedded triple store.", null, null, null,
-                List.of(), List.of(), List.of(), null, List.of()), "de");
+        // ADR-1 and ADR-2 accepted, ADR-1 superseded by ADR-2; ADR-3 accepted and deprecated.
+        seed.submit(PROJECT, """
+                [] a arkres:Update ; arkres:object <%s> ; arkres:set [ arkarch:status arkarch:Accepted ] .
+                [] a arkres:Update ; arkres:object <%s> ; arkres:set [ arkarch:status arkarch:Accepted ] .
+                [] a arkres:Update ; arkres:object <%s> ; arkres:set [ arkarch:status arkarch:Accepted ] .
+                """.formatted(adr1, adr2, adr3));
+        seed.submit(PROJECT, """
+                [] a arkres:Update ; arkres:object <%s> ;
+                    arkres:set [ arkarch:status arkarch:Superseded ; arkarch:supersededBy <%s> ] .
+                [] a arkres:Update ; arkres:object <%s> ; arkres:set [ arkarch:status arkarch:Deprecated ] .
+                """.formatted(adr1, adr2, adr3));
+
+        // ADR-4 legacy-supersedes ADR-3 (pre-#357 shape, store-first only - no write path produces
+        // it any more): a raw triple, inserted directly, the same way store-first data would have
+        // arrived before this issue.
         try (DatasetHandle handle = lifecycle.acquire(new DatasetId(PROJECT.value()))) {
             handle.transactor().inTransaction(tx -> {
-                tx.update("INSERT DATA { GRAPH <" + ADR_GRAPH + "> { <" + ADR_4_IRI
-                        + "> <https://w3id.org/arknet/architecture#supersedes> <" + ADR_3_IRI + "> } }");
+                tx.update("INSERT DATA { GRAPH <" + ADR_GRAPH + "> { <" + adr4
+                        + "> <https://w3id.org/arknet/architecture#supersedes> <" + adr3 + "> } }");
                 return null;
             });
         }
-
-        // ADR-5 (issue #406): names TERM-2's label ("Checkpoint") in context, decision, a
-        // consequence's statement and a considered option's name/rationale - none of that prose is
-        // backed by an arkarch:usesTerm edge, the exact gap orphan_check's mention scan used to miss
-        // for ADRs.
-        adrs.create(PROJECT, new Adr(
-                new AdrId(ResourceId.of(ADR_5_IRI)), new AdrCode("ADR-5"), "Add checkpoints",
-                AdrStatus.PROPOSED, "Recovery needs a way to resume from a Checkpoint after a crash.",
-                "Introduce periodic checkpoints.",
-                List.of(new Consequence(1, "Adds Checkpoint overhead on write.", ConsequenceType.NEUTRAL)),
-                List.of(new ConsideredOption(1, "Checkpoint replay",
-                        "Never adds a Checkpoint but is slower.", OptionOutcome.REJECTED)),
-                null, List.of(), List.of(), List.of(), null, List.of()), "en");
-
-        // ADR-6: names the same label but DOES carry the arkarch:usesTerm edge to TERM-2 - the
-        // relationship is already recorded, so this must not be reported as an unlinked mention.
-        adrs.create(PROJECT, new Adr(
-                new AdrId(ResourceId.of(ADR_6_IRI)), new AdrCode("ADR-6"), "Reuse the checkpoint format",
-                AdrStatus.PROPOSED, "This decision also introduces a Checkpoint mechanism.",
-                "Reuse the same Checkpoint format as ADR-5.", List.of(), List.of(), null, List.of(), List.of(),
-                List.of(new TermRef(ResourceId.of(TERM_2_IRI))), null, List.of()), "en");
 
         StoreSnapshot snapshot = new StoreReader(lifecycle).readSnapshot(PROJECT);
         graph = TraceabilityGraph.of(snapshot, DisplayLocale.DEFAULT);
@@ -192,19 +175,19 @@ class TraceabilityGraphAdrEdgesTest {
      */
     @Test
     void dependentsOfARequirementReachTheAddressingAdrAndItsSuccessor() {
-        assertThat(graph.dependents(FR_1_IRI)).containsExactlyInAnyOrder(ADR_1_IRI, ADR_2_IRI);
+        assertThat(graph.dependents(fr1)).containsExactlyInAnyOrder(adr1, adr2);
     }
 
     /** Changing a bounded context affects the decision that declares itself affected by it. */
     @Test
     void dependentsOfABoundedContextReachTheAffectingAdr() {
-        assertThat(graph.dependents(BC_1_IRI)).containsExactlyInAnyOrder(ADR_1_IRI, ADR_2_IRI);
+        assertThat(graph.dependents(bc1)).containsExactlyInAnyOrder(adr1, adr2);
     }
 
     /** Changing a decision affects the decision that supersedes it. */
     @Test
     void dependentsOfASupersededAdrReachItsSuccessor() {
-        assertThat(graph.dependents(ADR_1_IRI)).containsExactly(ADR_2_IRI);
+        assertThat(graph.dependents(adr1)).containsExactly(adr2);
     }
 
     /**
@@ -213,7 +196,7 @@ class TraceabilityGraphAdrEdgesTest {
      */
     @Test
     void dependentsOfTheSupersedingAdrAreEmpty() {
-        assertThat(graph.dependents(ADR_2_IRI)).isEmpty();
+        assertThat(graph.dependents(adr2)).isEmpty();
     }
 
     /**
@@ -223,14 +206,14 @@ class TraceabilityGraphAdrEdgesTest {
      */
     @Test
     void dependentsOfALegacySupersededAdrReachItsSuccessor() {
-        assertThat(graph.dependents(ADR_3_IRI)).containsExactly(ADR_4_IRI);
+        assertThat(graph.dependents(adr3)).containsExactly(adr4);
     }
 
     /** The digest names decisions by their business code, never by their opaque IRI. */
     @Test
     void adrsCarryTheirBusinessCodeAsTheirDisplayHandle() {
-        assertThat(graph.identifierOf(ADR_1_IRI)).contains("ADR-1");
-        assertThat(graph.identifierOf(ADR_2_IRI)).contains("ADR-2");
+        assertThat(graph.identifierOf(adr1)).contains("ADR-1");
+        assertThat(graph.identifierOf(adr2)).contains("ADR-2");
     }
 
     /**
@@ -240,13 +223,13 @@ class TraceabilityGraphAdrEdgesTest {
      */
     @Test
     void dependentsOfATermReachTheAdrThatUsesIt() {
-        assertThat(graph.dependents(TERM_1_IRI)).contains(ADR_2_IRI);
+        assertThat(graph.dependents(term1)).contains(adr2);
     }
 
     /** A term used only by an ADR must not be reported as an orphan by {@code orphan_check}. */
     @Test
     void aTermUsedOnlyByAnAdrIsNotAnOrphan() {
-        assertThat(graph.isReferencedTerm(TERM_1_IRI)).isTrue();
+        assertThat(graph.isReferencedTerm(term1)).isTrue();
     }
 
     /**
@@ -256,7 +239,7 @@ class TraceabilityGraphAdrEdgesTest {
      */
     @Test
     void adrFieldTextsOfAdr5CoversNameContextDecisionConsequenceAndConsideredOption() {
-        assertThat(graph.adrFieldTexts(ADR_5_IRI).stream().map(TraceabilityGraph.FieldText::text).toList()).containsExactlyInAnyOrder(
+        assertThat(graph.adrFieldTexts(adr5).stream().map(TraceabilityGraph.FieldText::text).toList()).containsExactlyInAnyOrder(
                 "Add checkpoints",
                 "Recovery needs a way to resume from a Checkpoint after a crash.",
                 "Introduce periodic checkpoints.",
@@ -274,9 +257,9 @@ class TraceabilityGraphAdrEdgesTest {
     @Test
     void unlinkedMentionsFlagsAnAdrsProseMentionWithNoUsesTermEdge() {
         assertThat(graph.unlinkedMentions())
-                .filteredOn(mention -> mention.sourceIri().equals(ADR_5_IRI))
+                .filteredOn(mention -> mention.sourceIri().equals(adr5))
                 .extracting(TraceabilityGraph.UnlinkedMention::termIri, TraceabilityGraph.UnlinkedMention::edgeLocalName)
-                .containsExactly(org.assertj.core.api.Assertions.tuple(TERM_2_IRI, "usesTerm"));
+                .containsExactly(org.assertj.core.api.Assertions.tuple(term2, "usesTerm"));
     }
 
     /**
@@ -287,7 +270,7 @@ class TraceabilityGraphAdrEdgesTest {
     @Test
     void unlinkedMentionsDoesNotFlagAnAdrsMentionOfItsOwnLinkedTerm() {
         assertThat(graph.unlinkedMentions())
-                .filteredOn(mention -> mention.sourceIri().equals(ADR_6_IRI))
+                .filteredOn(mention -> mention.sourceIri().equals(adr6))
                 .isEmpty();
     }
 }

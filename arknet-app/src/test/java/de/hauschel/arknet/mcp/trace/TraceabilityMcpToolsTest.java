@@ -7,39 +7,29 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.nio.file.Path;
-import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 
-import de.hauschel.arknet.actor.application.RoleService;
-import de.hauschel.arknet.actor.application.port.in.AddRole.NewRole;
-import de.hauschel.arknet.actor.application.port.in.RoleDetail;
+import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
+
 import de.hauschel.arknet.analysis.adapter.mcp.TraceabilityMcpTools;
 import de.hauschel.arknet.kernel.ProjectId;
 import de.hauschel.arknet.mcp.ArknetMcpConfiguration;
+import de.hauschel.arknet.mcp.SeededResources;
+import de.hauschel.arknet.mcp.SubmitSeed;
 import de.hauschel.arknet.prj.application.ProjectService;
 import de.hauschel.arknet.prj.domain.Anchor;
 import de.hauschel.arknet.prj.domain.AnchorType;
-import de.hauschel.arknet.req.application.RequirementService;
-import de.hauschel.arknet.req.application.port.in.AddRequirement.NewRequirement;
-import de.hauschel.arknet.req.domain.Requirement;
-import de.hauschel.arknet.req.domain.RequirementType;
-import de.hauschel.arknet.uc.application.UseCaseService;
-import de.hauschel.arknet.uc.application.port.in.AddUseCase.NewStep;
-import de.hauschel.arknet.uc.application.port.in.AddUseCase.NewUseCase;
-import de.hauschel.arknet.ul.application.TermService;
-import de.hauschel.arknet.ul.application.port.in.AddTerm.NewTerm;
-import de.hauschel.arknet.ul.domain.Term;
 
 /**
  * End-to-end tests of the five traceability tools against a real kognio-rdf store
- * shared by all four bounded contexts - proving {@link TraceabilityMcpTools} is wired into
- * {@link ArknetMcpConfiguration} and actually reads what {@code req_add}/{@code term_add}/{@code
- * role_add}/{@code uc_add} wrote. Seeds data exclusively through the real application services
- * (the same path {@link de.hauschel.arknet.mcp.CrossBoundedContextStoreWiringTest} uses), never
- * via raw triples.
+ * shared by all model contexts - proving {@link TraceabilityMcpTools} is wired into
+ * {@link ArknetMcpConfiguration} and actually reads what {@code submit} wrote. Seeds data through
+ * {@link SubmitSeed} over the context's own {@link DatasetLifecycle} bean (the same store {@link
+ * de.hauschel.arknet.mcp.CrossBoundedContextStoreWiringTest} pins as shared), never via raw triples
+ * except where a test needs a shape the write path refuses.
  */
 class TraceabilityMcpToolsTest {
 
@@ -94,42 +84,71 @@ class TraceabilityMcpToolsTest {
                 .id();
     }
 
+    /** Submit over the very lifecycle bean the tools read from. */
+    private static SubmitSeed seed(final org.springframework.context.ApplicationContext context) {
+        return new SubmitSeed(context.getBean(DatasetLifecycle.class));
+    }
+
+    /** A glossary term with an English label and definition; returns its code. */
+    private static String term(final SubmitSeed seed, final ProjectId project, final String label,
+            final String definition) {
+        return seed.create(project, "a skos:Concept ; skos:prefLabel \"" + label + "\"@en ;"
+                + " skos:definition \"" + definition + "\"@en");
+    }
+
+    /** A role without description or actor; returns its code. */
+    private static String role(final SubmitSeed seed, final ProjectId project, final String name) {
+        return seed.create(project, "a arkact:Role ; arknet:name \"" + name + "\"@en");
+    }
+
+    /** A functional requirement with one criterion and the given extra properties; returns its code. */
+    private static String requirement(final SubmitSeed seed, final ProjectId project, final String title,
+            final String description, final String criterion, final String language, final String more) {
+        return seed.create(project, "a arkreq:FunctionalRequirement ; dcterms:title \"" + title + "\"@" + language
+                + " ; dcterms:description \"" + description + "\"@" + language
+                + " ; arkreq:acceptanceCriterion [ arknet:position 1 ; arkreq:criterionText \"" + criterion + "\"@"
+                + language + " ]" + more);
+    }
+
+    /**
+     * A use case with one main step; {@code realises} is the code of the requirement the step
+     * realises and the use case satisfies, or {@code null}. Returns its code.
+     */
+    private static String useCase(final SubmitSeed seed, final ProjectId project, final String title,
+            final String goal, final String roleCode, final String step, final String realises) {
+        String edge = realises == null ? "" : " ; arkreq:realises <" + realises + ">";
+        String satisfies = realises == null ? "" : " ; oslc_rm:satisfies <" + realises + ">";
+        return seed.create(project, "a arkreq:UseCase ; dcterms:title \"" + title + "\"@en ;"
+                + " arkreq:goal \"" + goal + "\"@en ; arkreq:primaryRole <" + roleCode + ">" + satisfies
+                + " ; arkreq:mainStep [ arknet:position 1 ; arkreq:stepText \"" + step + "\"@en" + edge + " ]");
+    }
+
     @Test
     void traceMatrixReportsUsedTermsAndRealisingUseCasesPerRequirement() {
         runner().run(context -> {
             assertThat(context).hasNotFailed();
             ProjectId project = registerProject(context);
-            RequirementService requirements = context.getBean(RequirementService.class);
-            TermService terms = context.getBean(TermService.class);
-            RoleService roles = context.getBean(RoleService.class);
-            UseCaseService useCases = context.getBean(UseCaseService.class);
+            SubmitSeed seed = seed(context);
             TraceabilityMcpTools tools = context.getBean(TraceabilityMcpTools.class);
 
-            Term term = terms.add(project, new NewTerm("Anmeldung", "The act of proving one's identity.", null), "en");
-            RoleDetail role = roles.add(project, new NewRole("Customer", null, List.of(), "en"), "en");
+            String term = term(seed, project, "Anmeldung", "The act of proving one's identity.");
+            String role = role(seed, project, "Customer");
 
-            Requirement fr1 = requirements.add(project, new NewRequirement("Login",
-                    "The system shall authenticate a user.", null, RequirementType.FUNCTIONAL, null, null,
-                    List.of("Login succeeds with valid credentials"), null), "en");
-            requirements.linkTerm(project, fr1.code(), term.code().value(), "en");
-            Requirement fr2 = requirements.add(project, new NewRequirement("Logout",
-                    "The system shall let a user log out.", null, RequirementType.FUNCTIONAL, null, null,
-                    List.of("Logout succeeds"), null), "en");
+            String fr1 = requirement(seed, project, "Login", "The system shall authenticate a user.",
+                    "Login succeeds with valid credentials", "en", " ; arkreq:usesTerm <" + term + ">");
+            String fr2 = requirement(seed, project, "Logout", "The system shall let a user log out.",
+                    "Logout succeeds", "en", "");
 
-            useCases.add(project, new NewUseCase("Log in", "Customer authenticates", null, null,
-                    role.role().code().value(),
-                    List.of(), null, null,
-                    List.of(new NewStep(1, "Customer enters credentials", List.of(fr1.code().value()))),
-                    List.of(), null), "en");
+            useCase(seed, project, "Log in", "Customer authenticates", role, "Customer enters credentials", fr1);
 
             String matrix = tools.traceMatrix(null, null, ANCHOR);
 
             assertThat(matrix).contains("# Traceability matrix -- project " + project.value());
-            assertThat(matrix).contains(fr1.code().value()).contains(fr2.code().value());
-            assertThat(matrix).contains("uses terms  : " + term.code().value());
+            assertThat(matrix).contains(fr1).contains(fr2);
+            assertThat(matrix).contains("uses terms  : " + term);
             assertThat(matrix).contains("realised by : UC1");
             // FR-2 uses nothing and is realised by nothing.
-            String fr2Block = matrix.substring(matrix.indexOf(fr2.code().value()));
+            String fr2Block = matrix.substring(matrix.indexOf(fr2));
             assertThat(fr2Block).contains("uses terms  : (none)").contains("realised by : (none)");
 
             String withoutTerms = tools.traceMatrix(null, false, ANCHOR);
@@ -144,35 +163,26 @@ class TraceabilityMcpToolsTest {
         runner().run(context -> {
             assertThat(context).hasNotFailed();
             ProjectId project = registerProject(context);
-            RequirementService requirements = context.getBean(RequirementService.class);
-            TermService terms = context.getBean(TermService.class);
-            RoleService roles = context.getBean(RoleService.class);
-            UseCaseService useCases = context.getBean(UseCaseService.class);
+            SubmitSeed seed = seed(context);
             TraceabilityMcpTools tools = context.getBean(TraceabilityMcpTools.class);
 
-            terms.add(project, new NewTerm("Passwort", "A secret credential.", null), "en");
-            RoleDetail role = roles.add(project, new NewRole("Customer", null, List.of(), "en"), "en");
+            term(seed, project, "Passwort", "A secret credential.");
+            String role = role(seed, project, "Customer");
 
-            Requirement fr1 = requirements.add(project, new NewRequirement("Login",
-                    "The system shall authenticate a user.", null, RequirementType.FUNCTIONAL, null, null,
-                    List.of("Login succeeds with valid credentials"), null), "en");
-            Requirement fr2 = requirements.add(project, new NewRequirement("Logout",
-                    "The system shall let a user log out.", null, RequirementType.FUNCTIONAL, null, null,
-                    List.of("Logout succeeds"), null), "en");
+            String fr1 = requirement(seed, project, "Login", "The system shall authenticate a user.",
+                    "Login succeeds with valid credentials", "en", "");
+            String fr2 = requirement(seed, project, "Logout", "The system shall let a user log out.",
+                    "Logout succeeds", "en", "");
 
-            useCases.add(project, new NewUseCase("Log in", "Customer authenticates", null, null,
-                    role.role().code().value(),
-                    List.of(), null, null,
-                    List.of(new NewStep(1, "Customer enters credentials", List.of(fr1.code().value()))),
-                    List.of(), null), "en");
+            useCase(seed, project, "Log in", "Customer authenticates", role, "Customer enters credentials", fr1);
 
             String report = tools.orphanCheck(null, ANCHOR);
 
             assertThat(report).startsWith("ORPHAN:");
             assertThat(report).contains("1 requirement without a satisfying or realising use case");
             assertThat(report).contains("Requirements no use case satisfies or realises:");
-            assertThat(report).contains(fr2.code().value());
-            assertThat(report).doesNotContain("| " + fr1.code().value() + " |");
+            assertThat(report).contains(fr2);
+            assertThat(report).doesNotContain("| " + fr1 + " |");
 
             assertThat(report).contains("Terms never referenced:");
             assertThat(report).contains("Passwort");
@@ -187,32 +197,23 @@ class TraceabilityMcpToolsTest {
         runner().run(context -> {
             assertThat(context).hasNotFailed();
             ProjectId project = registerProject(context);
-            RequirementService requirements = context.getBean(RequirementService.class);
-            TermService terms = context.getBean(TermService.class);
-            RoleService roles = context.getBean(RoleService.class);
-            UseCaseService useCases = context.getBean(UseCaseService.class);
+            SubmitSeed seed = seed(context);
             TraceabilityMcpTools tools = context.getBean(TraceabilityMcpTools.class);
 
-            Term term = terms.add(project, new NewTerm("Anmeldung", "The act of proving one's identity.", null), "en");
-            RoleDetail role = roles.add(project, new NewRole("Customer", null, List.of(), "en"), "en");
+            String term = term(seed, project, "Anmeldung", "The act of proving one's identity.");
+            String role = role(seed, project, "Customer");
 
-            Requirement fr1 = requirements.add(project, new NewRequirement("Login",
-                    "The system shall authenticate a user.", null, RequirementType.FUNCTIONAL, null, null,
-                    List.of("Login succeeds with valid credentials"), null), "en");
-            requirements.linkTerm(project, fr1.code(), term.code().value(), "en");
+            String fr1 = requirement(seed, project, "Login", "The system shall authenticate a user.",
+                    "Login succeeds with valid credentials", "en", " ; arkreq:usesTerm <" + term + ">");
 
-            useCases.add(project, new NewUseCase("Log in", "Customer authenticates", null, null,
-                    role.role().code().value(),
-                    List.of(), null, null,
-                    List.of(new NewStep(1, "Customer enters credentials", List.of(fr1.code().value()))),
-                    List.of(), null), "en");
+            useCase(seed, project, "Log in", "Customer authenticates", role, "Customer enters credentials", fr1);
 
-            String impact = tools.impactAnalysis(null, term.code().value(), null, ANCHOR);
+            String impact = tools.impactAnalysis(null, term, null, ANCHOR);
 
             assertThat(impact).contains("# Impact analysis -- project " + project.value());
-            assertThat(impact).contains("target: " + term.code().value());
+            assertThat(impact).contains("target: " + term);
             assertThat(impact).contains("## Transitively affected (2)");
-            assertThat(impact).contains(fr1.code().value()).contains("UC1");
+            assertThat(impact).contains(fr1).contains("UC1");
         });
     }
 
@@ -227,30 +228,21 @@ class TraceabilityMcpToolsTest {
         runner().run(context -> {
             assertThat(context).hasNotFailed();
             ProjectId project = registerProject(context);
-            RequirementService requirements = context.getBean(RequirementService.class);
-            TermService terms = context.getBean(TermService.class);
-            RoleService roles = context.getBean(RoleService.class);
-            UseCaseService useCases = context.getBean(UseCaseService.class);
+            SubmitSeed seed = seed(context);
             TraceabilityMcpTools tools = context.getBean(TraceabilityMcpTools.class);
 
-            Term term = terms.add(project, new NewTerm("Anmeldung", "The act of proving one's identity.", null), "en");
-            RoleDetail role = roles.add(project, new NewRole("Customer", null, List.of(), "en"), "en");
+            String term = term(seed, project, "Anmeldung", "The act of proving one's identity.");
+            String role = role(seed, project, "Customer");
 
-            Requirement fr1 = requirements.add(project, new NewRequirement("Login",
-                    "The system shall authenticate a user.", null, RequirementType.FUNCTIONAL, null, null,
-                    List.of("Login succeeds with valid credentials"), null), "en");
-            requirements.linkTerm(project, fr1.code(), term.code().value(), "en");
+            String fr1 = requirement(seed, project, "Login", "The system shall authenticate a user.",
+                    "Login succeeds with valid credentials", "en", " ; arkreq:usesTerm <" + term + ">");
 
-            useCases.add(project, new NewUseCase("Log in", "Customer authenticates", null, null,
-                    role.role().code().value(),
-                    List.of(), null, null,
-                    List.of(new NewStep(1, "Customer enters credentials", List.of(fr1.code().value()))),
-                    List.of(), null), "en");
+            useCase(seed, project, "Log in", "Customer authenticates", role, "Customer enters credentials", fr1);
 
-            String impact = tools.impactAnalysis(null, term.code().value(), true, ANCHOR);
+            String impact = tools.impactAnalysis(null, term, true, ANCHOR);
 
             assertThat(impact).contains("## Directly affected (1)");
-            assertThat(impact).contains(fr1.code().value());
+            assertThat(impact).contains(fr1);
             assertThat(impact).doesNotContain("UC1");
         });
     }
@@ -295,24 +287,19 @@ class TraceabilityMcpToolsTest {
         runner().run(context -> {
             assertThat(context).hasNotFailed();
             ProjectId ws = registerProject(context);
-            RoleService roles = context.getBean(RoleService.class);
-            UseCaseService useCases = context.getBean(UseCaseService.class);
+            SubmitSeed seed = seed(context);
             TraceabilityMcpTools tools = context.getBean(TraceabilityMcpTools.class);
 
-            RoleDetail role = roles.add(ws, new NewRole("Customer", null, List.of(), "en"), "en");
-            useCases.add(ws, new NewUseCase("Log in", "Customer authenticates", null, null,
-                    role.role().code().value(),
-                    List.of(), null, null,
-                    List.of(new NewStep(1, "Customer enters credentials", List.of())),
-                    List.of(), null), "en");
+            String role = role(seed, ws, "Customer");
+            useCase(seed, ws, "Log in", "Customer authenticates", role, "Customer enters credentials", null);
 
             String matrix = tools.roleUseCaseMatrix(null, ANCHOR);
 
             assertThat(matrix).contains("# Role/use-case matrix -- project " + ws.value());
             String rolesSection = matrix.substring(matrix.indexOf("## Roles"), matrix.indexOf("## Use cases"));
-            assertThat(rolesSection).contains(role.role().code().value()).contains("use cases : UC1");
+            assertThat(rolesSection).contains(role).contains("use cases : UC1");
             String useCasesSection = matrix.substring(matrix.indexOf("## Use cases"));
-            assertThat(useCasesSection).contains("UC1").contains("roles     : " + role.role().code().value());
+            assertThat(useCasesSection).contains("UC1").contains("roles     : " + role);
         });
     }
 
@@ -321,34 +308,28 @@ class TraceabilityMcpToolsTest {
         runner().run(context -> {
             assertThat(context).hasNotFailed();
             ProjectId ws = registerProject(context);
-            RequirementService requirements = context.getBean(RequirementService.class);
-            TermService terms = context.getBean(TermService.class);
-            RoleService roles = context.getBean(RoleService.class);
-            UseCaseService useCases = context.getBean(UseCaseService.class);
+            SubmitSeed seed = seed(context);
             TraceabilityMcpTools tools = context.getBean(TraceabilityMcpTools.class);
 
             // "Kunde" is registered both as a term (so term_cooccurrence's text matching finds
-            // it) and, separately, as the role "Kunde" (so uc_add below can resolve it as the
+            // it) and, separately, as the role "Kunde" (so the use case below can name it as its
             // use case's primary role) - two distinct resources sharing a label, legal since
             // issue #336/ADR-37 kept the two identity spaces disjoint.
-            Term kunde = terms.add(ws, new NewTerm("Kunde", "A customer.", null), "en");
-            RoleDetail role = roles.add(ws, new NewRole("Kunde", null, List.of(), "en"), "en");
-            Term bestellung = terms.add(ws, new NewTerm("Bestellung", "An order.", null), "en");
-            terms.add(ws, new NewTerm("Vertrag", "A binding agreement.", null), "en");
+            String kunde = term(seed, ws, "Kunde", "A customer.");
+            String role = role(seed, ws, "Kunde");
+            String bestellung = term(seed, ws, "Bestellung", "An order.");
+            term(seed, ws, "Vertrag", "A binding agreement.");
 
-            requirements.add(ws, new NewRequirement("Bestandsdaten",
-                    "Der Kunde sieht seine Bestellung ein.", null, RequirementType.FUNCTIONAL, null, null,
-                    List.of("Die Bestandsdaten werden korrekt angezeigt"), null), "en");
-            useCases.add(ws, new NewUseCase("View order", "Kunde bestaetigt die Bestellung", null, null,
-                    role.role().code().value(), List.of(), null, null,
-                    List.of(new NewStep(1, "Kunde ruft die Bestellung auf", List.of())),
-                    List.of(), null), "en");
+            requirement(seed, ws, "Bestandsdaten", "Der Kunde sieht seine Bestellung ein.",
+                    "Die Bestandsdaten werden korrekt angezeigt", "en", "");
+            useCase(seed, ws, "View order", "Kunde bestaetigt die Bestellung", role, "Kunde ruft die Bestellung auf",
+                    null);
 
             String report = tools.termCooccurrence(null, ANCHOR);
 
             assertThat(report).contains("# Term co-occurrence -- project " + ws.value());
             assertThat(report).contains("## Term pairs named together in the same text (1)");
-            assertThat(report).contains(kunde.code().value()).contains(bestellung.code().value());
+            assertThat(report).contains(kunde).contains(bestellung);
             assertThat(report).contains("2 text(s)");
         });
     }
@@ -365,9 +346,9 @@ class TraceabilityMcpToolsTest {
      * the daemon's.
      *
      * <p>The {@code @en} variant is seeded store-first, straight into the graph, rather than
-     * through {@code TermService#update}: since kogn-io/arknet#502 (FR-10) a glossary term is the
-     * same word under every language tag, so {@code term_update} itself refuses to write "Business
-     * Code" under an existing "Business-Code" - this test still needs the pre-existing,
+     * through {@code submit}: since kogn-io/arknet#502 (FR-10) a glossary term is the same word under
+     * every language tag, so the write gate refuses "Business Code" under an existing
+     * "Business-Code" - this test still needs the pre-existing,
      * two-different-words shape to pin the regression, which a store-first term written before the
      * rule held can still legally carry.</p>
      */
@@ -376,27 +357,26 @@ class TraceabilityMcpToolsTest {
         runner().run(context -> {
             assertThat(context).hasNotFailed();
             ProjectId project = registerProject(context, "de");
-            RequirementService requirements = context.getBean(RequirementService.class);
-            TermService terms = context.getBean(TermService.class);
+            SubmitSeed seed = seed(context);
             TraceabilityMcpTools tools = context.getBean(TraceabilityMcpTools.class);
 
-            Term term = terms.add(project,
-                    new NewTerm("Business-Code", "Ein Business-Code ist eine kurze Kennung.", null), "de");
+            String termIri = SeededResources.create(seed, project, "a skos:Concept ;"
+                    + " skos:prefLabel \"Business-Code\"@de ;"
+                    + " skos:definition \"Ein Business-Code ist eine kurze Kennung.\"@de");
             try (io.kogn.rdf.dataset.hosting.DatasetHandle handle = context
                     .getBean(io.kogn.rdf.dataset.hosting.DatasetLifecycle.class)
                     .acquire(new io.kogn.rdf.dataset.hosting.DatasetId(project.value()))) {
                 handle.transactor().inTransaction(tx -> {
                     tx.update("INSERT DATA { GRAPH <https://w3id.org/arknet/model/content> { <"
-                            + term.id().value().value() + "> "
+                            + termIri + "> "
                             + "<http://www.w3.org/2004/02/skos/core#prefLabel> \"Business Code\"@en } }");
                     return null;
                 });
             }
 
-            requirements.add(project, new NewRequirement("Requirement anlegen",
-                    "Nach dem Anlegen liefert das System einen eindeutigen Business-Code fuer das Requirement.", null,
-                    RequirementType.FUNCTIONAL, null, null,
-                    List.of("Ein Anlageversuch ohne Titel wird abgelehnt."), null), "de");
+            requirement(seed, project, "Requirement anlegen",
+                    "Nach dem Anlegen liefert das System einen eindeutigen Business-Code fuer das Requirement.",
+                    "Ein Anlageversuch ohne Titel wird abgelehnt.", "de", "");
 
             String report = tools.orphanCheck(null, ANCHOR);
 
