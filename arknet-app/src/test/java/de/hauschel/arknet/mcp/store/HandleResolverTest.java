@@ -7,7 +7,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
 import java.nio.file.Path;
-import java.util.List;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -18,39 +17,23 @@ import io.kogn.rdf.dataset.hosting.DatasetId;
 import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
 import io.kogn.rdf.dataset.hosting.DatasetHandle;
 
-import de.hauschel.arknet.dm.shared.TermCode;
-import de.hauschel.arknet.kernel.DisplayLocale;
 import de.hauschel.arknet.kernel.ProjectId;
-import de.hauschel.arknet.kernel.ResourceId;
 import de.hauschel.arknet.persistence.HandleResolver;
 import de.hauschel.arknet.persistence.Prefixes;
 import de.hauschel.arknet.persistence.StoreReader;
-import de.hauschel.arknet.pr.shared.RequirementCode;
-import de.hauschel.arknet.req.adapter.kogniordf.KognioRdfRequirementRepositoryFactory;
-import de.hauschel.arknet.req.application.port.out.RequirementRepository;
-import de.hauschel.arknet.req.domain.AcceptanceCriterion;
-import de.hauschel.arknet.req.domain.Priority;
-import de.hauschel.arknet.req.domain.Requirement;
-import de.hauschel.arknet.req.domain.RequirementId;
-import de.hauschel.arknet.req.domain.RequirementStatus;
-import de.hauschel.arknet.req.domain.RequirementType;
-import de.hauschel.arknet.ul.adapter.kogniordf.KognioRdfTermRepositoryFactory;
-import de.hauschel.arknet.ul.application.port.out.TermRepository;
-import de.hauschel.arknet.ul.domain.Term;
-import de.hauschel.arknet.ul.domain.TermId;
+import de.hauschel.arknet.mcp.SubmitSeed;
+import de.hauschel.arknet.resource.adapter.kogniordf.KognioRdfResourceRepositoryFactory;
 import de.hauschel.arknet.persistence.ContentGraph;
 
 /**
  * Unit tests for {@link HandleResolver#resolve(ProjectId, String)}'s handle contract
- * (CURIE/IRI-first, bare-id fallback via {@code dcterms:identifier}), seeded through the real
- * requirements/ubiquitous-language out-adapters against a real kognio-rdf store - never
+ * (CURIE/IRI-first, bare-id fallback via {@code dcterms:identifier}), seeded through
+ * {@code submit} against a real kognio-rdf store - never
  * hand-written triples.
  */
 class HandleResolverTest {
 
     private static final ProjectId PROJECT = new ProjectId("handle-resolver-test");
-    private static final String FR_1_IRI = "https://w3id.org/arknet/id/handle-resolver-test-fr-1";
-    private static final String TERM_1_IRI = "https://w3id.org/arknet/id/handle-resolver-test-term-1";
     private static final String DUPLICATE_TERM_IRI = "https://w3id.org/arknet/id/handle-resolver-test-term-dup";
 
     @TempDir
@@ -58,22 +41,25 @@ class HandleResolverTest {
 
     private DatasetLifecycle lifecycle;
     private HandleResolver handleResolver;
+    private String fr1Iri;
+    private String term1Iri;
 
     @BeforeEach
     void setUp() {
-        lifecycle = KognioRdfRequirementRepositoryFactory.persistentLifecycle(storageDir);
-        RequirementRepository requirements =
-                KognioRdfRequirementRepositoryFactory.over(lifecycle, DisplayLocale.DEFAULT);
-        TermRepository terms = KognioRdfTermRepositoryFactory.over(lifecycle);
+        lifecycle = KognioRdfResourceRepositoryFactory.persistentLifecycle(storageDir);
+        final SubmitSeed seed = new SubmitSeed(lifecycle);
+        final StoreReader reader = new StoreReader(lifecycle);
 
-        requirements.create(PROJECT, new Requirement(
-                new RequirementId(ResourceId.of(FR_1_IRI)), new RequirementCode("FR-1"), "Login",
-                "The system shall authenticate a user.", null,
-                RequirementType.FUNCTIONAL, RequirementStatus.PROPOSED, Priority.MUST_HAVE, null,
-                List.of(), List.of(new AcceptanceCriterion(1, "Login succeeds with valid credentials")), List.of()), null);
-        terms.create(PROJECT, new Term(
-                new TermId(ResourceId.of(TERM_1_IRI)), new TermCode("TERM-1"), "Anmeldung",
-                "The act of proving one's identity.", null), null);
+        final String fr1 = seed.create(PROJECT, "a arkreq:FunctionalRequirement ; dcterms:title \"Login\"@en ;"
+                + " dcterms:description \"The system shall authenticate a user.\"@en ;"
+                + " arkreq:acceptanceCriterion [ arknet:position 1 ;"
+                + " arkreq:criterionText \"Login succeeds with valid credentials\"@en ]");
+        final String term1 = seed.create(PROJECT, "a skos:Concept ; skos:prefLabel \"Anmeldung\"@en ;"
+                + " skos:definition \"The act of proving one's identity.\"@en");
+        assertThat(fr1).isEqualTo("FR-1");
+        assertThat(term1).isEqualTo("TERM-1");
+        fr1Iri = reader.findByIdentifier(PROJECT, fr1).getFirst();
+        term1Iri = reader.findByIdentifier(PROJECT, term1).getFirst();
         // Same dcterms:identifier as FR-1 on a second resource - the ambiguity resolve() must
         // reject rather than guess (issue #103/#14). Written store-first: every write path refuses
         // a code already held anywhere in the content graph, so only a direct edit can do this.
@@ -101,7 +87,7 @@ class HandleResolverTest {
 
     @Test
     void resolvesABareBusinessIdViaDctermsIdentifier() {
-        assertThat(handleResolver.resolve(PROJECT, "TERM-1")).isEqualTo(TERM_1_IRI);
+        assertThat(handleResolver.resolve(PROJECT, "TERM-1")).isEqualTo(term1Iri);
     }
 
     @Test
@@ -109,7 +95,7 @@ class HandleResolverTest {
         assertThatIllegalArgumentException()
                 .isThrownBy(() -> handleResolver.resolve(PROJECT, "FR-1"))
                 .withMessageContaining("Ambiguous id 'FR-1'")
-                .withMessageContaining(FR_1_IRI)
+                .withMessageContaining(fr1Iri)
                 .withMessageContaining(DUPLICATE_TERM_IRI);
     }
 

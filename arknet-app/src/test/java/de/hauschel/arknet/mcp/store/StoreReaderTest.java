@@ -8,7 +8,6 @@ import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException
 
 import java.nio.file.Path;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -29,9 +28,7 @@ import io.kogn.rdf.terms.SimpleRdf;
 import io.kogn.rdf.versioning.VersioningGraphs;
 import io.kogn.rdf.versioning.VocabVersioning;
 
-import de.hauschel.arknet.kernel.DisplayLocale;
 import de.hauschel.arknet.kernel.ProjectId;
-import de.hauschel.arknet.kernel.ResourceId;
 import de.hauschel.arknet.persistence.ArkprjVocabulary;
 import de.hauschel.arknet.persistence.ContentGraph;
 import de.hauschel.arknet.persistence.RdfNode;
@@ -39,16 +36,8 @@ import de.hauschel.arknet.persistence.VersionEntry;
 import de.hauschel.arknet.persistence.StoreReader;
 import de.hauschel.arknet.persistence.StoreSnapshot;
 import de.hauschel.arknet.persistence.Triple;
-import de.hauschel.arknet.pr.shared.RequirementCode;
-import de.hauschel.arknet.req.adapter.kogniordf.KognioRdfRequirementRepositoryFactory;
-import de.hauschel.arknet.req.application.port.out.RequirementRepository;
-import de.hauschel.arknet.req.application.port.out.RevisionToken;
-import de.hauschel.arknet.req.domain.AcceptanceCriterion;
-import de.hauschel.arknet.req.domain.Priority;
-import de.hauschel.arknet.req.domain.Requirement;
-import de.hauschel.arknet.req.domain.RequirementId;
-import de.hauschel.arknet.req.domain.RequirementStatus;
-import de.hauschel.arknet.req.domain.RequirementType;
+import de.hauschel.arknet.mcp.SubmitSeed;
+import de.hauschel.arknet.resource.adapter.kogniordf.KognioRdfResourceRepositoryFactory;
 
 /**
  * Unit tests for {@link StoreReader#outgoing(ProjectId, String)} and
@@ -59,7 +48,6 @@ import de.hauschel.arknet.req.domain.RequirementType;
 class StoreReaderTest {
 
     private static final ProjectId PROJECT = new ProjectId("sample-project");
-    private static final String FR_1_IRI = "https://w3id.org/arknet/id/store-reader-test-fr-1";
     private static final String PROJECT_IRI = "https://w3id.org/arknet/id/store-reader-test-project";
 
     /**
@@ -82,39 +70,26 @@ class StoreReaderTest {
     Path storageDir;
 
     private DatasetLifecycle lifecycle;
-    private RequirementRepository requirements;
+    private SubmitSeed seed;
     private StoreReader storeReader;
+    private String frIri;
 
     @BeforeEach
     void setUp() {
-        lifecycle = KognioRdfRequirementRepositoryFactory.persistentLifecycle(storageDir);
-        requirements = KognioRdfRequirementRepositoryFactory.over(lifecycle, DisplayLocale.DEFAULT);
-        requirements.create(PROJECT, requirementTitled("Login"), null);
+        lifecycle = KognioRdfResourceRepositoryFactory.persistentLifecycle(storageDir);
+        seed = new SubmitSeed(lifecycle);
+        final String code = seed.create(PROJECT, "a arkreq:FunctionalRequirement ; dcterms:title \"Login\"@en ;"
+                + " dcterms:description \"The system shall authenticate a user.\"@en ;"
+                + " arkreq:acceptanceCriterion [ arknet:position 1 ;"
+                + " arkreq:criterionText \"Login succeeds with valid credentials\"@en ]");
         storeReader = new StoreReader(lifecycle);
+        frIri = storeReader.findByIdentifier(PROJECT, code).getFirst();
     }
 
-    private static Requirement requirementTitled(String title) {
-        return new Requirement(
-                new RequirementId(ResourceId.of(FR_1_IRI)), new RequirementCode("FR-1"), title,
-                "The system shall authenticate a user.", null,
-                RequirementType.FUNCTIONAL, RequirementStatus.PROPOSED, Priority.MUST_HAVE, null, null,
-                List.of(new AcceptanceCriterion(1, "Login succeeds with valid credentials")), List.of());
-    }
-
-    /** Reads {@code updated}'s current head and immediately applies it through the CAS guard. */
-    private void replaceViaCompareAndUpdate(Requirement updated) {
-        RevisionToken head = requirements.findCurrentByCode(PROJECT, updated.code(), null)
-                .map(RequirementRepository.CurrentRequirement::head)
-                .orElse(null);
-        requirements.compareAndUpdate(PROJECT, head, updated, null, null, null, noAcceptanceCriteriaLanguages(updated),
-                null, null);
-    }
-
-    /** An untagged (all-{@code null}) map, covering every position {@code updated} carries. */
-    private static Map<Integer, String> noAcceptanceCriteriaLanguages(Requirement updated) {
-        Map<Integer, String> languages = new LinkedHashMap<>();
-        updated.acceptanceCriteria().forEach(criterion -> languages.put(criterion.position(), null));
-        return languages;
+    /** Replaces the English title through submit; every update is one more version. */
+    private void replaceTitle(final String title) {
+        seed.submit(PROJECT, "[] a arkres:Update ; arkres:object <" + frIri + "> ;"
+                + " arkres:set [ dcterms:title \"" + title + "\"@en ] .\n");
     }
 
     @AfterEach
@@ -141,7 +116,7 @@ class StoreReaderTest {
 
     @Test
     void findByIdentifierStillFindsAWellFormedIdentifier() {
-        assertThat(storeReader.findByIdentifier(PROJECT, "FR-1")).containsExactly(FR_1_IRI);
+        assertThat(storeReader.findByIdentifier(PROJECT, "FR-1")).containsExactly(frIri);
     }
 
     /**
@@ -168,7 +143,7 @@ class StoreReaderTest {
     void literalContainingFindsAMatchCaseInsensitively() {
         List<Triple> matches = storeReader.literalContaining(PROJECT, "LOGIN");
 
-        assertThat(matches).anyMatch(triple -> triple.subject().equals(FR_1_IRI)
+        assertThat(matches).anyMatch(triple -> triple.subject().equals(frIri)
                 && triple.object() instanceof RdfNode.Literal literal
                 && literal.lexicalForm().contains("Login"));
     }
@@ -186,7 +161,7 @@ class StoreReaderTest {
     void literalContainingDoesNotSurfaceThePublishedCopy() {
         List<Triple> beforeSecondVersion = storeReader.literalContaining(PROJECT, "Login");
 
-        replaceViaCompareAndUpdate(requirementTitled("Login v2"));
+        replaceTitle("Login v2");
 
         assertThat(storeReader.literalContaining(PROJECT, "Login")).hasSameSizeAs(beforeSecondVersion)
                 .noneMatch(StoreReaderTest::isVersioning);
@@ -194,10 +169,10 @@ class StoreReaderTest {
 
     @Test
     void outgoingStillReturnsTheStatementsOfAWellFormedIri() {
-        List<Triple> outgoing = storeReader.outgoing(PROJECT, FR_1_IRI);
+        List<Triple> outgoing = storeReader.outgoing(PROJECT, frIri);
 
         assertThat(outgoing).isNotEmpty();
-        assertThat(outgoing).allMatch(triple -> triple.subject().equals(FR_1_IRI));
+        assertThat(outgoing).allMatch(triple -> triple.subject().equals(frIri));
     }
 
     /**
@@ -210,7 +185,7 @@ class StoreReaderTest {
      */
     @Test
     void outgoingDoesNotDuplicateStatementsLivingInANamedGraph() {
-        List<Triple> outgoing = storeReader.outgoing(PROJECT, FR_1_IRI);
+        List<Triple> outgoing = storeReader.outgoing(PROJECT, frIri);
 
         Set<Triple> distinct = new HashSet<>(outgoing);
         assertThat(outgoing).hasSameSizeAs(distinct);
@@ -225,18 +200,18 @@ class StoreReaderTest {
     @Test
     void noReadPathSurfacesTheLibraryGraphs() {
         long versioningBefore = versioningStatementCount();
-        List<Triple> outgoingBefore = storeReader.outgoing(PROJECT, FR_1_IRI);
-        List<Triple> incomingBefore = storeReader.incoming(PROJECT, FR_1_IRI);
+        List<Triple> outgoingBefore = storeReader.outgoing(PROJECT, frIri);
+        List<Triple> incomingBefore = storeReader.incoming(PROJECT, frIri);
         int snapshotBefore = snapshotTriples().size();
 
-        replaceViaCompareAndUpdate(requirementTitled("Login v2"));
+        replaceTitle("Login v2");
 
         assertThat(versioningStatementCount())
                 .as("the second version must have written to the library's graphs - else this test is vacuous")
                 .isGreaterThan(versioningBefore);
-        assertThat(storeReader.outgoing(PROJECT, FR_1_IRI)).hasSameSizeAs(outgoingBefore)
+        assertThat(storeReader.outgoing(PROJECT, frIri)).hasSameSizeAs(outgoingBefore)
                 .noneMatch(StoreReaderTest::isVersioning);
-        assertThat(storeReader.incoming(PROJECT, FR_1_IRI)).hasSameSizeAs(incomingBefore)
+        assertThat(storeReader.incoming(PROJECT, frIri)).hasSameSizeAs(incomingBefore)
                 .noneMatch(StoreReaderTest::isVersioning);
         assertThat(snapshotTriples()).hasSize(snapshotBefore).noneMatch(StoreReaderTest::isVersioning);
     }
@@ -323,7 +298,7 @@ class StoreReaderTest {
 
     /**
      * Regression test for issue #136, the {@code incoming} counterpart: a blank-node subject
-     * referencing {@code FR_1_IRI} must show up as a neighbour of {@code FR_1_IRI}, exactly like
+     * referencing {@code frIri} must show up as a neighbour of {@code frIri}, exactly like
      * an IRI subject would - {@code resource_get}/{@code impact_analysis}/{@code orphan_check}
      * all read this list to decide whether a resource is referenced.
      */
@@ -333,13 +308,13 @@ class StoreReaderTest {
 
         seedBlankNodeSubjectTriple(predicate);
 
-        assertThat(storeReader.incoming(PROJECT, FR_1_IRI))
-                .as("a blank-node subject referencing FR_1_IRI must not be silently dropped")
+        assertThat(storeReader.incoming(PROJECT, frIri))
+                .as("a blank-node subject referencing frIri must not be silently dropped")
                 .anyMatch(triple -> triple.subject().startsWith("_:") && triple.predicate().equals(predicate));
     }
 
     /**
-     * Writes a single blank-node-subject triple pointing at {@link #FR_1_IRI} straight into its
+     * Writes a single blank-node-subject triple pointing at {@link #frIri} straight into its
      * own named graph - the requirement domain path never produces one itself (see {@code
      * KognioRdfProjectDatasetsExportTest}'s identical seeding technique for the export-path counterpart of this
      * scenario).
@@ -348,7 +323,7 @@ class StoreReaderTest {
         RDF rdf = new SimpleRdf();
         Graph graph = rdf.createGraph();
         BlankNode subject = rdf.createBlankNode();
-        graph.add(subject, rdf.createIRI(predicate), rdf.createIRI(FR_1_IRI));
+        graph.add(subject, rdf.createIRI(predicate), rdf.createIRI(frIri));
         try (DatasetHandle handle = lifecycle.acquire(new DatasetId(PROJECT.value()))) {
             handle.transactor().inTransaction(tx -> {
                 tx.add(rdf.createIRI(ContentGraph.GRAPH_IRI), graph);
@@ -412,7 +387,7 @@ class StoreReaderTest {
         String predicate = "https://w3id.org/arknet/requirements#usesTerm";
         seedBlankNodeObjectTriple(predicate);
         String blankNodeHandle = snapshotTriples().stream()
-                .filter(triple -> triple.subject().equals(FR_1_IRI) && triple.predicate().equals(predicate))
+                .filter(triple -> triple.subject().equals(frIri) && triple.predicate().equals(predicate))
                 .map(triple -> ((RdfNode.Resource) triple.object()).iri())
                 .findFirst()
                 .orElseThrow();
@@ -420,16 +395,16 @@ class StoreReaderTest {
         List<Triple> incoming = storeReader.incoming(PROJECT, blankNodeHandle);
 
         assertThat(incoming).hasSize(1);
-        assertThat(incoming.get(0).subject()).isEqualTo(FR_1_IRI);
+        assertThat(incoming.get(0).subject()).isEqualTo(frIri);
         assertThat(incoming.get(0).predicate()).isEqualTo(predicate);
     }
 
-    /** Writes a single triple with {@link #FR_1_IRI} as subject and a fresh blank node as object. */
+    /** Writes a single triple with {@link #frIri} as subject and a fresh blank node as object. */
     private void seedBlankNodeObjectTriple(String predicate) {
         RDF rdf = new SimpleRdf();
         Graph graph = rdf.createGraph();
         BlankNode object = rdf.createBlankNode();
-        graph.add(rdf.createIRI(FR_1_IRI), rdf.createIRI(predicate), object);
+        graph.add(rdf.createIRI(frIri), rdf.createIRI(predicate), object);
         try (DatasetHandle handle = lifecycle.acquire(new DatasetId(PROJECT.value()))) {
             handle.transactor().inTransaction(tx -> {
                 tx.add(rdf.createIRI(ContentGraph.GRAPH_IRI), graph);
@@ -441,8 +416,8 @@ class StoreReaderTest {
     /** Every write publishes: right after the create the history holds its one version. */
     @Test
     void historyHoldsTheCreatedVersionRightAfterTheCreate() {
-        assertThat(storeReader.history(PROJECT, FR_1_IRI)).hasSize(1);
-        assertThat(storeReader.publishState(PROJECT, FR_1_IRI)).isEqualTo("PUBLISHED_UNCHANGED");
+        assertThat(storeReader.history(PROJECT, frIri)).hasSize(1);
+        assertThat(storeReader.publishState(PROJECT, frIri)).isEqualTo("PUBLISHED_UNCHANGED");
     }
 
     /**
@@ -451,14 +426,14 @@ class StoreReaderTest {
      */
     @Test
     void historyListsEveryWriteOldestFirst() {
-        replaceViaCompareAndUpdate(requirementTitled("Login v2"));
+        replaceTitle("Login v2");
 
-        List<VersionEntry> history = storeReader.history(PROJECT, FR_1_IRI);
+        List<VersionEntry> history = storeReader.history(PROJECT, frIri);
         assertThat(history).extracting(VersionEntry::sequence).containsExactly(1L, 2L);
         assertThat(history).extracting(VersionEntry::tombstone).containsExactly(false, false);
         assertThat(history).allMatch(entry -> entry.cid() != null);
         assertThat(history.get(0).cid()).isNotEqualTo(history.get(1).cid());
-        assertThat(storeReader.publishState(PROJECT, FR_1_IRI)).isEqualTo("PUBLISHED_UNCHANGED");
+        assertThat(storeReader.publishState(PROJECT, frIri)).isEqualTo("PUBLISHED_UNCHANGED");
     }
 
     /**
@@ -495,8 +470,11 @@ class StoreReaderTest {
     @Test
     void languageTagsByFieldReportsEveryTagAFieldCarriesIncludingAChildResources() {
         DatasetId dataset = new DatasetId(PROJECT.value());
-        replaceViaCompareAndUpdateUnder(requirementTitled("Anmelden"), "de");
-        replaceViaCompareAndUpdateUnder(requirementTitled("Sign in"), "en");
+        seed.submit(PROJECT, "[] a arkres:Update ; arkres:object <" + frIri + "> ;"
+                + " arkres:set [ dcterms:title \"Anmelden\"@de ] .\n"
+                + "[] a arkres:UpdateIn ; arkres:object <" + frIri + "> ; arkres:field arkreq:acceptanceCriterion ;"
+                + " arkres:position 1 ; arkres:set [ arkreq:criterionText \"Anmelden gelingt\"@de ] .\n");
+        replaceTitle("Sign in");
 
         Map<String, Set<String>> byField = storeReader.languageTagsByField(dataset, "FR-1");
 
@@ -509,16 +487,4 @@ class StoreReaderTest {
     void languageTagsByFieldAnswersEmptyForAnUnknownIdentifier() {
         assertThat(storeReader.languageTagsByField(new DatasetId(PROJECT.value()), "FR-999")).isEmpty();
     }
-
-    /** Applies {@code updated} through the CAS guard, tagging every text field with {@code language}. */
-    private void replaceViaCompareAndUpdateUnder(Requirement updated, String language) {
-        RevisionToken head = requirements.findCurrentByCode(PROJECT, updated.code(), null)
-                .map(RequirementRepository.CurrentRequirement::head)
-                .orElse(null);
-        Map<Integer, String> criteriaLanguages = new LinkedHashMap<>();
-        updated.acceptanceCriteria().forEach(criterion -> criteriaLanguages.put(criterion.position(), language));
-        requirements.compareAndUpdate(PROJECT, head, updated, language, language, language, criteriaLanguages,
-                null, language);
-    }
-
 }

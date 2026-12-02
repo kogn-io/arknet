@@ -24,23 +24,6 @@ import io.kogn.rdf.terms.Graph;
 import io.kogn.rdf.terms.RDF;
 import io.kogn.rdf.terms.SimpleRdf;
 
-import de.hauschel.arknet.actor.application.ActorService;
-import de.hauschel.arknet.actor.application.RoleService;
-import de.hauschel.arknet.actor.application.port.in.AddActor.NewActor;
-import de.hauschel.arknet.actor.application.port.in.AddRole.NewRole;
-import de.hauschel.arknet.actor.application.port.in.RoleDetail;
-import de.hauschel.arknet.actor.domain.Actor;
-import de.hauschel.arknet.actor.domain.ActorType;
-import de.hauschel.arknet.adr.application.AdrService;
-import de.hauschel.arknet.adr.application.port.in.AddAdr.NewAdr;
-import de.hauschel.arknet.adr.application.port.in.AdrDetail;
-import de.hauschel.arknet.adr.domain.ConsequenceType;
-import de.hauschel.arknet.adr.domain.NewConsequence;
-import de.hauschel.arknet.bc.application.BoundedContextService;
-import de.hauschel.arknet.bc.application.port.in.AddBoundedContext.NewBoundedContext;
-import de.hauschel.arknet.bc.domain.BoundedContext;
-import de.hauschel.arknet.bc.domain.ContextRelationship;
-import de.hauschel.arknet.bc.domain.RelationshipType;
 import de.hauschel.arknet.kernel.ProjectId;
 import de.hauschel.arknet.mcpsupport.ProjectResolver;
 import de.hauschel.arknet.mcpsupport.UnresolvedProjectAnchorException;
@@ -48,24 +31,15 @@ import de.hauschel.arknet.persistence.ContentGraph;
 import de.hauschel.arknet.prj.application.ProjectService;
 import de.hauschel.arknet.prj.domain.Anchor;
 import de.hauschel.arknet.prj.domain.AnchorType;
-import de.hauschel.arknet.req.application.ConstraintService;
-import de.hauschel.arknet.req.application.RequirementService;
-import de.hauschel.arknet.req.application.port.in.AddConstraint.NewConstraint;
-import de.hauschel.arknet.req.application.port.in.AddRequirement.NewRequirement;
-import de.hauschel.arknet.req.domain.Constraint;
-import de.hauschel.arknet.req.domain.ConstraintType;
-import de.hauschel.arknet.req.domain.Requirement;
-import de.hauschel.arknet.req.domain.RequirementType;
 import de.hauschel.arknet.resource.adapter.mcp.ResourceListMcpTools;
 import de.hauschel.arknet.resource.adapter.mcp.ResourceReadMcpTools;
 import de.hauschel.arknet.resource.adapter.mcp.TextSearchMcpTools;
-import de.hauschel.arknet.ul.application.TermService;
-import de.hauschel.arknet.ul.application.port.in.AddTerm.NewTerm;
-import de.hauschel.arknet.ul.domain.Term;
+import de.hauschel.arknet.resource.application.port.in.SubmitResult;
+import de.hauschel.arknet.resource.application.port.in.SubmittedChange;
 
 /**
  * {@code resource_get}, {@code resource_history}, {@code resource_list} and {@code text_search} over
- * data the typed cores wrote and over data written past them, through the beans of {@link ArknetMcpConfiguration}:
+ * data written through {@code submit} and over data written past it, through the beans of {@link ArknetMcpConfiguration}:
  * what {@code store_overview}'s drill-down, an agent
  * checking context relationships and an earlier store layout rely on.
  *
@@ -98,20 +72,20 @@ class ResourceReadOnTypedStoreDataTest {
     void aTypedRequirementReadsWithStatusCriteriaInOrderTermLabelAndTimes() {
         onStore(store -> {
             // given
-            Term term = store.addTerm("Order", "A customer's request to buy.");
-            Requirement fr = store.addRequirement();
-            store.bean(RequirementService.class).linkTerm(store.project, fr.code(), term.code().value(), LANGUAGE);
+            Created term = store.addTerm("Order", "A customer's request to buy.");
+            Created fr = store.addRequirement();
+            store.link(fr, "arkreq:usesTerm", term);
 
             // when
-            String byCode = store.get(fr.code().value());
-            String byIri = store.get(fr.id().value().value());
+            String byCode = store.get(fr.code());
+            String byIri = store.get(fr.iri());
 
             // then
             assertThat(byCode).startsWith("# FR-1 [").contains("\"Customer can order\"@en")
-                    .contains("IRI: <" + fr.id().value().value() + ">")
+                    .contains("IRI: <" + fr.iri() + ">")
                     .contains("Status: arkreq:Proposed")
                     .contains("Created: ").contains("Last changed: ")
-                    .contains(term.code().value() + " \"Order\"");
+                    .contains(term.code() + " \"Order\"");
             assertThat(byCode.indexOf("\"First.\"@en")).isPositive().isLessThan(byCode.indexOf("\"Second.\"@en"));
             assertThat(byIri).isEqualTo(byCode);
             assertThat(byCode).doesNotContain(" NOT FOUND");
@@ -122,16 +96,16 @@ class ResourceReadOnTypedStoreDataTest {
     void severalHandlesReadInOneCallAndAnUnknownOneDoesNotFailTheOthers() {
         onStore(store -> {
             // given
-            Term term = store.addTerm("Order", "A customer's request to buy.");
-            Requirement fr = store.addRequirement();
+            Created term = store.addTerm("Order", "A customer's request to buy.");
+            Created fr = store.addRequirement();
 
             // when
-            String answer = store.get(fr.code().value() + ", FR-999 " + term.code().value());
+            String answer = store.get(fr.code() + ", FR-999 " + term.code());
 
             // then
             assertThat(answer.indexOf("# FR-1 [")).isZero();
             assertThat(answer).contains("\n# FR-999 NOT FOUND\n- no resource carries the code FR-999\n");
-            assertThat(answer.indexOf("# FR-999 NOT FOUND")).isLessThan(answer.indexOf("# " + term.code().value()));
+            assertThat(answer.indexOf("# FR-999 NOT FOUND")).isLessThan(answer.indexOf("# " + term.code()));
         });
     }
 
@@ -144,22 +118,22 @@ class ResourceReadOnTypedStoreDataTest {
     void aBoundedContextListsTheRelationshipPointingAtItAndTheRelationshipReadsByItsIri() {
         onStore(store -> {
             // given
-            BoundedContext upstream = store.addBoundedContext("Modelling");
-            BoundedContext downstream = store.addBoundedContext("Reporting");
-            ContextRelationship relationship = store.bean(BoundedContextService.class).linkContext(store.project,
-                    upstream.code(), downstream.code(), RelationshipType.CONFORMIST);
-            String relationshipIri = relationship.id().value().value();
+            Created upstream = store.addBoundedContext("Modelling");
+            Created downstream = store.addBoundedContext("Reporting");
+            String relationshipIri = store.create("a arkddd:ContextRelationship ;"
+                    + " arkddd:relationshipType arkddd:Conformist ; arkddd:upstream <" + upstream.iri() + "> ;"
+                    + " arkddd:downstream <" + downstream.iri() + ">").iri();
 
             // when
-            String context = store.get(downstream.code().value());
+            String context = store.get(downstream.code());
             String edge = store.get(relationshipIri);
 
             // then
             String incoming = context.substring(context.indexOf("## Incoming (what points here)"));
             assertThat(incoming).contains(relationshipIri);
             assertThat(edge).startsWith("# " + relationshipIri + " [")
-                    .contains(upstream.code().value() + " \"Modelling\"")
-                    .contains(downstream.code().value() + " \"Reporting\"")
+                    .contains(upstream.code() + " \"Modelling\"")
+                    .contains(downstream.code() + " \"Reporting\"")
                     .containsIgnoringCase("conformist");
         });
     }
@@ -244,10 +218,10 @@ class ResourceReadOnTypedStoreDataTest {
     void anAdrWithEarlierFormsKeepsTheFlatLiteralAndMergesTheOldSupersedesEdge() {
         onStore(store -> {
             // given
-            AdrDetail older = store.addAdr("Store resources as RDF");
-            AdrDetail newer = store.addAdr("Store resources as RDF-star");
-            String newerIri = newer.adr().id().value().value();
-            String olderIri = older.adr().id().value().value();
+            Created older = store.addAdr("Store resources as RDF");
+            Created newer = store.addAdr("Store resources as RDF-star");
+            String newerIri = newer.iri();
+            String olderIri = older.iri();
             store.seed(graph -> {
                 graph.add(store.iri(newerIri), store.iri(ARKARCH + "adrConsequences"),
                         store.rdf.createLiteral("Flat consequence text."));
@@ -255,14 +229,14 @@ class ResourceReadOnTypedStoreDataTest {
             });
 
             // when
-            String olderReading = store.get(older.adr().code().value());
-            String newerReading = store.get(newer.adr().code().value());
+            String olderReading = store.get(older.code());
+            String newerReading = store.get(newer.code());
 
             // then
             assertThat(newerReading).contains("\"Flat consequence text.\"");
             String olderFields = olderReading.substring(0, olderReading.indexOf("## Incoming") > 0
                     ? olderReading.indexOf("## Incoming") : olderReading.length());
-            assertThat(olderFields).contains(newer.adr().code().value() + " \"Store resources as RDF-star\"");
+            assertThat(olderFields).contains(newer.code() + " \"Store resources as RDF-star\"");
         });
     }
 
@@ -275,7 +249,7 @@ class ResourceReadOnTypedStoreDataTest {
     void aBlankNodeHandleIsRefusedWithItsReasonAndTheDigestPromisesNoDrillDownForIt() {
         onStore(store -> {
             // given
-            Requirement fr = store.addRequirement();
+            Created fr = store.addRequirement();
             store.seed(graph -> {
                 BlankNode loose = store.rdf.createBlankNode();
                 graph.add(loose, store.iri(RDF_TYPE), store.iri(SKOS + "Concept"));
@@ -288,7 +262,7 @@ class ResourceReadOnTypedStoreDataTest {
             String blankHandle = blankLine.substring(0, blankLine.indexOf(' '));
 
             // when
-            String answer = store.get(blankHandle + " " + fr.code().value());
+            String answer = store.get(blankHandle + " " + fr.code());
 
             // then
             assertThat(blankHandle).startsWith("_:");
@@ -302,18 +276,18 @@ class ResourceReadOnTypedStoreDataTest {
     void aDeletedTermAnswersWithWhatItWasByCodeAndIriAndItsHistoryEndsWithTheTombstone() {
         onStore(store -> {
             // given
-            Term term = store.addTerm("Order", "A customer's request to buy.");
-            store.bean(TermService.class).delete(store.project, term.code());
+            Created term = store.addTerm("Order", "A customer's request to buy.");
+            store.seeded().submit(store.project, "[] a arkres:Delete ; arkres:object <" + term.iri() + "> .\n");
 
             // when
-            String byCode = store.get(term.code().value());
-            String byIri = store.get(term.id().value().value());
-            String history = store.history(term.code().value());
+            String byCode = store.get(term.code());
+            String byIri = store.get(term.iri());
+            String history = store.history(term.code());
 
             // then
             for (String answer : List.of(byCode, byIri)) {
                 assertThat(answer).contains(" DELETED\n").contains("- deleted at ")
-                        .contains(term.code().value() + " stays taken").contains("## Last version")
+                        .contains(term.code() + " stays taken").contains("## Last version")
                         .contains("\"Order\"@en").doesNotContain("NOT FOUND");
             }
             assertThat(history).contains("Publish state: DELETED").contains("## DELETED").contains("## History (2)");
@@ -325,15 +299,15 @@ class ResourceReadOnTypedStoreDataTest {
     void theHistoryOfATypedRequirementListsEveryPublishWithCreatedAndLastChanged() {
         onStore(store -> {
             // given
-            Term term = store.addTerm("Order", "A customer's request to buy.");
-            Requirement fr = store.addRequirement();
-            store.bean(RequirementService.class).linkTerm(store.project, fr.code(), term.code().value(), LANGUAGE);
+            Created term = store.addTerm("Order", "A customer's request to buy.");
+            Created fr = store.addRequirement();
+            store.link(fr, "arkreq:usesTerm", term);
 
             // when
-            String history = store.history(fr.code().value());
+            String history = store.history(fr.code());
 
             // then
-            assertThat(history).startsWith("# FR-1\nIRI: <" + fr.id().value().value() + ">\n")
+            assertThat(history).startsWith("# FR-1\nIRI: <" + fr.iri() + ">\n")
                     .contains("Publish state: PUBLISHED_UNCHANGED").contains("Created: ").contains("Last changed: ")
                     .contains("## History (2)");
             assertThat(history.lines().filter(line -> line.contains("  publish  ")).count()).isEqualTo(2);
@@ -352,9 +326,9 @@ class ResourceReadOnTypedStoreDataTest {
             // given
             store.addRequirement();
             Store other = store.secondProject("other");
-            other.bean(RequirementService.class).add(other.project, new NewRequirement("Other login",
-                    "The system shall let a user log in elsewhere.", null, RequirementType.FUNCTIONAL, null, null,
-                    List.of("Logged in."), null), LANGUAGE);
+            other.create("a arkreq:FunctionalRequirement ; dcterms:title \"Other login\"@en ;"
+                    + " dcterms:description \"The system shall let a user log in elsewhere.\"@en ;"
+                    + " arkreq:acceptanceCriterion [ arknet:position 1 ; arkreq:criterionText \"Logged in.\"@en ]");
 
             // when / then
             assertThat(store.get("FR-1")).contains("\"Customer can order\"").doesNotContain("Other login");
@@ -377,7 +351,11 @@ class ResourceReadOnTypedStoreDataTest {
                 });
     }
 
-    /** One registered project of a Spring context, its typed services and its read tools. */
+    /** A resource the store holds: its business code and its IRI. */
+    record Created(String code, String iri) {
+    }
+
+    /** One registered project of a Spring context, the project service and its read tools. */
     static final class Store {
 
         private final AssertableApplicationContext context;
@@ -461,41 +439,50 @@ class ResourceReadOnTypedStoreDataTest {
             }
         }
 
-        Term addTerm(final String label, final String definition) {
-            return bean(TermService.class).add(project, new NewTerm(label, definition, null), LANGUAGE);
+        SubmitSeed seeded() {
+            return new SubmitSeed(bean(DatasetLifecycle.class));
         }
 
-        Requirement addRequirement() {
-            return bean(RequirementService.class).add(project, new NewRequirement("Customer can order",
-                    "The system shall let a customer place an order.", null, RequirementType.FUNCTIONAL, null, null,
-                    List.of("First.", "Second."), null), LANGUAGE);
+        /** Creates one resource through submit; {@code properties} is its predicate-object list. */
+        Created create(final String properties) {
+            SubmitResult result = seeded().submit(project, "[] a arkres:Create ; arkres:object _:seeded .\n"
+                    + "_:seeded " + properties + " .\n");
+            List<SubmittedChange> created = result.changes().stream()
+                    .filter(change -> change.kind() == SubmittedChange.Kind.CREATED).toList();
+            SubmittedChange top = created.stream().filter(change -> change.code() != null).findFirst()
+                    .orElse(created.getFirst());
+            return new Created(top.code(), top.iri());
         }
 
-        Constraint addConstraint() {
-            return bean(ConstraintService.class).add(project, new NewConstraint("Use Java",
-                    "The system runs on Java.", ConstraintType.TECHNICAL, null), LANGUAGE);
+        /** Adds {@code value} to the multi-valued edge {@code field} of {@code from}. */
+        void link(final Created from, final String field, final Created value) {
+            seeded().submit(project, "[] a arkres:AddTo ; arkres:object <" + from.iri() + "> ; arkres:field " + field
+                    + " ; arkres:value <" + value.iri() + "> .\n");
         }
 
-        Actor addActor(final String name, final String description) {
-            return bean(ActorService.class).add(project, new NewActor(ActorType.HUMAN, name, description, null),
-                    LANGUAGE);
+        Created addTerm(final String label, final String definition) {
+            return create("a skos:Concept ; skos:prefLabel \"" + label + "\"@en ; skos:definition \"" + definition
+                    + "\"@en");
         }
 
-        RoleDetail addRole(final String name, final String description, final Actor filledBy) {
-            return bean(RoleService.class).add(project,
-                    new NewRole(name, description, List.of(filledBy.code().value()), null), LANGUAGE);
+        Created addRequirement() {
+            return create("a arkreq:FunctionalRequirement ; dcterms:title \"Customer can order\"@en ;"
+                    + " dcterms:description \"The system shall let a customer place an order.\"@en ;"
+                    + " arkreq:acceptanceCriterion [ arknet:position 1 ; arkreq:criterionText \"First.\"@en ] ,"
+                    + " [ arknet:position 2 ; arkreq:criterionText \"Second.\"@en ]");
         }
 
-        BoundedContext addBoundedContext(final String name) {
-            return bean(BoundedContextService.class).add(project,
-                    new NewBoundedContext(name, "Keeps the model consistent.", null, null, null), LANGUAGE);
+        Created addBoundedContext(final String name) {
+            return create("a arkddd:BoundedContext ; arknet:name \"" + name + "\"@en ;"
+                    + " arkddd:domainVision \"Keeps the model consistent.\"@en");
         }
 
-        AdrDetail addAdr(final String name) {
-            return bean(AdrService.class).add(project, new NewAdr(name, "Resources need identities.",
-                    "Every resource is an RDF resource.",
-                    List.of(new NewConsequence("Links are first-class.", ConsequenceType.POSITIVE)), List.of(),
-                    null, List.of(), List.of(), List.of(), List.of()), LANGUAGE);
+        Created addAdr(final String name) {
+            return create("a arkarch:ADR ; arknet:name \"" + name + "\"@en ;"
+                    + " arkarch:context \"Resources need identities.\"@en ;"
+                    + " arkarch:decision \"Every resource is an RDF resource.\"@en ;"
+                    + " arkarch:consequence [ arknet:position 1 ; arkarch:statement \"Links are first-class.\"@en ;"
+                    + " arkarch:consequenceType arkarch:Positive ]");
         }
     }
 }

@@ -33,22 +33,14 @@ import de.hauschel.arknet.resource.application.port.in.FindText;
 import de.hauschel.arknet.resource.application.port.in.ListResources;
 import de.hauschel.arknet.resource.application.port.in.ReadResources;
 import de.hauschel.arknet.resource.application.port.in.ResourceHistory;
-import de.hauschel.arknet.req.application.RequirementService;
-import de.hauschel.arknet.pr.shared.RequirementCode;
-import de.hauschel.arknet.req.domain.Requirement;
-import de.hauschel.arknet.ul.application.TermService;
-import de.hauschel.arknet.dm.shared.TermCode;
-import de.hauschel.arknet.ul.domain.Term;
-import de.hauschel.arknet.kernel.ProjectId;
 import de.hauschel.arknet.analysis.adapter.mcp.AdrCheckMcpTools;
-import de.hauschel.arknet.mcpsupport.ProjectResolver;
 
 /**
  * The composition root's wiring of the tool surface: {@code describe} and {@code submit} are the
  * only write path, {@code resource_get}, {@code resource_history}, {@code resource_list} and
  * {@code text_search} the read path, and no model component offers a tool of its own type. A
  * document taken from {@code describe} runs through {@code submit} and is read back through
- * {@code resource_get} and through the core of its component, which the store report still reads.
+ * {@code resource_get}.
  *
  * <p>Which tools a context offers is asked the way the Spring AI annotation scanner asks it: every
  * bean with an {@link McpTool} method goes through {@link SyncMcpToolProvider}. The full MCP
@@ -126,7 +118,7 @@ class ResourceAccessWiringTest {
     }
 
     @Test
-    void aTermFromTheDescribedExampleIsReadBackAndUpdatedThroughTheGenericAndTheCoreReadPath() {
+    void aTermFromTheDescribedExampleIsReadBackAndUpdatedThroughTheGenericReadPath() {
         onEnabledStore((context, tools, anchor) -> {
             // given
             String type = "skos:Concept";
@@ -141,7 +133,6 @@ class ResourceAccessWiringTest {
             String code = code(created, "TERM");
             ResourceReadMcpTools reader = context.getBean(ResourceReadMcpTools.class);
             assertThat(reader.resourceGet(null, code, null, null, anchor)).contains(code, EXAMPLE_TEXT);
-            assertThat(coreTerm(context, anchor, code)).isEqualTo(EXAMPLE_TEXT);
 
             // when
             tools.submit(null, changeExample(description, "Update").replace(ChangeExample.PLACEHOLDER,
@@ -149,12 +140,11 @@ class ResourceAccessWiringTest {
 
             // then
             assertThat(reader.resourceGet(null, code, null, null, anchor)).contains(code, CHANGED_TEXT);
-            assertThat(coreTerm(context, anchor, code)).isEqualTo(CHANGED_TEXT);
         });
     }
 
     @Test
-    void aRequirementFromTheDescribedExampleIsReadBackThroughTheGenericAndTheCoreReadPath() {
+    void aRequirementFromTheDescribedExampleIsReadBackThroughTheGenericReadPath() {
         onEnabledStore((context, tools, anchor) -> {
             // given
             String type = "arkreq:FunctionalRequirement";
@@ -165,10 +155,6 @@ class ResourceAccessWiringTest {
 
             // then
             String code = code(created, "FR");
-            assertThat(context.getBean(RequirementService.class)
-                    .get(project(context, anchor), new RequirementCode(code), null)
-                    .map(Requirement::title))
-                    .hasValue(EXAMPLE_TEXT);
             assertThat(context.getBean(ResourceReadMcpTools.class).resourceGet(null, code, null, null, anchor))
                     .contains("# " + code + " [", EXAMPLE_TEXT);
         });
@@ -184,17 +170,6 @@ class ResourceAccessWiringTest {
                             new Anchor(checkout.toString(), AnchorType.PATH), null, null, LANGUAGE, null);
                     body.accept(context, context.getBean(ResourceAccessMcpTools.class), checkout.toString());
                 });
-    }
-
-    private static String coreTerm(final AssertableApplicationContext context, final String anchor,
-            final String code) {
-        return context.getBean(TermService.class).get(project(context, anchor), new TermCode(code), null)
-                .map(Term::definition)
-                .orElseThrow();
-    }
-
-    private static ProjectId project(final AssertableApplicationContext context, final String anchor) {
-        return context.getBean(ProjectResolver.class).resolve(anchor).id();
     }
 
     /** The tool names the Spring AI annotation scanner would publish for the beans of this context. */
