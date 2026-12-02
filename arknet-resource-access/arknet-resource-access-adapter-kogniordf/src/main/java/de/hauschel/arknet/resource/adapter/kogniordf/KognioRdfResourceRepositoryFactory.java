@@ -9,6 +9,7 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.UncheckedIOException;
 import java.net.URL;
+import java.nio.file.Path;
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import java.util.HashSet;
@@ -27,7 +28,10 @@ import org.eclipse.rdf4j.rio.Rio;
 
 import io.kogn.rdf.dataset.GraphImport;
 import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
+import io.kogn.rdf.dataset.hosting.DatasetStoreConfig;
+import io.kogn.rdf.dataset.hosting.DatasetStoreLockedException;
 import io.kogn.rdf.rdf4j.dataset.GraphImportRdf4j;
+import io.kogn.rdf.rdf4j.dataset.hosting.DatasetLifecycleRdf4j;
 import io.kogn.rdf.rdf4j.shacl.ShaclValidationRdf4j;
 import io.kogn.rdf.shacl.ValidationOptions;
 import io.kogn.rdf.terms.Graph;
@@ -90,7 +94,33 @@ public final class KognioRdfResourceRepositoryFactory {
     static final Set<String> OUTSIDE_GENERIC_ACCESS = Set.of("/project-shapes.ttl", "/arknet-project.ttl",
             "/arknet-provenance.ttl");
 
+    /**
+     * Recognises a {@link DatasetLifecycle#acquire} failure caused by a second instance already
+     * holding the storage directory's file lock: the kognio-rdf hosting port reports it as
+     * {@link DatasetStoreLockedException}, so this one type is the complete signal. Offered as a
+     * default rather than hard-wired, because a different store behind {@link DatasetLifecycle} may
+     * fail its lock conflicts differently.
+     */
+    public static final Predicate<RuntimeException> DEFAULT_LOCK_CONFLICT =
+            DatasetStoreLockedException.class::isInstance;
+
     private KognioRdfResourceRepositoryFactory() {
+    }
+
+    /**
+     * Creates the shared persistent, RDF4J-backed kognio-rdf dataset lifecycle stored under
+     * {@code storageDir}, returning only the technology-neutral {@link DatasetLifecycle}.
+     *
+     * <p>The composition root calls it once and hands that one instance to every consumer of the
+     * store, so no second {@link DatasetLifecycleRdf4j} competes for the lock on the same
+     * directory.</p>
+     *
+     * @param storageDir the directory the embedded RDF store persists into
+     * @return the shared, technology-neutral dataset lifecycle
+     */
+    public static DatasetLifecycle persistentLifecycle(final Path storageDir) {
+        Objects.requireNonNull(storageDir, "storageDir");
+        return new DatasetLifecycleRdf4j(DatasetStoreConfig.persistentDefault(), storageDir);
     }
 
     /**

@@ -31,7 +31,7 @@ import de.hauschel.arknet.analysis.domain.DecisionRecord;
 import de.hauschel.arknet.kernel.DisplayLocale;
 import de.hauschel.arknet.kernel.ProjectId;
 import de.hauschel.arknet.persistence.StoreReader;
-import de.hauschel.arknet.req.adapter.kogniordf.KognioRdfRequirementRepositoryFactory;
+import de.hauschel.arknet.resource.adapter.kogniordf.KognioRdfResourceRepositoryFactory;
 
 /**
  * The out-adapter behind {@code adr_check} over a real dataset, asked directly rather than through
@@ -79,7 +79,7 @@ class KognioRdfDecisionRecordsTest {
 
     @BeforeEach
     void setUp() {
-        lifecycle = KognioRdfRequirementRepositoryFactory.persistentLifecycle(storageDir);
+        lifecycle = KognioRdfResourceRepositoryFactory.persistentLifecycle(storageDir);
         try (DatasetHandle handle = lifecycle.acquire(new DatasetId(PROJECT.value()))) {
             handle.transactor().inTransaction(tx -> {
                 tx.update(FIXTURE);

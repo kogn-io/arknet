@@ -1,0 +1,71 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Fred Hauschel
+
+package de.hauschel.arknet.mcp;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.nio.file.Path;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
+
+import de.hauschel.arknet.kernel.ProjectId;
+import de.hauschel.arknet.persistence.StoreReader;
+import de.hauschel.arknet.resource.adapter.kogniordf.KognioRdfResourceRepositoryFactory;
+import de.hauschel.arknet.resource.application.port.in.SubmitResult;
+
+/** The seed helper writes through submit into a real store, and the store reads it back. */
+class SubmitSeedTest {
+
+    private static final ProjectId PROJECT = new ProjectId("seed-project");
+
+    @TempDir
+    Path storageDir;
+
+    private DatasetLifecycle lifecycle;
+    private SubmitSeed seed;
+
+    @BeforeEach
+    void setUp() {
+        lifecycle = KognioRdfResourceRepositoryFactory.persistentLifecycle(storageDir);
+        seed = new SubmitSeed(lifecycle);
+    }
+
+    @AfterEach
+    void tearDown() {
+        lifecycle.shutDownAll();
+    }
+
+    @Test
+    void createReturnsTheCodeOfTheSeededResourceAndTheStoreHoldsIt() {
+        // when
+        final String code = seed.create(PROJECT,
+                "a skos:Concept ; skos:prefLabel \"Seed\"@en ; skos:definition \"Seeded through submit.\"@en");
+
+        // then
+        assertNotNull(code);
+        assertTrue(new StoreReader(lifecycle).readSnapshot(PROJECT).resourceCount() > 0);
+        assertEquals(1, new StoreReader(lifecycle).findByIdentifier(PROJECT, code).size());
+    }
+
+    @Test
+    void submitReportsEveryCreatedResourceInOneDocument() {
+        // when
+        final SubmitResult result = seed.submit(PROJECT, """
+                [] a arkres:Create ; arkres:object _:a .
+                _:a a skos:Concept ; skos:prefLabel "One"@en ; skos:definition "First."@en .
+                [] a arkres:Create ; arkres:object _:b .
+                _:b a skos:Concept ; skos:prefLabel "Two"@en ; skos:definition "Second."@en .
+                """);
+
+        // then
+        assertEquals(2, SubmitSeed.codes(result).size());
+    }
+}

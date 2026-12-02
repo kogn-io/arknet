@@ -24,7 +24,7 @@ import io.kogn.rdf.dataset.hosting.DatasetId;
 import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
 import io.kogn.rdf.dataset.hosting.DatasetShutdownOutcome;
 
-import de.hauschel.arknet.req.adapter.kogniordf.KognioRdfRequirementRepositoryFactory;
+import de.hauschel.arknet.resource.adapter.kogniordf.KognioRdfResourceRepositoryFactory;
 
 /**
  * Tests {@link LockConflictReportingDatasetLifecycle}'s two responsibilities separately: which
@@ -36,7 +36,7 @@ import de.hauschel.arknet.req.adapter.kogniordf.KognioRdfRequirementRepositoryFa
  * that matters for the translated case - it does not mock the underlying failure, it reproduces
  * it. The first lifecycle opens (and, by acquiring, locks) a real {@code NativeStore} directory; a
  * second, independently constructed lifecycle over that same directory is then handed to the
- * decorator, together with {@link KognioRdfRequirementRepositoryFactory#DEFAULT_LOCK_CONFLICT}, and
+ * decorator, together with {@link KognioRdfResourceRepositoryFactory#DEFAULT_LOCK_CONFLICT}, and
  * made to acquire the same {@link DatasetId}. This does trigger a genuine lock conflict even
  * though both lifecycles live in the same JVM/process - {@code DatasetLifecycleRdf4j}'s own class
  * documentation states that an instance owns its storage root exclusively and that a second one
@@ -78,12 +78,12 @@ class LockConflictReportingDatasetLifecycleTest {
     @Test
     void aSecondLifecycleOverTheSameStorageDirectoryFailsWithADidacticMessage() {
         final DatasetId id = new DatasetId("lock-conflict-test-project");
-        final DatasetLifecycle first = KognioRdfRequirementRepositoryFactory.persistentLifecycle(storageDir);
+        final DatasetLifecycle first = KognioRdfResourceRepositoryFactory.persistentLifecycle(storageDir);
         final DatasetHandle firstHandle = first.acquire(id);
         try {
-            final DatasetLifecycle second = KognioRdfRequirementRepositoryFactory.persistentLifecycle(storageDir);
+            final DatasetLifecycle second = KognioRdfResourceRepositoryFactory.persistentLifecycle(storageDir);
             final LockConflictReportingDatasetLifecycle guarded = new LockConflictReportingDatasetLifecycle(
-                    second, storageDir, KognioRdfRequirementRepositoryFactory.DEFAULT_LOCK_CONFLICT);
+                    second, storageDir, KognioRdfResourceRepositoryFactory.DEFAULT_LOCK_CONFLICT);
 
             assertThatThrownBy(() -> guarded.acquire(id))
                     .isInstanceOf(DatasetLockConflictException.class)
