@@ -23,6 +23,9 @@ public final class ArknetVocabulary {
      */
     public static final String POSITION = NAMESPACE + "position";
 
+    /** {@code arknet:description} - the free-text description of a resource, multilingual (an actor, a role). */
+    public static final String DESCRIPTION = NAMESPACE + "description";
+
     private ArknetVocabulary() {
     }
 }

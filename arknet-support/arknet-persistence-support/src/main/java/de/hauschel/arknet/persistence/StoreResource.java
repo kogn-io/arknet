@@ -33,8 +33,8 @@ public record StoreResource(String iri, List<Triple> outgoing) {
             "http://www.w3.org/2004/02/skos/core#prefLabel",
             "http://www.w3.org/2000/01/rdf-schema#label",
             "https://w3id.org/arknet/core#name");
-    private static final String STATUS_PREDICATE = "https://w3id.org/arknet/requirements#status";
-    private static final String PRIORITY_PREDICATE = "https://w3id.org/arknet/requirements#priority";
+    private static final String STATUS_PREDICATE = ArkreqVocabulary.STATUS;
+    private static final String PRIORITY_PREDICATE = ArkreqVocabulary.PRIORITY;
     private static final String IDENTIFIER_PREDICATE = "http://purl.org/dc/terms/identifier";
 
     public StoreResource {

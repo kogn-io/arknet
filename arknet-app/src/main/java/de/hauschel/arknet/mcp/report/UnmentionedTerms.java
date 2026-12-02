@@ -15,7 +15,7 @@ import de.hauschel.arknet.kernel.ResourceId;
  * card; a term that appears nowhere in the text is the opposite - invisible unless listed here,
  * and worth a second look, since the resource is linked to language it does not use.
  */
-final class UnmentionedTerms {
+public final class UnmentionedTerms {
 
     private UnmentionedTerms() {
     }
@@ -32,7 +32,7 @@ final class UnmentionedTerms {
      *                          glossary term, even one {@code linked} does not itself point at
      *                          (e.g. {@code "not named in the text"})
      */
-    static void addTo(
+    public static void addTo(
             final List<Block> blocks,
             final Set<ResourceId> linked,
             final Glossary glossary,
