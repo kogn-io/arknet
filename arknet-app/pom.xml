@@ -130,13 +130,28 @@
             <version>${project.version}</version>
         </dependency>
 
-        <!-- Store-Report-Hexagon (BC-6, zweite Komponente der Modellanalyse): das
-             Darstellungsmodell des Berichts und die Renderer von /report, /specification und des
-             Digests. Der Kern haengt an keinem Modellkontext; die Kartenquellen, store_overview
-             und die HTTP-Endpunkte liegen im Composition Root. -->
+        <!-- Store-Report-Hexagon (BC-6, zweite Komponente der Modellanalyse): Digest, HTML-Bericht
+             und Spezifikation. In-Adapter store_overview (MCP) und GET /report, /specification
+             (Web); Out-Adapter fuer die Modellsektionen (ueber die In-Ports des generischen
+             Ressourcenzugriffs) und den Store-Schnappschuss. Der Kern kommt transitiv. -->
         <dependency>
             <groupId>de.hauschel.arknet</groupId>
-            <artifactId>arknet-store-report-core</artifactId>
+            <artifactId>arknet-store-report-adapter-mcp</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>de.hauschel.arknet</groupId>
+            <artifactId>arknet-store-report-adapter-web</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>de.hauschel.arknet</groupId>
+            <artifactId>arknet-store-report-adapter-resource-access</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>de.hauschel.arknet</groupId>
+            <artifactId>arknet-store-report-adapter-kogniordf</artifactId>
             <version>${project.version}</version>
         </dependency>
 

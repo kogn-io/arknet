@@ -36,13 +36,22 @@ import de.hauschel.arknet.bc.domain.BoundedContext;
 import de.hauschel.arknet.bc.domain.RelationshipType;
 import de.hauschel.arknet.bc.domain.Subdomain;
 import de.hauschel.arknet.bc.domain.TermRelation;
-import de.hauschel.arknet.mcp.report.ModelViews;
-import de.hauschel.arknet.mcp.report.rendered.RenderedModelViews;
+import de.hauschel.arknet.mcp.report.ActorCards;
+import de.hauschel.arknet.mcp.report.AdrCards;
+import de.hauschel.arknet.mcp.report.BoundedContextCards;
+import de.hauschel.arknet.mcp.report.ConstraintCards;
+import de.hauschel.arknet.mcp.report.CoreModelSections;
+import de.hauschel.arknet.mcp.report.RequirementCards;
+import de.hauschel.arknet.mcp.report.RoleCards;
+import de.hauschel.arknet.mcp.report.UseCaseCards;
+import de.hauschel.arknet.report.adapter.resourceaccess.ResourceAccessModelSections;
+import de.hauschel.arknet.report.application.ModelViews;
 import de.hauschel.arknet.report.domain.ModelCard;
 import de.hauschel.arknet.report.domain.ModelSection;
 import de.hauschel.arknet.report.domain.ReportSections;
 import de.hauschel.arknet.req.application.ConstraintService;
 import de.hauschel.arknet.req.application.RequirementService;
+import de.hauschel.arknet.req.application.port.in.ResolveRequirements;
 import de.hauschel.arknet.req.application.port.in.AddConstraint.NewConstraint;
 import de.hauschel.arknet.req.application.port.in.AddRequirement.NewRequirement;
 import de.hauschel.arknet.req.domain.Constraint;
@@ -54,6 +63,7 @@ import de.hauschel.arknet.resource.application.port.in.ListResources;
 import de.hauschel.arknet.uc.application.UseCaseService;
 import de.hauschel.arknet.uc.application.port.in.AddUseCase.NewStep;
 import de.hauschel.arknet.uc.application.port.in.AddUseCase.NewUseCase;
+import de.hauschel.arknet.ul.application.TermService;
 import de.hauschel.arknet.ul.domain.Term;
 
 /**
@@ -84,9 +94,9 @@ class SpecificationMapperComparisonTest {
             fill(store);
 
             for (final String locale : Arrays.asList(LANGUAGE, SECOND_LANGUAGE, null)) {
-                final ReportSections viaCores = store.bean(ModelViews.class).of(store.project(), locale);
-                final ReportSections viaEngine = new RenderedModelViews(store.bean(ListResources.class))
-                        .of(store.project(), locale);
+                final ReportSections viaCores = new ModelViews(coreSections(store)).of(store.project(), locale);
+                final ReportSections viaEngine = new ModelViews(
+                        new ResourceAccessModelSections(store.bean(ListResources.class))).of(store.project(), locale);
 
                 // the fixture reaches the cases it is there for: two-digit codes, a second language
                 assertThat(viaCores.sections()).flatExtracting(ModelSection::cards).extracting(ModelCard::code)
@@ -103,6 +113,23 @@ class SpecificationMapperComparisonTest {
                 }
             }
         });
+    }
+
+    /** The model sections as the component cores read them, wired as the report was before. */
+    private static CoreModelSections coreSections(final ResourceReadOnTypedStoreDataTest.Store store) {
+        final ResolveRequirements resolveRequirements = store.bean(ResolveRequirements.class);
+        final BoundedContextService boundedContexts = store.bean(BoundedContextService.class);
+        final AdrService adrs = store.bean(AdrService.class);
+        final RoleService roles = store.bean(RoleService.class);
+        return new CoreModelSections(
+                store.bean(TermService.class),
+                new UseCaseCards(store.bean(UseCaseService.class), resolveRequirements, roles),
+                new RequirementCards(store.bean(RequirementService.class)),
+                new ConstraintCards(store.bean(ConstraintService.class)),
+                new BoundedContextCards(boundedContexts),
+                new AdrCards(adrs, resolveRequirements, boundedContexts, adrs),
+                new ActorCards(store.bean(ActorService.class)),
+                new RoleCards(roles));
     }
 
     private static void fill(final ResourceReadOnTypedStoreDataTest.Store store) {

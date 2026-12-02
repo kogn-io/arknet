@@ -54,7 +54,7 @@ import de.hauschel.arknet.uc.application.port.in.AddUseCase.NewUseCase;
 import de.hauschel.arknet.uc.domain.UseCase;
 import de.hauschel.arknet.analysis.adapter.mcp.StoreCheckMcpTools;
 import de.hauschel.arknet.analysis.adapter.mcp.TraceabilityMcpTools;
-import de.hauschel.arknet.mcp.store.StoreReportTools;
+import de.hauschel.arknet.report.adapter.mcp.StoreReportTools;
 import de.hauschel.arknet.resource.adapter.kogniordf.KognioRdfResourceRepositoryFactory;
 import de.hauschel.arknet.resource.adapter.mcp.ResourceReadMcpTools;
 import de.hauschel.arknet.prj.application.ProjectService;

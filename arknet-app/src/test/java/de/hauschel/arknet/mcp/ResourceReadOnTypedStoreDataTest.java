@@ -281,7 +281,7 @@ class ResourceReadOnTypedStoreDataTest {
                 graph.add(loose, store.iri(RDF_TYPE), store.iri(SKOS + "Concept"));
                 graph.add(loose, store.iri(SKOS + "prefLabel"), store.rdf.createLiteral("Loose concept"));
             });
-            String overview = store.bean(de.hauschel.arknet.mcp.store.StoreReportTools.class)
+            String overview = store.bean(de.hauschel.arknet.report.adapter.mcp.StoreReportTools.class)
                     .storeOverview(null, store.anchor);
             String blankLine = overview.lines().filter(line -> line.contains("\"Loose concept\"")).findFirst()
                     .orElseThrow();

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>de.hauschel.arknet</groupId>
+        <artifactId>arknet-store-report</artifactId>
+        <version>${revision}</version>
+    </parent>
+
+    <artifactId>arknet-store-report-adapter-kogniordf</artifactId>
+    <description>Out-adapter: serves the StoreSnapshots out-port with the generic SELECT ?s ?p ?o over the project dataset through the shared kognio-rdf read path.</description>
+
+    <dependencies>
+        <dependency>
+            <groupId>de.hauschel.arknet</groupId>
+            <artifactId>arknet-store-report-core</artifactId>
+        </dependency>
+        <!-- The shared read path (StoreReader). No RDF4J anywhere in this module: the store read path
+             speaks only the technology-neutral kognio-rdf ports, and the persistent lifecycle bean is
+             built elsewhere. -->
+        <dependency>
+            <groupId>de.hauschel.arknet</groupId>
+            <artifactId>arknet-persistence-support</artifactId>
+        </dependency>
+    </dependencies>
+</project>

@@ -69,7 +69,7 @@ import de.hauschel.arknet.report.domain.Span;
  * requirement carries at least one, and {@code RequirementCards} already renders their text as
  * bullets inside the requirement's own card.</p>
  */
-public final class HtmlReportRenderer {
+final class HtmlReportRenderer {
 
     /** {@code arkreq:Step} - inlined into its use case's flow instead of shown as a resource. */
     private static final String STEP_TYPE = "https://w3id.org/arknet/requirements#Step";

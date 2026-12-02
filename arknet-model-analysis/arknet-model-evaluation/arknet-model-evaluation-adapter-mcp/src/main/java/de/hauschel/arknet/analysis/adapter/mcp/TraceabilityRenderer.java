@@ -30,9 +30,8 @@ import de.hauschel.arknet.persistence.StoreResource;
  * de.hauschel.arknet.analysis.domain.OrphanCheck.Result} rather than a raw graph.
  *
  * <p>Pure: it consumes only a {@link TraceabilityGraph} plus a {@link Prefixes} resolver, so it
- * is unit-testable without any store I/O - the same split {@link
- * de.hauschel.arknet.mcp.store.DigestRenderer}/{@link de.hauschel.arknet.persistence.StoreReader}
- * already establish for {@code store_overview}. The handle printed for a resource prefers its
+ * is unit-testable without any store I/O - the same split the store report's {@code DigestRenderer}
+ * and {@link de.hauschel.arknet.persistence.StoreReader} establish for {@code store_overview}. The handle printed for a resource prefers its
  * {@code dcterms:identifier} (business code, e.g. {@code FR-1}) - the whole point of these
  * tools is reporting business codes, not opaque IRIs - falling back to a CURIE, then the full
  * IRI, for the rare resource that carries neither (store-first data).</p>

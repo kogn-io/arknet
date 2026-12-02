@@ -35,6 +35,7 @@ import de.hauschel.arknet.report.domain.Span;
 import de.hauschel.arknet.req.application.port.in.ResolveRequirements.ResolvedRequirement;
 import de.hauschel.arknet.ul.domain.Term;
 import de.hauschel.arknet.ul.domain.TermId;
+import de.hauschel.arknet.report.domain.Glossary;
 
 /**
  * An ADR card must carry the decision itself (context/decision) as plain prose, its optional
@@ -54,7 +55,7 @@ class AdrCardsTest {
     private static final ResourceId TERM_1 = ResourceId.of(ID + "term-1");
     private static final ResourceId TERM_2 = ResourceId.of(ID + "term-2");
 
-    private static final Glossary GLOSSARY = Glossary.of(List.of(
+    private static final Glossary GLOSSARY = TermGlossaries.of(List.of(
             term(TERM_1, "TERM-1", "Bounded Context"),
             term(TERM_2, "TERM-2", "Aggregate")));
 

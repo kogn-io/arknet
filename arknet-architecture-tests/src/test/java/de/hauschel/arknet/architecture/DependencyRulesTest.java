@@ -59,7 +59,7 @@ import com.tngtech.archunit.lang.SimpleConditionEvent;
  * invariant on purpose -- add a {@code private org.eclipse.rdf4j.model.Model x;} field to
  * {@code ShaclWriteGate} (rule 1), to a {@code KognioRdf*Repository} (rule 2), to a
  * {@code *-core} class (rule 3), to a {@code *-adapter-mcp} class (rule 4), to a
- * {@code de.hauschel.arknet.mcp} class such as {@code StoreReportTools} (rule 5), or to a
+ * {@code de.hauschel.arknet.mcp} class such as {@code ArknetMcpConfiguration} (rule 5), or to a
  * {@code de.hauschel.arknet.kernel} class (rule 6) -- and confirm the rule fails before
  * trusting it. All six were confirmed to fail this way when introduced. Rule 13 is broken the
  * same way, by naming a neighbour's type in a {@code de.hauschel.arknet.analysis} or
@@ -70,7 +70,12 @@ import com.tngtech.archunit.lang.SimpleConditionEvent;
  * bounded context, rule 18 by naming an RDF4J or Spring type in its core, rule 19 by calling
  * {@code Prefixes.defaults()} from one of its classes, rule 20 by naming a Spring type in a
  * {@code de.hauschel.arknet.report} class outside its adapters, rule 21 by naming a
- * {@code de.hauschel.arknet.report} type in a {@code de.hauschel.arknet.analysis} class. Rule 12 is the one
+ * {@code de.hauschel.arknet.report} type in a {@code de.hauschel.arknet.analysis} class, rule 22 by naming a
+ * type of {@code de.hauschel.arknet.resource} outside {@code application.port.in} in the store report's
+ * resource-access adapter, rule 23 by naming a type of {@code de.hauschel.arknet.analysis} other than
+ * {@code LabelMentions} in a {@code de.hauschel.arknet.report} class, rule 24 by naming a type of
+ * {@code org.springframework.web} in a {@code de.hauschel.arknet.report} class outside its web adapter.
+ * Rule 12 is the one
  * rule that does not need the exercise: it turns red on any class in the kernel package whose
  * name is not on its list, which is the whole of what it claims.</p>
  *
@@ -250,7 +255,8 @@ class DependencyRulesTest {
      * <p>{@code ..adapter..} in rule 3's exclusion covers both the out-adapters (which need
      * RDF4J -- that is their job) and the in-adapters (which do not: {@code *-adapter-mcp}
      * translates MCP tool calls into its own bounded context's in-port, nothing more). Rule 3
-     * therefore leaves the in-adapters unguarded against reaching straight past their own
+     * therefore leaves the in-adapters - {@code *-adapter-mcp}, and the store report's
+     * {@code *-adapter-web} serving its pages over HTTP - unguarded against reaching straight past their own
      * hexagon into RDF4J or {@code io.kogn} instead of going through the out-port/service. This
      * does not forbid an in-adapter depending on a neighbour bounded context's in-port as a
      * Borrowed In-Port -- that neighbour port is domain-level, not RDF technology.</p>
@@ -258,10 +264,10 @@ class DependencyRulesTest {
     @ArchTest
     static final ArchRule driving_adapters_stay_free_of_rdf_technology =
             noClasses()
-                    .that().resideInAPackage("..adapter.mcp..")
+                    .that().resideInAnyPackage("..adapter.mcp..", "..adapter.web..")
                     .should().dependOnClassesThat().resideInAnyPackage(
                             "org.eclipse.rdf4j..", "io.kogn..")
-                    .because("a driving MCP adapter talks to its own bounded context through "
+                    .because("a driving MCP or web adapter talks to its own bounded context through "
                             + "its in-port (or, as a Borrowed In-Port, a neighbour's in-port); "
                             + "RDF is an out-adapter concern");
 
@@ -271,8 +277,8 @@ class DependencyRulesTest {
      * {@code TraceabilityGraph}; #185).
      *
      * <p>Unlike rules 3 and 4, this does not ban {@code io.kogn} wholesale: the composition
-     * root's remaining generic store-read path ({@code mcp/store})
-     * deliberately reads the technology-neutral kognio-rdf ports directly, so only {@link
+     * root wires the generic store-read path and builds the dataset lifecycle over the
+     * technology-neutral kognio-rdf ports, so only {@link
      * #RDF4J_PACKAGES} -- RDF4J itself and kognio-rdf's RDF4J-backed implementations -- is
      * checked here.</p>
      */
@@ -339,7 +345,7 @@ class DependencyRulesTest {
     @ArchTest
     static final ArchRule driving_adapters_see_only_the_in_ports_of_their_core =
             noClasses()
-                    .that().resideInAPackage("..adapter.mcp..")
+                    .that().resideInAnyPackage("..adapter.mcp..", "..adapter.web..")
                     .should().dependOnClassesThat(resideInAPackage("..application..")
                             .and(not(resideInAPackage("..application.port.in.."))))
                     .because("a driving adapter is the gate to its hexagon's in-ports; without an "
@@ -555,21 +561,27 @@ class DependencyRulesTest {
                             + "is a resource type it knows at build time (ADR-69)");
 
     /**
-     * Rule 17 -- only the composition root names generic resource access.
+     * Rule 17 -- only the composition root names generic resource access, with one named exception:
+     * the store report's resource-access adapter.
      *
      * <p>The component writes the resources of every bounded context; a context that depended on
      * it would reach its neighbours' resources through it, past every boundary the module cut
-     * draws. The composition root wires it like every other component (ADR-70), and nothing else
-     * has a reason to name it.</p>
+     * draws. The composition root wires it like every other component (ADR-70), and no bounded
+     * context has a reason to name it - except to read: the store report shows every resource type
+     * as cards, and generic resource access is the one read path that renders a resource of any
+     * type from the ontology and the shapes. Its out-adapter
+     * {@code de.hauschel.arknet.report.adapter.resourceaccess} reads through the engine's read types;
+     * rule 22 holds it to them, so the exception never reaches the write path.</p>
      */
     @ArchTest
     static final ArchRule only_the_composition_root_names_resource_access =
             noClasses()
                     .that().resideOutsideOfPackages("de.hauschel.arknet.resource..",
-                            "de.hauschel.arknet.mcp..")
+                            "de.hauschel.arknet.mcp..", "de.hauschel.arknet.report.adapter.resourceaccess..")
                     .should().dependOnClassesThat().resideInAPackage("de.hauschel.arknet.resource..")
                     .because("generic resource access is wired by the composition root and called "
-                            + "through its own tools, never by a bounded context");
+                            + "through its own tools, never by a bounded context; the store report "
+                            + "reads through it from one out-adapter, which rule 22 holds to its read types");
 
     /**
      * Rule 18 -- the core of generic resource access stays free of RDF4J, Spring and the tool
@@ -595,6 +607,16 @@ class DependencyRulesTest {
 
     private static final String PREFIXES = "de.hauschel.arknet.persistence.Prefixes";
     private static final String STORE_RESOURCE = "de.hauschel.arknet.persistence.StoreResource";
+    private static final String LABEL_MENTIONS = "de.hauschel.arknet.analysis.domain.LabelMentions";
+    private static final String RESOURCE_ACCESS_IN_PORTS = "de.hauschel.arknet.resource.application.port.in.";
+    private static final String[] RESOURCE_ACCESS_READ_TYPES = {
+        RESOURCE_ACCESS_IN_PORTS + "ListResources",
+        RESOURCE_ACCESS_IN_PORTS + "ResourceListing",
+        RESOURCE_ACCESS_IN_PORTS + "ResourceReading",
+        RESOURCE_ACCESS_IN_PORTS + "RenderedResource",
+        RESOURCE_ACCESS_IN_PORTS + "RenderedField",
+        RESOURCE_ACCESS_IN_PORTS + "RenderedValue",
+    };
 
     /**
      * Rule 19 -- generic resource access takes no context knowledge from the persistence support.
@@ -647,9 +669,9 @@ class DependencyRulesTest {
      *
      * <p>The two components of model analysis share a Maven parent, which is aggregation, not
      * permission (rules 9 and 10 say the same for the other two contexts with two components).
-     * The evaluation has no reason to know how the model is presented. Only this direction is
-     * fixed: whether the store report may use a type of the evaluation's core is not decided, so
-     * there is no counterpart rule.</p>
+     * The evaluation has no reason to know how the model is presented. The other direction is
+     * narrower than a ban: rule 23 allows the store report exactly one type of the evaluation's
+     * core.</p>
      */
     @ArchTest
     static final ArchRule model_evaluation_stays_off_the_store_report =
@@ -657,6 +679,66 @@ class DependencyRulesTest {
                     .that().resideInAPackage("de.hauschel.arknet.analysis..")
                     .should().dependOnClassesThat().resideInAPackage("de.hauschel.arknet.report..")
                     .because("the evaluation of the model knows nothing of its presentation");
+
+    /**
+     * Rule 22 -- the store report reads generic resource access through its read types only.
+     *
+     * <p>Rule 17 lets the store report's resource-access adapter name the engine at all; this rule
+     * is what keeps that exception a read. The adapter may name exactly the read types it uses:
+     * {@code ListResources}, its result {@code ResourceListing} with the {@code ResourceReading}s in
+     * it, and the rendered form of a resource ({@code RenderedResource}, {@code RenderedField},
+     * {@code RenderedValue}). Everything else of the engine is banned, including the rest of its
+     * in-ports: the write path ({@code SubmitDocument}, {@code Submitter}, {@code SubmitResult},
+     * {@code SubmittedChange}) sits in the same package as the read ports, so a package boundary
+     * would not hold it. Its services and out-ports are banned too; an adapter that reached them
+     * would depend on the engine's interior the way a context must not depend on a neighbour's
+     * core. Adding a type here is a decision, not a side effect.</p>
+     */
+    @ArchTest
+    static final ArchRule store_report_reads_resource_access_through_its_read_types_only =
+            noClasses()
+                    .that().resideInAPackage("de.hauschel.arknet.report.adapter.resourceaccess..")
+                    .should().dependOnClassesThat(resideInAPackage("de.hauschel.arknet.resource..")
+                            .and(not(aReadTypeOfResourceAccess())))
+                    .because("the store report only reads through generic resource access: it names "
+                            + "the listing and the rendered resource, never the write path "
+                            + "(SubmitDocument and its types), a service or an out-port");
+
+    /**
+     * Rule 23 -- the store report uses exactly one type of the evaluation's core: {@code LabelMentions}.
+     *
+     * <p>The glossary of the report and its code references find labels and business codes in
+     * prose with the same matcher the evaluation's co-occurrence analysis uses, and the matching
+     * rules live there once. That is the whole of what the store report takes from its sibling
+     * component; the Maven dependency hands it the evaluation's entire core, so this list is what
+     * keeps the dependency from growing. Adding a type here is a decision, not a side effect.</p>
+     */
+    @ArchTest
+    static final ArchRule store_report_takes_only_label_mentions_from_the_model_evaluation =
+            noClasses()
+                    .that().resideInAPackage("de.hauschel.arknet.report..")
+                    .should().dependOnClassesThat(resideInAPackage("de.hauschel.arknet.analysis..")
+                            .and(not(aClassOrNestedClassOf(LABEL_MENTIONS))))
+                    .because("the store report shares the label matcher with the model evaluation "
+                            + "and nothing else of it");
+
+    /**
+     * Rule 24 -- Spring Web stays in the HTTP adapter of the store report and the composition root.
+     *
+     * <p>The store report serves its pages over HTTP from {@code *-adapter-web}; the composition
+     * root configures the MCP transport. Nothing else in arknet speaks HTTP, and rule 20 keeps only
+     * the report's core off Spring - a driving MCP adapter or an out-adapter that started to answer
+     * HTTP requests would pass every other rule.</p>
+     */
+    @ArchTest
+    static final ArchRule spring_web_stays_in_the_report_web_adapter_and_the_composition_root =
+            noClasses()
+                    .that().resideOutsideOfPackages("de.hauschel.arknet.report.adapter.web..",
+                            "de.hauschel.arknet.mcp..")
+                    .and().resideInAPackage("de.hauschel.arknet..")
+                    .should().dependOnClassesThat().resideInAPackage("org.springframework.web..")
+                    .because("HTTP is served by the store report's web adapter and configured by the "
+                            + "composition root, nowhere else");
 
     /** Every module of a bounded context: its components' packages and the vocabulary modules. */
     private static String[] boundedContextModulePackages() {
@@ -675,6 +757,27 @@ class DependencyRulesTest {
                 final String name = topLevelSimpleName(input);
                 return "de.hauschel.arknet.persistence".equals(input.getPackageName())
                         && name.startsWith("Ark") && name.endsWith("Vocabulary");
+            }
+        };
+    }
+
+    /** One of the {@code RESOURCE_ACCESS_READ_TYPES} of generic resource access, or a class nested in it. */
+    private static DescribedPredicate<JavaClass> aReadTypeOfResourceAccess() {
+        return new DescribedPredicate<>("a read type of generic resource access") {
+            @Override
+            public boolean test(final JavaClass input) {
+                return Arrays.stream(RESOURCE_ACCESS_READ_TYPES)
+                        .anyMatch(name -> aClassOrNestedClassOf(name).test(input));
+            }
+        };
+    }
+
+    /** The class {@code name} or one nested in it. */
+    private static DescribedPredicate<JavaClass> aClassOrNestedClassOf(final String name) {
+        return new DescribedPredicate<>(name + " or a class nested in it") {
+            @Override
+            public boolean test(final JavaClass input) {
+                return input.getName().equals(name) || input.getName().startsWith(name + "$");
             }
         };
     }

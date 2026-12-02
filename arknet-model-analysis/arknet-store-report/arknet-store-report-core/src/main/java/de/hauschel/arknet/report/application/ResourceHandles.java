@@ -21,7 +21,7 @@ import java.util.Set;
  * prefixes of earlier layouts ({@code req:}, {@code term:}, {@code act:}) are no prefixes
  * {@code resource_get} expands, and every resource carrying a code is reached by it.</p>
  */
-public final class ResourceHandles {
+final class ResourceHandles {
 
     private ResourceHandles() {
     }

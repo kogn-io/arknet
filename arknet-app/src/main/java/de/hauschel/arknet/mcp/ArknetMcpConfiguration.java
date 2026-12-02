@@ -52,18 +52,7 @@ import de.hauschel.arknet.kernel.UuidResourceIdFactory;
 import de.hauschel.arknet.mcp.dataset.DaemonStorageLock;
 import de.hauschel.arknet.mcp.dataset.LegacyLayoutMigration;
 import de.hauschel.arknet.mcp.dataset.LockConflictReportingDatasetLifecycle;
-import de.hauschel.arknet.mcp.report.ActorCards;
-import de.hauschel.arknet.mcp.report.AdrCards;
-import de.hauschel.arknet.mcp.report.BoundedContextCards;
-import de.hauschel.arknet.mcp.report.ConstraintCards;
-import de.hauschel.arknet.mcp.report.ModelViews;
-import de.hauschel.arknet.mcp.report.RequirementCards;
-import de.hauschel.arknet.mcp.report.RoleCards;
-import de.hauschel.arknet.mcp.report.TermCards;
-import de.hauschel.arknet.mcp.report.UseCaseCards;
 import de.hauschel.arknet.mcp.store.StoreFieldLanguageLookup;
-import de.hauschel.arknet.mcp.store.StoreReportController;
-import de.hauschel.arknet.mcp.store.StoreReportTools;
 import de.hauschel.arknet.mcp.version.OntologyVersions;
 import de.hauschel.arknet.mcp.version.ServerVersion;
 import de.hauschel.arknet.mcp.version.ToolErrorVersionStamp;
@@ -91,8 +80,13 @@ import de.hauschel.arknet.prj.application.port.out.DatasetInventory;
 import de.hauschel.arknet.prj.application.port.out.ProjectDatasets;
 import de.hauschel.arknet.prj.application.port.out.ProjectRegistry;
 import de.hauschel.arknet.prj.application.port.out.ProjectSelfDescription;
-import de.hauschel.arknet.report.application.HtmlReportRenderer;
-import de.hauschel.arknet.report.application.SpecificationRenderer;
+import de.hauschel.arknet.report.adapter.kogniordf.KognioRdfStoreSnapshots;
+import de.hauschel.arknet.report.adapter.mcp.StoreReportTools;
+import de.hauschel.arknet.report.adapter.resourceaccess.ResourceAccessModelSections;
+import de.hauschel.arknet.report.adapter.web.StoreReportController;
+import de.hauschel.arknet.report.application.StoreReportService;
+import de.hauschel.arknet.report.application.port.in.RenderStoreReport;
+import de.hauschel.arknet.report.application.port.out.ProjectLabels.ProjectLabel;
 import de.hauschel.arknet.req.adapter.kogniordf.KognioRdfConstraintRepositoryFactory;
 import de.hauschel.arknet.req.adapter.kogniordf.KognioRdfRequirementRepositoryFactory;
 import de.hauschel.arknet.req.adapter.kogniordf.KognioRdfTermLookup;
@@ -146,9 +140,8 @@ import de.hauschel.arknet.ul.application.port.out.TermRepository;
  * <p><strong>The model components behind it.</strong> The cores and store adapters of the six model
  * components (requirements with constraints, use cases, ubiquitous language, bounded contexts with
  * context relationships, architecture decisions, the actor register with roles) are still wired, each
- * over its {@code KognioRdf*RepositoryFactory} and its {@link VersionedWriteFunnel}: the store
- * report reads the model through their services ({@code ModelViews}), and the comparison tests of
- * the generic write path measure it against them. Requirements and constraints share
+ * over its {@code KognioRdf*RepositoryFactory} and its {@link VersionedWriteFunnel}: the comparison
+ * tests of the generic write path and of the report's generic read path measure them against it. Requirements and constraints share
  * {@link #requirementsWriteFunnel}, actors and roles {@link #actorWriteFunnel}, because each pair
  * shares its resource files. The cross-context lookups ({@code KognioRdf*Lookup}) and borrowed
  * in-ports ({@link ResolveTerms}, {@link ResolveRequirements}, {@link ResolveConstraints},
@@ -759,94 +752,55 @@ public class ArknetMcpConfiguration {
     }
 
     /**
-     * Assembles the HTML report's per-bounded-context sections by borrowing all six hexagons'
-     * read In-Ports - the same In-Adapter-as-gateway role the Borrowed In-Port pattern grants
-     * {@code UseCaseService} when it borrows {@link ResolveTerms}, here for the report. A use
-     * case reconstructed from raw triples is not readable as a use case (its flow is a set of
-     * opaque {@code arkreq:Step} subjects ordered by an {@code arknet:position} literal), so the
-     * report asks the context that wrote it instead of re-deriving the answer here. The generic
-     * snapshot still backs every card's raw triples and catches whatever no context claims -
-     * see {@code arknet-app/CLAUDE.md} for the reasoning behind the per-bounded-context report.
+     * The store report (BC-6, the second component of model analysis): the digest, the HTML report
+     * and the specification of a project. Its model sections come from generic resource access -
+     * {@link ResourceAccessModelSections} reads every model resource type through
+     * {@link ListResources} and maps it onto the cards; the snapshot behind the digest and the raw
+     * view is the generic {@code SELECT ?s ?p ?o} of {@link StoreReader}.
      *
-     * <p>The glossary arrives as {@code ListTerms} rather than {@link ResolveTerms}: besides
-     * labelling references, the report marks the ubiquitous language up inside the other
-     * contexts' prose, and telling a linked mention from an unlinked one needs every term, not
-     * just the ones an edge already points at.</p>
-     *
-     * <p>{@link ActorCards} (issue #336) is the sixth: {@code actorService} is already wired, and {@link ActorService} implements {@code ListActors} too, so no
-     * new bean is needed to read it a second time for the report.</p>
-     *
-     * <p>{@link ConstraintCards} (issue #390) reuses {@code constraintService} the same way:
-     * {@link ConstraintService} already implements {@code ListConstraints}, so reading it a second time here needs no new bean either.</p>
-     *
-     * <p>{@link RoleCards} (ADR-37/kogn-io/arknet#405) mirrors {@link ActorCards} exactly:
-     * {@code roleService} is already wired, and {@link RoleService}
-     * implements {@code ListRoles} too, so no new bean is needed to read it a second time here.
-     * {@link UseCaseCards} (ADR-37/kogn-io/arknet#405 Part C) borrows the very same
-     * {@code roleService} bean a third time, as its {@code ResolveRoles} in-port, to resolve a
-     * use case's {@code primaryRole}/{@code supportingRole} to a display name and business code
-     * instead of the bare-IRI defect its former {@code Glossary}-based resolution carried.</p>
+     * <p>The registered label of the project is read through {@code projectService} as
+     * {@link de.hauschel.arknet.prj.application.port.in.FindProject}: the project registry is a
+     * neighbour context the report names no module of, so the lookup is wired here, as the
+     * report's {@code ProjectLabels} out-port.</p>
      */
     @Bean
-    ModelViews modelViews(
-            final UseCaseService useCases, final RequirementService requirements,
-            final ConstraintService constraintService, final TermService terms,
-            final BoundedContextService boundedContexts, final AdrService adrs, final ActorService actorService,
-            final RoleService roleService, final ResolveRequirements resolveRequirements) {
-        return new ModelViews(
-                terms,
-                new UseCaseCards(useCases, resolveRequirements, roleService),
-                new RequirementCards(requirements),
-                new ConstraintCards(constraintService),
-                new BoundedContextCards(boundedContexts),
-                new AdrCards(adrs, resolveRequirements, boundedContexts, adrs),
-                new ActorCards(actorService),
-                new RoleCards(roleService));
+    RenderStoreReport storeReport(
+            final StoreReader storeReader, final ListResources resourceLister, final ProjectService projectService,
+            final Prefixes prefixes, final DisplayLocale displayLocale) {
+        return new StoreReportService(
+                new KognioRdfStoreSnapshots(storeReader),
+                new ResourceAccessModelSections(resourceLister),
+                projectId -> projectService.findById(projectId)
+                        .map(project -> new ProjectLabel(project.label(), project.description())),
+                prefixes, displayLocale);
     }
 
     /**
-     * The read-only store overview ({@code store_overview}). It reads the project dataset through
-     * {@link StoreReader} - a single generic {@code SELECT ?s ?p ?o} - so no bounded context needs a
-     * tool of its own. The agent's return value stays that domain-agnostic digest; the
-     * human-facing HTML additionally groups the model per bounded context through
-     * {@link ModelViews}, with the generic snapshot as its safety net. Single resources and their
-     * history are read through {@link #resourceReadMcpTools}. The HTML report is
-     * written into {@code arknet.report.dir} (default: the launched project root / working
+     * The read-only store overview ({@code store_overview}): returns the digest and writes the HTML
+     * report and the specification into {@code arknet.report.dir} (default: the working
      * directory). {@code arknet.report.host-dir} is the host-reachable equivalent of that
      * directory when it is a container-internal mount point the calling agent cannot reach
      * directly; unset on the non-containerized path, where {@code fallbackReportDir} is already
      * host-reachable.
-     *
-     * <p>{@code projectService} is passed as {@link de.hauschel.arknet.prj.application.port.in.FindProject},
-     * not {@link ProjectRegistry} directly: the digest and HTML headers name the resolved
-     * project's registered label instead of its raw id by borrowing the project
-     * hexagon's driving port, the same gateway role the Borrowed In-Port pattern grants any other
-     * in-adapter of a neighbour bounded context.</p>
      */
     @Bean
     StoreReportTools storeReportTools(
-            final StoreReader storeReader, final Prefixes prefixes, final DisplayLocale displayLocale,
-            final ModelViews modelViews, final ProjectResolver projectResolver, final ProjectService projectService,
+            final RenderStoreReport storeReport, final ProjectResolver projectResolver,
             @Value("${arknet.report.dir:${user.dir}}") final Path fallbackReportDir,
             @Value("${arknet.report.host-dir:#{null}}") final Path reportHostDir) {
-        return new StoreReportTools(
-                storeReader, prefixes, displayLocale, new HtmlReportRenderer(prefixes),
-                new SpecificationRenderer(), modelViews,
-                projectResolver, projectService, fallbackReportDir, reportHostDir);
+        return new StoreReportTools(storeReport, projectResolver, fallbackReportDir, reportHostDir);
     }
 
     /**
-     * A second, browser-reachable way to fetch the very same self-contained HTML
-     * {@link #storeReportTools} renders: {@code GET /report?projectAnchor=...} returns it
-     * directly as the HTTP response, instead of the file path a human would otherwise have to
-     * open by hand (issue #391). Purely additive - {@code store_overview} keeps writing the file
-     * exactly as before; this bean only registers a second, read-only consumer of the same
-     * rendering, guarded by the same loopback allowlist as the MCP transport
+     * The browser-reachable pages of the same report: {@code GET /report?projectAnchor=...} and
+     * {@code GET /specification?projectAnchor=...} return them directly as the HTTP response
+     * (issue #391), guarded by the same loopback allowlist as the MCP transport
      * ({@link LoopbackHostSecurity}).
      */
     @Bean
-    StoreReportController storeReportController(final StoreReportTools storeReportTools) {
-        return new StoreReportController(storeReportTools);
+    StoreReportController storeReportController(final RenderStoreReport storeReport,
+            final ProjectResolver projectResolver) {
+        return new StoreReportController(storeReport, projectResolver, LoopbackHostSecurity.hostValidator());
     }
 
     /**
