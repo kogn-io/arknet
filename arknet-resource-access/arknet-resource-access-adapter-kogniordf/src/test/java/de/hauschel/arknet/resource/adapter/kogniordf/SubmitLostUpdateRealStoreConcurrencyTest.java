@@ -184,9 +184,8 @@ class SubmitLostUpdateRealStoreConcurrencyTest {
      * Counterpart of {@code BoundedContextServiceRealStoreConcurrencyTest#concurrentLinkContextCalls
      * WithTheSameTriple..._loserGetsWinnersRelationship}, which leaves one relationship. Through
      * {@code submit} the same triple is not limited to one relationship at all - finding F-bc-1
-     * (pinned without a race in {@code ContextRelationshipComparisonTest
-     * #linkingTheSameTripleTwiceLeavesOneRelationshipInTheCoreAndTwoThroughSubmit}). This case states
-     * the difference under a race: both racers commit and two relationships stand. It must flip when
+     * (two relationships stand after the same triple is submitted twice, one write after the other).
+     * This case states the difference under a race: both racers commit and two relationships stand. It must flip when
      * the gap is closed - then to "the racer is rejected, one relationship" - and it is the case
      * that shows whether that closing also holds under a race, not only one write after the other.
      * How the gap is closed is an open decision.
