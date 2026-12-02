@@ -175,7 +175,7 @@ class HtmlReportRendererTest {
     /**
      * Issue #571: since #357 every ADR consequence and considered option is its own {@code
      * arkarch:Consequence}/{@code arkarch:ConsideredOption} resource, already rendered inline on
-     * its ADR's card ({@link AdrCards}). Without this suppression both also showed up as their
+     * its ADR's card. Without this suppression both also showed up as their
      * own raw cards in "Other resources" - the same "litters the report" problem #297 already
      * fixed for acceptance criteria, here for two sub-resource types at once.
      */

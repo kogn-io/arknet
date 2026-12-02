@@ -207,8 +207,7 @@ class ArchitectureVocabularyMatchesOntologyTest {
      * dedicated test rather than folding this into that one: {@code arkarch:ConsequenceType} and
      * {@code arkarch:OptionOutcome} (see below) are two more individual-bearing classes this module
      * shipped alongside {@code ADRStatus}, each with its own closed set the SHACL {@code sh:in} list
-     * and the Java {@link de.hauschel.arknet.adr.domain.ConsequenceType}/
-     * {@link de.hauschel.arknet.adr.domain.OptionOutcome} enums must not silently drift from - one
+     * must not silently drift from - one
      * combined assertion across three unrelated classes would name the wrong class on failure.
      */
     @Test

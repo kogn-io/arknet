@@ -82,7 +82,7 @@ class ActorVocabularyMatchesOntologyTest {
 
     /**
      * {@code arkact:Actor} is the abstract superclass every concrete actor type subclasses, itself
-     * a {@code prov:Agent} - the reference guard {@code ReferenceGuardsCoverEveryOntologyEdgeTest}
+     * a {@code prov:Agent} - the delete guard of {@code submit} ({@code ResourceSchema#edgesTo})
      * relies on this exact range to find every property pointing at an actor.
      */
     @Test

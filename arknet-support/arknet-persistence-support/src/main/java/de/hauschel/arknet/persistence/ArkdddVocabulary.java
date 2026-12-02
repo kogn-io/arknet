@@ -5,10 +5,7 @@ package de.hauschel.arknet.persistence;
 
 /**
  * The absolute IRIs of the {@code arkddd:} strategic-DDD vocabulary as Java {@code String}
- * constants - the single source of truth shared by the code that <em>writes</em> them (the
- * bounded-context out-adapters,
- * {@code de.hauschel.arknet.bc.adapter.kogniordf.KognioRdfBoundedContextRepository}/
- * {@code KognioRdfContextRelationshipRepository}, and its factory) and the code that
+ * constants - the single source of truth for the code that
  * <em>reads</em> them - {@code arknet-app}'s traceability read path,
  * {@code de.hauschel.arknet.analysis.domain.TraceabilityGraph}, which scans {@link #DOMAIN_VISION} for
  * unlinked glossary mentions and traverses {@link #UPSTREAM}/{@link #DOWNSTREAM} for

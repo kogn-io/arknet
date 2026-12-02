@@ -63,7 +63,7 @@ import de.hauschel.arknet.prj.adapter.mcp.ProjectMcpTools;
  *
  * <p><strong>Why reflection.</strong> The key lists are private implementation detail of their
  * adapter; reading them reflectively keeps the visibility honest, the same way {@link
- * ReferenceGuardsCoverEveryOntologyEdgeTest} reads the delete guards' predicate maps.</p>
+ * ImpactAnalysisFollowsEveryDeleteGuardEdgeTest} reads the traversal sets of impact analysis.</p>
  */
 class StaleTranslationFieldsMatchShapesTest {
 

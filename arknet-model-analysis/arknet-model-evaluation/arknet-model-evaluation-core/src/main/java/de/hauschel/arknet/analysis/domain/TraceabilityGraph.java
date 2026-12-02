@@ -891,8 +891,7 @@ public final class TraceabilityGraph {
      * reverse {@code skos:broader} direction, kogn-io/arknet#595) nor as an associatively related
      * peer ({@link #relatedTerms(String)}, kogn-io/arknet#420; read in both directions, since only
      * one is ever asserted). A term's mention of its own label within its own definition is never
-     * reported (a term cannot be its own broader term anyway, see
-     * {@link de.hauschel.arknet.ul.domain.TermCycleException}).</p>
+     * reported.</p>
      *
      * <p>A fourth sweep (issue #406) checks an architecture decision's {@link
      * #adrFieldTexts(String)} against its own {@link #adrUsedTerms(String)} - the {@code

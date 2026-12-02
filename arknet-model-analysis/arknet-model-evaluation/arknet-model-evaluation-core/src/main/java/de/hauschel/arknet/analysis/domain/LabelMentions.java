@@ -19,8 +19,7 @@ import java.util.regex.Pattern;
  * Finds literal, whole-word mentions of a fixed set of labels inside a text, case-insensitive
  * except for the noun-capitalisation rule below -
  * the matching engine shared by two independent callers that each attach a label to a different
- * kind of thing: {@code de.hauschel.arknet.mcp.report.Glossary} labels a {@code
- * de.hauschel.arknet.ul.domain.Term}, {@code de.hauschel.arknet.analysis.adapter.mcp.TraceabilityRenderer}
+ * kind of thing: {@code de.hauschel.arknet.mcp.report.Glossary} labels a glossary term, {@code de.hauschel.arknet.analysis.adapter.mcp.TraceabilityRenderer}
  * labels a bare term IRI read off the traceability graph. This class is generic over the payload
  * {@code T} and knows nothing about either caller's domain - that is what lets the traceability
  * read path reuse the report's matching rules without depending on the report
