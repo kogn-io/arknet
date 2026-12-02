@@ -570,7 +570,7 @@ class DependencyRulesTest {
      * context has a reason to name it - except to read: the store report shows every resource type
      * as cards, and generic resource access is the one read path that renders a resource of any
      * type from the ontology and the shapes. Its out-adapter
-     * {@code de.hauschel.arknet.report.adapter.resourceaccess} reads through the engine's in-ports;
+     * {@code de.hauschel.arknet.report.adapter.resourceaccess} reads through the engine's read types;
      * rule 22 holds it to them, so the exception never reaches the write path.</p>
      */
     @ArchTest
@@ -581,7 +581,7 @@ class DependencyRulesTest {
                     .should().dependOnClassesThat().resideInAPackage("de.hauschel.arknet.resource..")
                     .because("generic resource access is wired by the composition root and called "
                             + "through its own tools, never by a bounded context; the store report "
-                            + "reads through it from one out-adapter, which rule 22 holds to its in-ports");
+                            + "reads through it from one out-adapter, which rule 22 holds to its read types");
 
     /**
      * Rule 18 -- the core of generic resource access stays free of RDF4J, Spring and the tool
@@ -608,6 +608,15 @@ class DependencyRulesTest {
     private static final String PREFIXES = "de.hauschel.arknet.persistence.Prefixes";
     private static final String STORE_RESOURCE = "de.hauschel.arknet.persistence.StoreResource";
     private static final String LABEL_MENTIONS = "de.hauschel.arknet.analysis.domain.LabelMentions";
+    private static final String RESOURCE_ACCESS_IN_PORTS = "de.hauschel.arknet.resource.application.port.in.";
+    private static final String[] RESOURCE_ACCESS_READ_TYPES = {
+        RESOURCE_ACCESS_IN_PORTS + "ListResources",
+        RESOURCE_ACCESS_IN_PORTS + "ResourceListing",
+        RESOURCE_ACCESS_IN_PORTS + "ResourceReading",
+        RESOURCE_ACCESS_IN_PORTS + "RenderedResource",
+        RESOURCE_ACCESS_IN_PORTS + "RenderedField",
+        RESOURCE_ACCESS_IN_PORTS + "RenderedValue",
+    };
 
     /**
      * Rule 19 -- generic resource access takes no context knowledge from the persistence support.
@@ -672,23 +681,28 @@ class DependencyRulesTest {
                     .because("the evaluation of the model knows nothing of its presentation");
 
     /**
-     * Rule 22 -- the store report reads generic resource access through its in-ports only.
+     * Rule 22 -- the store report reads generic resource access through its read types only.
      *
      * <p>Rule 17 lets the store report's resource-access adapter name the engine at all; this rule
-     * is what keeps that exception a read. The in-ports ({@code ListResources},
-     * {@code RenderedResource}, {@code RenderedField}, ...) are what the engine offers every caller;
-     * its services, its out-ports and its write path are not, and an adapter that reached past the
-     * in-ports would depend on the engine's interior the way a context must not depend on a
-     * neighbour's core.</p>
+     * is what keeps that exception a read. The adapter may name exactly the read types it uses:
+     * {@code ListResources}, its result {@code ResourceListing} with the {@code ResourceReading}s in
+     * it, and the rendered form of a resource ({@code RenderedResource}, {@code RenderedField},
+     * {@code RenderedValue}). Everything else of the engine is banned, including the rest of its
+     * in-ports: the write path ({@code SubmitDocument}, {@code Submitter}, {@code SubmitResult},
+     * {@code SubmittedChange}) sits in the same package as the read ports, so a package boundary
+     * would not hold it. Its services and out-ports are banned too; an adapter that reached them
+     * would depend on the engine's interior the way a context must not depend on a neighbour's
+     * core. Adding a type here is a decision, not a side effect.</p>
      */
     @ArchTest
-    static final ArchRule store_report_reads_resource_access_through_its_in_ports_only =
+    static final ArchRule store_report_reads_resource_access_through_its_read_types_only =
             noClasses()
                     .that().resideInAPackage("de.hauschel.arknet.report.adapter.resourceaccess..")
                     .should().dependOnClassesThat(resideInAPackage("de.hauschel.arknet.resource..")
-                            .and(not(resideInAPackage("de.hauschel.arknet.resource.application.port.in.."))))
-                    .because("the store report reads every resource type through the in-ports of "
-                            + "generic resource access, never through its services, out-ports or write path");
+                            .and(not(aReadTypeOfResourceAccess())))
+                    .because("the store report only reads through generic resource access: it names "
+                            + "the listing and the rendered resource, never the write path "
+                            + "(SubmitDocument and its types), a service or an out-port");
 
     /**
      * Rule 23 -- the store report uses exactly one type of the evaluation's core: {@code LabelMentions}.
@@ -748,6 +762,16 @@ class DependencyRulesTest {
     }
 
     /** The class {@code name} or one nested in it. */
+    private static DescribedPredicate<JavaClass> aReadTypeOfResourceAccess() {
+        return new DescribedPredicate<>("a read type of generic resource access") {
+            @Override
+            public boolean test(final JavaClass input) {
+                return Arrays.stream(RESOURCE_ACCESS_READ_TYPES)
+                        .anyMatch(name -> aClassOrNestedClassOf(name).test(input));
+            }
+        };
+    }
+
     private static DescribedPredicate<JavaClass> aClassOrNestedClassOf(final String name) {
         return new DescribedPredicate<>(name + " or a class nested in it") {
             @Override

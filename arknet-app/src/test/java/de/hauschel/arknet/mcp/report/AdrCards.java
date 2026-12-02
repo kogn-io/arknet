@@ -27,7 +27,6 @@ import de.hauschel.arknet.bc.application.port.in.ResolveBoundedContexts;
 import de.hauschel.arknet.bc.application.port.in.ResolveBoundedContexts.ResolvedBoundedContext;
 import de.hauschel.arknet.kernel.ProjectId;
 import de.hauschel.arknet.kernel.ResourceId;
-import de.hauschel.arknet.report.application.HtmlReportRenderer;
 import de.hauschel.arknet.report.domain.Badge;
 import de.hauschel.arknet.report.domain.Block;
 import de.hauschel.arknet.report.domain.BulletItem;
@@ -81,14 +80,14 @@ public final class AdrCards {
     public static final String SECTION_TITLE = SectionTitles.ARCHITECTURE_DECISIONS;
 
     /**
-     * The consequences block's label, shared with {@link HtmlReportRenderer} - the key by which
+     * The consequences block's label, shared with {@code HtmlReportRenderer} - the key by which
      * it finds this block's own positioned sub-resources (issue #382), the same role {@link
      * UseCaseCards#EXTENSIONS_LABEL}/{@link RequirementCards#ACCEPTANCE_CRITERIA_LABEL} already
      * play.
      */
     public static final String CONSEQUENCES_LABEL = CardLabels.CONSEQUENCES;
 
-    /** The considered-options block's label, shared with {@link HtmlReportRenderer} likewise. */
+    /** The considered-options block's label, shared with {@code HtmlReportRenderer} likewise. */
     public static final String CONSIDERED_OPTIONS_LABEL = CardLabels.CONSIDERED_OPTIONS;
 
     private final ListAdrs adrs;

@@ -19,7 +19,6 @@ import de.hauschel.arknet.analysis.domain.TraceabilityGraph;
 import de.hauschel.arknet.kernel.ProjectId;
 import de.hauschel.arknet.kernel.ResourceId;
 import de.hauschel.arknet.pr.shared.TermRef;
-import de.hauschel.arknet.report.application.HtmlReportRenderer;
 import de.hauschel.arknet.report.domain.Block;
 import de.hauschel.arknet.report.domain.BulletItem;
 import de.hauschel.arknet.report.domain.CardLabels;
@@ -93,7 +92,7 @@ public final class UseCaseCards {
     public static final String SECTION_TITLE = SectionTitles.USE_CASES;
 
     /**
-     * The extensions block's label, shared with {@link HtmlReportRenderer#langSources} so it can
+     * The extensions block's label, shared with {@code HtmlReportRenderer#langSources} so it can
      * pair this specific {@link Block.Bullets} list with its own sub-resources rather than another
      * {@link Block.Bullets} list the same card might carry (issue #358).
      */

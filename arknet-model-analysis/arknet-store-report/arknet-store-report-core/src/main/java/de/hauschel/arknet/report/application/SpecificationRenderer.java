@@ -63,7 +63,7 @@ import de.hauschel.arknet.report.domain.Span;
  *
  * <p>Stateless and thread-safe.</p>
  */
-public final class SpecificationRenderer {
+final class SpecificationRenderer {
 
     /** Longest title shown in place of a code inside running text. */
     static final int INLINE_TITLE_LIMIT = 40;

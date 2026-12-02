@@ -46,7 +46,7 @@ import de.hauschel.arknet.persistence.Triple;
  * structural rule (label present? identifier present?) that names no type, so it applies the same
  * way to a future bounded context's own opaque children.</p>
  */
-public final class DigestRenderer {
+final class DigestRenderer {
 
     private static final String BLANK_NODE_PREFIX = "_:";
     private static final char FRAGMENT = '#';

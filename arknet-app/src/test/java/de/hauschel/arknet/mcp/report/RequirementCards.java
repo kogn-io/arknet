@@ -14,7 +14,6 @@ import java.util.stream.Collectors;
 import de.hauschel.arknet.kernel.ProjectId;
 import de.hauschel.arknet.kernel.ResourceId;
 import de.hauschel.arknet.pr.shared.TermRef;
-import de.hauschel.arknet.report.application.HtmlReportRenderer;
 import de.hauschel.arknet.report.domain.Badge;
 import de.hauschel.arknet.report.domain.Block;
 import de.hauschel.arknet.report.domain.BulletItem;
@@ -52,7 +51,7 @@ public final class RequirementCards {
     public static final String SECTION_TITLE = SectionTitles.REQUIREMENTS;
 
     /**
-     * The acceptance-criteria block's label, shared with {@link HtmlReportRenderer#langSources}
+     * The acceptance-criteria block's label, shared with {@code HtmlReportRenderer#langSources}
      * so it can pair this specific {@link Block.Bullets} list with its own sub-resources rather
      * than another {@link Block.Bullets} list the same card might carry (issue #358).
      */
