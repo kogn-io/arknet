@@ -13,14 +13,14 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 
-import de.hauschel.arknet.mcp.ResourceReadOnTypedStoreDataTest.Store;
+import de.hauschel.arknet.mcp.ResourceReadThroughTheCompositionRootTest.Store;
 
 /**
  * {@code text_search} over data written through {@code submit} and over data written past it, through the
  * beans of {@link ArknetMcpConfiguration}: takes over the end-to-end cases of the search tool from
  * the time it lived in the composition root.
  */
-class TextSearchOnTypedStoreDataTest {
+class TextSearchThroughTheCompositionRootTest {
 
     private static final String DCTERMS = "http://purl.org/dc/terms/";
     private static final String ARKREQ = "https://w3id.org/arknet/requirements#";
@@ -37,7 +37,7 @@ class TextSearchOnTypedStoreDataTest {
     @Test
     void hitsOnTitleAndRationaleAreGroupedUnderTheSameResource() {
         onStore(store -> {
-            ResourceReadOnTypedStoreDataTest.Created fr = store.create("a arkreq:FunctionalRequirement ;"
+            ResourceReadThroughTheCompositionRootTest.Created fr = store.create("a arkreq:FunctionalRequirement ;"
                     + " dcterms:title \"Login form\"@en ;"
                     + " dcterms:description \"The system shall authenticate a user.\"@en ;"
                     + " arkreq:rationale \"Users must be able to log in securely.\"@en ;"
@@ -69,9 +69,9 @@ class TextSearchOnTypedStoreDataTest {
     @Test
     void aStepMatchIsReportedUnderItsOwningUseCase() {
         onStore(store -> {
-            ResourceReadOnTypedStoreDataTest.Created role = store.create("a arkact:Role ;"
+            ResourceReadThroughTheCompositionRootTest.Created role = store.create("a arkact:Role ;"
                     + " arknet:name \"Customer\"@en");
-            ResourceReadOnTypedStoreDataTest.Created uc = store.create("a arkreq:UseCase ;"
+            ResourceReadThroughTheCompositionRootTest.Created uc = store.create("a arkreq:UseCase ;"
                     + " dcterms:title \"Log in\"@en ; arkreq:goal \"Customer authenticates\"@en ;"
                     + " arkreq:primaryRole <" + role.iri() + "> ;"
                     + " arkreq:mainStep [ arknet:position 1 ;"
@@ -87,7 +87,7 @@ class TextSearchOnTypedStoreDataTest {
     @Test
     void anAcceptanceCriterionMatchIsReportedUnderItsRequirementAndATypeFiltersByResourceClass() {
         onStore(store -> {
-            ResourceReadOnTypedStoreDataTest.Created fr = store.create("a arkreq:FunctionalRequirement ;"
+            ResourceReadThroughTheCompositionRootTest.Created fr = store.create("a arkreq:FunctionalRequirement ;"
                     + " dcterms:title \"Login\"@en ;"
                     + " dcterms:description \"The system shall authenticate a user.\"@en ;"
                     + " arkreq:acceptanceCriterion [ arknet:position 1 ;"

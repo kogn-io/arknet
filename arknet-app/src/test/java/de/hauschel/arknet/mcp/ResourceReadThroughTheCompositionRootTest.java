@@ -46,7 +46,7 @@ import de.hauschel.arknet.resource.application.port.in.SubmittedChange;
  * <p>Takes over the {@code resource_get}/{@code resource_history} cases of
  * {@code StoreReportToolsTest} from the time both tools lived in the composition root.</p>
  */
-class ResourceReadOnTypedStoreDataTest {
+class ResourceReadThroughTheCompositionRootTest {
 
     private static final String LANGUAGE = "en";
     private static final String DCTERMS = "http://purl.org/dc/terms/";
