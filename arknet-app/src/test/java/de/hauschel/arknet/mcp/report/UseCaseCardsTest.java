@@ -34,6 +34,7 @@ import de.hauschel.arknet.uc.domain.UseCaseCode;
 import de.hauschel.arknet.uc.domain.UseCaseId;
 import de.hauschel.arknet.ul.domain.Term;
 import de.hauschel.arknet.ul.domain.TermId;
+import de.hauschel.arknet.report.domain.Glossary;
 
 /**
  * The use-case card is the report's answer to "a use case is unreadable as triples": it must
@@ -65,7 +66,7 @@ class UseCaseCardsTest {
     private static final ResourceId WARENKORB = ResourceId.of(ID + "term-warenkorb");
     private static final ResourceId LIEFERADRESSE = ResourceId.of(ID + "term-lieferadresse");
 
-    private static final Glossary GLOSSARY = Glossary.of(List.of(
+    private static final Glossary GLOSSARY = TermGlossaries.of(List.of(
             term(ROLE, "TERM-1", "Kunde"),
             term(WARENKORB, "TERM-2", "Warenkorb"),
             term(LIEFERADRESSE, "TERM-3", "Lieferadresse"),

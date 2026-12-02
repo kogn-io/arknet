@@ -16,6 +16,10 @@
 
     <modules>
         <module>arknet-store-report-core</module>
+        <module>arknet-store-report-adapter-resource-access</module>
+        <module>arknet-store-report-adapter-kogniordf</module>
+        <module>arknet-store-report-adapter-mcp</module>
+        <module>arknet-store-report-adapter-web</module>
     </modules>
 
     <dependencyManagement>
@@ -23,6 +27,26 @@
             <dependency>
                 <groupId>de.hauschel.arknet</groupId>
                 <artifactId>arknet-store-report-core</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>de.hauschel.arknet</groupId>
+                <artifactId>arknet-store-report-adapter-resource-access</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>de.hauschel.arknet</groupId>
+                <artifactId>arknet-store-report-adapter-kogniordf</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>de.hauschel.arknet</groupId>
+                <artifactId>arknet-store-report-adapter-mcp</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>de.hauschel.arknet</groupId>
+                <artifactId>arknet-store-report-adapter-web</artifactId>
                 <version>${project.version}</version>
             </dependency>
         </dependencies>

@@ -22,11 +22,10 @@ the skill's generic methodology.
   `de.hauschel.arknet.mcp..` too — but that coverage is only as good as the module actually being
   on the classpath, so before trusting this module's silence on a given package as "verified
   clean", check its `pom.xml` actually depends on that package's module.
-- `arknet-app` is the composition root and additionally carries two cross-cutting,
-  BC-spanning read paths (`mcp/store` and `mcp/report`; the model-analysis component
-  is its own component under `arknet-model-analysis`, not part of `arknet-app`) -- a
-  contract hole there distorts all six hexagons at once. Weight it above the individual BC
-  modules.
+- `arknet-app` is the composition root; the cross-cutting, BC-spanning read paths live in
+  the two components of `arknet-model-analysis` (`arknet-model-evaluation`,
+  `arknet-store-report`) -- a contract hole there distorts all six hexagons at once. Weight
+  them above the individual BC modules.
 - `StoreReader` (`arknet-support/arknet-persistence-support/.../persistence/StoreReader.java`) is the single highest
   priority file: all five generic tools (`store_overview`, `resource_get`, `trace_matrix`,
   `orphan_check`, `impact_analysis`) and the HTML report read through the same
@@ -285,10 +284,11 @@ and are out of scope for this skill entirely — not listed.
   technique".
 - Write funnel, library draft token as concurrency token — relevant whenever a review
   touches a write path's transaction/concurrency behavior (Phase 2).
-- Generic store read path / Borrowed In-Port pattern —
-  relevant whenever a review touches `arknet-app`'s `mcp/store`/`mcp/report`, since
-  those packages exist entirely because of these two decisions; the model-analysis component
-  reads through the same generic store read path (`StoreReader` via `KognioRdfModelSnapshots`).
+- Generic store read path —
+  relevant whenever a review touches `arknet-store-report` or `arknet-model-evaluation`:
+  both read through the same generic store read path (`StoreReader` via
+  `KognioRdfStoreSnapshots`/`KognioRdfModelSnapshots`), and the store report reads its cards
+  through the in-ports of `arknet-resource-access`.
 
 ## Calibration log
 

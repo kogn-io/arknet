@@ -11,7 +11,7 @@
     </parent>
 
     <artifactId>arknet-store-report-core</artifactId>
-    <description>Pure hexagon interior: the presentation model of the report (sections, cards, blocks, rich text) and the renderers that turn it and a store snapshot into the HTML report, the specification page and the store digest. Technology-neutral.</description>
+    <description>Pure hexagon interior: the presentation model of the report (sections, cards, blocks, rich text, the glossary), the in-port that renders a project's report, the out-ports it reads the model sections, the store snapshot and the project label through, and the renderers that turn them into the HTML report, the specification page and the store digest. Technology-neutral.</description>
 
     <dependencies>
         <dependency>
@@ -27,6 +27,16 @@
         <dependency>
             <groupId>de.hauschel.arknet</groupId>
             <artifactId>arknet-persistence-support</artifactId>
+        </dependency>
+
+        <!-- The one type of the evaluation's core the report uses: LabelMentions, the matcher that
+             finds the label of a term or a business code in prose. Both components of model
+             analysis read the model the same way; the architecture rules allow this module no
+             other type of the evaluation (arknet-architecture-tests, DependencyRulesTest). -->
+        <dependency>
+            <groupId>de.hauschel.arknet</groupId>
+            <artifactId>arknet-model-evaluation-core</artifactId>
+            <version>${project.version}</version>
         </dependency>
 
         <dependency>

@@ -29,6 +29,7 @@ import de.hauschel.arknet.req.domain.RequirementStatus;
 import de.hauschel.arknet.req.domain.RequirementType;
 import de.hauschel.arknet.ul.domain.Term;
 import de.hauschel.arknet.ul.domain.TermId;
+import de.hauschel.arknet.report.domain.Glossary;
 
 /**
  * A requirement's relationship to the ubiquitous language lives in two places at once: in its
@@ -44,7 +45,7 @@ class RequirementCardsTest {
     private static final ResourceId BESTELLUNG = ResourceId.of(ID + "term-2");
     private static final ResourceId LIEFERADRESSE = ResourceId.of(ID + "term-3");
 
-    private static final Glossary GLOSSARY = Glossary.of(List.of(
+    private static final Glossary GLOSSARY = TermGlossaries.of(List.of(
             term(KUNDE, "TERM-1", "Kunde"),
             term(BESTELLUNG, "TERM-2", "Bestellung"),
             term(LIEFERADRESSE, "TERM-3", "Lieferadresse")));

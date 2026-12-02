@@ -27,6 +27,7 @@ import de.hauschel.arknet.report.domain.RichText;
 import de.hauschel.arknet.report.domain.Span;
 import de.hauschel.arknet.ul.domain.Term;
 import de.hauschel.arknet.ul.domain.TermId;
+import de.hauschel.arknet.report.domain.Glossary;
 
 /**
  * A bounded context's whole point is the language inside it, so its vision statement is where
@@ -40,7 +41,7 @@ class BoundedContextCardsTest {
     private static final ResourceId BESTELLUNG = ResourceId.of(ID + "term-1");
     private static final ResourceId LIEFERADRESSE = ResourceId.of(ID + "term-2");
 
-    private static final Glossary GLOSSARY = Glossary.of(List.of(
+    private static final Glossary GLOSSARY = TermGlossaries.of(List.of(
             term(BESTELLUNG, "TERM-1", "Bestellung"),
             term(LIEFERADRESSE, "TERM-2", "Lieferadresse")));
 

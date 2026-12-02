@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>de.hauschel.arknet</groupId>
+        <artifactId>arknet-store-report</artifactId>
+        <version>${revision}</version>
+    </parent>
+
+    <artifactId>arknet-store-report-adapter-resource-access</artifactId>
+    <description>Out-adapter: serves the ModelSections out-port by reading every model resource type through the in-ports of generic resource access (ListResources) and mapping the rendered resources onto the cards of the report.</description>
+
+    <dependencies>
+        <dependency>
+            <groupId>de.hauschel.arknet</groupId>
+            <artifactId>arknet-store-report-core</artifactId>
+        </dependency>
+        <!-- The in-ports of generic resource access (ListResources, RenderedResource, RenderedField) the
+             cards are read through. The architecture rules hold this module to the package
+             resource.application.port.in of that core (arknet-architecture-tests, DependencyRulesTest). -->
+        <dependency>
+            <groupId>de.hauschel.arknet</groupId>
+            <artifactId>arknet-resource-access-core</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <!-- The Ark*Vocabulary constants the mapper names the fields of a resource type with;
+             transitive over the core, explicit here because this module compiles against it. -->
+        <dependency>
+            <groupId>de.hauschel.arknet</groupId>
+            <artifactId>arknet-persistence-support</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+</project>
