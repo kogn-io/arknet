@@ -17,17 +17,6 @@ import org.springframework.context.annotation.DependsOn;
 
 import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
 
-import de.hauschel.arknet.actor.adapter.kogniordf.KognioRdfActorRepositoryFactory;
-import de.hauschel.arknet.actor.adapter.kogniordf.KognioRdfRoleRepositoryFactory;
-import de.hauschel.arknet.actor.application.ActorService;
-import de.hauschel.arknet.actor.application.RoleService;
-import de.hauschel.arknet.actor.application.port.in.ResolveRoles;
-import de.hauschel.arknet.actor.application.port.out.ActorRepository;
-import de.hauschel.arknet.actor.application.port.out.RoleRepository;
-import de.hauschel.arknet.adr.adapter.kogniordf.KognioRdfAdrRepositoryFactory;
-import de.hauschel.arknet.adr.application.AdrService;
-import de.hauschel.arknet.adr.application.port.out.AdrRepository;
-import de.hauschel.arknet.adr.application.port.out.BoundedContextLookup;
 import de.hauschel.arknet.analysis.adapter.kogniordf.KognioRdfDecisionRecords;
 import de.hauschel.arknet.analysis.adapter.kogniordf.KognioRdfModelSnapshots;
 import de.hauschel.arknet.analysis.adapter.kogniordf.KognioRdfResourceHandleLookup;
@@ -39,18 +28,11 @@ import de.hauschel.arknet.analysis.application.ModelAnalysisService;
 import de.hauschel.arknet.analysis.application.port.out.DecisionRecords;
 import de.hauschel.arknet.analysis.application.port.out.ModelSnapshots;
 import de.hauschel.arknet.analysis.application.port.out.ResourceHandleLookup;
-import de.hauschel.arknet.bc.adapter.kogniordf.KognioRdfBoundedContextRepositoryFactory;
-import de.hauschel.arknet.bc.adapter.kogniordf.KognioRdfContextRelationshipRepositoryFactory;
-import de.hauschel.arknet.bc.application.BoundedContextService;
-import de.hauschel.arknet.bc.application.port.in.ResolveBoundedContexts;
-import de.hauschel.arknet.bc.application.port.out.BoundedContextRepository;
-import de.hauschel.arknet.bc.application.port.out.ContextRelationshipRepository;
 import de.hauschel.arknet.kernel.DisplayLocale;
 import de.hauschel.arknet.kernel.ProjectId;
 import de.hauschel.arknet.kernel.ResourceIdFactory;
 import de.hauschel.arknet.kernel.UuidResourceIdFactory;
 import de.hauschel.arknet.mcp.dataset.DaemonStorageLock;
-import de.hauschel.arknet.mcp.dataset.LegacyLayoutMigration;
 import de.hauschel.arknet.mcp.dataset.LockConflictReportingDatasetLifecycle;
 import de.hauschel.arknet.mcp.store.StoreFieldLanguageLookup;
 import de.hauschel.arknet.mcp.version.OntologyVersions;
@@ -87,17 +69,6 @@ import de.hauschel.arknet.report.adapter.web.StoreReportController;
 import de.hauschel.arknet.report.application.StoreReportService;
 import de.hauschel.arknet.report.application.port.in.RenderStoreReport;
 import de.hauschel.arknet.report.application.port.out.ProjectLabels.ProjectLabel;
-import de.hauschel.arknet.req.adapter.kogniordf.KognioRdfConstraintRepositoryFactory;
-import de.hauschel.arknet.req.adapter.kogniordf.KognioRdfRequirementRepositoryFactory;
-import de.hauschel.arknet.req.adapter.kogniordf.KognioRdfTermLookup;
-import de.hauschel.arknet.req.application.ConstraintService;
-import de.hauschel.arknet.req.application.RequirementService;
-import de.hauschel.arknet.req.application.port.in.ResolveConstraints;
-import de.hauschel.arknet.req.application.port.in.ResolveRequirements;
-import de.hauschel.arknet.req.application.port.out.ConstraintRepository;
-import de.hauschel.arknet.req.application.port.out.RequirementRepository;
-import de.hauschel.arknet.req.application.port.out.RequirementSchemaSource;
-import de.hauschel.arknet.req.application.port.out.TermLookup;
 import de.hauschel.arknet.resource.adapter.kogniordf.KognioRdfResourceRepositoryFactory;
 import de.hauschel.arknet.resource.adapter.mcp.ResourceAccessMcpTools;
 import de.hauschel.arknet.resource.adapter.mcp.ResourceListMcpTools;
@@ -111,17 +82,6 @@ import de.hauschel.arknet.resource.application.port.in.ListResources;
 import de.hauschel.arknet.resource.application.port.in.ReadResources;
 import de.hauschel.arknet.resource.application.port.in.ResourceHistory;
 import de.hauschel.arknet.resource.application.port.out.ResourceRepository;
-import de.hauschel.arknet.uc.adapter.kogniordf.KognioRdfRequirementLookup;
-import de.hauschel.arknet.uc.adapter.kogniordf.KognioRdfRoleLookup;
-import de.hauschel.arknet.uc.adapter.kogniordf.KognioRdfUseCaseRepositoryFactory;
-import de.hauschel.arknet.uc.application.UseCaseService;
-import de.hauschel.arknet.uc.application.port.out.RequirementLookup;
-import de.hauschel.arknet.uc.application.port.out.RoleLookup;
-import de.hauschel.arknet.uc.application.port.out.UseCaseRepository;
-import de.hauschel.arknet.ul.adapter.kogniordf.KognioRdfTermRepositoryFactory;
-import de.hauschel.arknet.ul.application.TermService;
-import de.hauschel.arknet.ul.application.port.in.ResolveTerms;
-import de.hauschel.arknet.ul.application.port.out.TermRepository;
 
 /**
  * Bean wiring for the arknet MCP composition root.
@@ -137,15 +97,10 @@ import de.hauschel.arknet.ul.application.port.out.TermRepository;
  * analysis context, {@code adr_check}, the project registry and the store report. No model
  * component offers tools of its own type any more.</p>
  *
- * <p><strong>The model components behind it.</strong> The cores and store adapters of the six model
- * components (requirements with constraints, use cases, ubiquitous language, bounded contexts with
- * context relationships, architecture decisions, the actor register with roles) are still wired, each
- * over its {@code KognioRdf*RepositoryFactory} and its {@link VersionedWriteFunnel}: the comparison
- * tests of the generic write path and of the report's generic read path measure them against it. Requirements and constraints share
- * {@link #requirementsWriteFunnel}, actors and roles {@link #actorWriteFunnel}, because each pair
- * shares its resource files. The cross-context lookups ({@code KognioRdf*Lookup}) and borrowed
- * in-ports ({@link ResolveTerms}, {@link ResolveRequirements}, {@link ResolveConstraints},
- * {@link ResolveRoles}, {@link ResolveBoundedContexts}) the services take stay wired with them.</p>
+ * <p><strong>No model component is wired.</strong> The four model contexts contribute their
+ * ontologies and shapes only; every resource type of theirs is read and written through the generic
+ * resource access, which takes the types from those shapes at runtime ({@link SubmitService},
+ * {@link ReadService}).</p>
  *
  * <p><strong>The project registry</strong> ({@link ProjectMcpTools} over {@link ProjectService}
  * over the RDF-persisted registry, assembled through {@link KognioRdfProjectRepositoryFactory}) is
@@ -159,9 +114,8 @@ import de.hauschel.arknet.ul.application.port.out.TermRepository;
  * {@code arknet.rdf.storage}, no competing locks); the model hexagons additionally share the
  * single {@link ProjectResolver} bean. Every tool call resolves its {@link ProjectId} per request
  * by looking up the anchor the caller sent - in the request header (see
- * {@link AnchorHttpTransportConfiguration}) or as an explicit tool parameter - so requirements,
- * glossary terms, use cases, bounded contexts and architecture decisions of the <em>same</em>
- * project land in the same dataset and can reference each other, while different projects stay
+ * {@link AnchorHttpTransportConfiguration}) or as an explicit tool parameter - so the resources of
+ * the <em>same</em> project land in the same dataset and can reference each other, while different projects stay
  * isolated.</p>
  *
  * <p><strong>What is no longer wired here, and why that is the point.</strong>
@@ -196,8 +150,8 @@ public class ArknetMcpConfiguration {
     }
 
     /**
-     * The single kognio-rdf dataset lifecycle shared by every store consumer: the
-     * requirements and ubiquitous-language repositories and the generic store report.
+     * The single kognio-rdf dataset lifecycle shared by every store consumer: the generic
+     * resource access, the project registry, the analysis and the store report.
      *
      * <p>Extracted into one bean so all consumers acquire datasets from the <em>same</em>
      * persistent store under {@code arknet.rdf.storage} instead of each factory building its
@@ -223,8 +177,8 @@ public class ArknetMcpConfiguration {
      * <p>Before any tool can reach a dataset, {@link SchemaMigration} brings every project dataset
      * to the current schema: the migration steps every module on the classpath lists
      * ({@link SchemaMigrationSteps#fromClasspath}) run on each dataset that has not recorded them
-     * yet, step 0 being {@link LegacyLayoutMigration}, which moves the storage layout up to v0.12.0
-     * into the content graph. Each dataset is backed up once, through {@link StorageFolderBackup},
+     * yet. Every step up to v0.13.0 is retired (its code lives at tag v0.13.0): a dataset that holds
+     * data but lacks one of them is refused and has to be upgraded through v0.13.0 first. Each dataset is backed up once, through {@link StorageFolderBackup},
      * whose note records the {@link ServerVersion}, and its end state is checked against the gate over
      * every current shape. This bean depends on {@link #daemonStorageLock}, so the migration runs
      * exclusively over the unguarded lifecycle. Outermost, {@link SchemaStateRefusingDatasetLifecycle}
@@ -255,89 +209,16 @@ public class ArknetMcpConfiguration {
         return new SchemaStateRefusingDatasetLifecycle(store, steps, serverVersion.version(), Clock.systemUTC());
     }
 
-    // --- Requirements hexagon --------------------------------------------------
+    // --- Shared beans ----------------------------------------------------------
 
     /**
-     * The shared {@link VersionedWriteFunnel} every write path of the requirements hexagon runs through -
-     * both {@link #requirementRepository} and {@link #constraintRepository} (issue #223): a
-     * {@code Constraint} shares the requirements SHACL shapes and ontology axioms, so this bean is
-     * built once and handed to both repositories rather than each building its own, functionally
-     * identical one.
-     */
-    @Bean
-    VersionedWriteFunnel requirementsWriteFunnel(final DatasetLifecycle datasetLifecycle, final DisplayLocale displayLocale) {
-        return KognioRdfRequirementRepositoryFactory.buildFunnel(datasetLifecycle, displayLocale);
-    }
-
-    @Bean
-    RequirementRepository requirementRepository(final DatasetLifecycle datasetLifecycle,
-            final DisplayLocale displayLocale, final VersionedWriteFunnel requirementsWriteFunnel) {
-        return KognioRdfRequirementRepositoryFactory.over(
-                datasetLifecycle, displayLocale, requirementsWriteFunnel);
-    }
-
-    /**
-     * {@code Constraint} (issue #223) lives inside this same hexagon, not a bounded context of
-     * its own - so this repository shares {@link #requirementsWriteFunnel} rather than getting a
-     * SHACL write-gate/write-funnel pair of its own (see
-     * {@code KognioRdfConstraintRepositoryFactory}'s javadoc).
-     */
-    @Bean
-    ConstraintRepository constraintRepository(
-            final DatasetLifecycle datasetLifecycle, final DisplayLocale displayLocale,
-            final VersionedWriteFunnel requirementsWriteFunnel) {
-        return KognioRdfConstraintRepositoryFactory.over(
-                datasetLifecycle, displayLocale, requirementsWriteFunnel);
-    }
-
-    /**
-     * Resolves a glossary term's human-typed business code (e.g. {@code TERM-1}) to its opaque
-     * subject identity - the strict cross-BC lookup {@code RequirementService} needs to link a term.
-     * Acquires datasets from the same shared {@link DatasetLifecycle} as
-     * {@link #requirementRepository}, so it reads the same project the ubiquitous-language
-     * hexagon writes into.
-     */
-    @Bean
-    TermLookup requirementTermLookup(final DatasetLifecycle datasetLifecycle) {
-        return new KognioRdfTermLookup(datasetLifecycle);
-    }
-
-    /**
-     * Supplies the {@code arkreq:} requirement vocabulary as data, which {@link RequirementService}
-     * takes as a constructor argument; no tool reads it any more ({@code describe} lists the same
-     * values from the shapes). Reads only the classpath ontology ({@code arknet-requirements.ttl}), not the
-     * project store, so unlike every other bean in this hexagon it takes no
-     * {@link DatasetLifecycle}.
-     */
-    @Bean
-    RequirementSchemaSource requirementSchemaSource() {
-        return KognioRdfRequirementRepositoryFactory.buildSchemaSource();
-    }
-
-    /**
-     * Mints the opaque {@link de.hauschel.arknet.kernel.ResourceId} of newly added resources
-     * (requirements, glossary terms, use cases and their derived step nodes). A single bean so
-     * every write path mints from the same kernel-owned scheme (see {@link UuidResourceIdFactory}).
+     * Mints the opaque {@link de.hauschel.arknet.kernel.ResourceId} of the resources and child
+     * resources {@code submit} creates. A single bean so every write mints from the same kernel-owned
+     * scheme (see {@link UuidResourceIdFactory}).
      */
     @Bean
     ResourceIdFactory resourceIdFactory() {
         return new UuidResourceIdFactory();
-    }
-
-    @Bean
-    RequirementService requirementService(
-            final RequirementRepository repository, final ResourceIdFactory resourceIdFactory,
-            final TermLookup requirementTermLookup, final ConstraintRepository constraintRepository,
-            final RequirementSchemaSource requirementSchemaSource) {
-        return new RequirementService(
-                repository, resourceIdFactory, requirementTermLookup, constraintRepository,
-                requirementSchemaSource);
-    }
-
-    @Bean
-    ConstraintService constraintService(
-            final ConstraintRepository constraintRepository, final ResourceIdFactory resourceIdFactory) {
-        return new ConstraintService(constraintRepository, resourceIdFactory);
     }
 
     /**
@@ -358,8 +239,6 @@ public class ArknetMcpConfiguration {
         return new RegisteredAnchorProjectResolver(projectService);
     }
 
-    // --- Ubiquitous-language hexagon -------------------------------------------
-
     /**
      * The display language this server instance reads labels in - a consumer-supplied context,
      * injected once per process as this single bean (unlike {@link ProjectId}, which arknet-app
@@ -369,268 +248,13 @@ public class ArknetMcpConfiguration {
      * through a fixed fallback chain (requested language, {@code arknet.locale.requested} -> system
      * default, {@code arknet.locale.default} -> untagged literal -> a deterministic last resort) so
      * a term is never swallowed for lacking the requested language. Both properties default to
-     * English; a project with a configured {@code defaultLanguage} now has the term
-     * service write under that tag rather than untagged (issue #258), so the
-     * untagged step here only surfaces a term for a project without one, or an older term written
-     * before it had one.
+     * English; the untagged step here only surfaces a term written without a language tag.
      */
     @Bean
     DisplayLocale displayLocale(
             @Value("${arknet.locale.requested:en}") final String requested,
             @Value("${arknet.locale.default:en}") final String systemDefault) {
         return new DisplayLocale(Locale.forLanguageTag(requested), Locale.forLanguageTag(systemDefault));
-    }
-
-    @Bean
-    TermRepository termRepository(final DatasetLifecycle datasetLifecycle, final DisplayLocale displayLocale) {
-        return KognioRdfTermRepositoryFactory.over(datasetLifecycle, displayLocale);
-    }
-
-    @Bean
-    TermService termService(final TermRepository repository, final ResourceIdFactory resourceIdFactory) {
-        return new TermService(repository, resourceIdFactory);
-    }
-
-    // --- Use-cases hexagon -----------------------------------------------------
-
-    /**
-     * The use-case out-adapter, assembled over the <em>shared</em> {@link DatasetLifecycle}
-     * bean. This adapter no longer performs any cross-BC lookup itself - it
-     * persists the already-resolved {@link de.hauschel.arknet.uc.domain.RoleRef}/
-     * {@link de.hauschel.arknet.uc.domain.RequirementRef} identities {@link UseCaseService}
-     * hands it (resolved via {@link #useCaseRequirementLookup}/{@link #useCaseRoleLookup}
-     * below).
-     */
-    @Bean
-    UseCaseRepository useCaseRepository(final DatasetLifecycle datasetLifecycle, final DisplayLocale displayLocale) {
-        return KognioRdfUseCaseRepositoryFactory.over(datasetLifecycle, displayLocale);
-    }
-
-    /**
-     * Resolves a requirement's human-typed business code (e.g. {@code FR-1}) to its opaque
-     * subject identity - the strict cross-BC lookup the step-level
-     * {@code realises} references of {@code UseCaseService#add} need. Acquires datasets from the same shared
-     * {@link DatasetLifecycle} as {@link #requirementRepository}, so it reads the same
-     * project the requirements hexagon writes into.
-     */
-    @Bean
-    RequirementLookup useCaseRequirementLookup(final DatasetLifecycle datasetLifecycle) {
-        return new KognioRdfRequirementLookup(datasetLifecycle);
-    }
-
-    /**
-     * Resolves a role's human-typed business code (e.g. {@code ROLE-4}) to its opaque subject
-     * identity - the strict cross-BC lookup the {@code primaryRole}/
-     * {@code supportingRoles} references of {@code UseCaseService#add} need (ADR-37/kogn-io/arknet#405 Part C). Acquires
-     * datasets from the same shared {@link DatasetLifecycle} as {@link #roleRepository}, so it
-     * reads the same project the actor hexagon's role resource type writes into.
-     */
-    @Bean
-    RoleLookup useCaseRoleLookup(final DatasetLifecycle datasetLifecycle) {
-        return new KognioRdfRoleLookup(datasetLifecycle);
-    }
-
-    /**
-     * Resolves a glossary term's human-typed business code (e.g. {@code TERM-1}) to its opaque
-     * subject identity - the strict cross-BC lookup {@code UseCaseService} needs to link a term (issue #329).
-     * Own implementation in the use-cases adapter module (Borrowed In-Port), not the requirements
-     * hexagon's identically-named {@code KognioRdfTermLookup} bean ({@link #requirementTermLookup}).
-     * Acquires datasets from the same shared {@link DatasetLifecycle} as {@link #termRepository},
-     * so it reads the same project the ubiquitous-language hexagon writes into.
-     */
-    @Bean
-    de.hauschel.arknet.uc.application.port.out.TermLookup useCaseTermLookup(
-            final DatasetLifecycle datasetLifecycle) {
-        return new de.hauschel.arknet.uc.adapter.kogniordf.KognioRdfTermLookup(datasetLifecycle);
-    }
-
-    /**
-     * Resolves a constraint's human-typed business code (e.g. {@code TCON-1}) to its opaque
-     * subject identity - the strict cross-BC lookup {@code UseCaseService} needs to link a constraint
-     * (issue #329). Acquires datasets from the same shared {@link DatasetLifecycle} as
-     * {@link #constraintRepository}, so it reads the same project the requirements hexagon's
-     * constraint resource type writes into.
-     */
-    @Bean
-    de.hauschel.arknet.uc.application.port.out.ConstraintLookup useCaseConstraintLookup(
-            final DatasetLifecycle datasetLifecycle) {
-        return new de.hauschel.arknet.uc.adapter.kogniordf.KognioRdfConstraintLookup(datasetLifecycle);
-    }
-
-    @Bean
-    UseCaseService useCaseService(
-            final UseCaseRepository repository, final ResourceIdFactory resourceIdFactory,
-            final RequirementLookup useCaseRequirementLookup, final RoleLookup useCaseRoleLookup,
-            final de.hauschel.arknet.uc.application.port.out.TermLookup useCaseTermLookup,
-            final de.hauschel.arknet.uc.application.port.out.ConstraintLookup useCaseConstraintLookup) {
-        return new UseCaseService(repository, resourceIdFactory, useCaseRequirementLookup, useCaseRoleLookup,
-                useCaseTermLookup, useCaseConstraintLookup);
-    }
-
-    // --- Bounded-context hexagon -----------------------------------------------
-
-    @Bean
-    BoundedContextRepository boundedContextRepository(final DatasetLifecycle datasetLifecycle,
-            final DisplayLocale displayLocale) {
-        return KognioRdfBoundedContextRepositoryFactory.over(datasetLifecycle, displayLocale);
-    }
-
-    /**
-     * Persists the {@code arkddd:ContextRelationship} resources of {@code BoundedContextService} - its own
-     * bean, not folded into {@link #boundedContextRepository}, since a relationship is its own
-     * resource rather than a field on either {@code BoundedContext} it references (see
-     * {@link de.hauschel.arknet.bc.domain.ContextRelationship}'s javadoc). Acquires datasets from
-     * the same shared {@link DatasetLifecycle} as {@link #boundedContextRepository}, so both write
-     * into the same project.
-     */
-    @Bean
-    ContextRelationshipRepository contextRelationshipRepository(
-            final DatasetLifecycle datasetLifecycle, final DisplayLocale displayLocale) {
-        return KognioRdfContextRelationshipRepositoryFactory.over(datasetLifecycle, displayLocale);
-    }
-
-    /**
-     * Resolves a glossary term's human-typed business code (e.g. {@code TERM-1}) to its opaque
-     * subject identity - the strict cross-BC lookup {@code BoundedContextService} needs to link a term.
-     * Acquires datasets from the same shared {@link DatasetLifecycle} as
-     * {@link #termRepository}, so it reads the same project the ubiquitous-language hexagon
-     * writes into.
-     */
-    @Bean
-    de.hauschel.arknet.bc.application.port.out.TermLookup boundedContextTermLookup(
-            final DatasetLifecycle datasetLifecycle) {
-        return new de.hauschel.arknet.bc.adapter.kogniordf.KognioRdfTermLookup(datasetLifecycle);
-    }
-
-    @Bean
-    BoundedContextService boundedContextService(
-            final BoundedContextRepository repository, final ResourceIdFactory resourceIdFactory,
-            final de.hauschel.arknet.bc.application.port.out.TermLookup boundedContextTermLookup,
-            final ContextRelationshipRepository contextRelationshipRepository) {
-        return new BoundedContextService(
-                repository, resourceIdFactory, boundedContextTermLookup, contextRelationshipRepository);
-    }
-
-    // --- ADR hexagon -----------------------------------------------------------
-
-    @Bean
-    AdrRepository adrRepository(final DatasetLifecycle datasetLifecycle, final DisplayLocale displayLocale) {
-        return KognioRdfAdrRepositoryFactory.over(datasetLifecycle, displayLocale);
-    }
-
-    /**
-     * Resolves a requirement's human-typed business code (e.g. {@code FR-1}) to its opaque subject
-     * identity - the strict cross-BC lookup the {@code addressesRequirements}
-     * references of {@link AdrService} need. A second, ADR-owned bean rather than a shared one with the use-cases hexagon:
-     * each hexagon declares the capability it needs on its own out-port, and the two implementations
-     * only happen to read the same sibling graph. Acquires datasets from the same shared
-     * {@link DatasetLifecycle} as {@link #requirementRepository}, so it reads the same project the
-     * requirements hexagon writes into.
-     */
-    @Bean
-    de.hauschel.arknet.adr.application.port.out.RequirementLookup adrRequirementLookup(
-            final DatasetLifecycle datasetLifecycle) {
-        return new de.hauschel.arknet.adr.adapter.kogniordf.KognioRdfRequirementLookup(datasetLifecycle);
-    }
-
-    /**
-     * Resolves a bounded context's human-typed business code (e.g. {@code BC-1}) to its opaque
-     * subject identity - the strict cross-BC lookup the {@code affectsContexts}
-     * references of {@link AdrService} need. Acquires datasets from the same shared {@link DatasetLifecycle} as
-     * {@link #boundedContextRepository}, so it reads the same project the bounded-context hexagon
-     * writes into.
-     */
-    @Bean
-    BoundedContextLookup adrBoundedContextLookup(final DatasetLifecycle datasetLifecycle) {
-        return new de.hauschel.arknet.adr.adapter.kogniordf.KognioRdfBoundedContextLookup(datasetLifecycle);
-    }
-
-    /**
-     * Resolves a glossary term's human-typed business code (e.g. {@code TERM-1}) to its opaque
-     * subject identity - the strict cross-BC lookup the {@code usesTerms} references of
-     * {@link AdrService} need (kogn-io/arknet#393). A third, ADR-owned bean rather than a shared one with the
-     * requirements/use-cases/bounded-context hexagons' identically-shaped lookups: each hexagon
-     * declares the capability it needs on its own out-port. Acquires datasets from the same shared
-     * {@link DatasetLifecycle} as {@link #termRepository}, so it reads the same project the
-     * ubiquitous-language hexagon writes into.
-     */
-    @Bean
-    de.hauschel.arknet.adr.application.port.out.TermLookup adrTermLookup(final DatasetLifecycle datasetLifecycle) {
-        return new de.hauschel.arknet.adr.adapter.kogniordf.KognioRdfTermLookup(datasetLifecycle);
-    }
-
-    /**
-     * The clock supplies the day {@link AdrService} stamps onto a decision it accepts or rejects
-     * (kogn-io/arknet#374). System default zone rather than UTC: the date recorded is the one the
-     * person making the decision would write down, and this is a local single-user client,
-     * not a service serving callers in other zones.
-     */
-    @Bean
-    AdrService adrService(
-            final AdrRepository repository, final ResourceIdFactory resourceIdFactory,
-            final de.hauschel.arknet.adr.application.port.out.RequirementLookup adrRequirementLookup,
-            final BoundedContextLookup adrBoundedContextLookup,
-            final de.hauschel.arknet.adr.application.port.out.TermLookup adrTermLookup) {
-        return new AdrService(repository, resourceIdFactory, adrRequirementLookup, adrBoundedContextLookup,
-                adrTermLookup, Clock.systemDefaultZone());
-    }
-
-    // --- Actor hexagon -----------------------------------------------------------
-
-    /**
-     * The shared {@link VersionedWriteFunnel} every write path of the actor hexagon runs through - both
-     * {@link #actorRepository} and {@link #roleRepository} (ADR-37/kogn-io/arknet#405 Part B): a
-     * {@code Role} shares {@code actor-shapes.ttl}/{@code arknet-actor.ttl} with {@code Actor}, so
-     * this bean is built once and handed to both repositories rather than each building its own,
-     * functionally identical one - mirrors {@link #requirementsWriteFunnel} exactly. Its gate
-     * reasons over its axioms - {@code actshapes:ActorShape} targets the abstract
-     * {@code arkact:Actor} while an instance is typed as one of the four concrete subclasses.
-     */
-    @Bean
-    VersionedWriteFunnel actorWriteFunnel(final DatasetLifecycle datasetLifecycle, final DisplayLocale displayLocale) {
-        return KognioRdfActorRepositoryFactory.buildFunnel(datasetLifecycle, displayLocale);
-    }
-
-    /**
-     * Persists {@code arkact:Actor} resources of their own - not the actor facet the
-     * ubiquitous-language hexagon sets on a {@code skos:Concept}, which is untouched by this
-     * hexagon and keeps running as before. Acquires datasets from the same shared
-     * {@link DatasetLifecycle} as every other model hexagon, so an actor lands in the same project
-     * dataset as the requirements and use cases that will eventually refer to it.
-     */
-    @Bean
-    ActorRepository actorRepository(final DatasetLifecycle datasetLifecycle, final DisplayLocale displayLocale,
-            final VersionedWriteFunnel actorWriteFunnel) {
-        return KognioRdfActorRepositoryFactory.over(datasetLifecycle, displayLocale, actorWriteFunnel);
-    }
-
-    @Bean
-    ActorService actorService(final ActorRepository repository, final ResourceIdFactory resourceIdFactory) {
-        return new ActorService(repository, resourceIdFactory);
-    }
-
-    /**
-     * Persists {@code arkact:Role} resources - the second resource type of this hexagon
-     * (ADR-37/kogn-io/arknet#405 Part B), sharing {@link #actorWriteFunnel} with
-     * {@link #actorRepository} rather than getting a SHACL write-gate/write-funnel pair of its own
-     * (see {@code KognioRdfRoleRepositoryFactory}'s javadoc).
-     */
-    @Bean
-    RoleRepository roleRepository(final DatasetLifecycle datasetLifecycle, final DisplayLocale displayLocale,
-            final VersionedWriteFunnel actorWriteFunnel) {
-        return KognioRdfRoleRepositoryFactory.over(datasetLifecycle, displayLocale, actorWriteFunnel);
-    }
-
-    /**
-     * {@code RoleService} depends on {@link ActorRepository} directly, not on a
-     * {@code ActorLookup}-style driven port: {@code Role} and {@code Actor} are two resource types
-     * of one Bounded Context, not two contexts, so ADR-008's gateway rule does not bind here (see
-     * {@code RoleService}'s own class-level javadoc).
-     */
-    @Bean
-    RoleService roleService(final RoleRepository repository, final ActorRepository actorRepository,
-            final ResourceIdFactory resourceIdFactory) {
-        return new RoleService(repository, actorRepository, resourceIdFactory);
     }
 
     // --- Project hexagon (the registry) -------------------------------

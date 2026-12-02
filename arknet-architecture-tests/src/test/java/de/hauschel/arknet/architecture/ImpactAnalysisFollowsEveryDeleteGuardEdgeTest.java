@@ -6,83 +6,103 @@ package de.hauschel.arknet.architecture;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.reflect.Field;
-import java.util.Comparator;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.TreeSet;
 
 import org.junit.jupiter.api.Test;
 
-import de.hauschel.arknet.actor.adapter.kogniordf.KognioRdfActorRepository;
-import de.hauschel.arknet.actor.adapter.kogniordf.KognioRdfRoleRepository;
-import de.hauschel.arknet.bc.adapter.kogniordf.KognioRdfBoundedContextRepository;
+import io.kogn.rdf.terms.IRI;
+import io.kogn.rdf.terms.RDF;
+import io.kogn.rdf.terms.SimpleRdf;
+
 import de.hauschel.arknet.analysis.domain.TraceabilityGraph;
-import de.hauschel.arknet.req.adapter.kogniordf.KognioRdfConstraintRepository;
-import de.hauschel.arknet.req.adapter.kogniordf.KognioRdfRequirementRepository;
-import de.hauschel.arknet.uc.adapter.kogniordf.KognioRdfUseCaseRepository;
-import de.hauschel.arknet.ul.adapter.kogniordf.KognioRdfTermRepository;
+import de.hauschel.arknet.resource.adapter.kogniordf.KognioRdfResourceRepositoryFactory;
+import de.hauschel.arknet.resource.domain.ResourceSchema;
 
 /**
  * Nails down that the tool asked "what breaks if I change this" never contradicts the one that
  * enforces the answer.
  *
- * <p>Two hand-written lists describe the same edges from opposite ends. Each out-adapter with a
- * delete path carries a {@code REFERENCING_PREDICATES} map naming the edges that block the delete;
- * {@code TraceabilityGraph} carries {@code DEPENDENT_EDGE_PREDICATES} (plus the one-member forward
- * set) naming the edges {@code impact_analysis} traverses. An edge in the first list but not the
- * second produces exactly the contradiction issue #293 named when it put
+ * <p>Two descriptions of the same edges meet here from opposite ends. The delete guard of
+ * {@code submit} refuses to delete a resource while another one still points at it over an edge
+ * {@link ResourceSchema#edgesTo} names - every property the shipped shapes constrain to the
+ * resource's class ({@code sh:class}) or the shipped ontologies give it as {@code rdfs:range}.
+ * {@code TraceabilityGraph} carries the hand-written {@code DEPENDENT_EDGE_PREDICATES} (plus the
+ * one-member forward set) naming the edges {@code impact_analysis} traverses. An edge in the first
+ * set but not the second produces exactly the contradiction issue #293 named when it put
  * {@code arkddd:upstream}/{@code arkddd:downstream} into both, and kogn-io/arknet#405 repeated for
  * {@code arkact:filledBy}: {@code impact_analysis} answers "nothing depends on this" for exactly
  * the resource whose delete is then refused with "still referenced".</p>
  *
  * <p>{@code orphan_check} is deliberately out of scope here: it does not read this set at all, but
- * three dedicated predicate checks of its own ({@code realisingUseCases}, {@code isReferencedTerm},
- * {@code isConstraintReferenced}), and it reports no use-case or bounded-context orphans in the
- * first place. Whether an orphan check ought to honour a guarded edge is a question about what
- * "orphan" means per resource type, not about this consistency obligation.</p>
+ * three dedicated predicate checks of its own, and whether an orphan check ought to honour a guarded
+ * edge is a question about what "orphan" means per resource type, not about this consistency
+ * obligation.</p>
  *
  * <p><strong>Why the obligation runs in one direction only.</strong> Every guarded edge must be
  * traversed, but not every traversed edge guards a delete: {@code arkreq:mainStep}/
  * {@code arkreq:extensionStep} are in the traversal purely to hop a reached step back to its use
- * case, and {@code arkarch:supersedes} is a read-only legacy write shape no delete blocks on. So
- * this test asserts containment, never equality.</p>
+ * case, and {@code arkarch:supersedes} is a read-only legacy write shape. So this test asserts
+ * containment, never equality.</p>
  *
- * <p><strong>Why this cannot be caught elsewhere.</strong> {@code ReferenceGuardsCoverEveryOntologyEdgeTest}
- * holds the guard maps against the shipped ontologies - it would stay green with an
- * {@code impact_analysis} that follows none of those edges at all, because the traversal is a
- * different module's private field in a different bounded context's reading path. Nothing but this
- * test ties the two sides together; kogn-io/arknet#566 shipped six guarded edges that the traversal
- * did not know about, and every test in either module stayed green.</p>
+ * <p><strong>Why this cannot be caught elsewhere.</strong> The guard side derives itself from the
+ * shapes and ontologies, so a new edge is guarded the moment it ships. The traversal does not: it is
+ * a different module's private field in a different bounded context's reading path, and
+ * kogn-io/arknet#566 shipped six guarded edges it did not know about while every test in either
+ * module stayed green. Nothing but this test ties the two sides together.</p>
  *
- * <p><strong>Why reflection.</strong> Same reasoning as the sibling test: both sides are private
- * implementation detail, and widening them just so a test can read them would turn an internal into
- * API. A rename or move fails this test loudly rather than silently skipping the check.</p>
+ * <p><strong>Why reflection.</strong> The traversal sets are private implementation detail, and
+ * widening them just so a test can read them would turn an internal into API. A rename or move fails
+ * this test loudly rather than silently skipping the check.</p>
  */
 class ImpactAnalysisFollowsEveryDeleteGuardEdgeTest {
 
-    /** Every out-adapter that refuses a delete while something still points at the resource. */
-    private static final Set<Class<?>> GUARDING_REPOSITORIES = Set.of(
-            KognioRdfTermRepository.class, KognioRdfActorRepository.class, KognioRdfRoleRepository.class,
-            KognioRdfConstraintRepository.class, KognioRdfRequirementRepository.class,
-            KognioRdfUseCaseRepository.class, KognioRdfBoundedContextRepository.class);
+    private static final RDF RDF_FACTORY = new SimpleRdf();
+
+    /**
+     * Guarded edges impact analysis leaves out on purpose, each with its reason. {@code arkarch:relatedTo}
+     * and {@code skos:related} are symmetric "see also" links: following them would make every
+     * related resource reachable from every other one ({@code TraceabilityGraph}'s javadoc on
+     * {@code DEPENDENT_EDGE_PREDICATES} says so for {@code relatedTo}). {@code skos:broader} is
+     * directed. The delete guard blocks on it (the former typed term core did so too, at v0.13.0,
+     * and so does the guard of {@code submit}, which derives its edges from the shapes), but
+     * impact analysis does not follow it; whether a changed broader term should report its narrower
+     * terms as affected is an open question. Listed here so the gap stays visible instead of
+     * turning the check off.
+     */
+    private static final Set<String> NOT_TRAVERSED = Set.of(
+            "https://w3id.org/arknet/architecture#relatedTo",
+            "http://www.w3.org/2004/02/skos/core#related",
+            "http://www.w3.org/2004/02/skos/core#broader");
 
     @Test
     void everyPredicateADeleteGuardBlocksOnIsTraversedByImpactAnalysis() {
+        // given
+        ResourceSchema schema = KognioRdfResourceRepositoryFactory.schema();
         Set<String> traversed = traversedPredicates();
-        Map<String, Set<String>> gapsByRepository = new LinkedHashMap<>();
-        for (Class<?> repository : GUARDING_REPOSITORIES.stream()
-                .sorted(Comparator.comparing(Class::getSimpleName)).toList()) {
-            Set<String> gap = new TreeSet<>(referencingPredicatesOf(repository).keySet());
+
+        // when
+        Map<String, Set<String>> gapsByType = new TreeMap<>();
+        for (String type : schema.resourceTypes()) {
+            Set<String> gap = new TreeSet<>();
+            for (IRI edge : schema.edgesTo(Set.of(RDF_FACTORY.createIRI(type)))) {
+                gap.add(edge.getIRIString());
+            }
             gap.removeAll(traversed);
+            gap.removeAll(NOT_TRAVERSED);
             if (!gap.isEmpty()) {
-                gapsByRepository.put(repository.getSimpleName(), gap);
+                gapsByType.put(type, gap);
             }
         }
 
-        assertTrue(gapsByRepository.isEmpty(),
-                () -> "impact_analysis does not follow these delete-blocking edges: " + gapsByRepository
+        // then
+        assertTrue(!schema.resourceTypes().isEmpty(), "the schema knows no resource type - the ontology "
+                + "modules are missing from this module's classpath, and the check below would pass vacuously");
+        assertTrue(gapsByType.isEmpty(),
+                () -> "impact_analysis does not follow these delete-blocking edges: " + gapsByType
                         + " - add them to TraceabilityGraph.DEPENDENT_EDGE_PREDICATES, or, if the edge "
                         + "is genuinely not an impact edge, say so in that field's javadoc and exclude "
                         + "it here on purpose");
@@ -96,7 +116,7 @@ class ImpactAnalysisFollowsEveryDeleteGuardEdgeTest {
     }
 
     @SuppressWarnings("unchecked")
-    private static Set<String> predicateSetOf(String fieldName) {
+    private static Set<String> predicateSetOf(final String fieldName) {
         try {
             Field field = TraceabilityGraph.class.getDeclaredField(fieldName);
             field.setAccessible(true);
@@ -104,19 +124,6 @@ class ImpactAnalysisFollowsEveryDeleteGuardEdgeTest {
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException("TraceabilityGraph." + fieldName
                     + " is gone or is no longer a private static Set<String> - this test reads it "
-                    + "reflectively; adjust the test rather than dropping the check", e);
-        }
-    }
-
-    @SuppressWarnings("unchecked")
-    private static Map<String, String> referencingPredicatesOf(Class<?> repository) {
-        try {
-            Field field = repository.getDeclaredField("REFERENCING_PREDICATES");
-            field.setAccessible(true);
-            return (Map<String, String>) field.get(null);
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException(repository.getName()
-                    + " has no private static REFERENCING_PREDICATES map any more - this test reads it "
                     + "reflectively; adjust the test rather than dropping the check", e);
         }
     }

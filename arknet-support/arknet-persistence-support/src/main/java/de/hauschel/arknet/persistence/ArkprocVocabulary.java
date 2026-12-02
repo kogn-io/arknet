@@ -5,13 +5,11 @@ package de.hauschel.arknet.persistence;
 
 /**
  * The absolute IRIs of the {@code arkact:} actor vocabulary as Java {@code String} constants -
- * the single source of truth shared by the code that <em>writes</em> them (the actor out-adapter,
- * {@code de.hauschel.arknet.actor.adapter.kogniordf.KognioRdfActorRepository}) and the code that
+ * the single source of truth for the code that
  * <em>reads</em> them: {@code arknet-app}'s traceability read path
  * ({@code de.hauschel.arknet.analysis.domain.TraceabilityGraph#actorIris()}) and the architecture tests
- * that hold the Actor taxonomy and its {@code arkact:filledBy} delete-guard against the shipped
- * ontology ({@code ActorVocabularyMatchesOntologyTest},
- * {@code ReferenceGuardsCoverEveryOntologyEdgeTest}).
+ * that hold the Actor taxonomy against the shipped ontology
+ * ({@code ActorVocabularyMatchesOntologyTest}).
  *
  * <p>Same rationale as {@link ArkdddVocabulary}: these are RDF serialization constants, the
  * literal IRI form of ontology classes and a datatype property. The actor core deliberately never

@@ -147,8 +147,7 @@ final class HtmlReportRenderer {
 
     /**
      * {@code arkddd:ContextRelationship} - its own resource rather than a field on either bounded
-     * context it connects ({@code de.hauschel.arknet.bc.domain.ContextRelationship}'s javadoc
-     * explains why, referenced from {@code BoundedContextDetail} likewise), so unlike the four
+     * context it connects, so unlike the four
      * suppressions above it is reached backwards: from the relationship's own
      * {@code arkddd:upstream}/{@code arkddd:downstream} edge to a carded context, not from a
      * carded resource's own outgoing edge to it. Inlined into that context's "Context map" block

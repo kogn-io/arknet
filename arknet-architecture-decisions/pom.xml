@@ -12,11 +12,10 @@
 
     <artifactId>arknet-architecture-decisions</artifactId>
     <packaging>pom</packaging>
-    <description>Architecture &amp; Decisions bounded context (BC-3): aggregates the arknet-adr component, its only component, and the context's ontology module</description>
+    <description>Architecture &amp; Decisions bounded context (BC-3): aggregates the context's ontology module</description>
 
     <modules>
         <module>arknet-architecture-decisions-ontology</module>
-        <module>arknet-adr</module>
     </modules>
 
     <dependencyManagement>

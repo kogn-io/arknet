@@ -41,7 +41,6 @@ Gemeint ist jede Aenderung, nach der eine gespeicherte Ressource, die bisher ges
 Drei Antworten: heilen (ein Migrationsschritt, siehe `arknet-support/arknet-persistence-support/CLAUDE.md`), melden (die Ablehnung beim Schreiben nennt den Ausweg) oder begruenden, dass kein Bestand diese Form haben kann.
 Eine IRI-Aenderung bringt ihren Migrationsschritt im selben PR mit wie die Umbenennung der Konstanten; sonst liest ein Daemon von `main` zwischen beiden PRs den Bestand nicht.
 Die Daten eines Schritts gehoeren zum Kontext seines Vokabulars; eine Abbildungstabelle ist kein Turtle und liegt darum nicht unter den veroeffentlichten `.ttl`.
-`LegacyLayoutMigrationReleaseDumpTest` in `arknet-app` prueft den migrierten v0.12.0-Stand gegen die heutigen Regeln; aendert sich seine Liste erwarteter Verletzungen, gibt der PR eine der drei Antworten.
 
 Die Ontologie darf der Implementierung vorlaufen, die Shapes duerfen es nicht.
 Ein deklarierter Begriff ohne Schreibpfad ist Vokabular-Vorrat und bleibt stehen; eine Shape ohne Schreibpfad behauptet eine Pruefung, die nie laeuft, und wird geloescht.

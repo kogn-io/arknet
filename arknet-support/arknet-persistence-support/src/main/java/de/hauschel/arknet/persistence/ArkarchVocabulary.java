@@ -5,9 +5,7 @@ package de.hauschel.arknet.persistence;
 
 /**
  * The absolute IRIs of the {@code arkarch:} architecture-decision vocabulary as Java
- * {@code String} constants - the single source of truth shared by the code that <em>writes</em>
- * them (the ADR out-adapter,
- * {@code de.hauschel.arknet.adr.adapter.kogniordf.KognioRdfAdrRepository}) and the code that
+ * {@code String} constants - the single source of truth for the code that
  * <em>reads</em> them ({@code arknet-app}'s traceability read path,
  * {@code de.hauschel.arknet.analysis.domain.TraceabilityGraph}, which traverses
  * {@code addressesRequirement}/{@code affectsContext} backwards and, since kogn-io/arknet#357,

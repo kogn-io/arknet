@@ -25,9 +25,9 @@ import de.hauschel.arknet.persistence.ArkprocVocabulary;
  * Nails down that arknet's actor vocabulary has one meaning, not two.
  *
  * <p>The same terms are written down twice, in two modules that do not depend on each other:
- * {@link ArkprocVocabulary} in {@code arknet-persistence-support} is what the actor out-adapter
- * actually writes into the store (and what {@code arknet-app}'s traceability read path and
- * {@code arknet-use-cases}' cross-BC actor resolution traverse back out),
+ * {@link ArkprocVocabulary} in {@code arknet-persistence-support} is what the traceability read
+ * path ({@code TraceabilityGraph}) traverses out of the store (actors are written through
+ * {@code submit} in {@code arknet-resource-access}, which reads its rules from the shapes),
  * {@code arknet-actor.ttl} in {@code arknet-actor-ontology} is what arknet ships as the documented
  * meaning of those statements. Nothing connects them.
  *
@@ -82,7 +82,7 @@ class ActorVocabularyMatchesOntologyTest {
 
     /**
      * {@code arkact:Actor} is the abstract superclass every concrete actor type subclasses, itself
-     * a {@code prov:Agent} - the reference guard {@code ReferenceGuardsCoverEveryOntologyEdgeTest}
+     * a {@code prov:Agent} - the delete guard of {@code submit} ({@code ResourceSchema#edgesTo})
      * relies on this exact range to find every property pointing at an actor.
      */
     @Test

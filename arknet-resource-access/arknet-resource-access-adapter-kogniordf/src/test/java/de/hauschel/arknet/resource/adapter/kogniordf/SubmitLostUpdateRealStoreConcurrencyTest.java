@@ -3,10 +3,10 @@
 
 package de.hauschel.arknet.resource.adapter.kogniordf;
 
-import static de.hauschel.arknet.resource.adapter.kogniordf.comparison.Document.document;
-import static de.hauschel.arknet.resource.adapter.kogniordf.comparison.Document.integer;
-import static de.hauschel.arknet.resource.adapter.kogniordf.comparison.Document.iri;
-import static de.hauschel.arknet.resource.adapter.kogniordf.comparison.Document.text;
+import static de.hauschel.arknet.resource.adapter.kogniordf.Document.document;
+import static de.hauschel.arknet.resource.adapter.kogniordf.Document.integer;
+import static de.hauschel.arknet.resource.adapter.kogniordf.Document.iri;
+import static de.hauschel.arknet.resource.adapter.kogniordf.Document.text;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.nio.file.Path;
@@ -24,8 +24,7 @@ import de.hauschel.arknet.persistence.ArkdddVocabulary;
 import de.hauschel.arknet.persistence.ArkprocVocabulary;
 import de.hauschel.arknet.persistence.ArkreqVocabulary;
 import de.hauschel.arknet.persistence.Triple;
-import de.hauschel.arknet.resource.adapter.kogniordf.comparison.Document;
-import de.hauschel.arknet.resource.adapter.kogniordf.comparison.Document.Node;
+import de.hauschel.arknet.resource.adapter.kogniordf.Document.Node;
 
 /**
  * Two updates of one resource through {@code submit}, the racer paused after it read the slice

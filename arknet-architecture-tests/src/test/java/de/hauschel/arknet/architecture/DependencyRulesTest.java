@@ -35,9 +35,9 @@ import com.tngtech.archunit.lang.SimpleConditionEvent;
  * bounded context. A driving (In-) adapter is the gate into its own hexagon, not part of
  * its core, and may call a neighbour bounded context's driving port (the requirements tools once
  * did so to render a linked term's business code; those tools are gone). ADR-49 retires that pattern -- every read of
- * a neighbour runs over the reader's own out-port against the neighbour's published language --
- * and rule 9 below nails the result down for the two components of the Domain Modelling context,
- * the first to be converted. Maven still enforces the narrower,
+ * a neighbour runs over the reader's own out-port against the neighbour's published language.
+ * Rules 9 and 10 once nailed that down for the two-component model contexts; they went with those
+ * components, which the generic resource access replaced. Maven still enforces the narrower,
  * {@code *-core}-scoped claim without any help from this module: none of the {@code *-core}
  * POMs declares a dependency on a sibling bounded context. Every rule below guards a property
  * that lives <em>inside</em> a module or <em>across</em> a seam Maven cannot see, and that
@@ -134,17 +134,13 @@ class DependencyRulesTest {
             "SparqlTerms");
 
     /**
-     * The bounded contexts, by the package abbreviation of each of their components (see
-     * CLAUDE.md); model analysis has two, {@code analysis} and {@code report}.
+     * The bounded contexts with Java code, by the package abbreviation of each of their components
+     * (see CLAUDE.md); model analysis has two, {@code analysis} and {@code report}. The four model
+     * contexts carry no component of their own any more, only an ontology module and, for two of
+     * them, a vocabulary module.
      */
     private static final String[] BOUNDED_CONTEXT_PACKAGES = {
-            "de.hauschel.arknet.req..",
-            "de.hauschel.arknet.ul..",
-            "de.hauschel.arknet.uc..",
-            "de.hauschel.arknet.bc..",
-            "de.hauschel.arknet.adr..",
             "de.hauschel.arknet.prj..",
-            "de.hauschel.arknet.actor..",
             "de.hauschel.arknet.analysis..",
             "de.hauschel.arknet.report.."
     };
@@ -156,13 +152,7 @@ class DependencyRulesTest {
      * themselves, and a rule cannot ban a context from depending on its own packages.
      */
     private static final String[] MODEL_CONTEXT_PACKAGES = {
-            "de.hauschel.arknet.req..",
-            "de.hauschel.arknet.ul..",
-            "de.hauschel.arknet.uc..",
-            "de.hauschel.arknet.bc..",
-            "de.hauschel.arknet.adr..",
             "de.hauschel.arknet.prj..",
-            "de.hauschel.arknet.actor..",
             "de.hauschel.arknet.*.shared.."
     };
 
@@ -178,13 +168,7 @@ class DependencyRulesTest {
      * there is what turns the context packages into the cores.
      */
     private static final String[] CORE_AND_VOCABULARY_PACKAGES = {
-            "de.hauschel.arknet.req..",
-            "de.hauschel.arknet.ul..",
-            "de.hauschel.arknet.uc..",
-            "de.hauschel.arknet.bc..",
-            "de.hauschel.arknet.adr..",
             "de.hauschel.arknet.prj..",
-            "de.hauschel.arknet.actor..",
             "de.hauschel.arknet.analysis..",
             "de.hauschel.arknet.report..",
             "de.hauschel.arknet.*.shared.."
@@ -350,65 +334,6 @@ class DependencyRulesTest {
                             .and(not(resideInAPackage("..application.port.in.."))))
                     .because("a driving adapter is the gate to its hexagon's in-ports; without an "
                             + "api module only this rule keeps it out of the rest of the core");
-
-    /**
-     * Rule 9 -- no module of the bounded-context component depends on a module of the
-     * ubiquitous-language component, or the other way round (ADR-49).
-     *
-     * <p>They are the two components of the Domain Modelling context, and they share a Maven
-     * parent -- which is aggregation, not permission. Everything either needs from the other it
-     * reads through its own out-port from the neighbour's published language in the shared store,
-     * the same mechanism it would use across a context boundary. Before ADR-49 the
-     * bounded-context MCP adapter borrowed the glossary's own in-port for display; the rule below
-     * is what keeps that from creeping back, on either side and in any module, not just in the
-     * core. Rule 10 says the same for the components of Product &amp; Requirements.</p>
-     */
-    @ArchTest
-    static final ArchRule bounded_context_component_stays_off_the_glossary_component =
-            noClasses()
-                    .that().resideInAPackage("de.hauschel.arknet.bc..")
-                    .should().dependOnClassesThat().resideInAPackage("de.hauschel.arknet.ul..")
-                    .because("a component reads its neighbour through its own out-port over the "
-                            + "published language, never through one of its modules");
-
-    /** Rule 9, the other direction: the glossary component knows nothing of its neighbour. */
-    @ArchTest
-    static final ArchRule glossary_component_stays_off_the_bounded_context_component =
-            noClasses()
-                    .that().resideInAPackage("de.hauschel.arknet.ul..")
-                    .should().dependOnClassesThat().resideInAPackage("de.hauschel.arknet.bc..")
-                    .because("a component reads its neighbour through its own out-port over the "
-                            + "published language, never through one of its modules");
-
-    /**
-     * Rule 10 -- no module of the requirements component depends on a module of the use-cases
-     * component, or the other way round (ADR-49).
-     *
-     * <p>The same invariant as rule 9, for the two components of the Product &amp; Requirements
-     * context, and written the same way on purpose: two directed rules rather than one clever
-     * symmetric one, so a violation names the direction it came from. Before ADR-49 the use-cases
-     * MCP adapter borrowed the requirements component's own in-ports to display a realised
-     * requirement's and a linked constraint's business code; since then the use-cases core asks
-     * its own {@code RequirementLookup}/{@code ConstraintLookup} out-ports, served over the
-     * neighbour's published language. Their shared Maven parent is aggregation, not
-     * permission.</p>
-     */
-    @ArchTest
-    static final ArchRule use_cases_component_stays_off_the_requirements_component =
-            noClasses()
-                    .that().resideInAPackage("de.hauschel.arknet.uc..")
-                    .should().dependOnClassesThat().resideInAPackage("de.hauschel.arknet.req..")
-                    .because("a component reads its neighbour through its own out-port over the "
-                            + "published language, never through one of its modules");
-
-    /** Rule 10, the other direction: the requirements component knows nothing of its neighbour. */
-    @ArchTest
-    static final ArchRule requirements_component_stays_off_the_use_cases_component =
-            noClasses()
-                    .that().resideInAPackage("de.hauschel.arknet.req..")
-                    .should().dependOnClassesThat().resideInAPackage("de.hauschel.arknet.uc..")
-                    .because("a component reads its neighbour through its own out-port over the "
-                            + "published language, never through one of its modules");
 
     /**
      * Rule 11 -- no core and no vocabulary module depends on {@code arknet-mcp-support}
@@ -668,7 +593,7 @@ class DependencyRulesTest {
      * Rule 21 -- the model evaluation names nothing of the store report.
      *
      * <p>The two components of model analysis share a Maven parent, which is aggregation, not
-     * permission (rules 9 and 10 say the same for the other two contexts with two components).
+     * permission.
      * The evaluation has no reason to know how the model is presented. The other direction is
      * narrower than a ban: rule 23 allows the store report exactly one type of the evaluation's
      * core.</p>

@@ -5,19 +5,15 @@ package de.hauschel.arknet.persistence;
 
 /**
  * The absolute IRIs of the {@code arkddd:} strategic-DDD vocabulary as Java {@code String}
- * constants - the single source of truth shared by the code that <em>writes</em> them (the
- * bounded-context out-adapters,
- * {@code de.hauschel.arknet.bc.adapter.kogniordf.KognioRdfBoundedContextRepository}/
- * {@code KognioRdfContextRelationshipRepository}, and its factory) and the code that
+ * constants - the single source of truth for the code that
  * <em>reads</em> them - {@code arknet-app}'s traceability read path,
  * {@code de.hauschel.arknet.analysis.domain.TraceabilityGraph}, which scans {@link #DOMAIN_VISION} for
  * unlinked glossary mentions and traverses {@link #UPSTREAM}/{@link #DOWNSTREAM} for
  * {@code impact_analysis} (issue #293), {@link #BOUNDED_CONTEXT_TYPE} for its own type-listing
- * and {@link #UBIQUITOUS_LANGUAGE_TERM} for {@code isReferencedTerm}/{@code linkedTerms} - plus
- * two further cross-module readers of {@link #BOUNDED_CONTEXT_TYPE} alone: the ADR out-adapter
- * ({@code KognioRdfAdrRepository}, which asserts it as validation-only context for
- * {@code arkarch:affectsContext}'s {@code sh:class} constraint) and its sibling lookup
- * ({@code KognioRdfBoundedContextLookup}, resolving an ADR's {@code BC-N} reference).
+ * and {@link #UBIQUITOUS_LANGUAGE_TERM} for {@code isReferencedTerm}/{@code linkedTerms}.
+ * Bounded contexts and their relationships are written through {@code submit} in
+ * {@code arknet-resource-access}, which reads its rules from the shapes and names none of these
+ * constants.
  *
  * <p>Same rationale as {@link ArkreqVocabulary}: these are RDF serialization constants, the
  * literal IRI form of ontology predicates, classes and individuals. The bounded-context core
@@ -87,11 +83,8 @@ public final class ArkdddVocabulary {
     /**
      * {@code arkddd:BoundedContext} - an explicit semantic boundary within which a domain model
      * holds consistently. Read by {@code arknet-app}'s traceability graph for its own
-     * type-listing and, as validation-only asserted context, by the ADR out-adapter for
-     * {@code arkarch:affectsContext}'s {@code sh:class} constraint; resolved by
-     * {@code KognioRdfBoundedContextLookup} for an ADR's {@code BC-N} reference and asserted, as
-     * validation-only context for {@code arkddd:upstream}/{@code downstream}'s own {@code sh:class}
-     * constraint, by {@code KognioRdfContextRelationshipRepository}.
+     * type-listing. Writing a bounded context, and resolving a {@code BC-N} reference from an ADR
+     * or a context relationship, is {@code submit}'s job in {@code arknet-resource-access}.
      */
     public static final String BOUNDED_CONTEXT_TYPE = NAMESPACE + "BoundedContext";
 
@@ -106,8 +99,8 @@ public final class ArkdddVocabulary {
 
     /**
      * {@code arkddd:ubiquitousLanguageTerm} - BoundedContext -&gt; a glossary term it uses
-     * (issue #335: shared once {@code KognioRdfTermRepository#delete}'s reference check became a
-     * third reader alongside the writing bc-adapter and {@code TraceabilityGraph}).
+     * (read by {@code TraceabilityGraph}; the delete guard of {@code submit} derives the same edge
+     * from the shapes).
      */
     public static final String UBIQUITOUS_LANGUAGE_TERM = NAMESPACE + "ubiquitousLanguageTerm";
 
@@ -130,9 +123,8 @@ public final class ArkdddVocabulary {
 
     /**
      * {@code arkddd:ContextRelationship} - a directed relationship between two bounded contexts
-     * with an explicit integration type. Written by {@code KognioRdfContextRelationshipRepository}
-     * as every created relationship's own type triple, and typed by its factory's
-     * {@code /arknet-shapes.ttl} shape filter.
+     * with an explicit integration type. Written through {@code submit} in
+     * {@code arknet-resource-access}, typed by the {@code /arknet-shapes.ttl} shape.
      */
     public static final String CONTEXT_RELATIONSHIP_TYPE = NAMESPACE + "ContextRelationship";
 
