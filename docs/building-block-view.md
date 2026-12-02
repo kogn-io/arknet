@@ -48,7 +48,7 @@ where the recorded relationships differ from the code.
 | BC-3 | Architecture & Decisions     | ADR, Consequence, ConsideredOption                            | ADR-10                    |
 | BC-4 | Actor                        | Actor, Role                                                   | ADR-36, ADR-37 |
 | BC-5 | Project Registry             | Project, Anchor, language commitment -- supporting context outside the eight lifecycle contexts, upstream of every other | ADR-53 (succeeds ADR-13) |
-| BC-6 | Model Analysis               | no resource of its own; reads every other context: impact analysis, trace matrix, orphans, role/use-case matrix, term co-occurrence, `store_check`; the HTML report is its target too and still sits in the composition root | ADR-54 |
+| BC-6 | Model Analysis               | no resource of its own; reads every other context: impact analysis, trace matrix, orphans, role/use-case matrix, term co-occurrence, `store_check`, `adr_check`; the HTML report is its target too and still sits in the composition root | ADR-54 |
 
 Three core contexts (BC-1..3) are the realised part of the eight-context lifecycle
 target cut (ADR-46); three supporting contexts (BC-4..6) sit outside it, each resting
@@ -84,8 +84,8 @@ Context map as recorded in the store, against the code:
 
 Eight Components with a `core` and an `adapter-kogniordf` module each, no `api` module
 (see Component, section 1). A driving `adapter-mcp` belongs to the three Components that
-offer tools - Project Registry, Model Analysis and generic resource access - and to
-`arknet-adr`, whose one tool is `adr_check` (moves with #747). The six model Components
+offer tools - Project Registry, Model Analysis (including `adr_check`, which reads the
+decision records over their published language) and generic resource access. The six model Components
 have no tools of their own: their resources are written through `submit` and read through
 the generic read tools; their cores stay for the store report and the comparison tests of
 `submit` until #747. Every Bounded Context is a Maven parent
@@ -110,10 +110,11 @@ and the context's one `TermRef`.
 `arknet-adr`, `arknet-actor-register`, `arknet-project` and
 `arknet-model-evaluation`; none carries a vocabulary module (ADR-57).
 
-`arknet-model-evaluation`'s core holds the traced graph and the three store checks,
-its `-adapter-kogniordf` serves the two out-ports (`ModelSnapshots`,
-`ResourceHandleLookup`) out of the shared store read path, and its `-adapter-mcp`
-carries the five evaluation tools and `store_check`. The generic read model those
+`arknet-model-evaluation`'s core holds the traced graph, the store checks and the check
+of the decision corpus, its `-adapter-kogniordf` serves the three out-ports
+(`ModelSnapshots`, `ResourceHandleLookup`, `DecisionRecords`) out of the shared store read
+path, and its `-adapter-mcp` carries the five evaluation tools, `store_check` and
+`adr_check`. The generic read model those
 tools read (`StoreReader`, `StoreSnapshot`, `StoreResource`, `Triple`, `RdfNode`,
 `Prefixes`, `HandleResolver`, `ResourceRenderer`, `VersionEntry`) lives in
 `arknet-persistence-support`, alongside the vocabulary constants: it is the mechanism
@@ -142,7 +143,7 @@ The three technical-library modules (`arknet-persistence-support`,
 | Domain Modelling                | arknet-bounded-context                | -core, -adapter-kogniordf                   |
 | Domain Modelling                | (vocabulary module, no Component)     | arknet-domain-modelling-shared              |
 | Domain Modelling                | (ontology module, no Component)       | arknet-domain-modelling-ontology            |
-| Architecture & Decisions        | arknet-adr (Maven parent: `arknet-architecture-decisions`) | -core, -adapter-kogniordf, -adapter-mcp (only `adr_check`) |
+| Architecture & Decisions        | arknet-adr (Maven parent: `arknet-architecture-decisions`) | -core, -adapter-kogniordf |
 | Architecture & Decisions        | (ontology module, no Component)       | arknet-architecture-decisions-ontology      |
 | Actor                            | arknet-actor-register (Maven parent: `arknet-actor`) | -core, -adapter-kogniordf |
 | Actor                            | (ontology module, no Component)       | arknet-actor-ontology                       |

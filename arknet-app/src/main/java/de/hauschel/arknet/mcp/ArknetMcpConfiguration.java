@@ -37,8 +37,10 @@ import de.hauschel.arknet.mcp.report.RoleCards;
 import de.hauschel.arknet.mcp.report.SpecificationRenderer;
 import de.hauschel.arknet.mcp.report.TermCards;
 import de.hauschel.arknet.mcp.report.UseCaseCards;
+import de.hauschel.arknet.analysis.adapter.kogniordf.KognioRdfDecisionRecords;
 import de.hauschel.arknet.analysis.adapter.kogniordf.KognioRdfModelSnapshots;
 import de.hauschel.arknet.analysis.adapter.kogniordf.KognioRdfResourceHandleLookup;
+import de.hauschel.arknet.analysis.adapter.mcp.AdrCheckMcpTools;
 import de.hauschel.arknet.analysis.adapter.mcp.StoreCheckMcpTools;
 import de.hauschel.arknet.persistence.ExportMetadata;
 import de.hauschel.arknet.persistence.Prefixes;
@@ -60,8 +62,6 @@ import de.hauschel.arknet.actor.application.port.in.ResolveRoles;
 import de.hauschel.arknet.actor.application.port.out.ActorRepository;
 import de.hauschel.arknet.actor.application.port.out.RoleRepository;
 import de.hauschel.arknet.adr.adapter.kogniordf.KognioRdfAdrRepositoryFactory;
-import de.hauschel.arknet.adr.adapter.mcp.AdrCheckMcpTools;
-import de.hauschel.arknet.adr.application.AdrCheckService;
 import de.hauschel.arknet.adr.application.AdrService;
 import de.hauschel.arknet.adr.application.port.out.AdrRepository;
 import de.hauschel.arknet.adr.application.port.out.BoundedContextLookup;
@@ -87,7 +87,9 @@ import de.hauschel.arknet.persistence.StoreReader;
 import de.hauschel.arknet.mcp.store.StoreReportController;
 import de.hauschel.arknet.mcp.store.StoreReportTools;
 import de.hauschel.arknet.analysis.adapter.mcp.TraceabilityMcpTools;
+import de.hauschel.arknet.analysis.application.DecisionRecordCheckService;
 import de.hauschel.arknet.analysis.application.ModelAnalysisService;
+import de.hauschel.arknet.analysis.application.port.out.DecisionRecords;
 import de.hauschel.arknet.analysis.application.port.out.ModelSnapshots;
 import de.hauschel.arknet.analysis.application.port.out.ResourceHandleLookup;
 import de.hauschel.arknet.persistence.VersionedWriteFunnel;
@@ -150,9 +152,7 @@ import de.hauschel.arknet.uc.application.port.out.UseCaseRepository;
  * {@link #requirementsWriteFunnel}, actors and roles {@link #actorWriteFunnel}, because each pair
  * shares its resource files. The cross-context lookups ({@code KognioRdf*Lookup}) and borrowed
  * in-ports ({@link ResolveTerms}, {@link ResolveRequirements}, {@link ResolveConstraints},
- * {@link ResolveRoles}, {@link ResolveBoundedContexts}) the services take stay wired with them.
- * {@code adr_check} sits in a tools class and an application service of its own
- * ({@link AdrCheckMcpTools} over {@link AdrCheckService}), because it neither writes nor judges.</p>
+ * {@link ResolveRoles}, {@link ResolveBoundedContexts}) the services take stay wired with them.</p>
  *
  * <p><strong>The project registry</strong> ({@link ProjectMcpTools} over {@link ProjectService}
  * over the RDF-persisted registry, assembled through {@link KognioRdfProjectRepositoryFactory}) is
@@ -582,34 +582,6 @@ public class ArknetMcpConfiguration {
                 adrTermLookup, Clock.systemDefaultZone());
     }
 
-    /**
-     * The corpus-wide, non-blocking consistency and quality check behind {@code adr_check}
-     * (kogn-io/arknet#387). Reads the decisions through the ADR hexagon's own {@code ListAdrs}
-     * in-port - the very {@link AdrService} bean above - rather than through a repository of its
-     * own: it needs both supersession directions and the merged {@code relatedTo} view that
-     * {@code AdrDetail} already carries, and a second read path would have to rebuild them.
-     * Deliberately no borrowed port here at all: this check reads no neighbour hexagon's resources,
-     * only the ADR corpus and the codes it names in its own prose.
-     */
-    @Bean
-    AdrCheckService adrCheckService(final AdrService service) {
-        return new AdrCheckService(service);
-    }
-
-    /**
-     * The one reading ADR tool ({@code adr_check}), in a tools class of its own
-     * because it writes nothing and renders a report rather than a record.
-     * Takes the same {@link AdrService} bean a second time as its {@code CountSkippedAdrs} in-port,
-     * so a check over a project with unreadable store-first records says so instead of reporting a
-     * clean corpus (kogn-io/arknet#359).
-     */
-    @Bean
-    AdrCheckMcpTools adrCheckMcpTools(
-            final AdrCheckService adrCheckService, final AdrService service,
-            final ProjectResolver projectResolver) {
-        return new AdrCheckMcpTools(adrCheckService, service, projectResolver);
-    }
-
     // --- Actor hexagon -----------------------------------------------------------
 
     /**
@@ -972,7 +944,7 @@ public class ArknetMcpConfiguration {
     }
 
     /**
-     * The one checking tool ({@code store_check}, kogn-io/arknet#412), driving adapter of the
+     * The checking tool over the whole model ({@code store_check}, kogn-io/arknet#412), driving adapter of the
      * model-analysis hexagon. Takes a {@link DisplayLocale} only for ORPHAN (kogn-io/arknet#473):
      * LANGUAGE, ROLE_TERM_DUPLICATE and STEP_ACCEPTANCE stay on the raw snapshot, since a language
      * check that resolved each field to one display language would only ever see the language it
@@ -985,6 +957,34 @@ public class ArknetMcpConfiguration {
             final ProjectResolver projectResolver, final DisplayLocale displayLocale) {
         return new StoreCheckMcpTools(modelAnalysisService, modelAnalysisService, prefixes, projectResolver,
                 displayLocale);
+    }
+
+    /**
+     * The out-adapter that reads the recorded decisions for {@code adr_check}: the decision
+     * context's published language, read from the same {@link #storeReader} the snapshot adapter
+     * above reads (ADR-54).
+     */
+    @Bean
+    DecisionRecords decisionRecords(final StoreReader storeReader) {
+        return new KognioRdfDecisionRecords(storeReader);
+    }
+
+    /** The application service behind {@code adr_check} (kogn-io/arknet#387). */
+    @Bean
+    DecisionRecordCheckService decisionRecordCheckService(final DecisionRecords decisionRecords) {
+        return new DecisionRecordCheckService(decisionRecords);
+    }
+
+    /**
+     * The check of the decision corpus ({@code adr_check}), driving adapter of the model-analysis
+     * hexagon. It reads one language variant per field: the caller's, else the project's default,
+     * else the daemon's {@link DisplayLocale}.
+     */
+    @Bean
+    AdrCheckMcpTools adrCheckMcpTools(
+            final DecisionRecordCheckService decisionRecordCheckService, final ProjectResolver projectResolver,
+            final DisplayLocale displayLocale) {
+        return new AdrCheckMcpTools(decisionRecordCheckService, projectResolver, displayLocale);
     }
 
     /**

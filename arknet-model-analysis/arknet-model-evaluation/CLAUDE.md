@@ -5,13 +5,13 @@ Kein Vokabularmodul (ADR-57): ein Kontext mit einer Komponente hat keinen zweite
 Kein `api`-Modul (ADR-58), keine Ausbaustufe `starter`, `bom` oder `adapter-events` -- kein Ausloeser dafuer vorhanden.
 
 Der Kontext besitzt keine Ressource des Architekturmodells und schreibt nie (ADR-54).
-Er wertet das Modell kontextuebergreifend aus: Wirkungsanalyse, Verfolgungsmatrix, verwaiste Ressourcen, Rollen-Use-Case-Matrix, Begriffs-Kookkurrenz und die Pruefungen des Bestands.
+Er wertet das Modell kontextuebergreifend aus: Wirkungsanalyse, Verfolgungsmatrix, verwaiste Ressourcen, Rollen-Use-Case-Matrix, Begriffs-Kookkurrenz, die Pruefungen des Bestands und die mechanische Pruefung des Entscheidungskorpus (`adr_check`).
 Seine Sprache sind Orphan, Impact, Trace, Coverage, Kookkurrenz und Sprachluecke -- Begriffe, die keinem anderen Kontext gehoeren.
 
 ## Wie gelesen wird
 
 Ueber die Published Language jedes anderen Kontexts, nie ueber eines seiner Module (ADR-49, ADR-54).
-`arknet-model-evaluation-adapter-kogniordf` erfuellt die beiden Out-Ports des Kerns aus dem geteilten, typunabhaengigen Store-Lesepfad in `arknet-persistence-support`: `KognioRdfModelSnapshots` liest je Aufruf einen Schnappschuss aller Tripel eines Projekts, `KognioRdfResourceHandleLookup` loest einen Ressourcen-Handle (CURIE, IRI, blanker Business-Code) auf.
+`arknet-model-evaluation-adapter-kogniordf` erfuellt die drei Out-Ports des Kerns aus dem geteilten, typunabhaengigen Store-Lesepfad in `arknet-persistence-support`: `KognioRdfModelSnapshots` liest je Aufruf einen Schnappschuss aller Tripel eines Projekts, `KognioRdfResourceHandleLookup` loest einen Ressourcen-Handle (CURIE, IRI, blanker Business-Code) auf, `KognioRdfDecisionRecords` setzt aus demselben Schnappschuss die Entscheidungen eines Projekts zusammen.
 Die Praedikat-IRIs kommen aus den `Ark*Vocabulary`-Konstanten desselben Moduls, also aus derselben Quelle, aus der die schreibenden Out-Adapter sie schreiben.
 Der Preis ist die Kopplung an die Ontologien, die kein Compiler sieht: eine Schemaaenderung bricht hier zuerst.
 Darum steht die Beziehung als `PUBLISHED_LANGUAGE`-Kante je Kontext in der Kontextkarte, und `DependencyRulesTest` (Regel 13) in `arknet-architecture-tests` haelt fest, dass keine Klasse unter `de.hauschel.arknet.analysis` einen Typ eines anderen Kontexts oder eines Vokabularmoduls nennt.
@@ -22,20 +22,20 @@ Regel 14 desselben Tests haelt die zweite Grenze dieser Abhaengigkeit: dieser Ko
 
 Package `de.hauschel.arknet.analysis`, frameworkfrei.
 
-`domain`: `TraceabilityGraph` (der traversierbare Graph aus einem Schnappschuss, samt Label-Aufloesung unter einer `DisplayLocale`), `LabelMentions` (die Erwaehnungs-Engine hinter `store_check ORPHAN` und `term_cooccurrence`), `LanguageGapCheck`, `RoleTermDuplicateCheck`, `StepAcceptanceCheck`, `OrphanCheck` (kogn-io/arknet#473, ruft nur `TraceabilityGraph`-Methoden auf statt deren Traversierung zu verdoppeln) und `StoreCheckKind` als deren gemeinsame Auswahl.
+`domain`: `TraceabilityGraph` (der traversierbare Graph aus einem Schnappschuss, samt Label-Aufloesung unter einer `DisplayLocale`), `LabelMentions` (die Erwaehnungs-Engine hinter `store_check ORPHAN` und `term_cooccurrence`), `LanguageGapCheck`, `RoleTermDuplicateCheck`, `StepAcceptanceCheck`, `OrphanCheck` (kogn-io/arknet#473, ruft nur `TraceabilityGraph`-Methoden auf statt deren Traversierung zu verdoppeln) und `StoreCheckKind` als deren gemeinsame Auswahl; `DecisionRecordCheck` (die Regeln hinter `adr_check`) ueber `DecisionCorpus`/`DecisionRecord`, der Sicht dieses Kontexts auf die Entscheidungen, kein Typ des Entscheidungskontexts.
 
-`application.port.in`: `ReadTraceabilityGraph` (der Graph eines Projekts, einmal je Aufruf gelesen, fuenf Fragen daran), `ReadModelSnapshot` (der rohe Schnappschuss fuer die Pruefungen) und `ResolveResourceHandle` (der Handle, den `impact_analysis` als Argument bekommt).
+`application.port.in`: `ReadTraceabilityGraph` (der Graph eines Projekts, einmal je Aufruf gelesen, fuenf Fragen daran), `ReadModelSnapshot` (der rohe Schnappschuss fuer die Pruefungen) `ResolveResourceHandle` (der Handle, den `impact_analysis` als Argument bekommt) und `CheckDecisionRecords` (die Pruefung hinter `adr_check`).
 
-`application.port.out`: `ModelSnapshots` und `ResourceHandleLookup`.
+`application.port.out`: `ModelSnapshots`, `ResourceHandleLookup` und `DecisionRecords`.
 
-`application`: `ModelAnalysisService` implementiert die drei In-Ports ueber die zwei Out-Ports und haelt keinen Zustand -- eine Auswertung, die zwischenspeichert, antwortete ueber ein Modell, das seither geschrieben wurde.
+`application`: `ModelAnalysisService` implementiert die ersten drei In-Ports ueber die ersten zwei Out-Ports, `DecisionRecordCheckService` `CheckDecisionRecords` ueber `DecisionRecords`; beide halten keinen Zustand -- eine Auswertung, die zwischenspeichert, antwortete ueber ein Modell, das seither geschrieben wurde.
 
 Anders als jeder andere Kern haengt dieser an `arknet-persistence-support`: sein Gegenstand ist die Published Language selbst, und das typunabhaengige Lesemodell (`Triple`, `RdfNode`, `StoreResource`, `StoreSnapshot`) ist deren Gestalt.
 Genutzt wird davon nichts aus `io.kogn` (Regel 3) und nichts aus der Schreibhaelfte des Moduls (Regel 14).
 
 ## arknet-model-evaluation-adapter-kogniordf
 
-Package `de.hauschel.arknet.analysis.adapter.kogniordf`, zwei Klassen, beide reine Erfuellung eines Out-Ports ueber `StoreReader` beziehungsweise `HandleResolver`.
+Package `de.hauschel.arknet.analysis.adapter.kogniordf`, drei Klassen, jede reine Erfuellung eines Out-Ports ueber `StoreReader` beziehungsweise `HandleResolver`.
 Kein RDF4J, nur die technologieneutralen kognio-rdf-Ports.
 Den persistenten `DatasetLifecycle` baut die Composition Root.
 Kein `RepositoryFactory`, weil dieser Kontext keine Ressource besitzt und nichts schreibt.
@@ -45,6 +45,7 @@ Kein `RepositoryFactory`, weil dieser Kontext keine Ressource besitzt und nichts
 Package `de.hauschel.arknet.analysis.adapter.mcp`.
 `TraceabilityMcpTools` deklariert `trace_matrix`, den deprecierten `orphan_check`-Alias (kogn-io/arknet#473, Antwort identisch zu `store_check ORPHAN` plus einer Hinweiszeile), `impact_analysis`, `role_usecase_matrix` und `term_cooccurrence`; `StoreCheckMcpTools` deklariert `store_check` mit den vier Pruefungen `LANGUAGE`/`ROLE_TERM_DUPLICATE`/`STEP_ACCEPTANCE`/`ORPHAN`.
 Beide rufen ausschliesslich In-Ports und rendern das Ergebnis ueber `TraceabilityRenderer` beziehungsweise `StoreCheckRenderer` -- `TraceabilityMcpTools` haelt dafuer zusaetzlich einen eigenen `StoreCheckRenderer`, damit der `orphan_check`-Alias dieselbe Tabellen-Rendering-Methode aufruft wie `store_check` selbst, statt sie zu verdoppeln.
+`AdrCheckMcpTools` deklariert `adr_check`, ruft allein den In-Port `CheckDecisionRecords` und rendert ueber `AdrCheckRenderer`.
 Dass sie den `StoreReader` nicht mehr selbst halten koennen, erzwingt Regel 8 (`driving_adapters_see_only_the_in_ports_of_their_core`): ein treibender Adapter sieht aus `..application..` nur `..port.in..`, und der Schnappschuss kommt ueber einen Out-Port herein.
 Die Anker-Aufloesung je Aufruf (`contextAnchor`/`resolveProject` gegen `ProjectResolver`) liegt wie in jedem treibenden Adapter eines Bounded Context privat in der Werkzeugklasse.
 `store_check` bekommt eine `DisplayLocale` nur fuer `ORPHAN`: `LANGUAGE`/`ROLE_TERM_DUPLICATE`/`STEP_ACCEPTANCE` bleiben auf dem rohen Schnappschuss, weil eine Sprachpruefung, die jedes Feld auf eine Anzeigesprache aufloeste, nur noch die Sprache saehe, auf die sie aufgeloest hat -- `ORPHAN`s Text-Erwaehnungs-Abgleich braucht dagegen denselben Projekt-Sprache-Merge wie `trace_matrix`.
@@ -118,6 +119,22 @@ Grund (kogn-io/arknet#689): eine Zeile je Quelle und Begriff wiederholte Label u
 `ORPHAN` ist der einzige der vier Checks, der `store_check`s `ReadTraceabilityGraph`-Abhaengigkeit braucht statt der rohen `ReadModelSnapshot`; auch er nennt seine blinde Stelle (der Text-Erwaehnungs-Abgleich ist woertlich und wortgrenzenbasiert, kein Stamm-Abgleich) in Tool-Description **und** Ausgabe (`StoreCheckRenderer#ORPHAN_BLIND_SPOT`).
 `store_check` schreibt nichts und setzt kein Warnsignal in den `*_update`-Tools (kogn-io/arknet#474).
 Der `orphan_check`-Alias bleibt vorerst bestehen, weil das arknet-plugin-Repo ihn noch in Skills aufruft; seine Entfernung ist ein spaeterer Schritt.
+
+## `adr_check`
+
+Die Pruefung des Entscheidungskorpus (kogn-io/arknet#387) liest die Published Language des Kontexts Architektur & Entscheidungen wie jede andere Auswertung hier, nicht dessen Kern.
+Sie prueft den Korpus, nicht den einzelnen Write: das SHACL-Gate prueft die Struktur eines Records beim Schreiben, eine korpusweite Regel als Gate wuerde einen Record dafuer ablehnen, was ein *Nachbar*-Record tut.
+Darum lesend, nicht blockierend: das Tool aendert nichts, setzt keinen Status und lehnt nichts ab.
+**Zwei Klassen, nie vermischt.** Fakten sind ohne Ermessen entscheidbar (`decisionDate` an einem `PROPOSED`-Record; keine Konsequenz, keine Option, oder -- ab `ACCEPTED`, nie bei `PROPOSED` (Issue #427) -- Optionen ohne `Chosen`; weder `addressesRequirement` noch `affectsContext`; ein `ADR-n` im Fliesstext, das der Store nicht haelt oder das keine `supersedes`/`supersededBy`/`relatedTo`-Kante deckt).
+Musterverdacht braucht einen Leser (Tracker-Verweise `#\d+`, Adress- und Portliterale, Zeitadverbien in `decision`/Konsequenz -- im `context` sind sie legitim --, und zwei Records mit nahezu gleichem Titel).
+**Was die Pruefung nicht kann, steht in ihrer eigenen Ausgabe** (`DecisionRecordCheck#NOT_CHECKED`, am Report statt am Adapter): Buendelung, Widerspruch zwischen zwei Records, ob eine Konsequenz substantiell ist, und ob die andere Sprachvariante dasselbe Muster traegt.
+`displayLocale` waehlt darum, welche Sprachvariante gelesen wird (Aufrufer, sonst Standardsprache des Projekts, sonst die `DisplayLocale` des Daemons), und das Tool traegt eine eigene Parameterbeschreibung statt `ToolParameterDescriptions.DISPLAY_LOCALE_DESCRIPTION`.
+
+`KognioRdfDecisionRecords` liest aus dem einen Schnappschuss, was ein Record ist: ein `arkarch:ADR` mit IRI und `dcterms:identifier`, erkanntem Status und nicht leerem Namen, Kontext und Entscheidung in der gewaehlten Sprachvariante.
+Ein Record, der eine Invariante des Entscheidungskontexts bricht (Positionen der Konsequenzen oder Optionen nicht 1..n, mehr als eine gewaehlte Option, `supersededBy` ohne Status `Superseded` oder umgekehrt, Kante auf sich selbst), wird ausgelassen statt halb gelesen und zaehlt in `DecisionCorpus#skippedCount`, das die Ausgabe als Hinweiszeile nennt; Code und Grund jedes ausgelassenen Records stehen als `WARN` im Log, auf das diese Zeile verweist.
+Ohne strukturierte Konsequenzen oder Optionen gilt das flache `adrConsequences`/`adrAlternatives`-Literal als ein Eintrag.
+`relatedTo` ist symmetrisch und `supersededBy` die Umkehrung von `supersedes`, geschrieben wird aber je eine Seite: `DecisionRecord#linkedDecisions` fuehrt beide Richtungen ueber den ganzen Korpus zusammen, samt der Alt-Kante `supersedes` und einem `supersededBy` auf einen nicht lesbaren Nachfolger.
+`AdrCheckRealStoreTest` in `arknet-app` haelt die Ausgabe ueber einen echten Store mit diesen Sonderfaellen Byte fuer Byte fest. `KognioRdfDecisionRecordsTest` daneben prueft die Kanten-Zusammenfuehrung in beiden Richtungen und die Log-Zeilen direkt am Adapter.
 
 ## Was nicht hier liegt
 

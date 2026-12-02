@@ -11,7 +11,7 @@
     </parent>
 
     <artifactId>arknet-model-evaluation-adapter-kogniordf</artifactId>
-    <description>Out-adapter: serves the ModelSnapshots and ResourceHandleLookup out-ports by reading the published language of every context out of the project dataset through the shared kognio-rdf read path.</description>
+    <description>Out-adapter: serves the ModelSnapshots, ResourceHandleLookup and DecisionRecords out-ports by reading the published language of every context out of the project dataset through the shared kognio-rdf read path.</description>
 
     <dependencies>
         <dependency>
@@ -24,6 +24,11 @@
         <dependency>
             <groupId>de.hauschel.arknet</groupId>
             <artifactId>arknet-persistence-support</artifactId>
+        </dependency>
+        <!-- KognioRdfDecisionRecords names every decision it skips in a WARN line. -->
+        <dependency>
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-api</artifactId>
         </dependency>
         <dependency>
             <groupId>org.junit.jupiter</groupId>

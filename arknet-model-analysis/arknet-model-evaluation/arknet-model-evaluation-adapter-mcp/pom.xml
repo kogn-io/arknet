@@ -11,7 +11,7 @@
     </parent>
 
     <artifactId>arknet-model-evaluation-adapter-mcp</artifactId>
-    <description>Driving adapter: exposes the analyses as MCP tools (trace_matrix, orphan_check, impact_analysis, role_usecase_matrix, term_cooccurrence, store_check) and renders their read models as text.</description>
+    <description>Driving adapter: exposes the analyses as MCP tools (trace_matrix, orphan_check, impact_analysis, role_usecase_matrix, term_cooccurrence, store_check, adr_check) and renders their read models as text.</description>
 
     <dependencies>
         <dependency>
