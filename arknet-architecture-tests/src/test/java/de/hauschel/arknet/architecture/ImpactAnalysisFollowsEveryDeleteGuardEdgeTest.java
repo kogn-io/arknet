@@ -67,10 +67,11 @@ class ImpactAnalysisFollowsEveryDeleteGuardEdgeTest {
      * and {@code skos:related} are symmetric "see also" links: following them would make every
      * related resource reachable from every other one ({@code TraceabilityGraph}'s javadoc on
      * {@code DEPENDENT_EDGE_PREDICATES} says so for {@code relatedTo}). {@code skos:broader} is
-     * directed; whether a changed broader term reports its narrower terms as affected is not decided,
-     * and no delete path of the typed term core blocked on it - the guard of {@code submit} does since
-     * it derives its edges from the shapes. Listed here so the gap stays visible instead of turning
-     * the check off.
+     * directed. The delete guard blocks on it (the former typed term core did so too, at v0.13.0,
+     * and so does the guard of {@code submit}, which derives its edges from the shapes), but
+     * impact analysis does not follow it; whether a changed broader term should report its narrower
+     * terms as affected is an open question. Listed here so the gap stays visible instead of
+     * turning the check off.
      */
     private static final Set<String> NOT_TRAVERSED = Set.of(
             "https://w3id.org/arknet/architecture#relatedTo",
