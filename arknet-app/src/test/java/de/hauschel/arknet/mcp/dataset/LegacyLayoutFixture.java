@@ -3,6 +3,8 @@
 
 package de.hauschel.arknet.mcp.dataset;
 
+import de.hauschel.arknet.kernel.ProjectId;
+import de.hauschel.arknet.mcp.SubmitSeed;
 import de.hauschel.arknet.persistence.ArkarchVocabulary;
 import de.hauschel.arknet.persistence.ArkdddVocabulary;
 import de.hauschel.arknet.persistence.ArkprocVocabulary;
@@ -42,7 +44,8 @@ import java.util.stream.Collectors;
  * versioned one - only the graph and the child IRIs differ (compare the adapters on the commit
  * before the funnel switch). That covers what those paths produce, not every form an older version
  * wrote or a store-first edit left behind; those are frozen as hand-written triples in
- * {@link #legacyOnlyForms()}. The rest is written through this version's services and then rewritten: every resource
+ * {@link #legacyOnlyForms()}. The rest is written through this version's {@code submit}
+ * ({@link #writeModel}) and then rewritten: every resource
  * moves into the named graph of its component, every child fragment {@code <resource>#<kind>-<id>}
  * becomes an opaque {@code urn:uuid:} IRI of its own, the library's version graphs and the
  * retained codes are dropped, and a provenance graph with one revision and head per resource is
@@ -71,6 +74,71 @@ final class LegacyLayoutFixture {
             .collect(Collectors.toUnmodifiableMap(Map.Entry::getValue, Map.Entry::getKey));
 
     private final RDF rdf = new SimpleRdf();
+
+    /**
+     * Writes one resource of every type, with every child kind, through {@code submit}, one resource
+     * per document so the codes are assigned in this order: TERM-1, TERM-2, ACTOR-1, ROLE-1, TCON-1,
+     * FR-1, NFR-1, FR-2 (deleted again), UC1, UC2, BC-1, BC-2, the relationship from BC-1 to BC-2 and
+     * ADR-1 - thirteen living resources.
+     *
+     * @param seed    submit over the dataset lifecycle of the store
+     * @param project the project whose dataset is written
+     */
+    static void writeModel(SubmitSeed seed, ProjectId project) {
+        seed.create(project, "a skos:Concept ; skos:prefLabel \"Order\"@en ;"
+                + " skos:definition \"A customer's request to buy.\"@en");
+        seed.create(project, "a skos:Concept ; skos:prefLabel \"Orderline\"@en ;"
+                + " skos:definition \"One item of an order.\"@en ; skos:broader <TERM-1>");
+        seed.create(project, "a arkact:HumanActor ; arknet:name \"Customer\"@en ;"
+                + " arknet:description \"Buys things.\"@en");
+        seed.create(project, "a arkact:Role ; arknet:name \"Buyer\"@en ; arknet:description \"Places orders.\"@en ;"
+                + " arkact:filledBy <ACTOR-1>");
+        seed.create(project, "a arkreq:TechnicalConstraint ; dcterms:title \"Runs on the JVM\"@en ;"
+                + " arkreq:statement \"The system runs on Java 25.\"@en");
+        seed.create(project, "a arkreq:FunctionalRequirement ; dcterms:title \"Customer places an order\"@en ;"
+                + " dcterms:description \"The system shall let a customer place an order.\"@en ;"
+                + " arkreq:rationale \"Core business.\"@en ; arkreq:priority arkreq:MustHave ;"
+                + " arkreq:usesTerm <TERM-1> ; oslc_rm:constrainedBy <TCON-1> ;"
+                + " arkreq:acceptanceCriterion [ arknet:position 1 ; arkreq:criterionText \"An order is placed\"@en ] ,"
+                + " [ arknet:position 2 ; arkreq:criterionText \"The order is confirmed\"@en ]");
+        seed.create(project, "a arkreq:NonFunctionalRequirement ; dcterms:title \"Fast checkout\"@en ;"
+                + " dcterms:description \"Checkout completes quickly.\"@en ; arkreq:priority arkreq:ShouldHave ;"
+                + " arkreq:qualityCategory \"performance\" ;"
+                + " arkreq:acceptanceCriterion [ arknet:position 1 ; arkreq:criterionText \"Checkout under two seconds\"@en ]");
+        seed.create(project, "a arkreq:FunctionalRequirement ; dcterms:title \"Discarded\"@en ;"
+                + " dcterms:description \"Removed again.\"@en ;"
+                + " arkreq:acceptanceCriterion [ arknet:position 1 ; arkreq:criterionText \"Removed\"@en ]");
+        seed.submit(project, "[] a arkres:Delete ; arkres:object <FR-2> .\n");
+        seed.create(project, "a arkreq:UseCase ; dcterms:title \"Place order\"@en ;"
+                + " arkreq:goal \"Customer places an order\"@en ; arkreq:primaryRole <ROLE-1> ;"
+                + " arkreq:precondition \"Logged in\"@en ; arkreq:postcondition \"Order stored\"@en ;"
+                + " arkreq:usesTerm <TERM-1> ; oslc_rm:satisfies <FR-1> ;"
+                + " arkreq:mainStep [ arknet:position 1 ; arkreq:stepText \"Customer selects items\"@en ;"
+                + " arkreq:realises <FR-1> ] , [ arknet:position 2 ; arkreq:stepText \"Customer confirms\"@en ] ;"
+                + " arkreq:extensionStep [ arknet:position 1 ; arkreq:stepText \"1a. Item out of stock\"@en ] ,"
+                + " [ arknet:position 2 ; arkreq:stepText \"2a. Payment fails\"@en ]");
+        seed.create(project, "a arkreq:UseCase ; dcterms:title \"Cancel order\"@en ;"
+                + " arkreq:goal \"Customer cancels an order\"@en ; arkreq:primaryRole <ROLE-1> ;"
+                + " arkreq:mainStep [ arknet:position 1 ; arkreq:stepText \"Customer cancels\"@en ]");
+        seed.create(project, "a arkddd:BoundedContext ; arknet:name \"Ordering\"@en ;"
+                + " arkddd:domainVision \"Takes orders.\"@en ; arkddd:subdomainType arkddd:CoreDomain ;"
+                + " arkddd:ubiquitousLanguageTerm <TERM-1>");
+        seed.create(project, "a arkddd:BoundedContext ; arknet:name \"Billing\"@en ;"
+                + " arkddd:domainVision \"Bills orders.\"@en");
+        seed.create(project, "a arkddd:ContextRelationship ; arkddd:upstream <BC-1> ; arkddd:downstream <BC-2> ;"
+                + " arkddd:relationshipType arkddd:CustomerSupplier");
+        seed.create(project, "a arkarch:ADR ; arknet:name \"Use a triple store\"@en ; arkarch:status arkarch:Proposed ;"
+                + " arkarch:context \"We need a graph.\"@en ; arkarch:decision \"We store the model as RDF.\"@en ;"
+                + " arkarch:addressesRequirement <FR-1> ; arkarch:affectsContext <BC-1> ; arkarch:usesTerm <TERM-1> ;"
+                + " arkarch:consequence [ arknet:position 1 ; arkarch:statement \"Queries are flexible.\"@en ;"
+                + " arkarch:consequenceType arkarch:Positive ] ,"
+                + " [ arknet:position 2 ; arkarch:statement \"A new technology to learn.\"@en ;"
+                + " arkarch:consequenceType arkarch:Negative ] ;"
+                + " arkarch:consideredOption [ arknet:position 1 ; arknet:name \"RDF store\"@en ;"
+                + " arkarch:rationale \"Fits the graph.\"@en ; arkarch:outcome arkarch:Chosen ] ,"
+                + " [ arknet:position 2 ; arknet:name \"Relational\"@en ;"
+                + " arkarch:rationale \"Joins get heavy.\"@en ; arkarch:outcome arkarch:OptionRejected ]");
+    }
 
     /**
      * Rewrites the content graph of {@code dataset} into the earlier layout.

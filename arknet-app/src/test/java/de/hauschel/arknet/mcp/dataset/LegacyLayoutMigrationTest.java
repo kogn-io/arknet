@@ -6,28 +6,12 @@ package de.hauschel.arknet.mcp.dataset;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import de.hauschel.arknet.actor.application.ActorService;
-import de.hauschel.arknet.actor.application.RoleService;
-import de.hauschel.arknet.actor.application.port.in.AddActor.NewActor;
-import de.hauschel.arknet.actor.application.port.in.AddRole.NewRole;
-import de.hauschel.arknet.actor.application.port.in.RoleDetail;
-import de.hauschel.arknet.actor.domain.Actor;
-import de.hauschel.arknet.actor.domain.ActorType;
-import de.hauschel.arknet.adr.application.AdrService;
-import de.hauschel.arknet.adr.application.port.in.AddAdr.NewAdr;
-import de.hauschel.arknet.adr.domain.ConsequenceType;
-import de.hauschel.arknet.adr.domain.NewConsequence;
-import de.hauschel.arknet.adr.domain.NewConsideredOption;
-import de.hauschel.arknet.adr.domain.OptionOutcome;
-import de.hauschel.arknet.bc.application.BoundedContextService;
-import de.hauschel.arknet.bc.application.port.in.AddBoundedContext.NewBoundedContext;
-import de.hauschel.arknet.bc.domain.BoundedContext;
-import de.hauschel.arknet.bc.domain.RelationshipType;
-import de.hauschel.arknet.bc.domain.Subdomain;
-import de.hauschel.arknet.dm.shared.TermCode;
 import de.hauschel.arknet.kernel.DisplayLocale;
 import de.hauschel.arknet.kernel.ProjectId;
 import de.hauschel.arknet.mcp.ArknetMcpConfiguration;
+import de.hauschel.arknet.mcp.SubmitSeed;
+import de.hauschel.arknet.analysis.adapter.mcp.StoreCheckMcpTools;
+import de.hauschel.arknet.analysis.adapter.mcp.TraceabilityMcpTools;
 import de.hauschel.arknet.persistence.ContentGraph;
 import de.hauschel.arknet.persistence.SchemaMigration;
 import de.hauschel.arknet.persistence.SchemaMigrationReport;
@@ -35,39 +19,19 @@ import de.hauschel.arknet.persistence.SchemaMigrationStep;
 import de.hauschel.arknet.persistence.SchemaMigrationSteps;
 import de.hauschel.arknet.persistence.StorageFolderBackup;
 import de.hauschel.arknet.persistence.VersionedWriteFunnel;
-import de.hauschel.arknet.pr.shared.RequirementCode;
-import de.hauschel.arknet.req.adapter.kogniordf.KognioRdfRequirementRepositoryFactory;
-import de.hauschel.arknet.req.application.ConstraintService;
-import de.hauschel.arknet.req.application.RequirementService;
-import de.hauschel.arknet.req.application.port.in.AddConstraint.NewConstraint;
-import de.hauschel.arknet.req.application.port.in.AddRequirement.NewRequirement;
-import de.hauschel.arknet.req.domain.AcceptanceCriterionTextPatch;
-import de.hauschel.arknet.req.domain.Constraint;
-import de.hauschel.arknet.req.domain.ConstraintType;
-import de.hauschel.arknet.req.domain.MissingAcceptanceCriteriaException;
-import de.hauschel.arknet.req.domain.Priority;
-import de.hauschel.arknet.req.domain.Requirement;
-import de.hauschel.arknet.req.domain.RequirementType;
-import de.hauschel.arknet.uc.application.UseCaseService;
-import de.hauschel.arknet.uc.application.port.in.AddUseCase.NewStep;
-import de.hauschel.arknet.uc.application.port.in.AddUseCase.NewUseCase;
-import de.hauschel.arknet.uc.domain.UseCase;
-import de.hauschel.arknet.analysis.adapter.mcp.StoreCheckMcpTools;
-import de.hauschel.arknet.analysis.adapter.mcp.TraceabilityMcpTools;
-import de.hauschel.arknet.report.adapter.mcp.StoreReportTools;
-import de.hauschel.arknet.resource.adapter.kogniordf.KognioRdfResourceRepositoryFactory;
-import de.hauschel.arknet.resource.adapter.mcp.ResourceReadMcpTools;
 import de.hauschel.arknet.prj.application.ProjectService;
 import de.hauschel.arknet.prj.domain.Anchor;
 import de.hauschel.arknet.prj.domain.AnchorType;
-import de.hauschel.arknet.uc.application.port.in.UpdateUseCase.UseCaseCorrection;
-import de.hauschel.arknet.uc.domain.MissingPrimaryRoleException;
-import de.hauschel.arknet.uc.domain.RoleRef;
-import de.hauschel.arknet.uc.domain.Step;
-import de.hauschel.arknet.uc.domain.UseCaseCode;
-import de.hauschel.arknet.ul.application.TermService;
-import de.hauschel.arknet.ul.application.port.in.AddTerm.NewTerm;
-import de.hauschel.arknet.ul.domain.Term;
+import de.hauschel.arknet.report.adapter.mcp.StoreReportTools;
+import de.hauschel.arknet.resource.adapter.kogniordf.KognioRdfResourceRepositoryFactory;
+import de.hauschel.arknet.resource.adapter.mcp.ResourceReadMcpTools;
+import de.hauschel.arknet.resource.application.ReadService;
+import de.hauschel.arknet.resource.application.port.in.ListedResource;
+import de.hauschel.arknet.resource.application.port.in.RenderedField;
+import de.hauschel.arknet.resource.application.port.in.RenderedResource;
+import de.hauschel.arknet.resource.application.port.in.RenderedValue;
+import de.hauschel.arknet.resource.application.port.in.ResourceReading;
+import de.hauschel.arknet.resource.domain.SubmitRejectedException;
 import io.kogn.rdf.dataset.hosting.DatasetHandle;
 import io.kogn.rdf.dataset.hosting.DatasetId;
 import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
@@ -79,9 +43,12 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.function.Consumer;
@@ -93,20 +60,34 @@ import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.ApplicationContext;
 
 /**
- * The startup migration of the earlier storage layout, against the real store under a
- * {@link TempDir}: a model with every resource type and every child kind is written through this
- * version's services, rewritten into the earlier layout by {@link LegacyLayoutFixture}, and then
- * migrated - by the daemon's own composition root where the promise concerns what a tool sees, by
- * {@link LegacyLayoutMigration} directly where it concerns the report.
+ * Step {@code 0000-legacy-layout} of the schema migration against the real store under a
+ * {@link TempDir}: a model with every resource type and every child kind is written through
+ * {@code submit}, rewritten into the earlier layout by {@link LegacyLayoutFixture}, and then migrated
+ * by {@link LegacyLayoutRun} - step 0000, with step {@code 0900-vocabulary-renames} where the end
+ * state is read in the current vocabulary. The migrated store is read and written through the generic
+ * read path and {@code submit} over the unguarded lifecycle.
+ *
+ * <p>The migration never runs every step the daemon's classpath names: the steps between 0000 and
+ * 0900 belong to components that retire them. Where a promise concerns what a daemon tool shows,
+ * the dataset is first migrated by 0000 and 0900 and then recorded as having run every other step
+ * the classpath index names, running or retired ({@link #migrateForTheDaemon}) - the state a dataset
+ * migrated by an earlier daemon has, so the daemon opens it without a migration of its own.</p>
  */
 class LegacyLayoutMigrationTest {
 
     private static final ProjectId PROJECT = new ProjectId("legacy-migration");
     private static final DatasetId DATASET = new DatasetId(PROJECT.value());
     private static final String EN = "en";
+    private static final DisplayLocale ENGLISH = new DisplayLocale(Locale.ENGLISH, Locale.ENGLISH);
     private static final String GERMAN_TITLE = "Kunde gibt eine Bestellung auf";
     /** The datatype suffix N-Triples gives a plain, untagged literal. */
     private static final String XSD_STRING = "^^<http://www.w3.org/2001/XMLSchema#string>";
+    private static final String REQ = "https://w3id.org/arknet/requirements#";
+    /** The codes of the model {@link LegacyLayoutFixture#writeModel} writes, the relationship has none. */
+    private static final List<String> CODES = List.of("FR-1", "NFR-1", "TCON-1", "UC1", "UC2", "TERM-1", "TERM-2",
+            "BC-1", "BC-2", "ADR-1", "ACTOR-1", "ROLE-1");
+    /** A child IRI's opaque id, which step 0000 mints anew: {@code #<kind>-<id>}. */
+    private static final String CHILD_ID = "(#[A-Za-z]+)-[A-Za-z0-9-]+";
 
     @TempDir
     Path storageDir;
@@ -114,31 +95,32 @@ class LegacyLayoutMigrationTest {
     private final ApplicationContextRunner contextRunner = new ApplicationContextRunner()
             .withUserConfiguration(ArknetMcpConfiguration.class);
 
-    /** What the services read before the store was rewritten into the earlier layout. */
-    private record Model(Map<String, Object> byCode, String requirementIri, String untaggedUseCaseIri) {
+    /** What the read path showed before the store was rewritten into the earlier layout. */
+    private record Model(Map<String, String> byCode, String requirementIri, String untaggedUseCaseIri) {
     }
 
     @Test
-    void everyServiceReadsTheSameContentAfterTheMigrationAsBefore() {
+    void everyResourceReadsTheSameContentAfterTheMigrationAsBefore() {
         Model before = legacyStore();
 
-        inDaemon(context -> {
-            Map<String, Object> after = readAll(context);
+        withRaw(raw -> {
+            migrate(raw, vocabularyRenames());
+            Map<String, String> after = readAll(raw);
             assertThat(after.keySet()).isEqualTo(before.byCode().keySet());
             before.byCode().forEach((code, resource) -> {
                 if (!code.equals("UC2")) {
                     assertThat(after.get(code)).as(code).isEqualTo(resource);
                 }
             });
-            Requirement german = context.getBean(RequirementService.class)
-                    .get(PROJECT, new RequirementCode("FR-1"), "de").orElseThrow();
-            assertThat(german.title()).isEqualTo(GERMAN_TITLE);
+            assertThat(found(raw, "FR-1", "de").label()).hasValueSatisfying(
+                    title -> assertThat(title.text()).isEqualTo(GERMAN_TITLE));
         });
     }
 
     @Test
     void noOldGraphIsLeftAndTheGuardHandsTheDatasetOut() {
         legacyStore();
+        migrateForTheDaemon();
 
         inDaemon(context -> {
             try (DatasetHandle handle = context.getBean(DatasetLifecycle.class).acquire(DATASET)) {
@@ -151,9 +133,10 @@ class LegacyLayoutMigrationTest {
     void everyResourceIsPublishedExactlyOnceAndTakesARegularUpdate() {
         legacyStore();
 
-        inDaemon(context -> {
-            VersionedWriteFunnel funnel = context.getBean("requirementsWriteFunnel", VersionedWriteFunnel.class);
-            List<String> resources = resourceIris(context.getBean(DatasetLifecycle.class));
+        withRaw(raw -> {
+            migrate(raw, vocabularyRenames());
+            VersionedWriteFunnel funnel = funnel(raw);
+            List<String> resources = resourceIris(raw);
             assertThat(resources).hasSize(13);
             for (String resource : resources) {
                 assertThat(funnel.history(DATASET, resource)).as(resource).hasSize(1);
@@ -161,10 +144,12 @@ class LegacyLayoutMigrationTest {
                         .isEqualTo(PublishState.PUBLISHED_UNCHANGED);
             }
 
-            Requirement linked = context.getBean(RequirementService.class)
-                    .linkTerm(PROJECT, new RequirementCode("FR-1"), "TERM-2", EN);
-            assertThat(linked.usesTerms()).hasSize(2);
-            assertThat(funnel.history(DATASET, linked.id().value().value())).hasSize(2);
+            new SubmitSeed(raw).submit(PROJECT, "[] a arkres:AddTo ; arkres:object <FR-1> ;"
+                    + " arkres:field arkreq:usesTerm ; arkres:value <TERM-2> .\n");
+
+            RenderedResource linked = found(raw, "FR-1", EN);
+            assertThat(values(linked, REQ + "usesTerm")).hasSize(2);
+            assertThat(funnel.history(DATASET, linked.iri())).hasSize(2);
         });
     }
 
@@ -172,11 +157,14 @@ class LegacyLayoutMigrationTest {
     void aCodeDeletedUnderTheEarlierLayoutIsNotHandedOutAgain() {
         legacyStore();
 
-        inDaemon(context -> {
-            Requirement next = context.getBean(RequirementService.class).add(PROJECT,
-                    new NewRequirement("Another", "Another requirement.", null, RequirementType.FUNCTIONAL, null,
-                            null, List.of("It exists"), EN, List.of()), EN);
-            assertThat(next.code().value()).isEqualTo("FR-4");
+        withRaw(raw -> {
+            migrate(raw, vocabularyRenames());
+
+            String next = new SubmitSeed(raw).create(PROJECT, "a arkreq:FunctionalRequirement ;"
+                    + " dcterms:title \"Another\"@en ; dcterms:description \"Another requirement.\"@en ;"
+                    + " arkreq:acceptanceCriterion [ arknet:position 1 ; arkreq:criterionText \"It exists\"@en ]");
+
+            assertThat(next).isEqualTo("FR-4");
         });
     }
 
@@ -188,7 +176,8 @@ class LegacyLayoutMigrationTest {
     @Test
     void aCodeDeletedUnderTheEarlierLayoutAnswersWithADeletionRecord() throws Exception {
         legacyStore();
-        Path anchor = java.nio.file.Files.createDirectories(storageDir.resolve("anchor"));
+        migrateForTheDaemon();
+        Path anchor = Files.createDirectories(storageDir.resolve("anchor"));
 
         contextRunner.withPropertyValues("arknet.rdf.storage=" + storageDir).run(context -> {
             assertThat(context).hasNotFailed();
@@ -215,18 +204,23 @@ class LegacyLayoutMigrationTest {
     void aLegacyUseCaseWithUntaggedLiteralsTakesAnEdgeOnlyChange() {
         legacyStore();
 
-        inDaemon(context -> {
-            UseCase linked = context.getBean(UseCaseService.class)
-                    .linkTerm(PROJECT, new de.hauschel.arknet.uc.domain.UseCaseCode("UC2"), "TERM-2", EN);
-            assertThat(linked.title()).isEqualTo("Cancel order");
+        withRaw(raw -> {
+            migrate(raw, vocabularyRenames());
+
+            new SubmitSeed(raw).submit(PROJECT, "[] a arkres:AddTo ; arkres:object <UC2> ;"
+                    + " arkres:field arkreq:usesTerm ; arkres:value <TERM-2> .\n");
+
+            RenderedResource linked = found(raw, "UC2", EN);
+            assertThat(linked.label()).hasValueSatisfying(title -> assertThat(title.text()).isEqualTo("Cancel order"));
+            assertThat(values(linked, REQ + "usesTerm")).hasSize(1);
         });
     }
 
     @Test
     void aBlankNodeEdgeIsDroppedAndListedInTheReport() {
         Model before = legacyStore();
-        DatasetLifecycle raw = KognioRdfRequirementRepositoryFactory.persistentLifecycle(storageDir);
-        try {
+
+        withRaw(raw -> {
             LegacyLayoutRun run = migrate(raw);
             LegacyLayoutMigrationReport report = run.moved();
 
@@ -234,7 +228,7 @@ class LegacyLayoutMigrationTest {
             assertThat(report.droppedEdges()).singleElement().satisfies(edge -> {
                 assertThat(edge.subject()).isEqualTo(before.requirementIri());
                 assertThat(edge.code()).isEqualTo("FR-1");
-                assertThat(edge.property()).isEqualTo("https://w3id.org/arknet/requirements#usesTerm");
+                assertThat(edge.property()).isEqualTo(REQ + "usesTerm");
                 assertThat(edge.reason()).isEqualTo(LegacyLayoutMigrationReport.DropReason.BLANK_NODE);
             });
             assertThat(report.retainedCodes()).containsExactly("FR-3");
@@ -244,9 +238,7 @@ class LegacyLayoutMigrationTest {
                     .containsEntry("actor", 1).containsEntry("role", 1).containsEntry("constraint", 1);
             assertThat(report.droppedSubjects()).anySatisfy(subject -> assertThat(subject).startsWith("_:"))
                     .anySatisfy(subject -> assertThat(subject).contains("model/glossary"));
-        } finally {
-            raw.shutDownAll();
-        }
+        });
     }
 
     /**
@@ -257,8 +249,8 @@ class LegacyLayoutMigrationTest {
     @Test
     void stepZeroAndALaterStepRunInOneStartWithOneBackupAndOneReport() {
         legacyStore();
-        DatasetLifecycle raw = KognioRdfRequirementRepositoryFactory.persistentLifecycle(storageDir);
-        try {
+
+        withRaw(raw -> {
             LegacyLayoutRun run = migrate(raw, new FixtureCountingStep());
 
             assertThat(run.outcome()).isEqualTo(SchemaMigrationReport.Outcome.MIGRATED);
@@ -272,25 +264,20 @@ class LegacyLayoutMigrationTest {
                         .containsExactly(LegacyLayoutMigration.ID, FixtureCountingStep.ID);
                 assertThat(holdsLegacyLayout(handle)).isFalse();
             }
-            VersionedWriteFunnel funnel = new VersionedWriteFunnel(raw, KognioRdfResourceRepositoryFactory.gate(
-                    new DisplayLocale(Locale.ENGLISH, Locale.ENGLISH)), ContentGraph.GRAPH_IRI,
-                    VersionedWriteFunnel.DEFAULT_WRITE_CONFLICT);
+            VersionedWriteFunnel funnel = funnel(raw);
             for (String resource : run.schema().changedResources()) {
                 assertThat(funnel.history(DATASET, resource)).as(resource).singleElement()
                         .satisfies(entry -> assertThat(entry.comment()).contains(SchemaMigration.MIGRATION_COMMENT_PREFIX
                                 + LegacyLayoutMigration.ID + ", " + FixtureCountingStep.ID));
             }
-            Path datasetBackups = storageDir.resolve(StorageFolderBackup.BACKUP_DIRECTORY)
-                    .resolve(StorageFolderBackup.directoryName(DATASET));
+            Path datasetBackups = datasetBackups();
             assertThat(countEntries(datasetBackups)).isEqualTo(1);
 
             LegacyLayoutRun second = migrate(raw, new FixtureCountingStep());
 
             assertThat(second.outcome()).isEqualTo(SchemaMigrationReport.Outcome.NOT_NEEDED);
             assertThat(countEntries(datasetBackups)).isEqualTo(1);
-        } finally {
-            raw.shutDownAll();
-        }
+        });
     }
 
     /** A later fixture step: counts the requirements step 0 moved into the working copy. */
@@ -318,8 +305,8 @@ class LegacyLayoutMigrationTest {
     @Test
     void aSecondRunFindsNothingToDoAndChangesNothing() {
         legacyStore();
-        DatasetLifecycle raw = KognioRdfRequirementRepositoryFactory.persistentLifecycle(storageDir);
-        try {
+
+        withRaw(raw -> {
             migrate(raw);
             long migrated = tripleCount(raw, DATASET);
 
@@ -327,16 +314,14 @@ class LegacyLayoutMigrationTest {
 
             assertThat(second.outcome()).isEqualTo(SchemaMigrationReport.Outcome.NOT_NEEDED);
             assertThat(tripleCount(raw, DATASET)).isEqualTo(migrated);
-        } finally {
-            raw.shutDownAll();
-        }
+        });
     }
 
     @Test
     void aTechnicalFailureRollsTheWholeDatasetBack() {
         Model before = legacyStore();
-        DatasetLifecycle raw = KognioRdfRequirementRepositoryFactory.persistentLifecycle(storageDir);
-        try {
+
+        withRaw(raw -> {
             // an intermediate build's draft next to the old graphs: the move only creates
             update(raw, DATASET, "INSERT DATA { GRAPH <" + ContentGraph.GRAPH_IRI + "> { <"
                     + before.requirementIri() + "> <http://purl.org/dc/terms/title> \"Draft\" } }");
@@ -350,9 +335,7 @@ class LegacyLayoutMigrationTest {
             try (DatasetHandle handle = raw.acquire(DATASET)) {
                 assertThat(holdsLegacyLayout(handle)).isTrue();
             }
-        } finally {
-            raw.shutDownAll();
-        }
+        });
     }
 
     /**
@@ -363,8 +346,8 @@ class LegacyLayoutMigrationTest {
     @Test
     void recordsTheCurrentGateRejectsAreCarriedOverListedAndTheRestMigratesNormally() {
         Model before = legacyStoreWithLegacyOnlyForms();
-        DatasetLifecycle raw = KognioRdfRequirementRepositoryFactory.persistentLifecycle(storageDir);
-        try {
+
+        withRaw(raw -> {
             LegacyLayoutRun run = migrate(raw, vocabularyRenames());
             LegacyLayoutMigrationReport report = run.moved();
 
@@ -388,32 +371,27 @@ class LegacyLayoutMigrationTest {
                     .anySatisfy(line -> assertThat(line).startsWith("FR-13 (")
                             .contains("1. \"" + LegacyLayoutFixture.TAGGED_CRITERION_TEXT + "\"@de"));
             assertThat(report.droppedEdges()).noneSatisfy(edge -> assertThat(edge.property())
-                    .isEqualTo("https://w3id.org/arknet/requirements#acceptanceCriterion"));
+                    .isEqualTo(REQ + "acceptanceCriterion"));
             assertThat(report.droppedEdges()).filteredOn(edge -> "UC9".equals(edge.code()))
                     .extracting(LegacyLayoutMigrationReport.DroppedEdge::property)
-                    .containsExactlyInAnyOrder("https://w3id.org/arknet/requirements#primaryActor",
-                            "https://w3id.org/arknet/requirements#supportingActor");
+                    .containsExactlyInAnyOrder(REQ + "primaryActor", REQ + "supportingActor");
             assertThat(report.droppedEdges()).filteredOn(edge -> "UC9".equals(edge.code())).allSatisfy(edge -> {
                 assertThat(edge.reason()).isEqualTo(LegacyLayoutMigrationReport.DropReason.RETIRED_PROPERTY);
                 assertThat(edge.value()).isEqualTo("<" + LegacyLayoutFixture.LEGACY_ACTOR + "> (ACTOR-9)");
                 assertThat(edge.line()).contains("retired property");
             });
-        } finally {
-            raw.shutDownAll();
-        }
 
-        inDaemon(context -> {
-            try (DatasetHandle handle = context.getBean(DatasetLifecycle.class).acquire(DATASET)) {
+            try (DatasetHandle handle = raw.acquire(DATASET)) {
                 assertThat(holdsLegacyLayout(handle)).isFalse();
             }
-            Map<String, Object> after = readAll(context);
+            Map<String, String> after = readAll(raw);
             before.byCode().forEach((code, resource) -> {
                 if (!code.equals("UC2")) {
                     assertThat(after.get(code)).as(code).isEqualTo(resource);
                 }
             });
-            VersionedWriteFunnel funnel = context.getBean("requirementsWriteFunnel", VersionedWriteFunnel.class);
-            for (String resource : resourceIris(context.getBean(DatasetLifecycle.class))) {
+            VersionedWriteFunnel funnel = funnel(raw);
+            for (String resource : resourceIris(raw)) {
                 assertThat(funnel.history(DATASET, resource)).as(resource).hasSize(1);
                 assertThat(funnel.publishState(DATASET, resource)).as(resource)
                         .isEqualTo(PublishState.PUBLISHED_UNCHANGED);
@@ -425,29 +403,32 @@ class LegacyLayoutMigrationTest {
     void aRecordCarriedPastTheGateIsReadableThroughGetAndList() {
         legacyStoreWithLegacyOnlyForms();
 
-        inDaemon(context -> {
-            RequirementService requirements = context.getBean(RequirementService.class);
-            Requirement withoutCriterion = requirements.get(PROJECT, new RequirementCode("FR-10"), EN).orElseThrow();
-            Requirement literalTermEdge = requirements.get(PROJECT, new RequirementCode("FR-12"), EN).orElseThrow();
+        withRaw(raw -> {
+            migrate(raw, vocabularyRenames());
+            ReadService reading = new SubmitSeed(raw).reading(ENGLISH);
 
-            // the read path shows the earlier adapter's placeholder where no criterion resource exists
-            assertThat(withoutCriterion.title()).isEqualTo("Legacy without criterion");
-            assertThat(withoutCriterion.acceptanceCriteria()).hasSize(1);
-            assertThat(withoutCriterion.acceptanceCriteria().get(0).text()).contains("Altdatensatz");
+            RenderedResource withoutCriterion = found(raw, "FR-10", EN);
+            RenderedResource literalTermEdge = found(raw, "FR-12", EN);
+            assertThat(withoutCriterion.label()).hasValueSatisfying(
+                    title -> assertThat(title.text()).isEqualTo("Legacy without criterion"));
+            assertThat(values(withoutCriterion, REQ + "acceptanceCriterion")).isEmpty();
             // a literal term edge is not a reference and is not shown as one
-            assertThat(literalTermEdge.usesTerms()).isEmpty();
-            assertThat(literalTermEdge.acceptanceCriteria().get(0).text()).isEqualTo("It is linked");
-            assertThat(requirements.list(PROJECT, EN)).extracting(found -> found.code().value())
-                    .contains("FR-10", "FR-11", "FR-12", "FR-13");
+            assertThat(values(literalTermEdge, REQ + "usesTerm")).isEmpty();
+            assertThat(values(literalTermEdge, REQ + "acceptanceCriterion")).singleElement()
+                    .asString().contains("It is linked");
+            assertThat(reading.list(PROJECT, "arkreq:FunctionalRequirement", null, EN, false, 0).resources())
+                    .extracting(ListedResource::handle).contains("FR-10", "FR-11", "FR-12", "FR-13");
 
-            // a use case without a primary role shows the placeholder role instead of vanishing
-            UseCaseService useCases = context.getBean(UseCaseService.class);
-            UseCase actorUseCase = useCases.get(PROJECT, new UseCaseCode("UC9"), EN).orElseThrow();
-            assertThat(actorUseCase.title()).isEqualTo("Legacy actor use case");
-            assertThat(actorUseCase.primaryRole()).isEqualTo(RoleRef.LEGACY_PLACEHOLDER);
-            assertThat(actorUseCase.supportingRoles()).isEmpty();
-            assertThat(actorUseCase.steps()).extracting(Step::text).containsExactly("Clerk files the order");
-            assertThat(useCases.list(PROJECT, EN)).extracting(found -> found.code().value()).contains("UC9");
+            // a use case without a primary role is still there, with its steps
+            RenderedResource actorUseCase = found(raw, "UC9", EN);
+            assertThat(actorUseCase.label()).hasValueSatisfying(
+                    title -> assertThat(title.text()).isEqualTo("Legacy actor use case"));
+            assertThat(values(actorUseCase, REQ + "primaryRole")).isEmpty();
+            assertThat(values(actorUseCase, REQ + "supportingRole")).isEmpty();
+            assertThat(values(actorUseCase, REQ + "mainStep")).singleElement()
+                    .asString().contains("Clerk files the order");
+            assertThat(reading.list(PROJECT, "arkreq:UseCase", null, EN, false, 0).resources())
+                    .extracting(ListedResource::handle).contains("UC9");
         });
     }
 
@@ -459,33 +440,30 @@ class LegacyLayoutMigrationTest {
     void aLiteralCriterionBecomesACriterionResourceWithItsTextAndTag() {
         legacyStoreWithLegacyOnlyForms();
 
-        inDaemon(context -> {
-            RequirementService requirements = context.getBean(RequirementService.class);
-            RequirementCode literal = new RequirementCode("FR-11");
-            RequirementCode tagged = new RequirementCode("FR-13");
+        withRaw(raw -> {
+            migrate(raw, vocabularyRenames());
 
-            assertThat(requirements.get(PROJECT, literal, EN).orElseThrow().acceptanceCriteria())
-                    .extracting(criterion -> criterion.text())
-                    .containsExactlyElementsOf(LegacyLayoutFixture.LITERAL_CRITERIA);
-            assertThat(requirements.get(PROJECT, tagged, "de").orElseThrow().acceptanceCriteria())
-                    .extracting(criterion -> criterion.text())
-                    .containsExactly(LegacyLayoutFixture.TAGGED_CRITERION_TEXT);
-            assertThat(criterionTexts(context.getBean(DatasetLifecycle.class), LegacyLayoutFixture.LITERAL_CRITERION))
+            assertThat(criterionTexts(raw, LegacyLayoutFixture.LITERAL_CRITERION))
                     .containsExactlyInAnyOrder("\"" + LegacyLayoutFixture.LITERAL_CRITERIA.get(0) + "\"" + XSD_STRING,
                             "\"" + LegacyLayoutFixture.LITERAL_CRITERIA.get(1) + "\"" + XSD_STRING);
-            assertThat(criterionTexts(context.getBean(DatasetLifecycle.class),
-                    LegacyLayoutFixture.TAGGED_LITERAL_CRITERION))
+            assertThat(criterionTexts(raw, LegacyLayoutFixture.TAGGED_LITERAL_CRITERION))
                     .containsExactly("\"" + LegacyLayoutFixture.TAGGED_CRITERION_TEXT + "\"@de");
+            assertThat(criterionPositions(raw, LegacyLayoutFixture.LITERAL_CRITERION)).containsExactly(
+                    "1 \"" + LegacyLayoutFixture.LITERAL_CRITERIA.get(0) + "\"" + XSD_STRING,
+                    "2 \"" + LegacyLayoutFixture.LITERAL_CRITERIA.get(1) + "\"" + XSD_STRING);
 
             // both take a regular update right away, the untagged criteria included
-            Requirement renamed = requirements.update(PROJECT, literal, "Renamed literal criterion", null, null,
-                    null, null, null, null, null, EN, EN);
-            Requirement linked = requirements.linkTerm(PROJECT, tagged, "TERM-1", EN);
-            assertThat(renamed.acceptanceCriteria()).extracting(criterion -> criterion.text())
-                    .containsExactlyElementsOf(LegacyLayoutFixture.LITERAL_CRITERIA);
-            assertThat(linked.usesTerms()).hasSize(1);
-            assertThat(criterionTexts(context.getBean(DatasetLifecycle.class),
-                    LegacyLayoutFixture.TAGGED_LITERAL_CRITERION))
+            SubmitSeed submit = new SubmitSeed(raw);
+            submit.submit(PROJECT, "[] a arkres:Update ; arkres:object <FR-11> ;"
+                    + " arkres:set [ dcterms:title \"Renamed literal criterion\"@en ] .\n");
+            submit.submit(PROJECT, "[] a arkres:AddTo ; arkres:object <FR-13> ;"
+                    + " arkres:field arkreq:usesTerm ; arkres:value <TERM-1> .\n");
+
+            assertThat(criterionTexts(raw, LegacyLayoutFixture.LITERAL_CRITERION))
+                    .containsExactlyInAnyOrder("\"" + LegacyLayoutFixture.LITERAL_CRITERIA.get(0) + "\"" + XSD_STRING,
+                            "\"" + LegacyLayoutFixture.LITERAL_CRITERIA.get(1) + "\"" + XSD_STRING);
+            assertThat(values(found(raw, "FR-13", EN), REQ + "usesTerm")).hasSize(1);
+            assertThat(criterionTexts(raw, LegacyLayoutFixture.TAGGED_LITERAL_CRITERION))
                     .containsExactly("\"" + LegacyLayoutFixture.TAGGED_CRITERION_TEXT + "\"@de");
         });
     }
@@ -497,10 +475,10 @@ class LegacyLayoutMigrationTest {
     @Test
     void aLiteralCriterionNextToACriterionResourceIsPlacedAfterIt() {
         legacyStore();
-        DatasetLifecycle raw = KognioRdfRequirementRepositoryFactory.persistentLifecycle(storageDir);
-        try {
+
+        withRaw(raw -> {
             update(raw, DATASET, LegacyLayoutFixture.mixedCriterionForm());
-            LegacyLayoutRun run = migrate(raw);
+            LegacyLayoutRun run = migrate(raw, vocabularyRenames());
             LegacyLayoutMigrationReport report = run.moved();
 
             assertThat(run.outcome()).isEqualTo(SchemaMigrationReport.Outcome.MIGRATED);
@@ -511,56 +489,51 @@ class LegacyLayoutMigrationTest {
             assertThat(criterionPositions(raw, LegacyLayoutFixture.MIXED_CRITERION)).containsExactly(
                     "1 \"" + LegacyLayoutFixture.MIXED_RESOURCE_CRITERION_TEXT + "\"@en",
                     "2 \"" + LegacyLayoutFixture.MIXED_LITERAL_CRITERION_TEXT + "\"" + XSD_STRING);
-        } finally {
-            raw.shutDownAll();
-        }
-
-        inDaemon(context -> assertThat(context.getBean(RequirementService.class)
-                .get(PROJECT, new RequirementCode("FR-14"), EN).orElseThrow().acceptanceCriteria())
-                .extracting(criterion -> criterion.text())
-                .containsExactly(LegacyLayoutFixture.MIXED_RESOURCE_CRITERION_TEXT,
-                        LegacyLayoutFixture.MIXED_LITERAL_CRITERION_TEXT));
+            assertThat(values(found(raw, "FR-14", EN), REQ + "acceptanceCriterion")).hasSize(2);
+        });
     }
 
     @Test
     void anUpdateClosingTheGapRepairsACarriedRecordAndOneLeavingItOpenIsRejected() {
         legacyStoreWithLegacyOnlyForms();
 
-        inDaemon(context -> {
-            RequirementService requirements = context.getBean(RequirementService.class);
-            VersionedWriteFunnel funnel = context.getBean("requirementsWriteFunnel", VersionedWriteFunnel.class);
-            RequirementCode requirement = new RequirementCode("FR-10");
-            assertThatThrownBy(() -> requirements.linkTerm(PROJECT, requirement, "TERM-1", EN))
-                    .isInstanceOf(MissingAcceptanceCriteriaException.class)
-                    .hasMessageContaining("FR-10")
-                    .hasMessageContaining("placeholder");
+        withRaw(raw -> {
+            migrate(raw, vocabularyRenames());
+            SubmitSeed submit = new SubmitSeed(raw);
+            VersionedWriteFunnel funnel = funnel(raw);
+            String linkFr10 = "[] a arkres:AddTo ; arkres:object <FR-10> ;"
+                    + " arkres:field arkreq:usesTerm ; arkres:value <TERM-1> .\n";
+            assertThatThrownBy(() -> submit.submit(PROJECT, linkFr10))
+                    .isInstanceOf(SubmitRejectedException.class)
+                    .hasMessageContaining("acceptanceCriterion");
 
-            Requirement repaired = requirements.update(PROJECT, requirement, null, null, null, null,
-                    List.of(new AcceptanceCriterionTextPatch(1, "An order shows up")), null, null, null, EN, EN);
+            submit.submit(PROJECT, "[] a arkres:AddTo ; arkres:object <FR-10> ; arkres:field arkreq:acceptanceCriterion ;"
+                    + " arkres:value [ arknet:position 1 ; arkreq:criterionText \"An order shows up\"@en ] .\n");
+            submit.submit(PROJECT, linkFr10);
 
-            assertThat(repaired.acceptanceCriteria()).extracting(criterion -> criterion.text())
-                    .containsExactly("An order shows up");
-            Requirement linked = requirements.linkTerm(PROJECT, requirement, "TERM-1", EN);
-            assertThat(linked.usesTerms()).hasSize(1);
-            assertThat(funnel.history(DATASET, linked.id().value().value())).hasSize(3);
+            RenderedResource repaired = found(raw, "FR-10", EN);
+            assertThat(values(repaired, REQ + "acceptanceCriterion")).singleElement()
+                    .asString().contains("An order shows up");
+            assertThat(values(repaired, REQ + "usesTerm")).hasSize(1);
+            assertThat(funnel.history(DATASET, repaired.iri())).hasSize(3);
 
-            UseCaseService useCases = context.getBean(UseCaseService.class);
-            UseCaseCode useCase = new UseCaseCode("UC9");
-            assertThatThrownBy(() -> useCases.linkTerm(PROJECT, useCase, "TERM-1", EN))
-                    .isInstanceOf(MissingPrimaryRoleException.class)
-                    .hasMessageContaining("UC9")
+            String linkUc9 = "[] a arkres:AddTo ; arkres:object <UC9> ;"
+                    + " arkres:field arkreq:usesTerm ; arkres:value <TERM-1> .\n";
+            assertThatThrownBy(() -> submit.submit(PROJECT, linkUc9))
+                    .isInstanceOf(SubmitRejectedException.class)
                     .hasMessageContaining("primaryRole");
-            assertThatThrownBy(() -> useCases.update(PROJECT, useCase,
-                    UseCaseCorrection.builder().title("Still without a role").build(), EN))
-                    .isInstanceOf(MissingPrimaryRoleException.class);
+            assertThatThrownBy(() -> submit.submit(PROJECT, "[] a arkres:Update ; arkres:object <UC9> ;"
+                    + " arkres:set [ dcterms:title \"Still without a role\"@en ] .\n"))
+                    .isInstanceOf(SubmitRejectedException.class);
 
-            UseCase withRole = useCases.update(PROJECT, useCase,
-                    UseCaseCorrection.builder().primaryRole("ROLE-1").build(), EN);
+            submit.submit(PROJECT, "[] a arkres:Update ; arkres:object <UC9> ;"
+                    + " arkres:set [ arkreq:primaryRole <ROLE-1> ] .\n");
+            submit.submit(PROJECT, linkUc9);
 
-            assertThat(withRole.primaryRole()).isNotEqualTo(RoleRef.LEGACY_PLACEHOLDER);
-            UseCase linkedUseCase = useCases.linkTerm(PROJECT, useCase, "TERM-1", EN);
-            assertThat(linkedUseCase.usesTerms()).hasSize(1);
-            assertThat(funnel.history(DATASET, linkedUseCase.id().value().value())).hasSize(3);
+            RenderedResource withRole = found(raw, "UC9", EN);
+            assertThat(values(withRole, REQ + "primaryRole")).hasSize(1);
+            assertThat(values(withRole, REQ + "usesTerm")).hasSize(1);
+            assertThat(funnel.history(DATASET, withRole.iri())).hasSize(3);
         });
     }
 
@@ -571,7 +544,8 @@ class LegacyLayoutMigrationTest {
     @Test
     void theAnalysisAndReportToolsReadACarriedRecordAndItCanBeDeleted() throws Exception {
         legacyStoreWithLegacyOnlyForms();
-        Path anchor = java.nio.file.Files.createDirectories(storageDir.resolve("anchor"));
+        migrateForTheDaemon();
+        Path anchor = Files.createDirectories(storageDir.resolve("anchor"));
         Path reports = storageDir.resolve("reports");
 
         contextRunner.withPropertyValues("arknet.rdf.storage=" + storageDir, "arknet.report.dir=" + reports)
@@ -591,9 +565,10 @@ class LegacyLayoutMigrationTest {
                             .contains("FR-11 \"Legacy literal criterion\"");
                     assertThat(overview).contains("FR-10").contains("UC9");
 
-                    UseCaseService useCases = context.getBean(UseCaseService.class);
-                    useCases.delete(PROJECT, new UseCaseCode("UC9"));
-                    assertThat(useCases.get(PROJECT, new UseCaseCode("UC9"), EN)).isEmpty();
+                    DatasetLifecycle lifecycle = context.getBean(DatasetLifecycle.class);
+                    new SubmitSeed(lifecycle).submit(PROJECT, "[] a arkres:Delete ; arkres:object <UC9> .\n");
+                    assertThat(new SubmitSeed(lifecycle).reading(ENGLISH).read(PROJECT, List.of("UC9"), EN, false))
+                            .singleElement().isInstanceOf(ResourceReading.Deleted.class);
                 });
     }
 
@@ -604,75 +579,65 @@ class LegacyLayoutMigrationTest {
     @Test
     void aLiteralTermEdgeIsDroppedAndListedAndTheRequirementPassesTheGate() {
         legacyStoreWithLegacyOnlyForms();
-        DatasetLifecycle raw = KognioRdfRequirementRepositoryFactory.persistentLifecycle(storageDir);
-        try {
+
+        withRaw(raw -> {
             LegacyLayoutRun run = migrate(raw, vocabularyRenames());
             LegacyLayoutMigrationReport report = run.moved();
 
             assertThat(report.droppedEdges()).filteredOn(edge -> "FR-12".equals(edge.code())).singleElement()
                     .satisfies(edge -> {
                         assertThat(edge.subject()).isEqualTo(LegacyLayoutFixture.LITERAL_TERM_EDGE);
-                        assertThat(edge.property()).isEqualTo("https://w3id.org/arknet/requirements#usesTerm");
+                        assertThat(edge.property()).isEqualTo(REQ + "usesTerm");
                         assertThat(edge.reason()).isEqualTo(LegacyLayoutMigrationReport.DropReason.LITERAL);
                         assertThat(edge.value()).isEqualTo("\"Kunde\"@de");
                         assertThat(edge.line()).contains("FR-12").contains("\"Kunde\"@de").contains("literal");
                     });
             assertThat(run.schema().violations()).noneSatisfy(line -> assertThat(line).contains("FR-12"));
-        } finally {
-            raw.shutDownAll();
-        }
+            assertThat(values(found(raw, "FR-12", EN), REQ + "usesTerm")).isEmpty();
 
-        inDaemon(context -> {
-            RequirementService requirements = context.getBean(RequirementService.class);
-            RequirementCode code = new RequirementCode("FR-12");
-            assertThat(requirements.get(PROJECT, code, EN).orElseThrow().usesTerms()).isEmpty();
+            SubmitSeed submit = new SubmitSeed(raw);
+            submit.submit(PROJECT, "[] a arkres:Update ; arkres:object <FR-12> ;"
+                    + " arkres:set [ dcterms:title \"Renamed legacy requirement\"@en ] .\n");
+            submit.submit(PROJECT, "[] a arkres:AddTo ; arkres:object <FR-12> ;"
+                    + " arkres:field arkreq:usesTerm ; arkres:value <TERM-2> .\n");
 
-            Requirement renamed = requirements.update(PROJECT, code, "Renamed legacy requirement", null, null,
-                    null, null, null, null, null, EN, EN);
-            Requirement linked = requirements.linkTerm(PROJECT, code, "TERM-2", EN);
-
-            assertThat(renamed.title()).isEqualTo("Renamed legacy requirement");
-            assertThat(linked.usesTerms()).hasSize(1);
+            RenderedResource renamed = found(raw, "FR-12", EN);
+            assertThat(renamed.label()).hasValueSatisfying(
+                    title -> assertThat(title.text()).isEqualTo("Renamed legacy requirement"));
+            assertThat(values(renamed, REQ + "usesTerm")).hasSize(1);
         });
     }
 
     @Test
     void theSystemDatasetIsNeverMigrated() {
         legacyStore();
-        DatasetLifecycle raw = KognioRdfRequirementRepositoryFactory.persistentLifecycle(storageDir);
         DatasetId system = new DatasetId(ProjectId.RESERVED_SYSTEM_DATASET);
-        try {
+
+        withRaw(raw -> {
             update(raw, system, "INSERT DATA { GRAPH <" + LegacyLayoutFixture.PROVENANCE
                     + "> { <urn:revision> <urn:p> \"o\" } }");
             long systemTriples = tripleCount(raw, system);
 
-            List<SchemaMigrationReport> reports = LegacyLayoutRun.schemaMigration(raw, storageDir, List.of(new LegacyLayoutMigration())).migrateAll(raw);
+            List<SchemaMigrationReport> reports = LegacyLayoutRun.schemaMigration(raw, storageDir,
+                    List.of(new LegacyLayoutMigration())).migrateAll(raw);
 
             assertThat(reports).extracting(SchemaMigrationReport::dataset).doesNotContain(system.value());
             assertThat(tripleCount(raw, system)).isEqualTo(systemTriples);
-        } finally {
-            raw.shutDownAll();
-        }
+        });
     }
 
     @Test
-    void theDaemonBacksTheDatasetUpInItsEarlierLayoutBeforeItMigrates(@TempDir Path restoreDir) throws Exception {
+    void theMigrationBacksTheDatasetUpInItsEarlierLayoutBeforeItMigrates(@TempDir Path restoreDir) throws Exception {
         legacyStore();
-        DatasetLifecycle raw = KognioRdfRequirementRepositoryFactory.persistentLifecycle(storageDir);
-        long legacy;
-        try {
-            legacy = tripleCount(raw, DATASET);
-        } finally {
-            raw.shutDownAll();
-        }
+        long[] legacy = new long[1];
 
-        inDaemon(context -> {
+        withRaw(raw -> {
+            legacy[0] = tripleCount(raw, DATASET);
+            assertThat(migrate(raw, vocabularyRenames()).outcome()).isEqualTo(SchemaMigrationReport.Outcome.MIGRATED);
         });
 
-        Path datasetBackups = storageDir.resolve(StorageFolderBackup.BACKUP_DIRECTORY)
-                .resolve(StorageFolderBackup.directoryName(DATASET));
         List<Path> backups;
-        try (Stream<Path> entries = Files.list(datasetBackups)) {
+        try (Stream<Path> entries = Files.list(datasetBackups())) {
             backups = entries.toList();
         }
         assertThat(backups).hasSize(1);
@@ -690,9 +655,9 @@ class LegacyLayoutMigrationTest {
                 }
             }
         }
-        DatasetLifecycle restored = KognioRdfRequirementRepositoryFactory.persistentLifecycle(restoreDir);
+        DatasetLifecycle restored = KognioRdfResourceRepositoryFactory.persistentLifecycle(restoreDir);
         try {
-            assertThat(tripleCount(restored, DATASET)).isEqualTo(legacy);
+            assertThat(tripleCount(restored, DATASET)).isEqualTo(legacy[0]);
             try (DatasetHandle handle = restored.acquire(DATASET)) {
                 assertThat(holdsLegacyLayout(handle)).isTrue();
             }
@@ -705,8 +670,8 @@ class LegacyLayoutMigrationTest {
     void aDatasetWhoseBackupFailsIsNotMigratedAndStaysRefused() throws Exception {
         legacyStore();
         Files.writeString(storageDir.resolve(StorageFolderBackup.BACKUP_DIRECTORY), "not a directory");
-        DatasetLifecycle raw = KognioRdfRequirementRepositoryFactory.persistentLifecycle(storageDir);
-        try {
+
+        withRaw(raw -> {
             long legacy = tripleCount(raw, DATASET);
 
             LegacyLayoutRun run = migrate(raw);
@@ -717,32 +682,31 @@ class LegacyLayoutMigrationTest {
             try (DatasetHandle handle = raw.acquire(DATASET)) {
                 assertThat(holdsLegacyLayout(handle)).isTrue();
             }
-        } finally {
-            raw.shutDownAll();
-        }
+        });
     }
 
     @Test
     void aDatasetThatNeedsNoMigrationIsNotBackedUp() {
         legacyStore();
-        DatasetLifecycle raw = KognioRdfRequirementRepositoryFactory.persistentLifecycle(storageDir);
-        try {
+
+        withRaw(raw -> {
             migrate(raw);
-            Path datasetBackups = storageDir.resolve(StorageFolderBackup.BACKUP_DIRECTORY)
-                    .resolve(StorageFolderBackup.directoryName(DATASET));
-            long first = countEntries(datasetBackups);
+            long first = countEntries(datasetBackups());
 
             LegacyLayoutRun second = migrate(raw);
 
             assertThat(second.outcome()).isEqualTo(SchemaMigrationReport.Outcome.NOT_NEEDED);
             assertThat(first).isEqualTo(1);
-            assertThat(countEntries(datasetBackups)).isEqualTo(first);
-        } finally {
-            raw.shutDownAll();
-        }
+            assertThat(countEntries(datasetBackups())).isEqualTo(first);
+        });
     }
 
     // --- fixture ------------------------------------------------------------------------------
+
+    private Path datasetBackups() {
+        return storageDir.resolve(StorageFolderBackup.BACKUP_DIRECTORY)
+                .resolve(StorageFolderBackup.directoryName(DATASET));
+    }
 
     private static long countEntries(Path directory) {
         try (Stream<Path> entries = Files.list(directory)) {
@@ -753,78 +717,22 @@ class LegacyLayoutMigrationTest {
     }
 
     /**
-     * Writes one resource of every type, with every child kind, through this version's services,
-     * reads it all back, and rewrites the dataset into the earlier layout: plus a German title, a
-     * blank-node edge, the glossary scheme declaration the earlier term path stored, a use case
-     * whose literals lost their language tags, and the provenance record of a deleted FR-3.
+     * Writes the model of {@link LegacyLayoutFixture#writeModel}, reads it all back, and rewrites the
+     * dataset into the earlier layout: plus a German title, a blank-node edge, the glossary scheme
+     * declaration the earlier term path stored, a use case whose literals lost their language tags,
+     * and the provenance record of a deleted FR-3.
      */
     private Model legacyStore() {
         Model[] model = new Model[1];
-        inDaemon(context -> {
-            TermService terms = context.getBean(TermService.class);
-            Term order = terms.add(PROJECT, new NewTerm("Order", "A customer's request to buy.", EN, null,
-                    List.of()), EN);
-            terms.add(PROJECT, new NewTerm("Order line", "One item of an order.", EN, order.code(), List.of()), EN);
+        withRaw(raw -> {
+            LegacyLayoutFixture.writeModel(new SubmitSeed(raw), PROJECT);
+            model[0] = new Model(readAll(raw), found(raw, "FR-1", EN).iri(), found(raw, "UC2", EN).iri());
 
-            Actor customer = context.getBean(ActorService.class)
-                    .add(PROJECT, new NewActor(ActorType.HUMAN, "Customer", "Buys things.", EN), EN);
-            RoleDetail buyer = context.getBean(RoleService.class).add(PROJECT,
-                    new NewRole("Buyer", "Places orders.", List.of(customer.code().value()), EN), EN);
-
-            RequirementService requirements = context.getBean(RequirementService.class);
-            Requirement fr = requirements.add(PROJECT, new NewRequirement("Customer places an order",
-                    "The system shall let a customer place an order.", "Core business.",
-                    RequirementType.FUNCTIONAL, Priority.MUST_HAVE, null,
-                    List.of("An order is placed", "The order is confirmed"), EN, List.of("TERM-1")), EN);
-            requirements.add(PROJECT, new NewRequirement("Fast checkout", "Checkout completes quickly.", null,
-                    RequirementType.NON_FUNCTIONAL, Priority.SHOULD_HAVE, "performance",
-                    List.of("Checkout under two seconds"), EN, List.of()), EN);
-            requirements.add(PROJECT, new NewRequirement("Discarded", "Removed again.", null,
-                    RequirementType.FUNCTIONAL, null, null, List.of("Removed"), EN, List.of()), EN);
-            requirements.delete(PROJECT, new RequirementCode("FR-2"));
-            Constraint constraint = context.getBean(ConstraintService.class).add(PROJECT,
-                    new NewConstraint("Runs on the JVM", "The system runs on Java 25.", ConstraintType.TECHNICAL, EN),
-                    EN);
-            requirements.linkConstraint(PROJECT, fr.code(), constraint.code().value(), EN);
-
-            UseCaseService useCases = context.getBean(UseCaseService.class);
-            useCases.add(PROJECT, new NewUseCase("Place order", "Customer places an order", "Shop", "Customer wants",
-                    buyer.role().code().value(), List.of(), "Logged in", "Order stored",
-                    List.of(new NewStep(1, "Customer selects items", List.of("FR-1")),
-                            new NewStep(2, "Customer confirms", List.of())),
-                    List.of("1a. Item out of stock", "2a. Payment fails"), EN, List.of("TERM-1")), EN);
-            useCases.add(PROJECT, new NewUseCase("Cancel order", "Customer cancels an order", null, null,
-                    buyer.role().code().value(), List.of(), null, null,
-                    List.of(new NewStep(1, "Customer cancels", List.of())), List.of(), EN, List.of()), EN);
-
-            BoundedContextService contexts = context.getBean(BoundedContextService.class);
-            BoundedContext ordering = contexts.add(PROJECT, new NewBoundedContext("Ordering", "Takes orders.",
-                    Subdomain.CORE_DOMAIN, null, EN), EN);
-            BoundedContext billing = contexts.add(PROJECT, new NewBoundedContext("Billing", "Bills orders.",
-                    null, null, EN), EN);
-            contexts.linkTerm(PROJECT, ordering.code(), "TERM-1", de.hauschel.arknet.bc.domain.TermRelation.USES);
-            contexts.linkContext(PROJECT, ordering.code(), billing.code(), RelationshipType.CUSTOMER_SUPPLIER);
-
-            context.getBean(AdrService.class).add(PROJECT, new NewAdr("Use a triple store", "We need a graph.",
-                    "We store the model as RDF.",
-                    List.of(new NewConsequence("Queries are flexible.", ConsequenceType.POSITIVE),
-                            new NewConsequence("A new technology to learn.", ConsequenceType.NEGATIVE)),
-                    List.of(new NewConsideredOption("RDF store", "Fits the graph.", OptionOutcome.CHOSEN),
-                            new NewConsideredOption("Relational", "Joins get heavy.", OptionOutcome.REJECTED)),
-                    EN, List.of("FR-1"), List.of(ordering.code().value()), List.of("TERM-1"), List.of()), EN);
-
-            String untaggedUseCase = useCases.get(PROJECT, new de.hauschel.arknet.uc.domain.UseCaseCode("UC2"), null)
-                    .orElseThrow().id().value().value();
-            model[0] = new Model(readAll(context), fr.id().value().value(), untaggedUseCase);
-        });
-
-        DatasetLifecycle raw = KognioRdfRequirementRepositoryFactory.persistentLifecycle(storageDir);
-        try {
             new LegacyLayoutFixture().legacify(raw, DATASET, Set.of(model[0].untaggedUseCaseIri()));
             String requirementsGraph = LegacyLayoutFixture.BASE + "requirements";
             update(raw, DATASET, "INSERT DATA { GRAPH <" + requirementsGraph + "> { <" + model[0].requirementIri()
                     + "> <http://purl.org/dc/terms/title> \"" + GERMAN_TITLE + "\"@de ; "
-                    + "<https://w3id.org/arknet/requirements#usesTerm> _:ghost . "
+                    + "<" + REQ + "usesTerm> _:ghost . "
                     + "_:ghost <http://www.w3.org/2004/02/skos/core#prefLabel> \"Ghost\" } }");
             update(raw, DATASET, "INSERT DATA { GRAPH <" + LegacyLayoutFixture.BASE + "ubiquitous-language> { "
                     + "<https://w3id.org/arknet/model/glossary> a <http://www.w3.org/2004/02/skos/core#ConceptScheme> } }");
@@ -832,53 +740,55 @@ class LegacyLayoutMigrationTest {
             try (DatasetHandle handle = raw.acquire(DATASET)) {
                 assertThat(holdsLegacyLayout(handle)).isTrue();
             }
-        } finally {
-            raw.shutDownAll();
-        }
+        });
         return model[0];
     }
 
     /** {@link #legacyStore()} plus the frozen legacy-only forms of {@link LegacyLayoutFixture#legacyOnlyForms()}. */
     private Model legacyStoreWithLegacyOnlyForms() {
         Model model = legacyStore();
-        DatasetLifecycle raw = KognioRdfRequirementRepositoryFactory.persistentLifecycle(storageDir);
-        try {
-            update(raw, DATASET, LegacyLayoutFixture.legacyOnlyForms());
-        } finally {
-            raw.shutDownAll();
-        }
+        withRaw(raw -> update(raw, DATASET, LegacyLayoutFixture.legacyOnlyForms()));
         return model;
     }
 
-    private static Map<String, Object> readAll(ApplicationContext context) {
-        Map<String, Object> byCode = new TreeMap<>();
-        RequirementService requirements = context.getBean(RequirementService.class);
-        for (String code : List.of("FR-1", "NFR-1")) {
-            requirements.get(PROJECT, new RequirementCode(code), EN).ifPresent(found -> byCode.put(code, found));
-        }
-        context.getBean(ConstraintService.class)
-                .get(PROJECT, new de.hauschel.arknet.pr.shared.ConstraintCode("TCON-1"), EN)
-                .ifPresent(found -> byCode.put("TCON-1", found));
-        for (String code : List.of("UC1", "UC2")) {
-            context.getBean(UseCaseService.class).get(PROJECT, new de.hauschel.arknet.uc.domain.UseCaseCode(code), EN)
-                    .ifPresent(found -> byCode.put(code, found));
-        }
-        for (String code : List.of("TERM-1", "TERM-2")) {
-            context.getBean(TermService.class).get(PROJECT, new TermCode(code), EN)
-                    .ifPresent(found -> byCode.put(code, found));
-        }
-        for (String code : List.of("BC-1", "BC-2")) {
-            context.getBean(BoundedContextService.class)
-                    .get(PROJECT, new de.hauschel.arknet.bc.domain.BoundedContextCode(code), EN)
-                    .ifPresent(found -> byCode.put(code, found));
-        }
-        context.getBean(AdrService.class).get(PROJECT, new de.hauschel.arknet.adr.domain.AdrCode("ADR-1"), EN)
-                .ifPresent(found -> byCode.put("ADR-1", found));
-        context.getBean(ActorService.class).get(PROJECT, new de.hauschel.arknet.actor.domain.ActorCode("ACTOR-1"), EN)
-                .ifPresent(found -> byCode.put("ACTOR-1", found));
-        context.getBean(RoleService.class).get(PROJECT, new de.hauschel.arknet.actor.domain.RoleCode("ROLE-1"), EN)
-                .ifPresent(found -> byCode.put("ROLE-1", found));
+    /**
+     * Every coded resource of the model as the read path renders it in English, without the times of
+     * its history and with each child's opaque id left out - both are what step 0000 writes anew.
+     */
+    private static Map<String, String> readAll(DatasetLifecycle raw) {
+        Map<String, String> byCode = new TreeMap<>();
+        new SubmitSeed(raw).reading(ENGLISH).read(PROJECT, CODES, EN, false).forEach(reading -> {
+            if (reading instanceof ResourceReading.Found found) {
+                RenderedResource resource = found.resource();
+                byCode.put(found.handle(), new RenderedResource(resource.iri(), resource.handle(),
+                        resource.typeLabel(), resource.types(), resource.label(), resource.status(), Optional.empty(),
+                        Optional.empty(), resource.fields(), resource.incoming(), resource.otherStatements())
+                        .toString().replaceAll(CHILD_ID, "$1"));
+            }
+        });
         return byCode;
+    }
+
+    private static RenderedResource found(DatasetLifecycle raw, String handle, String locale) {
+        ResourceReading reading = new SubmitSeed(raw).reading(ENGLISH).read(PROJECT, List.of(handle), locale, false)
+                .getFirst();
+        assertThat(reading).as(handle).isInstanceOf(ResourceReading.Found.class);
+        return ((ResourceReading.Found) reading).resource();
+    }
+
+    /** The values {@code resource} shows for the property {@code iri}. */
+    private static List<RenderedValue> values(RenderedResource resource, String iri) {
+        return resource.fields().stream().filter(field -> field.iri().equals(iri))
+                .map(RenderedField::values).flatMap(List::stream).toList();
+    }
+
+    private void withRaw(Consumer<DatasetLifecycle> work) {
+        DatasetLifecycle raw = KognioRdfResourceRepositoryFactory.persistentLifecycle(storageDir);
+        try {
+            work.accept(raw);
+        } finally {
+            raw.shutDownAll();
+        }
     }
 
     private void inDaemon(Consumer<ApplicationContext> work) {
@@ -888,12 +798,39 @@ class LegacyLayoutMigrationTest {
         });
     }
 
-    /** Step 0900 as the daemon finds it on its classpath; the end state is checked in the target vocabulary. */
+    /**
+     * Migrates by steps 0000 and 0900 and records every other step the classpath index names, running
+     * or retired, as applied: the state an earlier daemon left the dataset in, which this daemon opens
+     * without a migration of its own.
+     */
+    private void migrateForTheDaemon() {
+        withRaw(raw -> {
+            assertThat(migrate(raw, vocabularyRenames()).outcome()).isEqualTo(SchemaMigrationReport.Outcome.MIGRATED);
+            SchemaMigrationSteps known = SchemaMigrationSteps.fromClasspath(
+                    LegacyLayoutMigrationTest.class.getClassLoader());
+            try (DatasetHandle handle = raw.acquire(DATASET)) {
+                Set<String> others = new HashSet<>(known.retired());
+                known.steps().forEach(step -> others.add(step.id()));
+                others.removeAll(SchemaMigration.appliedSteps(handle.sparqlQuery()));
+                handle.transactor().inTransaction(tx -> {
+                    SchemaMigration.stamp(tx, others, Instant.now());
+                    return null;
+                });
+            }
+        });
+    }
+
+    /** Step 0900 as the daemon finds it on its classpath; the end state is read in the target vocabulary. */
     private static SchemaMigrationStep vocabularyRenames() {
         return SchemaMigrationSteps.fromClasspath(LegacyLayoutMigrationTest.class.getClassLoader()).steps().stream()
                 .filter(step -> step.id().equals("0900-vocabulary-renames"))
                 .findFirst()
                 .orElseThrow();
+    }
+
+    private static VersionedWriteFunnel funnel(DatasetLifecycle raw) {
+        return new VersionedWriteFunnel(raw, KognioRdfResourceRepositoryFactory.gate(ENGLISH), ContentGraph.GRAPH_IRI,
+                VersionedWriteFunnel.DEFAULT_WRITE_CONFLICT);
     }
 
     private LegacyLayoutRun migrate(DatasetLifecycle raw, SchemaMigrationStep... later) {
@@ -918,20 +855,23 @@ class LegacyLayoutMigrationTest {
     private static List<String> criterionTexts(DatasetLifecycle lifecycle, String requirement) {
         try (DatasetHandle handle = lifecycle.acquire(DATASET)) {
             return handle.sparqlQuery().select("SELECT ?text WHERE { GRAPH <" + ContentGraph.GRAPH_IRI + "> { <"
-                    + requirement + "> <https://w3id.org/arknet/requirements#acceptanceCriterion> ?criterion . "
-                    + "?criterion <https://w3id.org/arknet/requirements#criterionText> ?text } }")
+                    + requirement + "> <" + REQ + "acceptanceCriterion> ?criterion . "
+                    + "?criterion <" + REQ + "criterionText> ?text } }")
                     .map(row -> row.getValue("text").orElseThrow().ntriplesString())
                     .collect(Collectors.toList());
         }
     }
 
-    /** {@code requirement}'s criteria as "position text" in position order, the text in N-Triples form. */
+    /**
+     * {@code requirement}'s criteria as "position text" in position order, the text in N-Triples form,
+     * the position under either name step 0900 leaves it.
+     */
     private static List<String> criterionPositions(DatasetLifecycle lifecycle, String requirement) {
         try (DatasetHandle handle = lifecycle.acquire(DATASET)) {
             return handle.sparqlQuery().select("SELECT ?pos ?text WHERE { GRAPH <" + ContentGraph.GRAPH_IRI + "> { <"
-                    + requirement + "> <https://w3id.org/arknet/requirements#acceptanceCriterion> ?criterion . "
-                    + "?criterion <https://w3id.org/arknet/requirements#position> ?pos ; "
-                    + "<https://w3id.org/arknet/requirements#criterionText> ?text } } ORDER BY ?pos ?text")
+                    + requirement + "> <" + REQ + "acceptanceCriterion> ?criterion . "
+                    + "?criterion <" + REQ + "position>|<https://w3id.org/arknet/core#position> ?pos ; "
+                    + "<" + REQ + "criterionText> ?text } } ORDER BY ?pos ?text")
                     .map(row -> ((Literal) row.getValue("pos").orElseThrow()).getLexicalForm() + " "
                             + row.getValue("text").orElseThrow().ntriplesString())
                     .collect(Collectors.toList());

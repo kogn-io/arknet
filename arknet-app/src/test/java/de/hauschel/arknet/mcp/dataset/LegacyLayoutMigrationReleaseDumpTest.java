@@ -6,24 +6,10 @@ package de.hauschel.arknet.mcp.dataset;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import de.hauschel.arknet.actor.adapter.kogniordf.KognioRdfActorRepositoryFactory;
-import de.hauschel.arknet.adr.adapter.kogniordf.KognioRdfAdrRepositoryFactory;
-import de.hauschel.arknet.bc.adapter.kogniordf.KognioRdfBoundedContextRepositoryFactory;
-import de.hauschel.arknet.bc.adapter.kogniordf.migration.SubdomainFlatStep;
-import de.hauschel.arknet.bc.adapter.kogniordf.KognioRdfContextRelationshipRepositoryFactory;
-import de.hauschel.arknet.uc.adapter.kogniordf.KognioRdfUseCaseRepositoryFactory;
-import de.hauschel.arknet.ul.adapter.kogniordf.KognioRdfTermRepositoryFactory;
-import de.hauschel.arknet.actor.application.RoleService;
-import de.hauschel.arknet.actor.application.port.in.RoleDetail;
-import de.hauschel.arknet.actor.domain.RoleCode;
-import de.hauschel.arknet.adr.application.AdrService;
-import de.hauschel.arknet.adr.application.port.in.AdrDetail;
-import de.hauschel.arknet.adr.domain.AdrCode;
-import de.hauschel.arknet.adr.domain.AdrStatus;
-import de.hauschel.arknet.dm.shared.TermCode;
 import de.hauschel.arknet.kernel.DisplayLocale;
 import de.hauschel.arknet.kernel.ProjectId;
 import de.hauschel.arknet.mcp.ArknetMcpConfiguration;
+import de.hauschel.arknet.mcp.SubmitSeed;
 import de.hauschel.arknet.persistence.ContentGraph;
 import de.hauschel.arknet.persistence.MappingTableStep;
 import de.hauschel.arknet.persistence.SchemaMigration;
@@ -33,17 +19,14 @@ import de.hauschel.arknet.persistence.SchemaMigrationSteps;
 import de.hauschel.arknet.persistence.SchemaStateException;
 import de.hauschel.arknet.persistence.ShaclWriteGate;
 import de.hauschel.arknet.persistence.Slices;
-import de.hauschel.arknet.resource.adapter.kogniordf.KognioRdfResourceRepositoryFactory;
 import de.hauschel.arknet.persistence.VersionedWriteFunnel;
-import de.hauschel.arknet.prj.application.ProjectService;
-import de.hauschel.arknet.prj.domain.Anchor;
-import de.hauschel.arknet.prj.domain.AnchorType;
-import de.hauschel.arknet.resource.adapter.mcp.ResourceReadMcpTools;
-import de.hauschel.arknet.req.adapter.kogniordf.KognioRdfRequirementRepositoryFactory;
-import de.hauschel.arknet.uc.application.UseCaseService;
-import de.hauschel.arknet.uc.domain.UseCase;
-import de.hauschel.arknet.uc.domain.UseCaseCode;
-import de.hauschel.arknet.ul.application.TermService;
+import de.hauschel.arknet.resource.adapter.kogniordf.KognioRdfResourceRepositoryFactory;
+import de.hauschel.arknet.resource.application.ReadService;
+import de.hauschel.arknet.resource.application.port.in.HistoryReading;
+import de.hauschel.arknet.resource.application.port.in.RenderedField;
+import de.hauschel.arknet.resource.application.port.in.RenderedResource;
+import de.hauschel.arknet.resource.application.port.in.RenderedValue;
+import de.hauschel.arknet.resource.application.port.in.ResourceReading;
 import io.kogn.rdf.dataset.hosting.DatasetHandle;
 import io.kogn.rdf.dataset.hosting.DatasetId;
 import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
@@ -58,7 +41,6 @@ import java.io.InputStream;
 import java.io.StringReader;
 import java.io.StringWriter;
 import java.io.UncheckedIOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -67,7 +49,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
-import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.eclipse.rdf4j.model.Model;
@@ -78,7 +59,6 @@ import org.eclipse.rdf4j.model.ValueFactory;
 import org.eclipse.rdf4j.model.impl.LinkedHashModel;
 import org.eclipse.rdf4j.model.impl.SimpleValueFactory;
 import org.eclipse.rdf4j.model.util.Models;
-import org.eclipse.rdf4j.model.vocabulary.RDF;
 import org.eclipse.rdf4j.rio.RDFFormat;
 import org.eclipse.rdf4j.rio.Rio;
 import org.junit.jupiter.api.Test;
@@ -90,8 +70,11 @@ import org.springframework.context.ApplicationContext;
  * The startup migration against a store a released arknet actually wrote, not one rebuilt through
  * this version's services: {@code legacy-layout-v0.12.0.trig} is a frozen {@code project_export} of
  * a synthetic project from the v0.12.0 image. Its graphs are loaded as they are, migrated, and the
- * content graph must then hold every triple of them - only the child IRIs renamed - and every
- * service must read the resources back.
+ * content graph must then hold every triple of them - only the child IRIs renamed - and the read
+ * path must show the resources back.
+ *
+ * <p>Only steps 0000 and 0900 run, never the classpath list between them: those steps belong to
+ * components that retire them.</p>
  *
  * <p>The class and property IRIs below are spelled out as v0.12.0 stored them, for the reason the
  * migration spells out its own: a test of a migration step reads the vocabulary of the layout it
@@ -103,7 +86,7 @@ class LegacyLayoutMigrationReleaseDumpTest {
     private static final ProjectId PROJECT = new ProjectId("legacy-v0-12-0");
     private static final DatasetId DATASET = new DatasetId(PROJECT.value());
     private static final String EN = "en";
-    private static final String ARKDDD = "https://w3id.org/arknet/ddd#";
+    private static final DisplayLocale ENGLISH = new DisplayLocale(Locale.ENGLISH, Locale.ENGLISH);
     private static final String GLOSSARY_SCHEME = "https://w3id.org/arknet/model/glossary";
 
     /** The edges from a resource to a child the migration renames, as v0.12.0 stored them. */
@@ -204,46 +187,52 @@ class LegacyLayoutMigrationReleaseDumpTest {
     }
 
     @Test
-    void theServicesReadTheMigratedResourcesWithTheirChildrenAndEdges() {
+    void theReadPathShowsTheMigratedResourcesWithTheirChildrenAndEdges() {
         loadDump();
+        migrateDirectly(vocabularyRenames());
 
-        inDaemon(context -> {
-            VersionedWriteFunnel funnel = context.getBean("requirementsWriteFunnel", VersionedWriteFunnel.class);
-            List<String> resources = resourceIris(context.getBean(DatasetLifecycle.class));
+        DatasetLifecycle raw = KognioRdfResourceRepositoryFactory.persistentLifecycle(storageDir);
+        try {
+            VersionedWriteFunnel funnel = new VersionedWriteFunnel(raw, KognioRdfResourceRepositoryFactory.gate(
+                    ENGLISH), ContentGraph.GRAPH_IRI, VersionedWriteFunnel.DEFAULT_WRITE_CONFLICT);
+            List<String> resources = resourceIris(raw);
             assertThat(resources).hasSize(18);
             for (String resource : resources) {
                 assertThat(funnel.history(DATASET, resource)).as(resource).hasSize(1);
                 assertThat(funnel.publishState(DATASET, resource)).as(resource)
                         .isEqualTo(PublishState.PUBLISHED_UNCHANGED);
             }
+            ReadService reading = new SubmitSeed(raw).reading(ENGLISH);
 
-            AdrService adrs = context.getBean(AdrService.class);
-            AdrDetail superseded = adrs.get(PROJECT, new AdrCode("ADR-1"), EN).orElseThrow();
-            assertThat(superseded.adr().status()).isEqualTo(AdrStatus.SUPERSEDED);
-            assertThat(superseded.supersededBy()).containsExactly(new AdrCode("ADR-3"));
-            assertThat(superseded.adr().consequences()).hasSize(2);
-            assertThat(superseded.adr().consideredOptions()).hasSize(2);
-            assertThat(superseded.adr().addressesRequirements()).hasSize(1);
-            assertThat(superseded.adr().affectsContexts()).hasSize(1);
-            assertThat(superseded.adr().usesTerms()).hasSize(1);
-            assertThat(adrs.get(PROJECT, new AdrCode("ADR-2"), EN).orElseThrow().relatedTo())
-                    .containsExactly(new AdrCode("ADR-1"));
+            RenderedResource superseded = found(reading, "ADR-1", EN);
+            assertThat(superseded.status()).hasValueSatisfying(
+                    status -> assertThat(status.iri()).isEqualTo(ARCH + "Superseded"));
+            assertThat(handles(values(superseded, ARCH + "supersededBy"))).containsExactly("ADR-3");
+            assertThat(values(superseded, ARCH + "consequence")).hasSize(2);
+            assertThat(values(superseded, ARCH + "consideredOption")).hasSize(2);
+            assertThat(values(superseded, ARCH + "addressesRequirement")).hasSize(1);
+            assertThat(values(superseded, ARCH + "affectsContext")).hasSize(1);
+            assertThat(values(superseded, ARCH + "usesTerm")).hasSize(1);
+            RenderedResource related = found(reading, "ADR-2", EN);
+            assertThat(handles(Stream.concat(values(related, ARCH + "relatedTo").stream(),
+                    incoming(related, ARCH + "relatedTo").stream()).toList())).containsExactly("ADR-1");
 
-            RoleDetail role = context.getBean(RoleService.class).get(PROJECT, new RoleCode("ROLE-1"), EN)
-                    .orElseThrow();
-            assertThat(role.filledByActors()).extracting(actor -> actor.code().value()).containsExactly("ACTOR-1");
+            assertThat(handles(values(found(reading, "ROLE-1", EN), ACTOR + "filledBy"))).containsExactly("ACTOR-1");
 
-            UseCase useCase = context.getBean(UseCaseService.class).get(PROJECT, new UseCaseCode("UC1"), "de")
-                    .orElseThrow();
-            assertThat(useCase.goal()).isEqualTo("Der Empfaenger erfaehrt, wo das Paket ist.");
-            assertThat(useCase.steps()).hasSize(2);
-            assertThat(useCase.extensions()).hasSize(1);
-            assertThat(useCase.supportingRoles()).hasSize(1);
-            assertThat(useCase.constrainedBy()).hasSize(1);
+            RenderedResource useCase = found(reading, "UC1", "de");
+            assertThat(values(useCase, REQ + "goal")).singleElement().isInstanceOfSatisfying(RenderedValue.Text.class,
+                    goal -> assertThat(goal.text()).isEqualTo("Der Empfaenger erfaehrt, wo das Paket ist."));
+            assertThat(values(useCase, REQ + "mainStep")).hasSize(2);
+            assertThat(values(useCase, REQ + "extensionStep")).hasSize(1);
+            assertThat(values(useCase, REQ + "supportingRole")).hasSize(1);
+            assertThat(values(useCase, "http://open-services.net/ns/rm#constrainedBy")).hasSize(1);
 
-            assertThat(context.getBean(TermService.class).get(PROJECT, new TermCode("TERM-1"), "de").orElseThrow()
-                    .definition()).isEqualTo("Ein versiegeltes Paket, das zur Zustellung uebergeben wird.");
-        });
+            assertThat(values(found(reading, "TERM-1", "de"), "http://www.w3.org/2004/02/skos/core#definition"))
+                    .singleElement().isInstanceOfSatisfying(RenderedValue.Text.class, definition -> assertThat(
+                            definition.text()).isEqualTo("Ein versiegeltes Paket, das zur Zustellung uebergeben wird."));
+        } finally {
+            raw.shutDownAll();
+        }
     }
 
     /**
@@ -263,15 +252,14 @@ class LegacyLayoutMigrationReleaseDumpTest {
         migrateDirectly(vocabularyRenames());
 
         Graph content;
-        DatasetLifecycle raw = KognioRdfRequirementRepositoryFactory.persistentLifecycle(storageDir);
+        DatasetLifecycle raw = KognioRdfResourceRepositoryFactory.persistentLifecycle(storageDir);
         try (DatasetHandle handle = raw.acquire(DATASET)) {
             content = handle.transactor().inTransaction(tx ->
                     Slices.copyOf(tx.snapshot(new SimpleRdf().createIRI(ContentGraph.GRAPH_IRI))));
         } finally {
             raw.shutDownAll();
         }
-        ShaclWriteGate currentRules = KognioRdfResourceRepositoryFactory.gate(
-                new DisplayLocale(Locale.ENGLISH, Locale.ENGLISH));
+        ShaclWriteGate currentRules = KognioRdfResourceRepositoryFactory.gate(ENGLISH);
 
         assertThat(violations(currentRules, content)).containsExactlyElementsOf(
                 EXPECTED_VIOLATIONS_OF_THE_RELEASED_LAYOUT);
@@ -287,34 +275,11 @@ class LegacyLayoutMigrationReleaseDumpTest {
                 .toList();
     }
 
-    /**
-     * Step 0000 gives each subdomain node of the released layout its fragment name, step 0510 then
-     * moves the classification onto the bounded context: both contexts carry their flat
-     * {@code arkddd:subdomainType}, and no subdomain node or {@code arkddd:partOf} edge is left.
-     */
-    @Test
-    void theSubdomainNodesOfTheReleasedLayoutBecomeAFlatFieldAfterStep0510() {
-        loadDump();
-
-        LegacyLayoutRun run = migrateDirectly(new SubdomainFlatStep(), vocabularyRenames());
-
-        assertThat(run.schema().violations()).isEmpty();
-        Model content = contentGraph();
-        assertThat(content.filter(null, VALUES.createIRI(ARKDDD + "subdomainType"), null).objects())
-                .containsExactlyInAnyOrder(VALUES.createIRI(ARKDDD + "CoreDomain"),
-                        VALUES.createIRI(ARKDDD + "SupportingDomain"));
-        assertThat(content.filter(null, VALUES.createIRI(ARKDDD + "subdomainType"), null).subjects())
-                .allSatisfy(subject -> assertThat(content.contains(subject, RDF.TYPE,
-                        VALUES.createIRI(ARKDDD + "BoundedContext"))).isTrue());
-        assertThat(content.filter(null, VALUES.createIRI(ARKDDD + "partOf"), null)).isEmpty();
-        assertThat(content.filter(null, RDF.TYPE, VALUES.createIRI(ARKDDD + "Subdomain"))).isEmpty();
-    }
-
     @Test
     void theDaemonRefusesADatasetThatRecordsAMigrationStepItDoesNotKnow() {
         loadDump();
         migrateDirectly();
-        DatasetLifecycle raw = KognioRdfRequirementRepositoryFactory.persistentLifecycle(storageDir);
+        DatasetLifecycle raw = KognioRdfResourceRepositoryFactory.persistentLifecycle(storageDir);
         try (DatasetHandle handle = raw.acquire(DATASET)) {
             handle.transactor().inTransaction(tx -> {
                 SchemaMigration.stamp(tx, List.of("9999-from-a-later-version"), java.time.Instant.now());
@@ -329,7 +294,6 @@ class LegacyLayoutMigrationReleaseDumpTest {
                 .hasMessageContaining("9999-from-a-later-version"));
     }
 
-    /** {@code skos:inScheme}: shape {@code ulshapes:Term-inScheme} removed, edges removed by step 0320. */
     /**
      * Step 0900 is found on the daemon's classpath, its three parts read as the one table frozen
      * above, and a step or acceptance criterion carrying both {@code position} properties keeps its own.
@@ -344,21 +308,17 @@ class LegacyLayoutMigrationReleaseDumpTest {
     }
 
     /**
-     * The released layout after every step of the daemon, step 0900 last: the current rules of every
-     * resource type hold, and no triple names an IRI the table renamed away (#745 acceptance).
+     * The released layout after steps 0000 and 0900: no triple names an IRI the table renamed away
+     * (#745 acceptance).
      */
     @Test
-    void theReleasedLayoutMeetsTheCurrentRulesAfterEveryStepAndNoRenamedIriIsLeft() {
+    void noRenamedIriIsLeftAfterStep0900() {
         loadDump();
 
-        LegacyLayoutRun run = migrateDirectly(laterSteps(id -> true));
+        LegacyLayoutRun run = migrateDirectly(vocabularyRenames());
 
         assertThat(run.outcome()).isEqualTo(SchemaMigrationReport.Outcome.MIGRATED);
-        assertThat(run.schema().violations()).isEmpty();
-        Graph content = contentSnapshot();
-        assertThat(violations(KognioRdfResourceRepositoryFactory.gate(
-                new DisplayLocale(Locale.ENGLISH, Locale.ENGLISH)), content)).isEmpty();
-        assertThat(content.stream()
+        assertThat(contentSnapshot().stream()
                 .filter(triple -> VOCABULARY_RENAMES_TABLE.containsKey(triple.getPredicate().getIRIString())
                         || triple.getObject() instanceof IRI object
                                 && VOCABULARY_RENAMES_TABLE.containsKey(object.getIRIString()))
@@ -366,28 +326,31 @@ class LegacyLayoutMigrationReleaseDumpTest {
     }
 
     /**
-     * The history keeps the vocabulary each version was written in (#739): a resource migrated by the
-     * steps before 0900, then renamed by the daemon's start, still answers {@code resource_history}
-     * with both versions and {@code resource_get} with its fields.
+     * The history keeps the vocabulary each version was written in (#739): a resource migrated by
+     * step 0000 in one start and renamed by step 0900 in the next still answers its history with
+     * both versions and its reading with its fields.
      */
     @Test
-    void aResourceWhoseEarlierVersionPredatesTheRenamesIsReadWithItsWholeHistory() throws IOException {
+    void aResourceWhoseEarlierVersionPredatesTheRenamesIsReadWithItsWholeHistory() {
         loadDump();
-        migrateDirectly(laterSteps(id -> !id.equals(VOCABULARY_RENAMES)));
-        Path anchor = Files.createDirectories(storageDir.resolve("anchor"));
+        migrateDirectly();
 
-        inDaemon(context -> {
-            context.getBean(ProjectService.class).adopt(PROJECT, "Legacy migration",
-                    new Anchor(anchor.toString(), AnchorType.PATH));
-            ResourceReadMcpTools tools = context.getBean(ResourceReadMcpTools.class);
+        DatasetLifecycle raw = KognioRdfResourceRepositoryFactory.persistentLifecycle(storageDir);
+        try {
+            SchemaMigrationReport renamed = LegacyLayoutRun.schemaMigration(raw, storageDir,
+                    List.of(new LegacyLayoutMigration(), vocabularyRenames())).migrate(raw, DATASET);
+            assertThat(renamed.steps()).containsExactly(VOCABULARY_RENAMES);
+            ReadService reading = new SubmitSeed(raw).reading(ENGLISH);
 
-            String history = tools.resourceHistory(null, "ADR-1", null, anchor.toString());
-            String get = tools.resourceGet(null, "ADR-1", null, null, anchor.toString());
+            HistoryReading history = reading.history(PROJECT, "ADR-1", EN);
+            RenderedResource adr = found(reading, "ADR-1", EN);
 
-            assertThat(history).contains("## History (2)").doesNotContain("NOT FOUND");
-            assertThat(get).contains("Tracking needs the full event history of a parcel.")
-                    .doesNotContain("NOT FOUND");
-        });
+            assertThat(history.entries()).hasSize(2);
+            assertThat(values(adr, ARCH + "context")).singleElement().isInstanceOfSatisfying(RenderedValue.Text.class,
+                    context -> assertThat(context.text()).isEqualTo("Tracking needs the full event history of a parcel."));
+        } finally {
+            raw.shutDownAll();
+        }
     }
 
     private static final Set<String> DROPPED_SINCE_THE_FREEZE = Set.of("http://www.w3.org/2004/02/skos/core#inScheme");
@@ -402,19 +365,11 @@ class LegacyLayoutMigrationReleaseDumpTest {
      */
     @Test
     void theFrozenObjectPropertiesAreTheOnesTheShapesDeclaredWhenTheStepWasFrozen() {
-        DatasetLifecycle raw = KognioRdfRequirementRepositoryFactory.persistentLifecycle(storageDir);
+        DatasetLifecycle raw = KognioRdfResourceRepositoryFactory.persistentLifecycle(storageDir);
         try {
-            DisplayLocale english = new DisplayLocale(Locale.ENGLISH, Locale.ENGLISH);
-            Set<String> declared = Stream.of(
-                    KognioRdfRequirementRepositoryFactory.buildFunnel(raw, english),
-                    KognioRdfUseCaseRepositoryFactory.buildFunnel(raw, english),
-                    KognioRdfTermRepositoryFactory.buildFunnel(raw, english),
-                    KognioRdfBoundedContextRepositoryFactory.buildFunnel(raw, english),
-                    KognioRdfContextRelationshipRepositoryFactory.buildFunnel(raw, english),
-                    KognioRdfAdrRepositoryFactory.buildFunnel(raw, english),
-                    KognioRdfActorRepositoryFactory.buildFunnel(raw, english))
-                    .flatMap(funnel -> funnel.objectProperties().stream())
-                    .collect(Collectors.toCollection(HashSet::new));
+            Set<String> declared = new HashSet<>(new VersionedWriteFunnel(raw,
+                    KognioRdfResourceRepositoryFactory.gate(ENGLISH), ContentGraph.GRAPH_IRI,
+                    VersionedWriteFunnel.DEFAULT_WRITE_CONFLICT).objectProperties());
             declared.addAll(DROPPED_SINCE_THE_FREEZE);
             // the shapes name the properties after step 0900; the frozen set names them before it
             Map<String, String> before = vocabularyRenames().renames().entrySet().stream()
@@ -450,7 +405,7 @@ class LegacyLayoutMigrationReleaseDumpTest {
             insert.append("GRAPH <").append(graph.stringValue()).append("> {\n").append(ntriples).append("}\n");
         });
         insert.append('}');
-        DatasetLifecycle raw = KognioRdfRequirementRepositoryFactory.persistentLifecycle(storageDir);
+        DatasetLifecycle raw = KognioRdfResourceRepositoryFactory.persistentLifecycle(storageDir);
         try (DatasetHandle handle = raw.acquire(DATASET)) {
             handle.transactor().inTransaction(tx -> {
                 tx.update(insert.toString());
@@ -473,7 +428,7 @@ class LegacyLayoutMigrationReleaseDumpTest {
     }
 
     private LegacyLayoutRun migrateDirectly(SchemaMigrationStep... later) {
-        DatasetLifecycle raw = KognioRdfRequirementRepositoryFactory.persistentLifecycle(storageDir);
+        DatasetLifecycle raw = KognioRdfResourceRepositoryFactory.persistentLifecycle(storageDir);
         try {
             return LegacyLayoutRun.migrate(raw, DATASET, storageDir, later);
         } finally {
@@ -490,19 +445,9 @@ class LegacyLayoutMigrationReleaseDumpTest {
                 .orElseThrow();
     }
 
-    /** The daemon's steps after step 0, in their order, those whose id {@code included} accepts. */
-    private static SchemaMigrationStep[] laterSteps(Predicate<String> included) {
-        String stepZero = new LegacyLayoutMigration().id();
-        return SchemaMigrationSteps.fromClasspath(LegacyLayoutMigrationReleaseDumpTest.class.getClassLoader())
-                .steps().stream()
-                .filter(step -> !step.id().equals(stepZero))
-                .filter(step -> included.test(step.id()))
-                .toArray(SchemaMigrationStep[]::new);
-    }
-
     /** A working copy of the content graph of {@link #DATASET}. */
     private Graph contentSnapshot() {
-        DatasetLifecycle raw = KognioRdfRequirementRepositoryFactory.persistentLifecycle(storageDir);
+        DatasetLifecycle raw = KognioRdfResourceRepositoryFactory.persistentLifecycle(storageDir);
         try (DatasetHandle handle = raw.acquire(DATASET)) {
             return handle.transactor().inTransaction(tx ->
                     Slices.copyOf(tx.snapshot(new SimpleRdf().createIRI(ContentGraph.GRAPH_IRI))));
@@ -512,7 +457,7 @@ class LegacyLayoutMigrationReleaseDumpTest {
     }
 
     private Model contentGraph() {
-        DatasetLifecycle raw = KognioRdfRequirementRepositoryFactory.persistentLifecycle(storageDir);
+        DatasetLifecycle raw = KognioRdfResourceRepositoryFactory.persistentLifecycle(storageDir);
         try (DatasetHandle handle = raw.acquire(DATASET)) {
             String triples = handle.sparqlQuery().select("SELECT ?s ?p ?o WHERE { GRAPH <" + ContentGraph.GRAPH_IRI
                     + "> { ?s ?p ?o } }")
@@ -549,6 +494,28 @@ class LegacyLayoutMigrationReleaseDumpTest {
                     .sorted()
                     .collect(Collectors.toList());
         }
+    }
+
+    private static RenderedResource found(ReadService reading, String handle, String locale) {
+        ResourceReading read = reading.read(PROJECT, List.of(handle), locale, false).getFirst();
+        assertThat(read).as(handle).isInstanceOf(ResourceReading.Found.class);
+        return ((ResourceReading.Found) read).resource();
+    }
+
+    /** The values {@code resource} shows for the property {@code iri}. */
+    private static List<RenderedValue> values(RenderedResource resource, String iri) {
+        return resource.fields().stream().filter(field -> field.iri().equals(iri))
+                .map(RenderedField::values).flatMap(List::stream).toList();
+    }
+
+    /** The values pointing at {@code resource} over the property {@code iri}. */
+    private static List<RenderedValue> incoming(RenderedResource resource, String iri) {
+        return resource.incoming().stream().filter(field -> field.iri().equals(iri))
+                .map(RenderedField::values).flatMap(List::stream).toList();
+    }
+
+    private static List<String> handles(List<RenderedValue> values) {
+        return values.stream().map(value -> ((RenderedValue.Reference) value).handle()).toList();
     }
 
     private void inDaemon(Consumer<ApplicationContext> work) {
