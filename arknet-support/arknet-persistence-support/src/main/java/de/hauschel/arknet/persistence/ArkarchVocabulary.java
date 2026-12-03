@@ -38,7 +38,7 @@ package de.hauschel.arknet.persistence;
  * <em>superseded</em> decision, together with its status transitioning to {@code Superseded}, in
  * one {@code submit} document - the two are coupled by a bi-implication;
  * {@code architecture-shapes.ttl}'s {@code ashapes:ADR-supersededByRequiresSupersededStatus}
- * enforces only the {@code supersededBy}-implies-{@code Superseded} half of it at the write gate
+ * and {@code ashapes:ADR-supersededNeedsSuccessor} enforce it at the write gate as two shapes
  * (kogn-io/arknet#359). {@link #SUPERSEDES} is the
  * pre-#357 shape: nothing writes it any more, and the readers of this vocabulary still follow
  * it, so a project with decisions superseded before this issue keeps working.
@@ -176,9 +176,8 @@ public final class ArkarchVocabulary {
      * {@link #ADR_STATUS} transitioning to {@link #SUPERSEDED}, in one {@code submit} document
      * (kogn-io/arknet#357) - the two are coupled by a bi-implication;
      * {@code architecture-shapes.ttl}'s {@code ashapes:ADR-supersededByRequiresSupersededStatus}
-     * enforces only the {@code supersededBy}-implies-{@code Superseded} half of it at the write gate
-     * (kogn-io/arknet#359: the converse cannot be a node shape without also firing on the
-     * validation-only peer copies a {@code relatedTo}/{@code supersededBy} write asserts).
+     * and {@code ashapes:ADR-supersededNeedsSuccessor} enforce it at the write gate as two shapes
+     * (kogn-io/arknet#359).
      */
     public static final String SUPERSEDED_BY = NAMESPACE + "supersededBy";
 

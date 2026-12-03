@@ -73,7 +73,7 @@ public final class ArkreqVocabulary {
 
     /**
      * {@code arkreq:scopedTo} - Requirement -&gt; the BoundedContext it is realised in. Declared in
-     * the requirements ontology, but read as one of the edges that
+     * the requirements ontology, but read by the impact analysis as one of the edges that
      * hold a context against a {@code submit} {@code Delete} (kogn-io/arknet#566), which is why the
      * IRI is named here rather than privately in each reader.
      */
@@ -97,14 +97,14 @@ public final class ArkreqVocabulary {
 
     /**
      * {@code arkreq:includesUseCase} - UseCase -&gt; a UseCase it binds in (UML include). Declared
-     * in the ontology and not written by any path; read as an edge that holds a use case
+     * in the ontology and writable through {@code submit}; read as an edge that holds a use case
      * against a {@code submit} {@code Delete} (kogn-io/arknet#566).
      */
     public static final String INCLUDES_USE_CASE = NAMESPACE + "includesUseCase";
 
     /**
      * {@code arkreq:extendsUseCase} - UseCase -&gt; a UseCase it optionally extends (UML extend).
-     * Declared in the ontology and not written by any path; read as an edge that holds a use
+     * Declared in the ontology and writable through {@code submit}; read as an edge that holds a use
      * case against a {@code submit} {@code Delete} (kogn-io/arknet#566).
      */
     public static final String EXTENDS_USE_CASE = NAMESPACE + "extendsUseCase";

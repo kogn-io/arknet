@@ -386,9 +386,9 @@ ashapes:ADR-supersededNeedsSuccessor
 # Zero or more, cross-BC (kogn-io/arknet#351): an ADR may address any number of requirements, and
 # most address none - hence no sh:minCount and no sh:maxCount, mirroring ashapes:ADR-relatedTo.
 # arkreq:Requirement is the abstract base class of the requirements ontology - a real instance
-# always carries arkreq:FunctionalRequirement/NonFunctionalRequirement instead, but this gate loads
-# no ontology axioms/reasoning, so sh:class only ever fires against a type triple asserted
-# verbatim. The existence check itself happens before the write, when submit resolves the
+# always carries arkreq:FunctionalRequirement/NonFunctionalRequirement instead; the gate reasons
+# over the requirements ontology's rdfs:subClassOf axioms, so sh:class accepts either subclass.
+# The existence check itself happens before the write, when submit resolves the
 # addressesRequirement/affectsContext/usesTerm target by its business code - this shape is a
 # store-first backstop, not a second existence check on that path.
 ashapes:ADR-addressesRequirement

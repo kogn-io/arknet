@@ -13,7 +13,7 @@ import java.util.Set;
 import de.hauschel.arknet.kernel.ProjectId;
 
 /**
- * The signal a single-language write leaves behind (kogn-io/arknet#474): every {@code *_update}
+ * The signal a single-language write leaves behind (kogn-io/arknet#474): {@code project_update}
  * writes exactly one language, so correcting the German definition leaves the English one
  * standing - without an error and, before this, without a word. This renders that word, once,
  * for every update tool that touches a multilingual field ({@code project_update}).
@@ -31,9 +31,7 @@ import de.hauschel.arknet.kernel.ProjectId;
  *   <li>the field being written already carried the written language <em>before</em> the call.
  *       A field that did not is being <em>translated</em>, not corrected: the other variant is
  *       the source the caller just rendered into a further language, and nothing about it is
- *       out of date. This is the second half of this repository's own two-call workflow, and
- *       for an ADR outside {@code PROPOSED} it is the only write its text fields still accept -
- *       a hint there would recommend the very call the aggregate rejects;</li>
+ *       out of date. This is the second half of this repository's own two-call workflow;</li>
  *   <li>the field actually carries that other language. A field that does not is a
  *       <em>gap</em>, which {@code store_check}'s LANGUAGE check reports; calling it stale here
  *       would report the same thing twice and get it wrong once.</li>
@@ -49,14 +47,9 @@ import de.hauschel.arknet.kernel.ProjectId;
  * the snapshot older, never make it describe a field this call itself emptied.</p>
  *
  * <p>What the snapshot rests on is that a write leaves every other language's variant of the
- * field it writes standing. That holds for a <em>direct literal field</em>, and it is the reason
- * the fourth rule may be read off the state before. It does <strong>not</strong> hold for a field
- * pooled over a child edge ({@code acceptanceCriterion}, {@code mainStep}, {@code consequence},
- * {@code consideredOption}): the tags there are those of every child hanging off the edge
- * together, and the same {@code *_update} that writes one child may remove another, taking the
- * last carrier of a language with it. Naming that edge would then describe a state the caller no
- * longer has. Resolving it is each caller's job, not this class's: a tool reports such an edge as
- * written only when its call removes nothing under it (kogn-io/arknet#537 review).</p>
+ * field it writes standing. That holds for a <em>direct literal field</em> such as the project
+ * description; a field pooled over a child edge would not satisfy it, so a caller must not report
+ * one.</p>
  *
  * <h2>What the store can and cannot say</h2>
  *
