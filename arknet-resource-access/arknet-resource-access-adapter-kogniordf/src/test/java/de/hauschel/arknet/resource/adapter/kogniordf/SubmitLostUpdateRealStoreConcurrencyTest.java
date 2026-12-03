@@ -57,7 +57,6 @@ class SubmitLostUpdateRealStoreConcurrencyTest {
         race.close();
     }
 
-    /** Replaces a removed per-type lost-update case. */
     @Test
     void anActorNameAndDescriptionUpdatedByTwoRacersKeepBoth() throws Exception {
         // given
@@ -75,7 +74,6 @@ class SubmitLostUpdateRealStoreConcurrencyTest {
         assertEquals(2, outcome.runs(), "the lost commit runs the document once more");
     }
 
-    /** Replaces a removed per-type lost-update case. */
     @Test
     void aGermanNameAndAnEnglishDescriptionWrittenByTwoRacersLoseNoLanguage() throws Exception {
         // given
@@ -96,7 +94,6 @@ class SubmitLostUpdateRealStoreConcurrencyTest {
         assertEquals(2, outcome.runs(), "the lost commit runs the document once more");
     }
 
-    /** Replaces a removed per-type lost-update case. */
     @Test
     void aRoleNameAndDescriptionUpdatedByTwoRacersKeepBoth() throws Exception {
         // given
@@ -115,7 +112,6 @@ class SubmitLostUpdateRealStoreConcurrencyTest {
         assertEquals(2, outcome.runs(), "the lost commit runs the document once more");
     }
 
-    /** Replaces a removed per-type lost-update case. */
     @Test
     void aUseCaseTitleAndGoalUpdatedByTwoRacersKeepBoth() throws Exception {
         // given
@@ -141,7 +137,6 @@ class SubmitLostUpdateRealStoreConcurrencyTest {
         assertEquals(2, outcome.runs(), "the lost commit runs the document once more");
     }
 
-    /** Replaces a removed per-type lost-update case. */
     @Test
     void twoTermsLinkedToABoundedContextByTwoRacersKeepBothEdges() throws Exception {
         // given
@@ -160,7 +155,6 @@ class SubmitLostUpdateRealStoreConcurrencyTest {
         assertEquals(2, outcome.runs(), "the lost commit runs the document once more");
     }
 
-    /** Replaces a removed per-type lost-update case. */
     @Test
     void aBoundedContextNameAndDomainVisionUpdatedByTwoRacersKeepBoth() throws Exception {
         // given

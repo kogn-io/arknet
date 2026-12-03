@@ -121,12 +121,11 @@ public class ProjectService
         ListAdoptableDatasets, ResolveProject, FindProject, UpdateProject, DeleteProject, ExportProject {
 
     /**
-     * Bound shared by {@link #updateWithOptimisticRetry} and {@link #register}'s retry loop,
-     * the races both guard against - two
-     * callers read-modify-writing the same project, or a fresh registration losing an
-     * unattributable store commit conflict - are resolved by a single retry in the overwhelming
-     * majority of cases; this bound only exists so pathological, sustained contention fails
-     * loudly instead of looping forever.
+     * Bound shared by {@link #updateWithOptimisticRetry} and {@link #register}'s retry loop: the
+     * races both guard against - two callers read-modify-writing the same project, or a fresh
+     * registration losing an unattributable store commit conflict - are resolved by a single retry
+     * in the overwhelming majority of cases; this bound only exists so pathological, sustained
+     * contention fails loudly instead of looping forever.
      */
     private static final int MAX_RETRY_ATTEMPTS = 20;
 
@@ -398,12 +397,11 @@ public class ProjectService
      * rename or adopt of that project slip in between the registry removal and the dataset
      * removal.</p>
      *
-     * <p><strong>The lock does not cover writers of other contexts.</strong> {@code submit} and
-     * the other model writers do not take this service's per-project lock, so a resource written
-     * between the count and the removal is deleted without the confirmation it would have needed,
-     * and the answer reports only what the count found. The window is the time between two store
-     * calls; closing it would need a lock shared by every context, which the project component
-     * does not own.</p>
+     * <p><strong>The lock does not cover writers of other contexts.</strong> {@code submit} does not
+     * take this service's per-project lock, so a resource written between the count and the
+     * removal is deleted without the confirmation it would have needed, and the answer reports
+     * only what the count found. The window is the time between two store calls; closing it would
+     * need a lock shared by every context, which the project component does not own.</p>
      */
     @Override
     public Deletion delete(String project, List<Anchor> callerAnchors, boolean confirmed) {

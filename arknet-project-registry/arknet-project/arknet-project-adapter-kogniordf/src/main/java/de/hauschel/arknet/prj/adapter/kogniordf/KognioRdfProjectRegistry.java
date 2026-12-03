@@ -311,18 +311,17 @@ public class KognioRdfProjectRegistry implements ProjectRegistry {
      * never throws, silently degrading a typo like {@code "de_DE"} to {@code "und"}).
      *
      * <p>{@link #deleteDescriptionOfLanguage} originally compared {@code lang(?o)} case-sensitively
-     * against this method's {@code tag} argument, so an un-normalized case mismatch between two calls (e.g. a {@code project_add}
-     * with {@code language="de"} followed by a {@code project_update} with {@code language="DE"}) leaves the existing
-     * {@code @de} literal undeleted and inserts a second {@code @DE} one instead of correcting it
-     * - the same class of bug as one a language tag of differing case causes anywhere else a
-     * literal is replaced per language.
+     * against this method's {@code tag} argument, so an un-normalized case mismatch between two
+     * calls (e.g. a {@code project_add} with {@code language="de"} followed by a
+     * {@code project_update} with {@code language="DE"}) leaves the existing {@code @de} literal undeleted
+     * and inserts a second {@code @DE} one instead of correcting it - the same class of bug as one
+     * a language tag of differing case causes anywhere else a literal is replaced per language.
      * Canonicalizing every tag through this method before both writing a literal and building the
      * delete filter keeps stored tags in one consistent case - the same guarantee
-     * {@code DisplayLocale#matching} already gives the read side by comparing tags
-     * case-insensitively. Since kognio-rdf 0.4.0 lower-cases every tag on the way into the store
-     * ({@code de-CH} is stored as {@code @de-ch}), the delete filter itself compares
-     * case-insensitively too; canonicalizing stays, because it is also what rejects a malformed
-     * tag.</p>
+     * {@code DisplayLocale#matching} already gives the read side by comparing tags case-insensitively.
+     * Since kognio-rdf 0.4.0 lower-cases every tag on the way into the store ({@code de-CH} is
+     * stored as {@code @de-ch}), the delete filter itself compares case-insensitively too;
+     * canonicalizing stays, because it is also what rejects a malformed tag.</p>
      */
     private static String canonicalLanguageTag(String language) {
         return LanguageTag.canonicalize(language);
