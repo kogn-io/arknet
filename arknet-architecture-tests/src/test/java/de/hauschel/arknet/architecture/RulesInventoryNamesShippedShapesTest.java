@@ -41,7 +41,8 @@ import org.junit.jupiter.api.Test;
  *
  * <p>The tests the inventory names as pinning a rule must exist as well: a renamed test would leave a
  * rule without the fixture the inventory claims. A test is {@code Class#method} in the last column of
- * a rule table, a bare {@code #method} belonging to the class a section names as its default; the
+ * a rule table, a bare {@code #method} belonging to the class a section names as its default; every other
+ * table of at least two cells is searched in all its cells, for qualified {@code ...Test#method} names only; the
  * class is looked up as a {@code src/test/java} source file anywhere in the reactor. The case names
  * given in parentheses after a parametrised test class must each be the first argument of one of its
  * {@code Arguments.of} cases.</p>
@@ -68,7 +69,7 @@ class RulesInventoryNamesShippedShapesTest {
     /** Rule tables have five columns; the tests are in the last. */
     private static final int RULE_TABLE_CELLS = 5;
 
-    /** Every other table (exceptions, open findings, non-rules) is read from its second cell on. */
+    /** Every other table (exceptions, open findings, non-rules) of at least this many cells is searched in all its cells. */
     private static final int LEAST_TABLE_CELLS = 2;
 
     /** Fewer names than this means the pattern no longer finds the inventory's shapes, not that it lists none. */
