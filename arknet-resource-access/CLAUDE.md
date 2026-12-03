@@ -70,7 +70,7 @@ Eine neue Ressource steht im Dokument als Blank Node, die Engine vergibt IRI und
 Ein besessenes Kind ist das Fragment `<Ressource>#<Art>-<Id>` und behaelt seinen Namen ueber jeden Write, der es behaelt; Positionen werden bei jedem Write auf das Feld lueckenlos ab 1 vergeben, die eines entfernten Kindes zaehlen im Stand vor dem Dokument.
 UpdateIn aendert ein Kind an Ort und Stelle: es nennt Feld und Position im Stand vor dem Dokument und traegt `set`/`clear` mit derselben Semantik wie Update (ein Literal mit Sprachtag ersetzt nur seine Sprache); Name und Position des Kindes bleiben, seine Position schreibt es nicht.
 Ein Feld ohne besessene Kinder, eine Position ohne Kind, zwei UpdateIn auf dasselbe Kind und ein UpdateIn auf ein Kind, das dasselbe Dokument entfernt, lehnt die Engine ab.
-Ein Update nennt keinen erwarteten Stand, wie die typgenauen Werkzeuge: ein verlorener Commit laesst die Engine das ganze Dokument gegen den neuen Stand noch einmal anwenden, hoechstens `SubmitService.MAX_ATTEMPTS`-mal.
+Ein Update nennt keinen erwarteten Stand: ein verlorener Commit laesst die Engine das ganze Dokument gegen den neuen Stand noch einmal anwenden, hoechstens `SubmitService.MAX_ATTEMPTS`-mal.
 Ein Dokument darf jeden Praefix der ausgelieferten Dateien (`prefixes`) ohne `@prefix`-Zeile schreiben; die Engine stellt die Deklarationen in die erste Zeile des Dokuments, damit eine Zeilenangabe eines Parse-Fehlers die Zeile des Dokuments bleibt, und eine eigene Deklaration des Dokuments gewinnt.
 Eine bestehende Ressource darf es ueber ihren Handle nennen, den Business-Code als relative IRI (`<REQ-12>`): Turtle kennt keinen nackten Namen, darum parst die Engine gegen die feste Basis `HandleReferences.BASE`, die nie gespeichert und nie gezeigt wird.
 Die Handles loest sie vor dem Lesen der Aktivitaeten ausserhalb der Schreibtransaktion auf und lehnt das Dokument ab, wenn einer keine oder mehr als eine Ressource nennt, oder wenn ein Handle an der Stelle eines Felds steht; eine Ressource, die zwischen Aufloesung und Write geloescht wird, faengt der Write ab, weil der Verweis keinen Typ mehr findet.
@@ -104,8 +104,8 @@ Ein spaeter geloeschter Akteur bleibt Creator seiner Eintraege und erscheint dor
 Jede Ablehnung nennt die volle IRI dessen, was sie betrifft, deklariert jeden Praefix, den ihr Text schreibt, und jeden Namespace, den sie nennt, als `@prefix`-Zeile und verweist auf `describe` (ADR-59, Folge 5); ein Dokument, das kein gueltiges Turtle ist, bekommt alle bekannten Praefixe.
 
 Ein Gate prueft alle Ressourcentypen: die Shapes aller fuenf Dateien, die Modell-Ontologien als Axiome in den Daten, Subklassen-Reasoning an.
-Die typgenauen Adapter setzen einen referenzierten Nachbarn nur mit seinem Typ in den Asserted Context und filtern fremde Shapes aus ihrem Gate; ein Gate ueber alles kann das nicht, der Typ allein aktivierte die Node-Shape des Nachbarn und scheiterte an dessen Pflichtfeldern.
-Eine ADR mit Status Superseded verlangt ihre `supersededBy`-Kante (`ashapes:ADR-supersededNeedsSuccessor`); das Gate des typgenauen ADR-Adapters laesst diese Shape aus, weil seine Nachbar-Kopien die Kante nie tragen (#359), die Engine dagegen sieht die vollen Slices und prueft sie.
+Ein Gate ueber alle Shapes kann einen referenzierten Nachbarn nicht nur mit seinem Typ in den Asserted Context setzen: der Typ allein aktivierte die Node-Shape des Nachbarn und scheiterte an dessen Pflichtfeldern.
+Eine ADR mit Status Superseded verlangt ihre `supersededBy`-Kante (`ashapes:ADR-supersededNeedsSuccessor`); die Engine sieht die vollen Slices und prueft sie.
 Die Engine setzt darum die Slices aller ueber Verweise erreichbaren Ressourcen nach dem Dokument in den Asserted Context, transitiv; ein Verweis auf eine Ressource, die es danach nicht gibt, findet keinen Typ und verletzt das `sh:class` seiner Shape.
 Diese Nachbarn liest sie ueber den Batch in der Schreibtransaktion; `SubmitRealStoreConcurrencyTest` haelt fest, dass ein paralleler Loescher des Gelesenen die Engine ihren Commit kostet und der zweite Lauf den Verweis ablehnt.
 Weil die Nachbarn mitvalidiert werden, blockiert eine gespeicherte Ressource, die ihre Shapes verletzt (etwa ein Altbegriff ohne Definition), jedes Dokument, das sie ueber einen Verweis erreicht, nicht nur Schreibvorgaenge an ihr selbst.
@@ -132,26 +132,28 @@ Der Compiler sieht die Grenze eines Bounded Context fuer diese Komponente nicht;
 `DependencyRulesTest` Regel 16 bis 19: keine Klasse nennt einen Typ eines Kontexts oder eines Vokabularmoduls (eine `Ark*Vocabulary`-Klasse faengt Regel 16 nur bei nicht-konstanter Nutzung, ihre String-Konstanten setzt javac ein); ausser ihr selbst nennt nur die Composition Root sie; ihr Core bleibt frei von RDF4J, Spring und `arknet-mcp-support`; keine Klasse ruft `Prefixes.defaults()` oder `StoreResource#label/status/priority`, die Kontext-Wissen aus `arknet-persistence-support` hereintruegen.
 `ResourceAccessNamesNoModelNamespaceTest` durchsucht die Class-Files der drei Module nach jedem Namespace, den eine ausgelieferte Ontologie- oder Shape-Datei unter `https://w3id.org/arknet/` bindet, ausser `arkres:` -- ArchUnit sieht String-Konstanten nicht, auch keine eingesetzten `Ark*Vocabulary`-Konstanten; erst dieser Scan haelt sie fern.
 `ResourceVocabularyMatchesOntologyTest` gleicht `ArkresVocabulary` beidseitig gegen `arknet-resource.ttl` ab.
-Welche Regel der typgenauen Kerne als Shape, als Regeldatum, als Garantie der Engine oder als festgehaltene Ausnahme gilt, fuehrt `docs/rules-inventory.md` samt dem Test, der sie festhaelt; `RulesInventoryNamesShippedShapesTest` prueft jede dort genannte Shape gegen die ausgelieferten Dateien.
+Welche Regel als Shape, als Regeldatum, als Garantie der Engine oder als festgehaltene Ausnahme gilt, fuehrt `docs/rules-inventory.md` samt dem Test, der sie festhaelt; `RulesInventoryNamesShippedShapesTest` prueft jede dort genannte Shape gegen die ausgelieferten Dateien.
 Die Regeltests je Kontext (`ProductRequirementsRulesRealStoreTest`, `DomainModellingRulesRealStoreTest`, `ArchitectureDecisionsRulesRealStoreTest`, `ActorRulesRealStoreTest`) reichen je Regel ein Dokument, das sie bricht, gegen einen echten Store ein und pruefen, dass `submit` ablehnt, die Regel nennt und den Store unveraendert laesst; die Statusregeln haelt `StatusTransitionsRealStoreTest` fest, die Vorher/Nachher-Regeln `BeforeAfterRulesRealStoreTest`.
 Dort stehen auch die festgehaltenen Ausnahmen aus Abschnitt 6 von `docs/rules-inventory.md` (`X-3-repoint`, der Actor, der die Actor-Shapes bricht) und die Ablehnungen, in denen `submit` strenger ist als ein Kern es war (`already holds` beim AddTo eines schon gehaltenen Werts, die Gegenrichtung von `skos:related`).
 Der offene Fund `F-bc-1` (dasselbe Tripel zweimal verknuepft ergibt zwei Beziehungen) steht in `SubmitLostUpdateRealStoreConcurrencyTest`.
 `Document` (Testklasse im Paket `..adapter.kogniordf`) baut ein `submit`-Dokument aus Java heraus; es nutzen `SubmitRace` und die `Submit*RealStoreConcurrencyTest`.
 Die Garantien der Engine, fuer die es keine Shape gibt (Code und IRI vergibt der Store, der Typ bleibt, keine Ressource inline, Positionen nummeriert die Engine), haelt `EngineGuaranteesRealStoreTest` fest, die Kanten- und Pflichtfeld-Shapes aller vier Kontexte `EdgeAndRequiredFieldRulesRealStoreTest`.
 
-Die Verschraenkungen zweier Schreiber, die die typgenauen Kerne bis v0.13.0 in ihren `*RealStoreConcurrencyTest` festnagelten, haelt `submit` in eigenen Tests fest: ein Schreiber pausiert hinter einem gewaehlten Read in seiner Schreibtransaktion (`PausingBatch`), bis der andere committet hat (`SubmitRace`); geprueft wird die Invariante, kein Graphvergleich.
+Die Verschraenkungen zweier Schreiber haelt `submit` in eigenen Tests fest: ein Schreiber pausiert hinter einem gewaehlten Read in seiner Schreibtransaktion (`PausingBatch`), bis der andere committet hat (`SubmitRace`); geprueft wird die Invariante, kein Graphvergleich.
 
-| Kern-Test (Klasse#Methode) | Invariante | submit-Test |
-|---|---|---|
-| `Actor`/`Role`/`BoundedContext`/`Term`/`Requirement`/`UseCaseServiceRealStoreConcurrencyTest#concurrentAddCalls..._bothGetDistinctCodes` | verschiedene Codes | `SubmitCodeAssignmentRealStoreConcurrencyTest#twoCreatesRacingForTheNextCodeGetDistinctCodes` (je Typ ein Fall) |
-| `ActorServiceRealStoreConcurrencyTest#updateRetriesAndKeepsBothCorrections...` | kein verlorenes Update | `SubmitLostUpdateRealStoreConcurrencyTest#anActorNameAndDescriptionUpdatedByTwoRacersKeepBoth` |
-| `ActorServiceRealStoreConcurrencyTest#updateOfNameInGerman...DoesNotLoseEitherLanguage` | keine Sprache verloren | `SubmitLostUpdateRealStoreConcurrencyTest#aGermanNameAndAnEnglishDescriptionWrittenByTwoRacersLoseNoLanguage` |
-| `RoleServiceRealStoreConcurrencyTest#updateRetriesAndKeepsBothCorrections...` | kein verlorenes Update | `SubmitLostUpdateRealStoreConcurrencyTest#aRoleNameAndDescriptionUpdatedByTwoRacersKeepBoth` |
-| `UseCaseServiceRealStoreConcurrencyTest#updateRetriesAndKeepsBothChanges...` | kein verlorenes Update | `SubmitLostUpdateRealStoreConcurrencyTest#aUseCaseTitleAndGoalUpdatedByTwoRacersKeepBoth` |
-| `BoundedContextServiceRealStoreConcurrencyTest#linkTermRetriesAndKeepsBothEdges...` | beide Kanten bleiben | `SubmitLostUpdateRealStoreConcurrencyTest#twoTermsLinkedToABoundedContextByTwoRacersKeepBothEdges` |
-| `BoundedContextServiceRealStoreConcurrencyTest#updateOfNameAndUpdateOfDomainVision...` | beide Felder bleiben | `SubmitLostUpdateRealStoreConcurrencyTest#aBoundedContextNameAndDomainVisionUpdatedByTwoRacersKeepBoth` |
-| `BoundedContextServiceRealStoreConcurrencyTest#concurrentLinkContextCallsWithTheSameTriple..._loserGetsWinnersRelationship` | eine Beziehung je Tripel | Abweichung F-bc-1: `SubmitLostUpdateRealStoreConcurrencyTest#theSameTripleLinkedByTwoRacersLeavesTwoRelationshipsFindingFbc1` haelt zwei Beziehungen fest und kippt mit der Shape |
-| `TermServiceRealStoreConcurrencyTest#concurrentRenameAndStaleTranslationWrite...` | veraltete Uebersetzung abgelehnt | `SubmitTermRealStoreConcurrencyTest#aTranslationOfAWordRenamedMeanwhileIsRejectedOnTheSecondRun` (`Term-prefLabel-oneWord`) |
-| `TermServiceRealStoreConcurrencyTest#concurrentUpdatesRacingToCloseATwoTermCycle...` | ein Schreiber abgelehnt (Write-Skew) | `SubmitTermRealStoreConcurrencyTest#twoRacersClosingATwoTermCycleLeaveTheSecondRejected` (`Term-broader-noCycle`) |
-| `TermServiceRealStoreConcurrencyTest#deleteRacing...`, `RequirementServiceRealStoreConcurrencyTest#deleteRacing...` | keine haengende Kante | `SubmitRealStoreConcurrencyTest#anEdgeCommittedAfterTheDeleteReadTheEdgesKeepsTheResource` |
-| `AdrServiceRealStoreConcurrencyTest#updateRejectsRatherThanWritingADanglingRelatedToEdge...` | keine haengende Kante | `SubmitRealStoreConcurrencyTest#aNeighbourDeletedAfterTheEngineReadItIsNotReferencedByTheCommit` |
+Die Tests je Invariante:
+
+| Invariante | Test |
+|---|---|
+| verschiedene Codes | `SubmitCodeAssignmentRealStoreConcurrencyTest#twoCreatesRacingForTheNextCodeGetDistinctCodes` (je Typ ein Fall) |
+| kein verlorenes Update | `SubmitLostUpdateRealStoreConcurrencyTest#anActorNameAndDescriptionUpdatedByTwoRacersKeepBoth` |
+| keine Sprache verloren | `SubmitLostUpdateRealStoreConcurrencyTest#aGermanNameAndAnEnglishDescriptionWrittenByTwoRacersLoseNoLanguage` |
+| kein verlorenes Update | `SubmitLostUpdateRealStoreConcurrencyTest#aRoleNameAndDescriptionUpdatedByTwoRacersKeepBoth` |
+| kein verlorenes Update | `SubmitLostUpdateRealStoreConcurrencyTest#aUseCaseTitleAndGoalUpdatedByTwoRacersKeepBoth` |
+| beide Kanten bleiben | `SubmitLostUpdateRealStoreConcurrencyTest#twoTermsLinkedToABoundedContextByTwoRacersKeepBothEdges` |
+| beide Felder bleiben | `SubmitLostUpdateRealStoreConcurrencyTest#aBoundedContextNameAndDomainVisionUpdatedByTwoRacersKeepBoth` |
+| eine Beziehung je Tripel | Abweichung F-bc-1: `SubmitLostUpdateRealStoreConcurrencyTest#theSameTripleLinkedByTwoRacersLeavesTwoRelationshipsFindingFbc1` haelt zwei Beziehungen fest und kippt mit der Shape |
+| veraltete Uebersetzung abgelehnt | `SubmitTermRealStoreConcurrencyTest#aTranslationOfAWordRenamedMeanwhileIsRejectedOnTheSecondRun` (`Term-prefLabel-oneWord`) |
+| ein Schreiber abgelehnt (Write-Skew) | `SubmitTermRealStoreConcurrencyTest#twoRacersClosingATwoTermCycleLeaveTheSecondRejected` (`Term-broader-noCycle`) |
+| keine haengende Kante | `SubmitRealStoreConcurrencyTest#anEdgeCommittedAfterTheDeleteReadTheEdgesKeepsTheResource` |
+| keine haengende Kante | `SubmitRealStoreConcurrencyTest#aNeighbourDeletedAfterTheEngineReadItIsNotReferencedByTheCommit` |

@@ -1,9 +1,9 @@
 # arknet-actor
 
 Kontext-Parent des Bounded Context "Akteur" (BC-4 im Store): `packaging=pom`, nur Aggregation, kein Code.
-Er haelt die eine Komponente `arknet-actor-register` (Actor-Lifecycle plus Role als zweiter Ressourcentyp) und das Ontologiemodul `arknet-actor-ontology` (Ontologie `arkact:` und Shapes des Kontexts).
-Ein Bounded Context ist ein Maven-Parent, kein Hexagon -- die Komponente bleibt ihr eigenes Hexagon mit eigenem Core, eigenen Ports und eigenen Adaptern.
-Kein Vokabularmodul (`<bc>-shared`): der Kontext hat keine besitzerlosen Identitaeten ausserhalb der einen Komponente (ADR-57).
+Er haelt allein das Ontologiemodul `arknet-actor-ontology` (Ontologie `arkact:` und Shapes des Kontexts); Actor und Role (zweiter Ressourcentyp) sind Ressourcentypen, die `submit` und die generischen Lese-Werkzeuge ueber die Regeldaten dieser Shapes bedienen.
+Ein Bounded Context ist ein Maven-Parent, kein Hexagon -- der Kontext hat keine eigene Komponente mit Core, Ports und Adaptern.
+Kein Vokabularmodul (`<bc>-shared`): der Kontext hat keine besitzerlosen Identitaeten (ADR-57).
 Sein `dependencyManagement` fuehrt allein das Ontologiemodul.
 
-Detail: `arknet-actor-register/CLAUDE.md`.
+Detail: `arknet-actor-ontology/CLAUDE.md`.

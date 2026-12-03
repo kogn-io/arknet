@@ -7,7 +7,7 @@ Live sind `arknet-core.ttl` (generisches Utility-Vokabular `arknet:`, auf dem di
 Die Ontologie und die Shapes von Produkt & Anforderungen, Domain Modelling, Architektur & Entscheidungen, Akteur und Projekt-Registry liefert je ein Ontologiemodul unter dem Kontext-Parent: `arknet-product-requirements-ontology`, `arknet-domain-modelling-ontology`, `arknet-architecture-decisions-ontology`, `arknet-actor-ontology`, `arknet-project-registry-ontology`.
 Jedes Ontologiemodul, dieses eingeschlossen, nennt seine live Dateien in `META-INF/arknet/ontology.index`, eine je Zeile mit absolutem Classpath-Namen; `parked/` steht nie im Index.
 `arknet-resource-access` findet die Dateien der Kontexte allein ueber diese Indizes, `arknet-architecture-tests` leitet daraus jeden Ontologie-Abgleich ab, `OntologyIndexListsEveryShippedFileTest` haelt jeden Index gegen den Inhalt seines Moduls fest.
-Die Classpath-Namen sind ueber alle Ontologiemodule eindeutig und Vertrag: die typgenauen Out-Adapter laden ihre Dateien per Namen.
+Die Classpath-Namen sind ueber alle Ontologiemodule eindeutig und Vertrag: `arknet-resource-access` findet die Dateien zur Laufzeit ueber den Index, Tests laden sie per Namen.
 Die Regeln dieser Datei gelten fuer alle Ontologiemodule.
 
 `src/main/resources/` eines Ontologiemoduls traegt nur aktive Module -- die, deren Klassen tatsaechlich von einem BC
@@ -21,8 +21,8 @@ nach `src/main/resources/` erst, wenn ein BC oder eine Komponente das Modul tats
 
 Die Shape-Dateien der Modellressourcen in den vier Kontext-Ontologiemodulen tragen neben den Shapes Regeldaten des generischen Ressourcenzugriffs im Namespace `arkres:` (`arknet-resource.ttl`): welche Klassen Ressourcentypen sind und mit welchem Praefix ihr fachlicher Code beginnt (an der Klasse), welche Felder ihre Kinder besitzen und nach welcher Property diese geordnet sind (an der Property-Shape).
 An der Property-Shape eines Statusfelds stehen ausserdem Anfangsstatus, Uebergaenge mit Bedingungen und Standardwerten, loeschbare Status und Feldgruppen, an jeder Property-Shape `arkres:immutable`; ein Statusfeld zeichnen `architecture-shapes.ttl` und `requirements-shapes.ttl` aus.
-SHACL wertet diese Tripel nicht aus; die typgenauen Kerne ignorieren sie, `arknet-resource-access` liest allein sie und nennt keinen Ressourcentyp im Code.
-Welche Regel der typgenauen Kerne als Shape, als Regeldatum, als Garantie der Engine oder als festgehaltene Ausnahme gilt, fuehrt `docs/rules-inventory.md`; `RulesInventoryNamesShippedShapesTest` haelt jede dort genannte Shape gegen die ausgelieferten Dateien fest.
+SHACL wertet diese Tripel nicht aus; `arknet-resource-access` liest allein sie und nennt keinen Ressourcentyp im Code.
+Welche Regel als Shape, als Regeldatum, als Garantie der Engine oder als festgehaltene Ausnahme gilt, fuehrt `docs/rules-inventory.md`; `RulesInventoryNamesShippedShapesTest` haelt jede dort genannte Shape gegen die ausgelieferten Dateien fest.
 `project-shapes.ttl` (`arknet-project-registry-ontology`) traegt keine, weil die Projekt-Registry im System-Dataset liegt, das der generische Zugriff nicht schreibt.
 
 Ein Namespace-Name behauptet nicht mehr, als der Namespace traegt.
