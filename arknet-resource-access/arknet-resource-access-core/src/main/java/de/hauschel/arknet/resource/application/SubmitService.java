@@ -45,11 +45,11 @@ import de.hauschel.arknet.resource.domain.SubmittedDocument;
  * The submit engine: parses a document, checks its activities, and applies all of it in one
  * transaction or none of it.
  *
- * <p><strong>No expected state.</strong> An update names no revision it expects: like the typed
- * write tools, a document applies to the state its transaction reads. A concurrent write that
- * changes what the transaction read makes the commit fail; the engine then runs the whole document
- * again against the new state, a bounded number of times - the same way a typed create retries on a
- * taken code.</p>
+ * <p><strong>No expected state.</strong> An update names no revision it expects: a document applies
+ * to the state its transaction reads. A concurrent write that changes what the transaction read
+ * makes the commit fail; the engine then runs the whole document again against the new state, a
+ * bounded number of times - which also lets a create whose code a concurrent writer took first mint
+ * the next free one.</p>
  *
  * <p><strong>Known prefixes and handles.</strong> A document may write every prefix the shipped files
  * bind without declaring it; a declaration of its own wins. It may name an existing resource by its

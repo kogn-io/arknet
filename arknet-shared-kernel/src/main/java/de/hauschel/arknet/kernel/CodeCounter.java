@@ -29,12 +29,13 @@ import java.util.function.Function;
  * codes in the first place (kogn-io/arknet#360). {@code FR-} never matches {@code NFR-3}, since the
  * match is anchored at the start rather than searched for.</p>
  *
- * <p><strong>Why it lives in the shared kernel.</strong> The same reason
- * {@link CodeAssignment} does: every {@code *-core} needs it, and every {@code *-core} must stay
- * free of RDF technology (ArchUnit rule 3), so the one technology-neutral module they all already
- * depend on is where a helper reachable from all of them belongs. The out-adapters may use it too -
- * they sit above the kernel as well, and ordering retained codes by running number is the same
- * parse.</p>
+ * <p><strong>Why it lives in the shared kernel.</strong> It is technology-neutral and has several
+ * users in different modules: the resource-access out-adapter mints codes with it, and the
+ * model-evaluation and store-report cores order and compare codes by running number, which is the
+ * same parse. The cores must stay free of RDF technology (ArchUnit rule 3), so the one
+ * technology-neutral module they all already depend on is where a helper reachable from all of them
+ * belongs. {@link CodeAssignment}, the retry wrapper beside it, has no production caller; only its
+ * test uses it.</p>
  */
 public final class CodeCounter {
 
