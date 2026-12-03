@@ -165,7 +165,8 @@ class DddVocabularyMatchesOntologyTest {
 
     /**
      * Exactly eight relationship-type individuals, no more: a ninth in the ontology would add a
-     * relationship type outside the closed set DDD names, and a missing one would drop one of them. The same bracket
+     * relationship type outside the closed set DDD
+     * names, and a missing one would drop one of them. The same bracket
      * {@code ArchitectureVocabularyMatchesOntologyTest} puts around {@code ADRStatus}.
      */
     @Test

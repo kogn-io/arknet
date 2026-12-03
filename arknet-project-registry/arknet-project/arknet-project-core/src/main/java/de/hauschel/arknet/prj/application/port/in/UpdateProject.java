@@ -32,9 +32,10 @@ import de.hauschel.arknet.prj.domain.ProjectNotFoundException;
  * spurious conflict it did not actually have.</p>
  *
  * <p>{@code maintainedLanguages} is the one three-state argument: {@code null} leaves the set
- * untouched, a list replaces it wholesale, and an <em>empty</em> list removes it - a set cannot be cleared by
- * omission, because omission already means "leave alone". Whichever way it moves, the resulting pair is checked: the
- * project's default language after this call has to be a member of its maintained set after this
+ * untouched, a list replaces it wholesale, and an <em>empty</em> list removes it - a set cannot
+ * be cleared by omission, because omission already means "leave alone". Whichever way it moves,
+ * the resulting pair is checked: the project's default language after this call has to be a
+ * member of its maintained set after this
  * call, so both a set that no longer holds the default and a default that leaves the set are
  * refused ({@link Project#requireDefaultLanguageMaintained}).</p>
  */
