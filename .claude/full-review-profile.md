@@ -58,6 +58,8 @@ and are out of scope for this skill entirely — not listed.
 | `arknet-persistence-support` | `arknet-support/arknet-persistence-support` | 1 | `8a579e5` | 2026-08-01 |
 | `arknet-project` | `arknet-project-registry/arknet-project` | 2 | `ae218d2` | 2026-08-01 |
 | `arknet-model-evaluation` | `arknet-model-analysis/arknet-model-evaluation` | 2 | — | never reviewed |
+| `arknet-resource-access` | `arknet-resource-access` | 2 | — | never reviewed |
+| `arknet-store-report` | `arknet-model-analysis/arknet-store-report` | 2 | — | never reviewed |
 | `arknet-architecture-tests` | `arknet-architecture-tests` | 3 | `e228741` | 2026-08-01 |
 
 ## Known project-specific traps

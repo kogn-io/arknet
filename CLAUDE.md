@@ -129,7 +129,7 @@ abdriften. Abfragbar ueber `resource_list skos:Concept`/`resource_get TERM-n`.
   `arknet-project-core`, `arknet-project-adapter-kogniordf`).
   Keine Abkuerzungen im Modulnamen: der BC-Name wird ausgeschrieben
   (`arknet-project-core`, nicht `prj-core`). Java-Packages duerfen
-  weiterhin kuerzen (`de.hauschel.arknet.ul.*`) -- die Regel gilt fuer Modul-
+  weiterhin kuerzen (`de.hauschel.arknet.prj.*`) -- die Regel gilt fuer Modul-
   und Artefaktnamen, nicht fuer Packages.
 - Turtle als Primaerformat (nicht JSON-LD)
 - SHACL-Validierung bei jedem Load (RDF4J SHACL Sail)

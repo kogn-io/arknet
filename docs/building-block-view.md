@@ -61,8 +61,8 @@ Context map as recorded in the store, against the code:
   Product & Requirements (term codes, role codes); Product & Requirements and Domain
   Modelling upstream of Architecture & Decisions; every other context upstream of
   Model Analysis. The four edges among the core contexts and Actor are as built: generic resource
-  access resolves a neighbour's business code in the neighbour's named graph, with the
-  ontology as schema. The five
+  access resolves a neighbour's business code (`dcterms:identifier`) in the project's one content
+  graph (ADR-63), with the neighbour's ontology and shapes as schema. The five
   into Model Analysis are as built since #560: `KognioRdfModelSnapshots` reads one
   snapshot of every context's published language per call and the component names no
   module of any of them (`DependencyRulesTest` rule 13). `store_check` still takes the
@@ -128,7 +128,7 @@ Its core works on triples, so ADR-8 and ADR-45 do not bind it (ADR-69, consequen
 Its tools `describe` (the type description) and `submit` are the one write path of the
 model; `resource_get`, `resource_history`, `resource_list` and `text_search` its read path.
 
-The three technical-library modules (`arknet-persistence-support`;
+The three technical-library modules (`arknet-persistence-support`,
 `arknet-mcp-support`, `arknet-persistence-test-support`) sit under the aggregator
 `arknet-support`.
 
@@ -171,8 +171,8 @@ As built (from the POMs):
   names it for the same reason (the raw view and the digest render a store snapshot),
   under the same two rules and rule 20 (no Spring, no tool support, no generic resource
   access); of `arknet-model-evaluation-core` it names `LabelMentions` alone (rule 23).
-- Every `-adapter-kogniordf` depends on its own core and `arknet-persistence-support`;
-  on no neighbouring module.
+- Every `-adapter-kogniordf` depends on its own core, `arknet-persistence-support` and, where it writes or validates,
+  its ontology modules; on no neighbouring module.
 - Every `-adapter-mcp` and `arknet-app` depend on `arknet-mcp-support`; it is not
   reachable transitively, because no core depends on it.
 - No `-adapter-mcp` depends on a neighbouring core.
@@ -201,7 +201,7 @@ a module of another; for the driving adapters this already holds.
 | one adapter per technology per Component      | present (kogniordf, mcp; the store report adds resource-access and web) |
 | `<bc>-shared` once ownerless identities exist | built for both contexts that need one: `arknet-product-requirements-shared` (RequirementCode, ConstraintCode, TermRef) and `arknet-domain-modelling-shared` (TermCode) |
 | Application outside every Bounded Context     | present (arknet-app); it holds no evaluation and no tool of its own, only wiring |
-| dependency rules as a checker                 | partial: ArchUnit carries the rule that no module of a Component depends on a module of another for Product & Requirements and Domain Modelling, plus that a driving adapter sees only in-ports and domain types, that a `<bc>-shared` hangs on nothing but the Shared Kernel, that no core or vocabulary module reaches into `arknet-mcp-support`, that the Shared Kernel holds exactly the terms ADR-56 admits, and that Model Analysis names no module of the contexts it reads; the other contexts still borrow in-ports (ADR-49); generic resource access names no module of a context, only the composition root names it, and its core stays free of RDF4J and Spring, with a scan of its class files for any namespace of the model |
+| dependency rules as a checker                 | partial: ArchUnit carries that a driving adapter sees only in-ports and domain types, that a `<bc>-shared` hangs on nothing but the Shared Kernel, that no core or vocabulary module reaches into `arknet-mcp-support`, that the Shared Kernel holds exactly the terms ADR-56 admits, and that Model Analysis names no module of the contexts it reads; generic resource access names no module of a context, only the composition root names it, and its core stays free of RDF4J and Spring, with a scan of its class files for any namespace of the model |
 | extension stages (starter, bom, adapter-events) | no trigger met -- correctly absent                 |
 
 ## 6. Cross-cutting concepts (pointers only)
