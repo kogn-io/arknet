@@ -113,7 +113,7 @@ arkprj:maintainedLanguage a owl:DatatypeProperty ;
 # arkreq:Requirement's dcterms:description below - mandatory, exactly one - a project's
 # description may be absent entirely, and when present may carry several literals, one per
 # BCP-47 language tag (the same store-first multi-valued pattern as skos:prefLabel/
-# skos:definition in arknet-ubiquitous-language) - no owl:Restriction is declared here for
+# skos:definition on glossary terms) - no owl:Restriction is declared here for
 # that reason, since neither a fixed cardinality nor a single range value would hold.
 # prjshapes:Project-description (project-shapes.ttl) enforces sh:uniqueLang true: at most
 # one literal per language tag, several different tags coexisting by design.

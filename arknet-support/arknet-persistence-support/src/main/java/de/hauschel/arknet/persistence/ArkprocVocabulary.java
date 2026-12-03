@@ -19,12 +19,11 @@ package de.hauschel.arknet.persistence;
  *
  * <p><strong>Created for kogn-io/arknet#148.</strong> Before this class, {@link #HUMAN_ACTOR_TYPE}/
  * {@link #SYSTEM_ACTOR_TYPE}/{@link #LEGAL_ACTOR_TYPE}/{@link #GROUP_ACTOR_TYPE} were each
- * declared as a private copy of the same four IRI literals in three places -
- * {@code KognioRdfActorRepository} (the writer), {@code TraceabilityGraph} and
- * {@code KognioRdfActorLookup} (both readers) - the exact drift risk
+ * declared as a private copy of the same four IRI literals in several adapters, one writer
+ * and the readers - the exact drift risk
  * {@link ArkdddVocabulary}/{@link ArkreqVocabulary} already closed for their own namespaces.
- * {@link #ACTOR_TYPE} had the same problem one level up: a fourth private copy in
- * {@code KognioRdfUseCaseRepository} and a fifth in an architecture test.</p>
+ * {@link #ACTOR_TYPE} had the same problem one level up: further private copies in another
+ * adapter and in an architecture test.</p>
  *
  * <p><strong>Scope: the whole active module.</strong> This class mirrors the whole active
  * {@code arknet-actor.ttl} module (the Actor taxonomy plus the Role resource and its occupancy

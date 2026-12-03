@@ -21,7 +21,7 @@ import de.hauschel.arknet.kernel.ResourceId;
  * reference type.</p>
  *
  * <p><strong>Deliberately not a link to the domain-modelling bounded context.</strong> No module of
- * this context may depend on {@code arknet-ubiquitous-language-core}. This value object therefore
+ * this context may depend on the domain-modelling context's modules. This value object therefore
  * holds only the shared-kernel {@link ResourceId} - the same opaque-identity newtype the context's
  * own identities wrap - never a {@code ul}-specific {@code TermId} or {@code TermCode}. Resolving a
  * human-typed term code (e.g. {@code TERM-1}) to this identity - and rejecting an unknown or

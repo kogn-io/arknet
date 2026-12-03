@@ -155,9 +155,9 @@ ashapes:ADR-consideredOption-class
 # A SPARQL-based constraint (sh:sparql), not sh:qualifiedValueShape/sh:qualifiedMaxCount
 # (kogn-io/arknet#376): the qualified-value-shape form measurably misfires against RDF4J 6.x's
 # ShaclSail whenever the validated data graph carries a SECOND arkarch:ADR
-# focus node beside the one actually being written - exactly what a relatedTo/supersededBy peer's
-# validation-only assertedContext copy is (KognioRdfAdrRepository#crossReferenceAssertedContext),
-# so a typed update that only touched relatedTo could spuriously fail on a decision that had always
+# focus node beside the one actually being written - exactly what a relatedTo/supersededBy peer
+# is when submit validates its slice next to the written one,
+# so an update that only touched relatedTo could spuriously fail on a decision that had always
 # carried a single Chosen option. $this-scoped SPARQL evaluates one focus node at a time and is not
 # affected by a sibling focus node of the same shape.
 #
@@ -196,7 +196,7 @@ ashapes:ConsequenceShape
     sh:property ashapes:Consequence-type .
 
 # sh:maxInclusive 2147483647: the range of a Java int. Unreachable through submit (the engine
-# rejects non-consecutive positions first) and through the typed core; a backstop for a foreign writer.
+# rejects non-consecutive positions first); a backstop for a foreign writer.
 ashapes:Consequence-position
     a sh:PropertyShape ;
     sh:path     arknet:position ;
@@ -289,7 +289,7 @@ ashapes:ADR-decisionDate
     sh:severity sh:Violation .
 
 # A Proposed decision has not been made, so it names no day it was made on (kogn-io/arknet#742): the
-# typed core records the date only when accepting or rejecting, and no status leads back to Proposed.
+# rule data below records the date only when accepting or rejecting, and no status leads back to Proposed.
 # With the field group of the rule data below this keeps the date the one the decision got.
 ashapes:ADR-proposedUndated
     a sh:SPARQLConstraint ;
@@ -345,19 +345,13 @@ ashapes:ADR-supersededBy
 # This direction: an arkarch:supersededBy edge, when present, implies status Superseded
 # (kogn-io/arknet#357/#359). The converse - status Superseded implies the edge - is
 # ashapes:ADR-supersededNeedsSuccessor below. The two are separate shapes rather than one
-# bi-implication because the typed ADR adapter's gate leaves the converse out:
-# KognioRdfAdrRepository#crossReferenceAssertedContext puts a validation-only copy of a relatedTo
-# peer or supersededBy target into the validated graph, and that copy never carries
-# arkarch:supersededBy (the FILTER list that builds it does not include it), so a peer that is itself
-# Superseded would look like "Superseded without the edge" and block every further write on whatever
-# names it (measured against RDF4J 6.0.0, kogn-io/arknet#359; again on kogn-io/arknet#746). That
-# adapter's Adr record refuses the state itself. submit validates the full slices of every resource
-# a document reaches, so no such copy exists there. This direction cannot suffer from the copies at
-# all: a copy never carries supersededBy, so its sh:maxCount 0 disjunct always holds.
-#
-# Adding arkarch:supersededBy to crossReferenceAssertedContext's FILTER list does not help the typed
-# adapter: it only moves the violation onto ashapes:ADR-supersededBy's sh:class constraint, because
-# the copied edge's target is then itself untyped in the validated graph.
+# bi-implication because a validation-only copy of a relatedTo peer or supersededBy target, as a
+# narrow write gate puts it into the validated graph, never carries arkarch:supersededBy, so a peer
+# that is itself Superseded would look like "Superseded without the edge" and block every further
+# write on whatever names it (measured against RDF4J 6.0.0, kogn-io/arknet#359; again on
+# kogn-io/arknet#746). submit validates the full slices of every resource a document reaches, so no
+# such copy exists there. This direction cannot suffer from the copies at all: a copy never carries
+# supersededBy, so its sh:maxCount 0 disjunct always holds.
 #
 # The violation this raises is reported against the ADR node itself (path=null in the report, since
 # sh:or has no single property to blame), so the message below stands on its own without a property
@@ -393,17 +387,10 @@ ashapes:ADR-supersededNeedsSuccessor
 # most address none - hence no sh:minCount and no sh:maxCount, mirroring ashapes:ADR-relatedTo.
 # arkreq:Requirement is the abstract base class of the requirements ontology - a real instance
 # always carries arkreq:FunctionalRequirement/NonFunctionalRequirement instead, but this gate loads
-# no ontology axioms/reasoning (unlike the requirements adapter's own gate), so sh:class only ever
-# fires against a type triple asserted verbatim. KognioRdfAdrRepository#crossReferenceAssertedContext
-# asserts exactly that - a plain arkreq:Requirement type triple, not the specific subclass - for
-# every addressesRequirement/affectsContext/usesTerm target, the same "type-only, no further shape
-# revalidation" trick KognioRdfRequirementRepository already uses for its own arkreq:usesTerm edge:
-# neither RequirementShape, BoundedContextShape nor a term/Concept shape lives in this shapes file
-# (unlike ashapes:ADR-relatedTo/ADR-supersededBy, whose sh:class target - arkarch:ADR -
-# is ADRShape's own target class and therefore does get revalidated, which is why that assertedContext
-# copies five fields instead of one type triple). The existence check itself already happened before
-# the write, in RequirementLookup/BoundedContextLookup/TermLookup - this shape is a store-first
-# backstop, not a second existence check on the tool-mediated write path.
+# no ontology axioms/reasoning, so sh:class only ever fires against a type triple asserted
+# verbatim. The existence check itself happens before the write, when submit resolves the
+# addressesRequirement/affectsContext/usesTerm target by its business code - this shape is a
+# store-first backstop, not a second existence check on that path.
 ashapes:ADR-addressesRequirement
     a sh:PropertyShape ;
     sh:path     arkarch:addressesRequirement ;
@@ -441,7 +428,7 @@ arkarch:ADR a arkres:ResourceType ; arkres:codePrefix "ADR-" .
 ashapes:ADR-consequence-class      arkres:childKind "Consequence" ; arkres:orderedBy arknet:position .
 ashapes:ADR-consideredOption-class arkres:childKind "Option" ;      arkres:orderedBy arknet:position .
 
-# The life cycle of a decision (kogn-io/arknet#742), as the typed core runs it: created Proposed;
+# The life cycle of a decision (kogn-io/arknet#742), as its write rules run it: created Proposed;
 # Proposed -> Accepted | Rejected, Accepted -> Deprecated | Superseded, Superseded -> Accepted (the
 # undo of a mistaken supersession); Rejected and Deprecated are final. Deletable only while Proposed
 # or Accepted; a reference to the record blocks the delete on its own (sh:class of relatedTo and

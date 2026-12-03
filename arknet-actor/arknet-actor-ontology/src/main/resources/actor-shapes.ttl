@@ -13,12 +13,12 @@
 #
 #  ActorShape targets the ABSTRACT arkact:Actor, while an instance is only
 #  ever typed as one of the four concrete subclasses (HumanActor,
-#  SystemActor, LegalActor, GroupActor) - the arknet-actor out-adapter never
-#  writes the superclass itself. The shape therefore only fires because its
-#  write-gate merges arknet-actor.ttl's rdfs:subClassOf axioms into the
-#  validated data and reasons over them (see
-#  KognioRdfActorRepositoryFactory#buildGate), exactly as the requirements
-#  gate does for arkreq:Requirement. Enumerating the four concrete classes
+#  SystemActor, LegalActor, GroupActor) - no write path
+#  writes the superclass itself. The shape therefore only fires because the
+#  write gate merges arknet-actor.ttl's rdfs:subClassOf axioms into the
+#  validated data and reasons over them (the generic gate of
+#  arknet-resource-access builds on the model ontologies), exactly as it
+#  does for arkreq:Requirement. Enumerating the four concrete classes
 #  as targets instead would silently stop covering a fifth subclass added
 #  later, and would leave a bare "a arkact:Actor" resource unvalidated.
 #
@@ -86,7 +86,7 @@ actshapes:Actor-description
 #  Role carries no subclass hierarchy, so no rdfs:subClassOf reasoning is
 #  needed for this shape to fire; it is validated by the very same
 #  reasoning write-gate ActorShape already requires, since both shapes now
-#  share one WriteFunnel (see KognioRdfRoleRepositoryFactory).
+#  share one gate in arknet-resource-access.
 #
 #  arknet:name/arknet:description are MULTILINGUAL here (sh:uniqueLang),
 #  unlike ActorShape's untagged arknet:name/arknet:description - a role's
@@ -122,9 +122,9 @@ actshapes:Role-description
     sh:severity sh:Violation .
 
 #  sh:class arkact:Actor: the target must be an actor. The type triples of the target live
-#  in its own slice, not in the role's candidate graph, so the typed write path hands the
-#  occupant's full slice to the gate as validation-only asserted context
-#  (KognioRdfRoleRepository); the generic submit path does the same for every neighbour. The
+#  in its own slice, not in the role's candidate graph, so submit hands the
+#  occupant's full slice to the gate as validation-only context, as it does
+#  for every neighbour of a written resource. The
 #  gate reasons over arknet-actor.ttl's rdfs:subClassOf chain, so a HumanActor/SystemActor/...
 #  target satisfies sh:class arkact:Actor. The whole slice, not a bare type triple, because
 #  ActorShape targets the same class and demands a name and a concrete subtype of it.

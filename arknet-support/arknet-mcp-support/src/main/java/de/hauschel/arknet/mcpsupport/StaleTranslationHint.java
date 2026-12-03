@@ -67,10 +67,6 @@ import de.hauschel.arknet.kernel.ProjectId;
  * ({@link de.hauschel.arknet.kernel.LanguageTag#resolveWriteLanguage}), so any other tag the
  * field carries afterwards was put there by an earlier write. The hint says that and no more -
  * inventing a per-language version would be a claim the store cannot back.</p>
- *
- * <p>The one write that is not single-language is {@code term_update}'s rename (a {@code label}
- * without a {@code language} renames the term under every tag at once); its caller leaves {@code
- * prefLabel} out of the fields it reports here, because nothing about it is left behind.</p>
  */
 public final class StaleTranslationHint {
 

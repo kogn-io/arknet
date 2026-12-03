@@ -10,8 +10,8 @@ import java.util.Objects;
  *
  * <p>Value object wrapping the business identifier. Generation of the running number is a
  * policy concern of the application layer, not of this type. This is deliberately separate
- * from {@code RequirementId}: the code is what a human types (into {@code req_get},
- * {@code req_set_status}, ...) and what {@code dcterms:identifier} carries in the store; it may
+ * from {@code RequirementId}: the code is what a human types (as the object of a
+ * {@code submit} activity) and what {@code dcterms:identifier} carries in the store; it may
  * in principle be relabelled without touching the requirement's underlying identity.</p>
  *
  * @param value the non-blank code string

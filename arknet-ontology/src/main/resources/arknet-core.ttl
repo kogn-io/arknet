@@ -14,7 +14,7 @@
 #      tactical DDD                      → parked/arknet-ddd_parked.ttl
 #    - Actors                            → arknet-actor.ttl
 #    - Processes, Steps, State Machines  → parked/arknet-process.ttl
-#    - Architecture Decision Records     → arknet-architecture.ttl (live, arknet-adr)
+#    - Architecture Decision Records     → arknet-architecture.ttl (live)
 #    - remaining ISO 42010 (Views, ...)  → parked/arknet-architecture_parked.ttl
 #    - Technical layer (Service, API)    → arknet-tech.ttl
 #    - GDPR / Privacy                   → parked/arknet-privacy.ttl

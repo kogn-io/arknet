@@ -36,16 +36,15 @@ package de.hauschel.arknet.persistence;
  * <p><strong>{@link #SUPERSEDED_BY} and {@link #SUPERSEDED} are real, written terms
  * (kogn-io/arknet#357).</strong> {@code arkarch:supersededBy} is written on the
  * <em>superseded</em> decision, together with its status transitioning to {@code Superseded}, in
- * one write ({@code adr_supersede}) - the two are coupled by a bi-implication {@code Adr}'s
- * compact constructor enforces in full; {@code architecture-shapes.ttl}'s
- * {@code ashapes:ADR-supersededByRequiresSupersededStatus} enforces only the
- * {@code supersededBy}-implies-{@code Superseded} half of it a second time at the write gate
+ * one {@code submit} document - the two are coupled by a bi-implication;
+ * {@code architecture-shapes.ttl}'s {@code ashapes:ADR-supersededByRequiresSupersededStatus}
+ * enforces only the {@code supersededBy}-implies-{@code Superseded} half of it at the write gate
  * (kogn-io/arknet#359). {@link #SUPERSEDES} is the
- * pre-#357 shape: nothing writes it any more, but the ADR out-adapter still reads it, so a
- * project with decisions superseded before this issue keeps working - see
- * {@code AdrRepository#findLegacySupersedesEdges}. {@link #RELATED_TO} follows the same
+ * pre-#357 shape: nothing writes it any more, and the readers of this vocabulary still follow
+ * it, so a project with decisions superseded before this issue keeps working.
+ * {@link #RELATED_TO} follows the same
  * one-direction-only rule {@link #SUPERSEDES} used to, although the ontology declares it an
- * {@code owl:SymmetricProperty}: {@code adr_add}/{@code adr_update} write only the forward triple,
+ * {@code owl:SymmetricProperty}: a {@code submit} document writes only the forward triple,
  * and a reader sees both directions via a reverse read, never two hand-maintained triples for one
  * fact.</p>
  */
@@ -80,13 +79,11 @@ public final class ArkarchVocabulary {
 
     /**
      * {@code arkarch:adrConsequences} - ADR -&gt; the decision's positive and negative consequences,
-     * as a single flat string. The pre-#357 shape: no tool writes this predicate any more (see
-     * {@link #CONSEQUENCE}), but the ADR out-adapter still reads a store-first record that still
-     * carries one, synthesising a single {@code NEUTRAL} {@code arkarch:Consequence} from it (never
-     * persisted) rather than losing the information. Parked since kogn-io/arknet#745
-     * ({@code parked/arknet-architecture_parked.ttl}): migration step {@code 0130-adr-flat-consequences}
-     * removes it from every stored record, so the read fallback goes with the typed cores
-     * (kogn-io/arknet#747).
+     * as a single flat string. The pre-#357 shape: no write path produces this predicate any more
+     * (see {@link #CONSEQUENCE}), but the decision-record reader of the model analysis still falls
+     * back to it for a record that carries one and no {@code arkarch:Consequence} child,
+     * synthesising a single neutral consequence from it (never persisted). Parked since
+     * kogn-io/arknet#745 ({@code parked/arknet-architecture_parked.ttl}).
      */
     public static final String ADR_CONSEQUENCES = NAMESPACE + "adrConsequences";
 
@@ -176,11 +173,10 @@ public final class ArkarchVocabulary {
     /**
      * {@code arkarch:supersededBy} - ADR -&gt; the newer ADR replacing it ({@code owl:inverseOf}
      * {@link #SUPERSEDES}). Written on the <em>superseded</em> decision, together with its
-     * {@link #ADR_STATUS} transitioning to {@link #SUPERSEDED}, in one write (kogn-io/arknet#357,
-     * {@code adr_supersede}) - the two are coupled by a bi-implication {@code Adr}'s compact
-     * constructor enforces in full; {@code architecture-shapes.ttl}'s
-     * {@code ashapes:ADR-supersededByRequiresSupersededStatus} enforces only the
-     * {@code supersededBy}-implies-{@code Superseded} half of it a second time at the write gate
+     * {@link #ADR_STATUS} transitioning to {@link #SUPERSEDED}, in one {@code submit} document
+     * (kogn-io/arknet#357) - the two are coupled by a bi-implication;
+     * {@code architecture-shapes.ttl}'s {@code ashapes:ADR-supersededByRequiresSupersededStatus}
+     * enforces only the {@code supersededBy}-implies-{@code Superseded} half of it at the write gate
      * (kogn-io/arknet#359: the converse cannot be a node shape without also firing on the
      * validation-only peer copies a {@code relatedTo}/{@code supersededBy} write asserts).
      */
@@ -188,9 +184,9 @@ public final class ArkarchVocabulary {
 
     /**
      * {@code arkarch:relatedTo} - ADR &lt;-&gt; ADR, a loose symmetric cross-reference. Written by
-     * {@code adr_add}/{@code adr_update} in the forward direction only, even though the ontology
-     * declares it an {@code owl:SymmetricProperty}: a reader sees both directions because the
-     * application service unions the forward edges with a reverse read, not because a second
+     * {@code submit} in the forward direction only, even though the ontology
+     * declares it an {@code owl:SymmetricProperty}: a reader sees both directions because it
+     * unions the forward edges with a reverse read, not because a second
      * triple was maintained by hand.
      */
     public static final String RELATED_TO = NAMESPACE + "relatedTo";

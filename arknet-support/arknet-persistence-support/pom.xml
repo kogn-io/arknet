@@ -72,8 +72,8 @@
             <scope>test</scope>
         </dependency>
         <!-- The Guarded* decorators pin a chosen interleaving of two writers against the real
-             store, the same mechanism RequirementServiceRealStoreConcurrencyTest and its siblings
-             use per bounded context - this module has no bounded context of its own, but
+             store, the same mechanism the RealStoreConcurrency tests of the other modules
+             use - this module has no bounded context of its own, but
              WriteFunnel is the one place all of them funnel compareAndUpdate through, so the
              test belongs here instead of duplicated into every BC (issue #168's resolved scope
              question). No cycle: arknet-persistence-test-support does not depend on
