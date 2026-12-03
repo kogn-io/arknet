@@ -22,8 +22,8 @@ import java.util.function.Function;
  *
  * <p><strong>Anchoring doubles as the type filter.</strong> Requirements and constraints run one
  * counter per type ({@code FR}/{@code NFR}, {@code TCON}/{@code BCON}/{@code RCON}). Passing the
- * type's code prefix (the {@code arkres:codePrefix} of its shape) plus {@code "-"} here gets that
- * partition out of the code itself, so the counter does not depend on a resource's type triple
+ * type's code prefix including its separator ({@code "FR-"}, built from the {@code arkres:codePrefix}
+ * of its shape) here gets that partition out of the code itself, so the counter does not depend on a resource's type triple
  * being readable - the point of counting over raw codes in the first place. {@code FR-} never
  * matches {@code NFR-3}, since the match is anchored at the start rather than searched for.</p>
  *
