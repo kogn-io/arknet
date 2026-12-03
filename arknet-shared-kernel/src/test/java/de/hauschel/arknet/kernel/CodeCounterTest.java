@@ -36,9 +36,8 @@ class CodeCounterTest {
     }
 
     /**
-     * What replaces the domain-type filter in {@code RequirementService}/{@code ConstraintService}
-     * (kogn-io/arknet#360). Anchored at the start, so the shorter prefix does not swallow the longer
-     * one's codes - which is the whole reason the two counters may run side by side.
+     * The prefix filter that tells the requirement and constraint codes apart (kogn-io/arknet#360).
+     * Anchored at the start, so the shorter prefix does not swallow the longer one's codes - which is the whole reason the two counters may run side by side.
      */
     @Test
     void ignoresACodeOfANeighbouringCounter() {

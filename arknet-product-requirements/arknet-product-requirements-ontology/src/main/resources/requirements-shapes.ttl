@@ -406,8 +406,8 @@ rshapes:UseCase-extendsUseCase
     sh:severity sh:Violation .
 
 # oslc_rm:satisfies is the coarse edge the core used to derive on every write: exactly the union
-# of the requirements the main steps realise (arkreq:realises). With the typed tools gone the
-# author writes both, and this keeps the edge the traceability and orphan evaluations read from
+# of the requirements the main steps realise (arkreq:realises). The
+# author writes both through submit, and this keeps the edge the traceability and orphan evaluations read from
 # drifting away from the steps. Extension steps carry no stepRealises, so they do not take part.
 rshapes:UseCase-satisfies-isWhatTheStepsRealise
     a sh:SPARQLConstraint ;

@@ -87,7 +87,7 @@ class DisplayLocaleTest {
 
     @Test
     void untaggedLiteralIsTodaysNormalCase() {
-        // term_add writes a plain literal; the default en/en preference must still surface it.
+        // A plain literal carries no tag; the default en/en preference must still surface it.
         Optional<LocalizedLiteral> chosen = DisplayLocale.DEFAULT.select(List.of(
                 LocalizedLiteral.untagged("Gutschrift")));
 

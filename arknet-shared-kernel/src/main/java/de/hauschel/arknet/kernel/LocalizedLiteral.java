@@ -24,8 +24,8 @@ public record LocalizedLiteral(String value, String languageTag) {
     public LocalizedLiteral {
         Objects.requireNonNull(value, "value");
         // languageTag is deliberately nullable: null models a plain literal without a tag
-        // (`"Kunde"` rather than `"Kunde"@de`) - today's normal case, since term_add writes
-        // untagged labels.
+        // (`"Kunde"` rather than `"Kunde"@de`) - the shape of a literal written without
+        // a language tag.
         // Canonical case on the way in: the store lower-cases tags (kognio-rdf 0.4.0 reads de-CH
         // back as de-ch), and every value read from it passes through here (kogn-io/arknet#711).
         languageTag = LanguageTag.canonicalizeOrKeep(languageTag);

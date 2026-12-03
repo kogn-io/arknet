@@ -73,39 +73,39 @@ public final class ArkreqVocabulary {
 
     /**
      * {@code arkreq:scopedTo} - Requirement -&gt; the BoundedContext it is realised in. Declared in
-     * the requirements ontology, but read by the bounded-context out-adapter: it is one of the
-     * edges that hold a context against {@code bc_delete} (kogn-io/arknet#566), which is why the
-     * IRI is named here rather than privately in either adapter.
+     * the requirements ontology, but read by the impact analysis as one of the edges that
+     * hold a context against a {@code submit} {@code Delete} (kogn-io/arknet#566), which is why the
+     * IRI is named here rather than privately in each reader.
      */
     public static final String SCOPED_TO = NAMESPACE + "scopedTo";
 
     /**
      * {@code arkreq:dependsOn} - Requirement -&gt; another Requirement it presupposes. An edge the
-     * ontology declares and no tool writes yet; the requirements out-adapter reads it as one of
-     * the edges that hold a requirement against {@code req_delete} (kogn-io/arknet#566), so a
-     * later tool that starts writing it finds the guard already in place.
+     * ontology declares and no path writes; it is read as one of the edges that hold a
+     * requirement against a {@code submit} {@code Delete} (kogn-io/arknet#566), so a later writer
+     * of it finds the guard already in place.
      */
     public static final String DEPENDS_ON = NAMESPACE + "dependsOn";
 
     /**
      * {@code oslc_rm:satisfies} - UseCase -&gt; the Requirement it satisfies. Reused from OSLC RM
-     * like {@link #CONSTRAINED_BY}, and named here for the same reason as {@link #SCOPED_TO}: the
-     * use-cases out-adapter writes it, the requirements out-adapter reads it as an edge that holds
-     * a requirement against {@code req_delete} (kogn-io/arknet#566).
+     * like {@link #CONSTRAINED_BY}, and named here for the same reason as {@link #SCOPED_TO}: a
+     * {@code submit} document writes it, and it is read as an edge that holds a requirement
+     * against a {@code submit} {@code Delete} (kogn-io/arknet#566).
      */
     public static final String SATISFIES = OSLC_RM_NAMESPACE + "satisfies";
 
     /**
      * {@code arkreq:includesUseCase} - UseCase -&gt; a UseCase it binds in (UML include). Declared
-     * in the ontology and not written by any tool yet; read as an edge that holds a use case
-     * against {@code uc_delete} (kogn-io/arknet#566).
+     * in the ontology and writable through {@code submit}; read as an edge that holds a use case
+     * against a {@code submit} {@code Delete} (kogn-io/arknet#566).
      */
     public static final String INCLUDES_USE_CASE = NAMESPACE + "includesUseCase";
 
     /**
      * {@code arkreq:extendsUseCase} - UseCase -&gt; a UseCase it optionally extends (UML extend).
-     * Declared in the ontology and not written by any tool yet; read as an edge that holds a use
-     * case against {@code uc_delete} (kogn-io/arknet#566).
+     * Declared in the ontology and writable through {@code submit}; read as an edge that holds a use
+     * case against a {@code submit} {@code Delete} (kogn-io/arknet#566).
      */
     public static final String EXTENDS_USE_CASE = NAMESPACE + "extendsUseCase";
 

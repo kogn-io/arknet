@@ -26,8 +26,7 @@ package de.hauschel.arknet.persistence;
  * duplicated across two modules, the same narrow scope {@link ArkreqVocabulary} still keeps - a
  * javadoc claim that {@code arkddd:BoundedContext} and {@code arkddd:ContextRelationship} "stay
  * local" turned out to be false the moment a second, third or fourth private copy of the exact
- * same IRI literal appeared in {@code KognioRdfAdrRepository}, {@code
- * KognioRdfBoundedContextLookup} and {@code KognioRdfContextRelationshipRepositoryFactory} -
+ * same IRI literal appeared in several adapters' private constants -
  * silent drift the narrow-scope class existed to prevent, on the very predicate it claimed was
  * safe. This class now follows {@link ArkprjVocabulary}/
  * {@link ArkarchVocabulary} instead: it mirrors the whole active {@code arknet-ddd.ttl} module
