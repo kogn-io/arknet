@@ -393,7 +393,7 @@ arkreq:status a owl:ObjectProperty ;
 
 
 ##############################################################################
-#  8. OWL RESTRICTIONS
+#  7. OWL RESTRICTIONS
 #     Identitaet/Text via dcterms (OSLC-konform):
 #       dcterms:identifier  -> stabile Requirement-ID (z.B. FR-12)
 #       dcterms:title       -> kurzer Name

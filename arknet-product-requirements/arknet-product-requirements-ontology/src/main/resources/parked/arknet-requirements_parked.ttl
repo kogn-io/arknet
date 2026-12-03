@@ -10,9 +10,9 @@
 #  doap:Version-Spezialisierung, deren Properties und Zustaende, plannedFor,
 #  deliveredIn) sowie die Step-Felder stepLabel und stepOutcome.
 #  Die lebenden Begriffe stehen in arknet-requirements.ttl, derselbe
-#  Namespace. Not currently in active use.
+#  Namespace. Derzeit ohne aktiven Konsumenten.
 #
-#  Imports: arknet-requirements (Requirement, Step), DOAP.
+#  Imports: DOAP (Release); die Requirements-Ontologie liefert Requirement und Step.
 ##############################################################################
 
 @prefix arkreq:  <https://w3id.org/arknet/requirements#> .
@@ -21,6 +21,21 @@
 @prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix xsd:     <http://www.w3.org/2001/XMLSchema#> .
 @prefix skos:    <http://www.w3.org/2004/02/skos/core#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix vann:    <http://purl.org/vocab/vann/> .
+
+
+<https://w3id.org/arknet/requirements>
+    a owl:Ontology ;
+    owl:imports      <http://usefulinc.com/ns/doap#> ;
+    dcterms:title    "arknet Requirements Ontology (parked)"@en ;
+    dcterms:description "Release- und Milestone-Planung sowie die Step-Felder stepLabel und stepOutcome der Requirements-Ontologie; ohne Schreibpfad."@de ;
+    dcterms:version  "0.3.0" ;
+    dcterms:created  "2026-07-11"^^xsd:date ;
+    dcterms:rights   "CC-BY-4.0" ;
+    vann:preferredNamespacePrefix "arkreq" ;
+    vann:preferredNamespaceUri    "https://w3id.org/arknet/requirements#" ;
+    owl:versionInfo  "0.3.0" .
 
 
 arkreq:stepLabel a owl:DatatypeProperty ;
@@ -37,7 +52,7 @@ arkreq:stepOutcome a owl:DatatypeProperty ;
 
 
 ##############################################################################
-#  7. RELEASE & MILESTONE PLANNING
+#  RELEASE & MILESTONE PLANNING
 #     arkreq:Release ist an doap:Version angelehnt (Projekt-Release/Version).
 #     Milestone = datierter Planungs-Bucket, der Requirements buendelt.
 ##############################################################################
