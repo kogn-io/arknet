@@ -149,8 +149,6 @@ class RequirementsVocabularyMatchesOntologyTest {
                 "Deprecated"}) {
             terms.put(ARKREQ_NAMESPACE + term, individual);
         }
-        terms.put(ARKREQ_NAMESPACE + "realizedBy",
-                "edge no read path traverses or tests (the traversal uses arkreq:realises)");
         return terms;
     }
 }

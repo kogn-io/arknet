@@ -8,15 +8,17 @@
 #  Scope: Vokabular der Requirements-Ontologie ohne Schreibpfad und ohne
 #  Konsument im Store: Release-/Milestone-Planung (Milestone, Release als
 #  doap:Version-Spezialisierung, deren Properties und Zustaende, plannedFor,
-#  deliveredIn) sowie die Step-Felder stepLabel und stepOutcome.
+#  deliveredIn), die Step-Felder stepLabel und stepOutcome sowie die Bruecke
+#  realizedBy (Use Case -> arkddd:Command) zur geparkten taktischen DDD-Schicht.
 #  Die lebenden Begriffe stehen in arknet-requirements.ttl, derselbe
 #  Namespace. Derzeit ohne aktiven Konsumenten.
 #
-#  Imports: DOAP (Release); die Requirements-Ontologie liefert Requirement und Step.
+#  Imports: DOAP (Release), OSLC RM (realizedBy); die Requirements-Ontologie liefert Requirement und Step.
 ##############################################################################
 
 @prefix arkreq:  <https://w3id.org/arknet/requirements#> .
 @prefix doap:    <http://usefulinc.com/ns/doap#> .
+@prefix oslc_rm: <http://open-services.net/ns/rm#> .
 @prefix owl:     <http://www.w3.org/2002/07/owl#> .
 @prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix xsd:     <http://www.w3.org/2001/XMLSchema#> .
@@ -134,3 +136,12 @@ arkreq:deliveredIn a owl:ObjectProperty ;
     a owl:FunctionalProperty ;
     rdfs:label  "delivered in"@en ;
     rdfs:comment "Der Release, mit dem dieser Meilenstein ausgeliefert wurde."@de .
+
+# -- Bridge to the tactical DDD layer ----------------------------------------
+
+arkreq:realizedBy a owl:ObjectProperty ;
+    rdfs:subPropertyOf oslc_rm:implementedBy ;
+    rdfs:domain arkreq:UseCase ;
+    rdfs:range  <https://w3id.org/arknet/ddd#Command> ;
+    rdfs:label  "realized by"@en ;
+    rdfs:comment "Bruecke zur taktischen DDD-Schicht: dieser Use Case wird durch das angegebene Command umgesetzt. Sub-Property von oslc_rm:implementedBy. Sein Wertebereich, arkddd:Command, lebt in der geparkten, noch nicht implementierten parked/arknet-ddd_parked.ttl."@de .
