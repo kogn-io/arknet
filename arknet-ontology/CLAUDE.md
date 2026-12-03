@@ -44,5 +44,5 @@ Die Daten eines Schritts gehoeren zum Kontext seines Vokabulars; eine Abbildungs
 
 Die Ontologie darf der Implementierung vorlaufen, die Shapes duerfen es nicht.
 Ein deklarierter Begriff ohne Schreibpfad ist Vokabular-Vorrat und bleibt stehen; eine Shape ohne Schreibpfad behauptet eine Pruefung, die nie laeuft, und wird geloescht.
-Wer den Schreibpfad spaeter baut, schreibt die Shape mit ihm zusammen -- dann gegen echte Anforderungen statt gegen eine Vermutung von heute.
+Wer den Schreibpfad spaeter baut, schreibt die Shape mit ihm zusammen -- dann gegen echte Anforderungen statt gegen eine blosse Vermutung.
 Damit ein Vorrat spaeter nicht als Altlast gestrichen wird, traegt der deklarierte Begriff seinen Grund als `skos:note` (so bei `arkreq:Milestone` und `arkreq:Release`).
