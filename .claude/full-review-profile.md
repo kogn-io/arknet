@@ -56,17 +56,15 @@ and are out of scope for this skill entirely — not listed.
 | `arknet-app` | `arknet-app` | 1 | `f7ad8db8` | 2026-08-06 |
 | `arknet-shared-kernel` | `arknet-shared-kernel` | 1 | `e157bc5` | 2026-08-01 |
 | `arknet-persistence-support` | `arknet-support/arknet-persistence-support` | 1 | `8a579e5` | 2026-08-01 |
-| `arknet-requirements` | `arknet-product-requirements/arknet-requirements` | 2 | `266e7ea` | 2026-08-01 |
-| `arknet-ubiquitous-language` | `arknet-domain-modelling/arknet-ubiquitous-language` | 2 | `18bc394` | 2026-08-01 |
-| `arknet-use-cases` | `arknet-product-requirements/arknet-use-cases` | 2 | `941b4aa` | 2026-08-01 |
-| `arknet-bounded-context` | `arknet-domain-modelling/arknet-bounded-context` | 2 | `c6113c7` | 2026-08-01 |
 | `arknet-project` | `arknet-project-registry/arknet-project` | 2 | `ae218d2` | 2026-08-01 |
-| `arknet-adr` | `arknet-architecture-decisions/arknet-adr` | 2 | `3187cdc` | 2026-08-01 |
-| `arknet-actor-register` | `arknet-actor/arknet-actor-register` | 2 | — | never reviewed |
 | `arknet-model-evaluation` | `arknet-model-analysis/arknet-model-evaluation` | 2 | — | never reviewed |
+| `arknet-resource-access` | `arknet-resource-access` | 2 | — | never reviewed |
+| `arknet-store-report` | `arknet-model-analysis/arknet-store-report` | 2 | — | never reviewed |
 | `arknet-architecture-tests` | `arknet-architecture-tests` | 3 | `e228741` | 2026-08-01 |
 
 ## Known project-specific traps
+
+The traps below name modules, classes and tools of the six typed model components (requirements, use-cases, ubiquitous-language, bounded-context, adr, actor-register), which no longer exist; those names are historical, the lesson of each trap applies to the code that took their place.
 
 - **A port's implementation often lives in a different module than the port itself.** Several
   tool-adapter support ports (`ProjectResolver`) have their sole implementation in `arknet-app`'s
