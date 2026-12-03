@@ -30,9 +30,9 @@ import java.util.function.Function;
  * match is anchored at the start rather than searched for.</p>
  *
  * <p><strong>Why it lives in the shared kernel.</strong> It is technology-neutral and has several
- * users in different modules: the resource-access out-adapter mints codes with it, and the
- * model-evaluation and store-report cores order and compare codes by running number, which is the
- * same parse. The cores must stay free of RDF technology (ArchUnit rule 3), so the one
+ * users in different modules: the resource-access out-adapter reads the highest running number of
+ * a prefix with it, from which the submit engine mints the next code, and the model-evaluation
+ * core orders ADR codes by running number, which is the same parse. The cores must stay free of RDF technology (ArchUnit rule 3), so the one
  * technology-neutral module they all already depend on is where a helper reachable from all of them
  * belongs. {@link CodeAssignment}, the retry wrapper beside it, has no production caller; only its
  * test uses it.</p>
