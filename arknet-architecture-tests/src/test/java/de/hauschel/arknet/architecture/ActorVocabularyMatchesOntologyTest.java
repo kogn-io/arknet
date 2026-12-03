@@ -110,9 +110,8 @@ class ActorVocabularyMatchesOntologyTest {
     }
 
     /**
-     * The Java enum {@code ActorType} in the actor core has exactly four constants
-     * (HUMAN/SYSTEM/LEGAL/GROUP). This is the invariant that keeps the ontology's closed set of
-     * concrete actor types in lockstep with that enum - the same bracket
+     * The ontology declares exactly four concrete actor types (human, system, legal, group). This
+     * is the invariant that keeps that closed set stable - the same bracket
      * {@code ProjectVocabularyMatchesOntologyTest} puts around its three anchor types.
      */
     @Test
@@ -121,9 +120,9 @@ class ActorVocabularyMatchesOntologyTest {
                 .subjects();
 
         assertEquals(4, concreteTypes.size(),
-                "the ActorType enum in the actor core has exactly four constants "
-                        + "(HUMAN/SYSTEM/LEGAL/GROUP) - a fifth or missing ontology subclass would "
-                        + "desynchronise that closed set");
+                "the ontology declares exactly four concrete actor types "
+                        + "(human/system/legal/group) - a fifth or missing subclass would "
+                        + "change that closed set");
     }
 
     /**

@@ -14,8 +14,8 @@ import de.hauschel.arknet.kernel.ProjectId;
 
 /**
  * The signal a single-language write leaves behind (kogn-io/arknet#474): {@code project_update}
- * writes exactly one language, so correcting the German definition leaves the English one
- * standing - without an error and, before this, without a word. This renders that word, once,
+ * writes exactly one language, so correcting the German project description leaves the English
+ * one standing - without an error and, before this, without a word. This renders that word, once,
  * for every update tool that touches a multilingual field ({@code project_update}).
  *
  * <p><strong>Never blocks, never guesses.</strong> The result is a block the tool appends to its

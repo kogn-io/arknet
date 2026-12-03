@@ -164,9 +164,9 @@ class DddVocabularyMatchesOntologyTest {
     }
 
     /**
-     * Exactly eight relationship-type individuals, no more: a ninth in the ontology would be a
-     * relationship type the {@code RelationshipType} Java enum has no constant to serialise, and a
-     * missing one would mean the enum offers a value the ontology never declared. The same bracket
+     * Exactly eight relationship-type individuals, no more: a ninth in the ontology would add a
+     * relationship type outside the closed set DDD
+     * names, and a missing one would drop one of them. The same bracket
      * {@code ArchitectureVocabularyMatchesOntologyTest} puts around {@code ADRStatus}.
      */
     @Test
@@ -185,8 +185,7 @@ class DddVocabularyMatchesOntologyTest {
                 ArkdddVocabulary.OPEN_HOST_SERVICE,
                 ArkdddVocabulary.PUBLISHED_LANGUAGE,
                 ArkdddVocabulary.SEPARATE_WAYS), individuals,
-                "arkddd:RelationshipType must have exactly the eight individuals RelationshipType "
-                        + "(bc-core) enumerates");
+                "arkddd:RelationshipType must have exactly the eight DDD context-map relationship types");
     }
 
     /**
@@ -204,6 +203,6 @@ class DddVocabularyMatchesOntologyTest {
                 ArkdddVocabulary.CORE_DOMAIN,
                 ArkdddVocabulary.SUPPORTING_DOMAIN,
                 ArkdddVocabulary.GENERIC_DOMAIN), individuals,
-                "arkddd:SubdomainType must have exactly the three individuals Subdomain (bc-core) enumerates");
+                "arkddd:SubdomainType must have exactly the three subdomain classifications (core, supporting, generic)");
     }
 }

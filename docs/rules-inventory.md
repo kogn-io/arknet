@@ -237,7 +237,7 @@ Differences no package has fixed yet. They are not intended: each case flips whe
 
 | Id | Finding | Pinned by |
 |---|---|---|
-| F-bc-1 | Linking the same triple twice returns the existing relationship in the core; `submit` creates a second one, because no shape limits a triple to one relationship. Not closed: an end-state shape cannot see the stored relationship a new one duplicates, and how to close the gap is an open decision. The schema migration reported stored duplicates (step `0340`, retired since v0.13.0). | `SubmitLostUpdateRealStoreConcurrencyTest#theSameTripleLinkedByTwoRacersLeavesTwoRelationshipsFindingFbc1` |
+| F-bc-1 | `submit` creates a second relationship when the same triple is linked twice, because no shape limits a triple to one relationship (the removed typed core used to return the existing one). Not closed: an end-state shape cannot see the stored relationship a new one duplicates, and how to close the gap is an open decision. The schema migration reported stored duplicates (step `0340`, retired since v0.13.0). | `SubmitLostUpdateRealStoreConcurrencyTest#theSameTripleLinkedByTwoRacersLeavesTwoRelationshipsFindingFbc1` |
 
 ## 8. Not rule subjects
 

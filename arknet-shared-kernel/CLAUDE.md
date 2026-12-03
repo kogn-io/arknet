@@ -5,7 +5,7 @@ DDD Shared Kernel -- technologieneutrale, von mehreren Bausteinen geteilte Domai
 - `ResourceIdFactory`-Port und `UuidResourceIdFactory` (mintet flach unter `https://w3id.org/arknet/id/<uuid>`, kein BC-/Typ-Segment -- der Typ lebt in `rdf:type`).
 - `DisplayLocale` (Record `requested`/`systemDefault: Locale`, statische `DEFAULT`-Instanz, Methode `select(Collection<LocalizedLiteral>)`) und `LocalizedLiteral` (Record `value`/`languageTag`, technologieneutrale Projektion eines sprachgetaggten RDF-Literals): die Anzeige-Sprachauswahl fuer mehrsprachige Literale ueber eine vierstufige Fallback-Kette -- angefordertes Locale, System-Default, ungetaggtes Literal, deterministischer Fallback ueber eine stabile Sortierung (nie ein hartes `FILTER`, das eine Ressource ohne Label in der angeforderten Sprache stumm verschluckt).
   `DisplayLocale`/`LocalizedLiteral` liegen im Kernel, weil sie ein Wert pro Prozess sind, einmal im Composition Root konfiguriert und in die Module injiziert.
-- `CodeAssignment` (`createRetryingOnCodeCollision`): die "naechsten Business-Code lesen-berechnen, `create()`, bei Kollision neu berechnen"-Schleife, generisch ueber Ressourcentyp und Kollisions-Exception; heute ruft sie der Out-Adapter von `arknet-project` (`PRJ`-Codes).
+- `CodeAssignment` (`createRetryingOnCodeCollision`): die "naechsten Business-Code lesen-berechnen, `create()`, bei Kollision neu berechnen"-Schleife, generisch ueber Ressourcentyp und Kollisions-Exception; kein Produktivcode ruft sie, nur `CodeAssignmentTest` (die Code-Vergabe der Ressourcen und ihr Retry liegen in `arknet-resource-access`).
   Sie liegt im Kernel und nicht in `arknet-persistence-support`: persistence-support traegt `io.kogn.rdf`-Compile-Deps, die Kernel-Helfer bleiben reines JDK (ArchUnit Regel 6).
 - `CodeCounter` und `LanguageTag` (unten).
 
@@ -18,8 +18,6 @@ sonst unbeschraenkt (nur non-blank) -- neue Projekte minten eine UUID, aus der a
 gewachsene Ids wie `arknet` bleiben gueltige opake Werte und werden nie migriert.
 
 Der pure Helfer `LanguageTag` (`canonicalize(String)`) kanonisiert jeden von aussen kommenden `language`-Wert auf seine normalisierte BCP-47-Form (`"DE"` -> `"de"`), bevor ein
-Out-Adapter ihn schreibt oder einen sprachscoped Delete-Filter damit baut -- der Grund liegt hier,
-`language`-Wert (Term/Project) auf seine normalisierte BCP-47-Form (`"DE"` -> `"de"`), bevor ein
 Out-Adapter ihn schreibt oder einen sprachscoped Delete-Filter damit baut -- der Grund liegt hier,
 nicht in `Locale.forLanguageTag`: dessen eigenes Javadoc nennt es bewusst nachsichtig, es wirft nie
 und laesst einen nicht parsbaren Rest fallen, sodass ein Tippfehler wie `"de_DE"` (Java-`Locale`s
