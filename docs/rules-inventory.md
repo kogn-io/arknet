@@ -1,18 +1,20 @@
 # arknet -- Rules inventory of the model resources
 
-This document lists every rule the typed cores of the four model contexts enforce on a resource
-and names the place where `submit` enforces it instead: a shape, a rule datum in the `arkres:`
+This document lists every rule the typed cores of the four model contexts enforced on a resource
+(the typed cores were removed in kogn-io/arknet#747) and names the place where `submit` enforces it
+now: a shape, a rule datum in the `arkres:`
 vocabulary, a guarantee of the engine itself, or a documented exception. It is the acceptance
 inventory of kogn-io/arknet#742.
 
-Sources of the rule list:
+Sources of the rule list (the classes named are the removed typed cores; the column
+"Former core source" keeps the trace):
 
 - the checks in the constructors of the domain records (`Requirement`, `UseCase`, `Step`, `Term`,
   `BoundedContext`, `ContextRelationship`, `Adr`, `Consequence`, `ConsideredOption`, `Actor`,
   `Role` and the code types);
-- the mandatory joins and type filters of the typed read paths (`KognioRdf*Repository`): what a
-  typed tool does not see or fails to read;
-- the checks the application services make beyond the records: status, transitions, before/after
+- the mandatory joins and type filters of the typed read paths (the former `KognioRdf*Repository`
+  classes): what a typed tool did not see or failed to read;
+- the checks the application services made beyond the records: status, transitions, before/after
   comparisons, delete guards, values the server sets.
 
 How to read a row:
@@ -24,8 +26,10 @@ How to read a row:
   - `engine` -- a guarantee of the `submit` engine itself, for a case no document can produce
     (codes, IRIs, types, child positions); no shape exists for it,
   - `exception` -- not enforced by `submit`, with the reason in section 6.
-- Section 7 lists the intended differences between a typed core and `submit` and the open findings
-  of kogn-io/arknet#744; section 6 carries one exception with an id of that kind (`X-3-repoint`);
+- **Former core source** (section 7: **Former typed core**) names the removed typed class or check
+  the rule came from; no such class exists any more, `submit` is the only write path.
+- Section 7 lists the intended differences between the former typed core and `submit` and the open
+  findings of kogn-io/arknet#744; section 6 carries one exception with an id of that kind (`X-3-repoint`);
   section 8 lists what looks like a rule but is none.
 - **Pinned by** names the test that submits a violating document and sees it rejected with a
   message naming the rule, as `Class#method`; for the one parametrised class
@@ -55,7 +59,7 @@ rule.
 
 Shapes in `requirements-shapes.ttl`; tests in `ProductRequirementsRulesRealStoreTest` unless named.
 
-| Rule | Core source | Kind | Place | Pinned by |
+| Rule | Former core source (removed in #747) | Kind | Place | Pinned by |
 |---|---|---|---|---|
 | A requirement carries a status | read path joins `arkreq:status` | `shape` | `rshapes:Requirement-status` (`sh:minCount 1`) | `#theStatusShapeRequiresExactlyOneOfProposedAndAccepted` |
 | The status is Proposed or Accepted | `RequirementStatus`, read path throws on other values | `shape` | `rshapes:Requirement-status` (`sh:in`) | `#theStatusShapeRequiresExactlyOneOfProposedAndAccepted` |
@@ -96,7 +100,7 @@ Shapes in `requirements-shapes.ttl`; tests in `ProductRequirementsRulesRealStore
 
 Shapes in `ul-shapes.ttl` and `arknet-shapes.ttl`; tests in `DomainModellingRulesRealStoreTest` unless named.
 
-| Rule | Core source | Kind | Place | Pinned by |
+| Rule | Former core source (removed in #747) | Kind | Place | Pinned by |
 |---|---|---|---|---|
 | A term has a definition | `Term` constructor, read path joins it | `shape` | `ulshapes:Term-definition` (`sh:minCount 1`) | `#aTermWithoutADefinitionOrWithABlankTextIsRejected` |
 | The definition is not empty or blank | `Term` constructor | `shape` | `ulshapes:Term-definition` (`sh:minLength`, `sh:pattern`) | `#aTermWithoutADefinitionOrWithABlankTextIsRejected`, `#aTermDefinitionAndABoundedContextNameOfOnlyBlankCharactersAreRejected` |
@@ -124,7 +128,7 @@ Shapes in `ul-shapes.ttl` and `arknet-shapes.ttl`; tests in `DomainModellingRule
 
 Shapes in `architecture-shapes.ttl`; tests in `ArchitectureDecisionsRulesRealStoreTest` unless named.
 
-| Rule | Core source | Kind | Place | Pinned by |
+| Rule | Former core source (removed in #747) | Kind | Place | Pinned by |
 |---|---|---|---|---|
 | Name is not empty or blank | `Adr` constructor | `shape` | `ashapes:ADR-name` | `#aDocumentBreakingAnEndStateRuleIsRejectedWithTheRule`, `#everyTextTheCoreCallsBlankIsRejected` |
 | Context and decision are not blank | `Adr` constructor | `shape` | `ashapes:ADR-context`, `ashapes:ADR-decision` | `#aDocumentBreakingAnEndStateRuleIsRejectedWithTheRule`, `#everyTextTheCoreCallsBlankIsRejected` |
@@ -159,7 +163,7 @@ Shapes in `architecture-shapes.ttl`; tests in `ArchitectureDecisionsRulesRealSto
 
 Shapes in `actor-shapes.ttl`; tests in `ActorRulesRealStoreTest` unless named.
 
-| Rule | Core source | Kind | Place | Pinned by |
+| Rule | Former core source (removed in #747) | Kind | Place | Pinned by |
 |---|---|---|---|---|
 | An actor has one of the four concrete types | read path filters on the four subtypes | `shape` | `actshapes:ActorShape` (`sh:or`); `arkact:Actor` is no resource type | `#anActorTypedOnlyAsTheAbstractSuperclassIsNoResourceType` |
 | The actor type stays as created | `Actor` | `engine` | `rdf:type` is not writable by an update | `#theTypeOfAnActorStays` |
@@ -172,9 +176,9 @@ Shapes in `actor-shapes.ttl`; tests in `ActorRulesRealStoreTest` unless named.
 
 ## 5. Across the contexts
 
-Rules every typed core enforces for its own resources, enforced once by the engine for all.
+Rules every former typed core enforced for its own resources, enforced once by the engine for all.
 
-| Rule | Core source | Kind | Place | Pinned by |
+| Rule | Former core source (removed in #747) | Kind | Place | Pinned by |
 |---|---|---|---|---|
 | Codes are assigned by the store, never by the caller | every `*Service#add` | `engine` | a create carries no `dcterms:identifier` | `EngineGuaranteesRealStoreTest#aCreateWritingItsOwnIdentifierIsRejected` |
 | A code never changes and never disappears | no tool changes a code | `engine` | `dcterms:identifier` is not writable by an update | `EngineGuaranteesRealStoreTest#clearingTheIdentifierIsRejected`, `SubmitRealStoreTest#anUpdateMayNotTouchTheCodeOrAnOwnedField` |
@@ -199,27 +203,27 @@ Rules every typed core enforces for its own resources, enforced once by the engi
 
 | Exception | Reason | Where it goes |
 |---|---|---|
-| The successor of a Superseded record can be re-pointed (X-3-repoint) | The core supersedes only an Accepted record, so it refuses to re-point `supersededBy` of a Superseded one. `submit` allows it without a status change: no transition is taken, so no condition runs, and a field group cannot hold the edge because undoing the supersession must clear it. Clearing the edge without the transition back to Accepted is refused by `ashapes:ADR-supersededNeedsSuccessor`; the typed adapter's gate leaves that shape out, because its validation-only peer copies carry no `supersededBy` (kogn-io/arknet#359), and its `Adr` record refuses the state itself. Pinned by `ArchitectureDecisionsRulesRealStoreTest#theSuccessorEdgeOfASupersededDecisionIsRepointedWithoutAStatusChange`. | intended difference; the state after a re-point is legal (Superseded, one edge to an Accepted record at the time of writing) |
-| A legacy actor breaking the actor shapes | Written before the actor shapes held (for example two names in one language, `actshapes:Actor-name`). Both sides validate the full occupant slice of a role: the typed core through `KognioRdfRoleRepository#occupantContext`, `submit` as a reached neighbour. A role add or update that names such an actor is rejected on both sides; a delete is not covered. Way out: repair the actor. Pinned by `ActorRulesRealStoreTest#aRoleNamingAnActorThatBreaksTheActorShapesIsRejectedOnCreateAndOnUpdate`. | kogn-io/arknet#745 (migration) |
-| Stored literals without a language tag | The cores never write one (`LanguageTag#resolveWriteLanguage` rejects a write without a tag), and `submit` rejects one in the document. The schema migration tags the stored ones of constraints, actors, roles, use cases, requirements and their acceptance criteria, bounded contexts, glossary terms and decision records with their consequences and considered options with the project's default language (steps `0210-constraint-language-tags`, `0220-actor-role-language-tags`, `0230-use-case-language-tags`, `0240-requirement-language-tags`, `0250-bounded-context-language-tags`, `0260-term-language-tags`, `0270-adr-language-tags`); steps `0281` to `0286` (`*-language-tags-rerun`) run them again on a dataset that recorded them in an earlier migration, when the migration did not yet read the default language from the project registry and they left every text untagged. What remains: a project without a default language keeps them, and the migration report lists them; an untagged `skos:prefLabel` stays and is reported when the term already carries a different word under the default tag or under another tag, because a label is one word under every tag and the choice is the user's (`term_update`); a stored one blocks no write, which is why there is no end-state shape for the tag. | kogn-io/arknet#745 (whether an end-state shape follows) |
+| The successor of a Superseded record can be re-pointed (X-3-repoint) | The former typed core superseded only an Accepted record, so it refused to re-point `supersededBy` of a Superseded one. `submit` allows it without a status change: no transition is taken, so no condition runs, and a field group cannot hold the edge because undoing the supersession must clear it. Clearing the edge without the transition back to Accepted is refused by `ashapes:ADR-supersededNeedsSuccessor`. Pinned by `ArchitectureDecisionsRulesRealStoreTest#theSuccessorEdgeOfASupersededDecisionIsRepointedWithoutAStatusChange`. | intended difference; the state after a re-point is legal (Superseded, one edge to an Accepted record at the time of writing) |
+| A legacy actor breaking the actor shapes | Written before the actor shapes held (for example two names in one language, `actshapes:Actor-name`). `submit` validates the full occupant slice of a role as a reached neighbour. A role create or update that names such an actor is rejected; a delete is not covered. Way out: repair the actor. Pinned by `ActorRulesRealStoreTest#aRoleNamingAnActorThatBreaksTheActorShapesIsRejectedOnCreateAndOnUpdate`. | kogn-io/arknet#745 (migration) |
+| Stored literals without a language tag | `submit` rejects a literal without a tag in the document (the former typed cores did the same through `LanguageTag#resolveWriteLanguage`). Until v0.13.0 the schema migration tagged the stored ones of constraints, actors, roles, use cases, requirements and their acceptance criteria, bounded contexts, glossary terms and decision records with their consequences and considered options with the project's default language (steps `0210-constraint-language-tags`, `0220-actor-role-language-tags`, `0230-use-case-language-tags`, `0240-requirement-language-tags`, `0250-bounded-context-language-tags`, `0260-term-language-tags`, `0270-adr-language-tags`); steps `0281` to `0286` (`*-language-tags-rerun`) ran them again on a dataset that had recorded them in an earlier migration, when the migration did not yet read the default language from the project registry and they left every text untagged. All these steps are retired (`migration.index`, since v0.13.0). What remains: a project without a default language keeps them, and the migration report listed them; an untagged `skos:prefLabel` stays and is reported when the term already carries a different word under the default tag or under another tag, because a label is one word under every tag and the choice is the user's (a `submit` document); a stored one blocks no write, which is why there is no end-state shape for the tag. | kogn-io/arknet#745 (whether an end-state shape follows) |
 | Conditions see only outgoing edges | A transition condition sees the changed resource and what its outgoing edges reach; a condition over incoming edges would hold wrongly. No shipped condition needs incoming edges. | limit of the engine, stated in `arknet-resource-access/CLAUDE.md` |
 | `arkreq:dependsOn`, `arkreq:scopedTo` have no shape | See section 8: not writable through `submit` at all. | -- |
 
 ## 7. Intended differences and open findings of kogn-io/arknet#744
 
-**Pinned by** names the `submit` test that holds the row; a row no test holds says so. A row
+The **Former typed core** column describes the removed typed behaviour. **Pinned by** names the `submit` test that holds the row; a row no test holds says so. A row
 without an id differs in the way the operation is composed, not in the graph or the refusal.
 
 ### Intended differences
 
-| Id | Difference | Typed core | `submit` | Pinned by |
+| Id | Difference | Former typed core (removed in #747) | `submit` | Pinned by |
 |---|---|---|---|---|
-| -- | Blank text | `String#isBlank()` in the record, which lets a text of no-break spaces (U+00A0) pass; the write gate after it holds the same shapes as `submit` | the non-blank pattern `[^\s\p{Z}\p{Cc}]` of the shape | no observable difference: every text field's shape carries the pattern and every core write passes the gate, so both sides reject a text of no-break spaces with the shape's message: `ActorRulesRealStoreTest#aBlankNameIsRejected`, `ArchitectureDecisionsRulesRealStoreTest#everyTextTheCoreCallsBlankIsRejected`, `ProductRequirementsRulesRealStoreTest#everyKindOfBlankCharacterCountsAsWhitespace`; the typed side: no test pins it since the comparison tests were removed (kogn-io/arknet#747) |
+| -- | Blank text | `String#isBlank()` in the record, which lets a text of no-break spaces (U+00A0) pass; the write gate after it holds the same shapes as `submit` | the non-blank pattern `[^\s\p{Z}\p{Cc}]` of the shape | no observable difference: every text field's shape carries the pattern and every former core write passed the gate, so both sides rejected a text of no-break spaces with the shape's message: `ActorRulesRealStoreTest#aBlankNameIsRejected`, `ArchitectureDecisionsRulesRealStoreTest#everyTextTheCoreCallsBlankIsRejected`, `ProductRequirementsRulesRealStoreTest#everyKindOfBlankCharacterCountsAsWhitespace`; the typed side: no test pins it since the comparison tests were removed (kogn-io/arknet#747) |
 | -- | Renaming a term | `term_update` without a language renames under every tag at once | a document writes each tag itself; `ulshapes:Term-prefLabel-oneWord` keeps them equal | `DomainModellingRulesRealStoreTest#aTermLabelledWithAnotherWordInAnotherLanguageIsRejected`; that both sides write the same graph: no test pins it since the comparison tests were removed (kogn-io/arknet#747) |
 | -- | Superseding by a new successor | two calls: accept the successor, then supersede | one document may do both; the condition sees the state after the document | `ArchitectureDecisionsRulesRealStoreTest#supersedingByASuccessorAcceptedInTheSameDocumentPasses` |
 | -- | Correcting or translating the text of a criterion or a step | the child is patched in place and keeps its IRI | `arkres:UpdateIn` names the child by field and position and changes it in place: it keeps its IRI and position, and a tagged value replaces only its own language | `SubmitRealStoreTest#anUpdateInChangesAChildInPlaceAndAddsALanguage` (criterion); a step: no test pins it since the comparison tests were removed (kogn-io/arknet#747) |
 | G-4 | Choosing the option when accepting | `adr_update` corrects the outcome, then `adr_set_status` accepts: two versions | one document may do both: one version, same content | `ArchitectureDecisionsRulesRealStoreTest#aProposedDecisionChoosesAnOptionInTheDocumentThatAcceptsIt` |
-| -- | Consequence type and option outcome | `Adr#with*Corrections` lets a Proposed record correct them | the same, through `arkres:UpdateIn`; frozen outside Proposed by the field group, not by `arkres:immutable`: a kept child of a decided record takes text only in a language it does not carry yet, on both sides | `ArchitectureDecisionsRulesRealStoreTest#aProposedDecisionCorrectsTheTypeOfAConsequenceAndTheOutcomeOfAnOptionInPlace`, `ArchitectureDecisionsRulesRealStoreTest#aKeptChildOfADecidedRecordTakesTextOnlyInANewLanguage` |
+| -- | Consequence type and option outcome | `Adr#with*Corrections` lets a Proposed record correct them | the same, through `arkres:UpdateIn`; frozen outside Proposed by the field group, not by `arkres:immutable`: a kept child of a decided record takes text only in a language it does not carry yet, as in the former core | `ArchitectureDecisionsRulesRealStoreTest#aProposedDecisionCorrectsTheTypeOfAConsequenceAndTheOutcomeOfAnOptionInPlace`, `ArchitectureDecisionsRulesRealStoreTest#aKeptChildOfADecidedRecordTakesTextOnlyInANewLanguage` |
 | -- | Requirement status | `req_update` never changes it, `req_accept`/`req_propose` do | an update changes it along the two transitions | `ProductRequirementsRulesRealStoreTest#aRequirementMovesBetweenProposedAndAccepted` |
 | G-9 | Linking a term a bounded context already carries | idempotent | rejected (`already holds`) | `DomainModellingRulesRealStoreTest#linkingATermTheBoundedContextAlreadyCarriesIsRejected` |
 | G-9a | Linking a term a requirement or use case already uses | idempotent | rejected (`already holds`) | `ProductRequirementsRulesRealStoreTest#linkingAnEdgeTheResourceAlreadyHoldsIsRejected` |
@@ -233,7 +237,7 @@ Differences no package has fixed yet. They are not intended: each case flips whe
 
 | Id | Finding | Pinned by |
 |---|---|---|
-| F-bc-1 | Linking the same triple twice returns the existing relationship in the core; `submit` creates a second one, because no shape limits a triple to one relationship. Not closed: an end-state shape cannot see the stored relationship a new one duplicates, and how to close the gap is an open decision. The schema migration reports stored duplicates (step `0340`). | `SubmitLostUpdateRealStoreConcurrencyTest#theSameTripleLinkedByTwoRacersLeavesTwoRelationshipsFindingFbc1` |
+| F-bc-1 | Linking the same triple twice returns the existing relationship in the core; `submit` creates a second one, because no shape limits a triple to one relationship. Not closed: an end-state shape cannot see the stored relationship a new one duplicates, and how to close the gap is an open decision. The schema migration reported stored duplicates (step `0340`, retired since v0.13.0). | `SubmitLostUpdateRealStoreConcurrencyTest#theSameTripleLinkedByTwoRacersLeavesTwoRelationshipsFindingFbc1` |
 
 ## 8. Not rule subjects
 
@@ -241,11 +245,11 @@ Differences no package has fixed yet. They are not intended: each case flips whe
 |---|---|
 | Not found / not linked errors | answers of a lookup, not a state of a resource; `submit` rejects an unresolvable handle (`SubmitRealStoreTest#aHandleThatNamesNoResourceIsRejected`) |
 | Retry after a conflicting commit | transaction behaviour; `SubmitService` retries the whole document (`SubmitRealStoreConcurrencyTest`) |
-| Write language resolution | a tool parameter: the typed tools fall back to the project's default language; a document names its tags |
+| Write language resolution | a tool parameter: the former typed tools fell back to the project's default language; a document names its tags |
 | Placeholder for a requirement without criteria | read-side rendering; the shape requires a criterion |
 | `relatedTo` read in both directions | read-side merge of a symmetric property; written in one direction |
 | `adr_check` findings | review hints over the corpus, not write rules |
 | No duplicate entries in a list (`Requirement`: used terms, constraints; `Term`: related terms; `Adr`: `requireNoDuplicates` over its four reference lists) | RDF set semantics: a graph holds a triple once, so a document cannot store the same edge twice |
-| `arkreq:dependsOn` (requirement -> requirement) | Declared in the ontology with `rdfs:range`, read by the model analysis, written by no typed tool. Without a property shape it is no field, so `submit` rejects it as an unknown predicate; a stored edge still blocks deleting its target (`rdfs:range`). Shaping it would open a write path no typed tool has, not express a rule. |
+| `arkreq:dependsOn` (requirement -> requirement) | Declared in the ontology with `rdfs:range`, read by the model analysis, and written by no typed tool. Without a property shape it is no field, so `submit` rejects it as an unknown predicate; a stored edge still blocks deleting its target (`rdfs:range`). Shaping it would open a write path no typed tool had, not express a rule. |
 | `arkreq:scopedTo` (requirement -> bounded context) | Same as `arkreq:dependsOn`. |
 | `arkres:labelField` (`rshapes:Requirement-title`, `rshapes:Constraint-title`, `rshapes:UseCase-title`, `ulshapes:Term-prefLabel`, `shapes:BoundedContext-name`, `ashapes:ADR-name`, `actshapes:Actor-name`, `actshapes:Role-name`) | A reading hint, not a rule: it names the field that labels a resource when read, so no write consults it. At most one path per class (the same path on several shapes counts once); a type without a text field, `arkddd:ContextRelationship`, carries none, and child classes need none. Two different paths reaching one class fail the schema build (`core:ResourceSchemaLabelFieldTest#twoDifferentPathsOnOneClassFailTheSchema`). |
