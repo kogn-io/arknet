@@ -424,8 +424,7 @@ class KognioRdfProjectRegistryTest {
      * the existing literal and inserted a second, differently-cased one instead of replacing it,
      * defeating {@code sh:uniqueLang}. Fixed by canonicalizing every tag through
      * {@code canonicalLanguageTag} before both writing a literal and building the delete filter,
-     * so the two calls always agree on one case - mirrors {@code KognioRdfTermRepositoryTest}'s
-     * equivalent regression test for {@code skos:prefLabel}.
+     * so the two calls always agree on one case.
      */
     @Test
     void updateAttributesWithADifferentlyCasedLanguageTagReplacesTheSameStoredVariantInsteadOfDuplicatingIt() {

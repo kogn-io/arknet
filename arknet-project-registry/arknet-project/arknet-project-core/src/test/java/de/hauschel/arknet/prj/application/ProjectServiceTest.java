@@ -367,8 +367,8 @@ class ProjectServiceTest {
      * {@link ProjectService#update}'s no-op guard, documented on the method itself but never
      * exercised: a call with both {@code description} and {@code defaultLanguage} {@code null}
      * must return the project's current state without consulting the registry's write path at
-     * all - no revision, no moved head, mirroring {@code KognioRdfTermRepository#attemptUpdate}'s
-     * equivalent guard.
+     * all - no revision, no moved head, so an empty patch never hands a concurrent writer a
+     * spurious conflict.
      */
     @Test
     void updateWithNoFieldsIsANoOpAndPerformsNoWrite() {

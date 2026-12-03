@@ -20,20 +20,17 @@ import de.hauschel.arknet.prj.domain.ProjectNotFoundException;
  * replace-by-identity write of the project's {@code label}/{@code anchors} - folding a
  * multilingual {@code description} into that same replace would collapse every other language
  * variant on the very next rename or attached anchor, exactly the bug fixed for
- * {@code term_update} (issue #228). This port instead reaches a dedicated, targeted patch
+ * the former glossary update tool (issue #228). This port instead reaches a dedicated, targeted patch
  * ({@code ProjectRegistry#updateAttributes}) that touches only {@code dcterms:description}/
  * {@code arkprj:defaultLanguage}, scoped to the same language tag as what is being written -
  * {@code label} and {@code anchors} (and every other language variant of {@code description}
  * this call does not touch) survive completely untouched.</p>
  *
- * <p>Every argument is optional: {@code null} leaves that field unchanged, mirroring {@code
- * UpdateTerm}'s "{@code null} means unchanged" contract. A call with every argument {@code null}
- * is a no-op - no write, no changed state token - for the same reason {@code term_update}'s
- * equivalent no-op is: an empty patch documents no change, so it never reaches the write path and
- * cannot hand a concurrent CAS writer a spurious conflict it did not actually have.</p>
+ * <p>Every argument is optional: {@code null} leaves that field unchanged. A call with every argument
+ * {@code null} is a no-op - no write, no changed state token - because an empty patch documents
+ * no change, so it never reaches the write path and cannot hand a concurrent CAS writer a spurious conflict it did not actually have.</p>
  *
- * <p>{@code maintainedLanguages} is the one three-state argument, the same tri-state {@code
- * adr_update}'s reference lists carry: {@code null} leaves the set untouched, a list replaces it
+ * <p>{@code maintainedLanguages} is the one three-state argument: {@code null} leaves the set untouched, a list replaces it
  * wholesale, and an <em>empty</em> list removes it - a set cannot be cleared by omission, because
  * omission already means "leave alone". Whichever way it moves, the resulting pair is checked:
  * the project's default language after this call has to be a member of its maintained set after

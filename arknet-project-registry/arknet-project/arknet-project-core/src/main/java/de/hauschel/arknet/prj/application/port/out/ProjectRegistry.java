@@ -25,9 +25,8 @@ import de.hauschel.arknet.prj.domain.UnattributedRegistrationConflictException;
  * into this contract.</p>
  *
  * <p><strong>There is exactly one registry, so there is no routing parameter.</strong> Every
- * other bounded context's out-port (e.g. {@code BoundedContextRepository},
- * {@code RequirementRepository}) takes a {@code ProjectId}/{@code ProjectId} first parameter,
- * because those repositories address one of many possible datasets. This port cannot: the
+ * other project-scoped out-port takes a {@code ProjectId} first parameter,
+ * because those ports address one of many possible datasets. This port cannot: the
  * registry is what a caller consults <em>before</em> it knows which project's dataset it is
  * even talking to, and it lives permanently in the one reserved system dataset,
  * not in a caller-selectable one. Passing a routing parameter here would be
@@ -35,10 +34,10 @@ import de.hauschel.arknet.prj.domain.UnattributedRegistrationConflictException;
  *
  * <p><strong>Create vs. compare-and-update.</strong> Identity is opaque and minted once (see
  * {@link ProjectId}), so "insert or replace by identity" is no longer a coherent single
- * operation, the same reasoning {@code RequirementRepository} follows: an identity either
+ * operation: an identity either
  * already exists (an update) or it does not (a create). {@link #register} and
- * {@link #compareAndUpdate} therefore make that distinction explicit, and - like
- * {@code RequirementRepository} - there is no unconditional update: every correction to an
+ * {@link #compareAndUpdate} therefore make that distinction explicit, and
+ * there is no unconditional update: every correction to an
  * already-registered project goes through the compare-and-set guard, so a guarded write path can
  * never be bypassed by accident.</p>
  */
@@ -106,8 +105,8 @@ public interface ProjectRegistry {
     List<Project> findAll();
 
     /**
-     * Reads a project's current state together with its concurrency token, mirroring
-     * {@code RequirementRepository#findCurrentByCode}: state and token must come from one read,
+     * Reads a project's current state together with its concurrency token:
+     * state and token must come from one read,
      * or the token would already be stale by the time the caller observes it. Backs the read side
      * of the read-modify-write round trip {@link #compareAndUpdate} guards the write side of -
      * used by {@code project_attach_anchor} and {@code project_rename}.
@@ -131,8 +130,7 @@ public interface ProjectRegistry {
 
     /**
      * Replaces an existing project by identity, but only if its current concurrency token still
-     * equals {@code expectedHead} - the compare-and-set guard against the lost-update race,
-     * mirroring {@code RequirementRepository#compareAndUpdate}.
+     * equals {@code expectedHead} - the compare-and-set guard against the lost-update race.
      *
      * @param expectedHead the {@link RevisionToken} the caller last observed for this project
      *                     (from {@link #findCurrentById}), or {@code null} if the caller expects
@@ -160,8 +158,8 @@ public interface ProjectRegistry {
      * Corrects a project's optional {@code dcterms:description}, {@code arkprj:defaultLanguage}
      * and/or {@code arkprj:maintainedLanguage}, but only if its current concurrency token still equals {@code
      * expectedHead} - the same compare-and-set guard {@link #compareAndUpdate} runs, sharing its
-     * token: {@code RevisionToken} is per-<em>resource</em>, not per-predicate, exactly like {@code
-     * TermRepository#update}'s CAS shares one head across {@code prefLabel}/{@code definition}.
+     * token: {@code RevisionToken} is per-<em>resource</em>, not per-predicate, so one head covers
+     * {@code description} and {@code defaultLanguage} alike.
      *
      * <p><strong>A targeted patch, not a replace-by-identity.</strong> Unlike {@link
      * #compareAndUpdate}, this method never touches {@code dcterms:identifier}/{@code

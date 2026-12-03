@@ -24,7 +24,7 @@ public interface ReadTraceabilityGraph {
      * @param projectId the project whose model is read
      * @param locale    the display language the graph resolves labels under; the caller merges
      *                  the project's own default language into the process-wide fallback before
-     *                  calling, so a term's label means the same here as in {@code term_get}
+     *                  calling, so a term's label means the same here as in {@code resource_get}
      * @return the graph of that project's model, never {@code null}
      */
     TraceabilityGraph read(ProjectId projectId, DisplayLocale locale);

@@ -28,10 +28,10 @@ import de.hauschel.arknet.resource.adapter.kogniordf.Document.Node;
 
 /**
  * Two updates of one resource through {@code submit}, the racer paused after it read the slice
- * until the concurrent update committed: neither change may be lost. The counterpart of the
- * lost-update cases of the actor, role, use case and bounded context {@code *RealStoreConcurrencyTest}
- * - there a typed repository's compare-and-set retries, here the engine loses its commit and runs the
- * document once more against the new slice.
+ * until the concurrent update committed: neither change may be lost. It replaces the
+ * lost-update cases of the removed per-type {@code *RealStoreConcurrencyTest}s, where a typed
+ * repository's compare-and-set retried; here the engine loses its commit and runs the document
+ * once more against the new slice.
  */
 class SubmitLostUpdateRealStoreConcurrencyTest {
 
@@ -57,7 +57,7 @@ class SubmitLostUpdateRealStoreConcurrencyTest {
         race.close();
     }
 
-    /** Counterpart of {@code ActorServiceRealStoreConcurrencyTest#updateRetriesAndKeepsBothCorrections...}. */
+    /** Replaces a removed per-type lost-update case. */
     @Test
     void anActorNameAndDescriptionUpdatedByTwoRacersKeepBoth() throws Exception {
         // given
@@ -75,7 +75,7 @@ class SubmitLostUpdateRealStoreConcurrencyTest {
         assertEquals(2, outcome.runs(), "the lost commit runs the document once more");
     }
 
-    /** Counterpart of {@code ActorServiceRealStoreConcurrencyTest#updateOfNameInGerman...DoesNotLoseEitherLanguage}. */
+    /** Replaces a removed per-type lost-update case. */
     @Test
     void aGermanNameAndAnEnglishDescriptionWrittenByTwoRacersLoseNoLanguage() throws Exception {
         // given
@@ -96,7 +96,7 @@ class SubmitLostUpdateRealStoreConcurrencyTest {
         assertEquals(2, outcome.runs(), "the lost commit runs the document once more");
     }
 
-    /** Counterpart of {@code RoleServiceRealStoreConcurrencyTest#updateRetriesAndKeepsBothCorrections...}. */
+    /** Replaces a removed per-type lost-update case. */
     @Test
     void aRoleNameAndDescriptionUpdatedByTwoRacersKeepBoth() throws Exception {
         // given
@@ -115,7 +115,7 @@ class SubmitLostUpdateRealStoreConcurrencyTest {
         assertEquals(2, outcome.runs(), "the lost commit runs the document once more");
     }
 
-    /** Counterpart of {@code UseCaseServiceRealStoreConcurrencyTest#updateRetriesAndKeepsBothChanges...}. */
+    /** Replaces a removed per-type lost-update case. */
     @Test
     void aUseCaseTitleAndGoalUpdatedByTwoRacersKeepBoth() throws Exception {
         // given
@@ -141,7 +141,7 @@ class SubmitLostUpdateRealStoreConcurrencyTest {
         assertEquals(2, outcome.runs(), "the lost commit runs the document once more");
     }
 
-    /** Counterpart of {@code BoundedContextServiceRealStoreConcurrencyTest#linkTermRetriesAndKeepsBothEdges...}. */
+    /** Replaces a removed per-type lost-update case. */
     @Test
     void twoTermsLinkedToABoundedContextByTwoRacersKeepBothEdges() throws Exception {
         // given
@@ -160,7 +160,7 @@ class SubmitLostUpdateRealStoreConcurrencyTest {
         assertEquals(2, outcome.runs(), "the lost commit runs the document once more");
     }
 
-    /** Counterpart of {@code BoundedContextServiceRealStoreConcurrencyTest#updateOfNameAndUpdateOfDomainVision...}. */
+    /** Replaces a removed per-type lost-update case. */
     @Test
     void aBoundedContextNameAndDomainVisionUpdatedByTwoRacersKeepBoth() throws Exception {
         // given
@@ -180,8 +180,8 @@ class SubmitLostUpdateRealStoreConcurrencyTest {
     }
 
     /**
-     * Counterpart of {@code BoundedContextServiceRealStoreConcurrencyTest#concurrentLinkContextCalls
-     * WithTheSameTriple..._loserGetsWinnersRelationship}, which leaves one relationship. Through
+     * Replaces a removed per-type case in which the same context-relationship triple linked twice
+     * concurrently left one relationship. Through
      * {@code submit} the same triple is not limited to one relationship at all - finding F-bc-1
      * (two relationships stand after the same triple is submitted twice, one write after the other).
      * This case states the difference under a race: both racers commit and two relationships stand. It must flip when

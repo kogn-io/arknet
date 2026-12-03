@@ -18,7 +18,7 @@ import de.hauschel.arknet.persistence.Triple;
 /**
  * Unit tests for the rule behind {@code store_check ROLE_TERM_DUPLICATE} (kogn-io/arknet#512): a
  * role ({@code arkact:Role}) and a glossary term ({@code skos:Concept}) that carry the same name
- * are reported, never rejected - {@code role_add}/{@code term_add} stay independent of each
+ * are reported, never rejected - the {@code submit} of a role and of a term stay independent of each
  * other (no new cross-context edge, ADR-39 was removed by the #433 audit for exactly that reason).
  *
  * <p>Every fixture here is a bare triple list, never a live store - same discipline as

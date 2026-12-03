@@ -53,8 +53,7 @@ class SubmitTermRealStoreConcurrencyTest {
     }
 
     /**
-     * Counterpart of {@code TermServiceRealStoreConcurrencyTest#concurrentRenameAndStaleTranslationWrite
-     * _theStaleTranslationIsRejectedNotSilentlyWritten}: the racer translates the word it read while
+     * Replaces a removed per-type case: the racer translates the word it read while
      * the concurrent writer renames the term. The translation of the old word is rejected, not
      * written next to the new one.
      */
@@ -83,8 +82,7 @@ class SubmitTermRealStoreConcurrencyTest {
     }
 
     /**
-     * Counterpart of {@code TermServiceRealStoreConcurrencyTest#concurrentUpdatesRacingToCloseATwoTermCycle
-     * _racerAIsRejectedInsteadOfBothSucceeding}, the write-skew case: each racer writes only its own
+     * Replaces a removed per-type case, the write-skew case: each racer writes only its own
      * term, and each document alone is free of a cycle. The racer read the other term before the
      * concurrent writer pointed it back; its second run sees the cycle and is rejected.
      */
