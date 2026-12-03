@@ -62,8 +62,14 @@ class RulesInventoryNamesShippedShapesTest {
     /** Fewer case names than this means the pattern no longer finds them. */
     private static final int LEAST_EXPECTED_CASES = 20;
 
+    /** A test named in a prose cell: qualified, and its class name ends in {@code Test}. */
+    private static final Pattern QUALIFIED_TEST_NAME = Pattern.compile("`(?:app:|core:)?(\\w+Test)#(\\w+)`");
+
     /** Rule tables have five columns; the tests are in the last. */
     private static final int RULE_TABLE_CELLS = 5;
+
+    /** Every other table (exceptions, open findings, non-rules) is read from its second cell on. */
+    private static final int LEAST_TABLE_CELLS = 2;
 
     /** Fewer names than this means the pattern no longer finds the inventory's shapes, not that it lists none. */
     private static final int LEAST_EXPECTED_NAMES = 50;
@@ -116,10 +122,13 @@ class RulesInventoryNamesShippedShapesTest {
                 defaultClass = section.group(1);
             }
             String[] cells = line.split(" \\| ");
-            if (!line.startsWith("| ") || cells.length < RULE_TABLE_CELLS) {
+            if (!line.startsWith("| ") || cells.length < LEAST_TABLE_CELLS) {
                 continue;
             }
-            Matcher test = TEST_NAME.matcher(cells[cells.length - 1]);
+            // a rule table names its tests in the last cell; the others may name them in any prose cell
+            Matcher test = cells.length >= RULE_TABLE_CELLS
+                    ? TEST_NAME.matcher(cells[cells.length - 1])
+                    : QUALIFIED_TEST_NAME.matcher(String.join(" | ", cells));
             while (test.find()) {
                 String testClass = test.group(1).isEmpty() ? defaultClass : test.group(1);
                 String name = testClass + "#" + test.group(2);

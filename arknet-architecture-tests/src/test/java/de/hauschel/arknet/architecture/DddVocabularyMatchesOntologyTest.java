@@ -25,18 +25,17 @@ import de.hauschel.arknet.persistence.ArkdddVocabulary;
  * Nails down that arknet's strategic-DDD vocabulary has one meaning, not two.
  *
  * <p>The same terms are written down twice, in two modules that do not depend on each other:
- * {@link ArkdddVocabulary} in {@code arknet-persistence-support} is what the bounded-context
- * out-adapters actually write into the store (and what {@code arknet-app}'s traceability read
- * path traverses back out), {@code arknet-ddd.ttl} in {@code arknet-domain-modelling-ontology} is what arknet ships
+ * {@link ArkdddVocabulary} in {@code arknet-persistence-support} is what the write and read
+ * paths use against the store (the traceability read path traverses it back out),
+ * {@code arknet-ddd.ttl} in {@code arknet-domain-modelling-ontology} is what arknet ships
  * as the documented meaning of those statements. Nothing connects them.
  *
  * <p><strong>Why this cannot be caught elsewhere (kogn-io/arknet#148).</strong> Every other DDD
  * test phrases its assertions with the very constants the adapter writes, so an IRI typo is
  * symmetric and invisible - and worse, before this class existed the same IRI literal was
  * declared as a private copy in up to four different places
- * ({@code KognioRdfBoundedContextRepository}, {@code KognioRdfContextRelationshipRepository} and
- * its factory, {@code KognioRdfAdrRepository}, {@code KognioRdfBoundedContextLookup},
- * {@code TraceabilityGraph}) with nothing checking they agreed. {@link ArkdddVocabulary}'s own
+ * (the typed bounded-context and ADR adapters, since removed, and {@code TraceabilityGraph}) with
+ * nothing checking they agreed. {@link ArkdddVocabulary}'s own
  * javadoc used to claim {@code arkddd:BoundedContext}/{@code ubiquitousLanguageTerm} "stay local"
  * - a claim this very drift risk proved false. The bidirectional check below is the same seam
  * {@code ProvenanceVocabularyMatchesOntologyTest}/{@code ProjectVocabularyMatchesOntologyTest}/
