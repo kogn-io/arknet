@@ -144,20 +144,10 @@ class RequirementsVocabularyMatchesOntologyTest {
         Map<String, String> terms = new TreeMap<>();
         String individual = "status/priority value individual; no ArkreqVocabulary constant, the generic store "
                 + "read path (StoreResource) does not name individuals";
-        String unused = "declared only: no Java code writes or reads it";
-        String planning = "milestone/release planning term; no Java code writes or reads it";
-        for (String term : new String[] {"stepLabel", "stepOutcome"}) {
-            terms.put(ARKREQ_NAMESPACE + term, unused);
-        }
         for (String term : new String[] {"Priority", "MustHave", "ShouldHave", "CouldHave", "WontHave",
                 "RequirementStatus", "Proposed", "Accepted", "Implemented", "Verified", "Rejected",
                 "Deprecated"}) {
             terms.put(ARKREQ_NAMESPACE + term, individual);
-        }
-        for (String term : new String[] {"Milestone", "milestoneTitle", "dueDate", "MilestoneState",
-                "Open", "Closed", "milestoneState", "Release", "releaseVersion", "releaseDate", "plannedFor",
-                "deliveredIn"}) {
-            terms.put(ARKREQ_NAMESPACE + term, planning);
         }
         terms.put(ARKREQ_NAMESPACE + "realizedBy",
                 "edge no read path traverses or tests (the traversal uses arkreq:realises)");

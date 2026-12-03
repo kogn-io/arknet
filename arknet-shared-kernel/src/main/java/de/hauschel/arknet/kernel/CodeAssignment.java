@@ -23,9 +23,10 @@ import java.util.function.Supplier;
  * user against one local store are the normal case, so this guard is needed already
  * there, not just with a multi-tenant remote store.</p>
  *
- * <p><strong>Why it lives in the shared kernel.</strong> All four bounded contexts share this
- * exact read-compute-create-retry shape; duplicating it once per context is precisely what made
- * this bug reproducible four times over. It does not belong in
+ * <p><strong>Why it lives in the shared kernel.</strong> It is a generic, technology-neutral
+ * read-compute-create-retry helper. No production code calls it: code assignment and its retry
+ * after a lost race live in the submit engine of {@code arknet-resource-access}; only
+ * {@code CodeAssignmentTest} uses it. It does not belong in
  * {@code arknet-persistence-support} despite that module already hosting shared out-adapter
  * technique: that module carries {@code io.kogn.rdf} compile dependencies, and the {@code *-core}
  * services calling this helper must stay free of RDF technology (ArchUnit rule 3). The kernel is

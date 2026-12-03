@@ -43,6 +43,6 @@ Eine IRI-Aenderung bringt ihren Migrationsschritt im selben PR mit wie die Umben
 Die Daten eines Schritts gehoeren zum Kontext seines Vokabulars; eine Abbildungstabelle ist kein Turtle und liegt darum nicht unter den veroeffentlichten `.ttl`.
 
 Die Ontologie darf der Implementierung vorlaufen, die Shapes duerfen es nicht.
-Ein deklarierter Begriff ohne Schreibpfad ist Vokabular-Vorrat und bleibt stehen; eine Shape ohne Schreibpfad behauptet eine Pruefung, die nie laeuft, und wird geloescht.
+Ein deklarierter Begriff ohne Schreibpfad ist Vokabular-Vorrat; ohne Konsument im Store liegt er unter `parked/` statt in der live Datei, im selben Namespace und unveraendert (so `arkreq:Milestone`, `arkreq:Release` und die Step-Felder `stepLabel`/`stepOutcome` in `arknet-requirements_parked.ttl`); eine Shape ohne Schreibpfad behauptet eine Pruefung, die nie laeuft, und wird geloescht.
 Wer den Schreibpfad spaeter baut, schreibt die Shape mit ihm zusammen -- dann gegen echte Anforderungen statt gegen eine blosse Vermutung.
-Damit ein Vorrat spaeter nicht als Altlast gestrichen wird, traegt der deklarierte Begriff seinen Grund als `skos:note` (so bei `arkreq:Milestone` und `arkreq:Release`).
+Damit ein Vorrat spaeter nicht als Altlast gestrichen wird, kann der Begriff seinen Grund als `skos:note` festhalten (so bei `arkreq:Milestone` und `arkreq:Release`).

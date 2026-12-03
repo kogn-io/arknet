@@ -92,9 +92,10 @@ import de.hauschel.arknet.prj.domain.UnattributedRegistrationConflictException;
  * <p><strong>Two uniqueness rules, so a lost race needs attributing.</strong> Both
  * guards above pass when two registrations genuinely overlap - neither transaction sees the other's
  * uncommitted write under {@code SERIALIZABLE} - and the loser is rejected by the store at commit
- * time, which reveals only that it lost, not what it collided with. Unlike the four model contexts,
- * this one has two rules a write can break (label, anchor) and no {@code CodeAssignment}-style
- * retry that would absorb the signal, so {@link #attributeLostRegistration} re-reads the committed
+ * time, which reveals only that it lost, not what it collided with. Unlike the model
+ * resources, whose submit engine reruns the whole document after a lost race, this registry has two
+ * rules a write can break (label, anchor) and no retry inside the write that would absorb the
+ * signal, so {@link #attributeLostRegistration} re-reads the committed
  * state and names the actual collision, wrapping the residual case in
  * {@link de.hauschel.arknet.prj.domain.UnattributedRegistrationConflictException} for
  * {@code ProjectService}'s {@code register} and {@code adopt} to retry rather than leaving it to
@@ -385,9 +386,10 @@ public class KognioRdfProjectRegistry implements ProjectRegistry {
      * one - the label via the funnel's {@code code} parameter, the anchor via
      * {@link #checkAnchorUniqueness} inside the body. Reporting every lost
      * race as a label collision would tell a caller who lost on an <em>anchor</em> that its label
-     * is taken, when that label may never have been used. The four model contexts are not exposed
-     * to this: a business code is the only thing that can collide there, and {@code CodeAssignment}
-     * heals the signal before any caller sees it - {@link #register} has no read-modify-write to
+     * is taken, when that label may never have been used. Model resources are not exposed
+     * to this: a business code is the only thing that can collide there, and the submit engine
+     * ({@code SubmitService}) reruns the whole document against the new state before any caller sees
+     * the loss - {@link #register} has no read-modify-write to
      * retry with a fresh read, but a plain repeat of the same, fully rolled-back create is honest
      * here (see {@link UnattributedRegistrationConflictException}'s javadoc) - so what this method
      * cannot attribute becomes the residual signal {@code ProjectService}'s {@code register} and
