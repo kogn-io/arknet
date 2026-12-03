@@ -69,8 +69,7 @@ import de.hauschel.arknet.prj.domain.UnknownProjectException;
  * project before minting anything, so a caller who mistakenly tries to register an already-known
  * anchor never wastes a fresh identity on a rejected write. {@link #attach} and {@link #rename}
  * are both idempotent no-ops when the requested change is already true (the anchor is already
- * attached; the label is already the requested one) - mirroring {@code
- * BoundedContextService#linkTerm}'s "linking an already-linked term is a no-op" rule. Every
+ * attached; the label is already the requested one) - the usual "a change that is already true is a no-op" rule. Every
  * write that actually changes the registry - a fresh registration, an attached anchor, a rename -
  * is followed by writing the project's self-description into its own dataset
  * ({@link ProjectSelfDescription#describe}), in that order: the registry is
@@ -88,7 +87,7 @@ import de.hauschel.arknet.prj.domain.UnknownProjectException;
  * <p><strong>Concurrency.</strong> {@link #attach} and {@link #rename} both read-modify-write via
  * {@link ProjectRegistry#findCurrentById}/{@link ProjectRegistry#compareAndUpdate} and retry the
  * whole round trip against a fresh read whenever a concurrent writer commits in between - see
- * {@link #updateWithOptimisticRetry}, the same pattern {@code RequirementService} established.
+ * {@link #updateWithOptimisticRetry}, a compare-and-set retry loop.
  * Neither race is visible to a well-formed caller; only sustained, pathological
  * contention on the very same project surfaces as {@link StaleProjectException}. {@link #register}
  * and {@link #adopt} are both creates, not a read-modify-write, so neither needs a fresh read to
@@ -122,12 +121,11 @@ public class ProjectService
         ListAdoptableDatasets, ResolveProject, FindProject, UpdateProject, DeleteProject, ExportProject {
 
     /**
-     * Bound shared by {@link #updateWithOptimisticRetry} and {@link #register}'s retry loop,
-     * mirroring {@code RequirementService#MAX_RETRY_ATTEMPTS}: the races both guard against - two
-     * callers read-modify-writing the same project, or a fresh registration losing an
-     * unattributable store commit conflict - are resolved by a single retry in the overwhelming
-     * majority of cases; this bound only exists so pathological, sustained contention fails
-     * loudly instead of looping forever.
+     * Bound shared by {@link #updateWithOptimisticRetry} and {@link #register}'s retry loop: the
+     * races both guard against - two callers read-modify-writing the same project, or a fresh
+     * registration losing an unattributable store commit conflict - are resolved by a single retry
+     * in the overwhelming majority of cases; this bound only exists so pathological, sustained
+     * contention fails loudly instead of looping forever.
      */
     private static final int MAX_RETRY_ATTEMPTS = 20;
 
@@ -325,8 +323,8 @@ public class ProjectService
      *
      * <p>A no-op call ({@code description} and {@code defaultLanguage} both {@code null}) returns
      * the project's current state without consulting the registry's write path at all - no
-     * revision, no moved head, mirroring {@code KognioRdfTermRepository#attemptUpdate}'s
-     * equivalent no-op guard.</p>
+     * revision, no moved head, so an empty patch never hands a concurrent writer a spurious
+     * conflict.</p>
      *
      * <p>Retries via {@link ProjectRegistry#findCurrentById}/{@link
      * ProjectRegistry#updateAttributes} on a lost CAS race, the same pattern {@link
@@ -399,12 +397,11 @@ public class ProjectService
      * rename or adopt of that project slip in between the registry removal and the dataset
      * removal.</p>
      *
-     * <p><strong>The lock does not cover writers of other contexts.</strong> {@code req_add} and
-     * the other model writers do not take this service's per-project lock, so a resource written
-     * between the count and the removal is deleted without the confirmation it would have needed,
-     * and the answer reports only what the count found. The window is the time between two store
-     * calls; closing it would need a lock shared by every context, which the project component
-     * does not own.</p>
+     * <p><strong>The lock does not cover writers of other contexts.</strong> {@code submit} does not
+     * take this service's per-project lock, so a resource written between the count and the
+     * removal is deleted without the confirmation it would have needed, and the answer reports
+     * only what the count found. The window is the time between two store calls; closing it would
+     * need a lock shared by every context, which the project component does not own.</p>
      */
     @Override
     public Deletion delete(String project, List<Anchor> callerAnchors, boolean confirmed) {

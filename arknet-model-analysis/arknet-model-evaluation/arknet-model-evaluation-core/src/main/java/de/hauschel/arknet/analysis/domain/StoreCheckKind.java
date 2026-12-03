@@ -32,7 +32,7 @@ public enum StoreCheckKind {
 
     /**
      * Which role ({@code arkact:Role}) and glossary term ({@code skos:Concept}) carry the same
-     * name (kogn-io/arknet#512) - reported, never rejected: {@code role_add}/{@code term_add}
+     * name (kogn-io/arknet#512) - reported, never rejected: the {@code submit} of a role or a term
      * stay independent of each other.
      */
     ROLE_TERM_DUPLICATE("whether a role name and a glossary term's prefLabel are the same string, compared "

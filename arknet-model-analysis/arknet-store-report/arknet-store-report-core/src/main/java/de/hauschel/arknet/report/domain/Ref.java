@@ -16,7 +16,7 @@ import java.util.Objects;
  * <p><strong>Label, not code.</strong> A glossary chip shows the term itself
  * ({@code Customer}), not its running number ({@code TERM-1}): the number identifies the term
  * for a tool, the label is what the reader came for. The code stays available as the chip's
- * tooltip rather than being dropped, because it is what a human types into {@code term_get}.</p>
+ * tooltip rather than being dropped, because it is what a human types into {@code resource_get}.</p>
  *
  * @param label the text to show: a term's {@code skos:prefLabel}, a requirement's business code
  *              - whatever names the target best. When the owning context could not resolve the

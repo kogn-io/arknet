@@ -25,7 +25,7 @@ import de.hauschel.arknet.persistence.ArkprocVocabulary;
  * <p><strong>Report, never reject.</strong> The record removed by the #433 audit, ADR-39 ("a role
  * is not a glossary term"), held a modelling detail, not a decision about the system's shape - it
  * was rightly deleted rather than kept alive as a decision record. Its statement still needed a
- * durable home, but not as a write-time rejection: gating {@code role_add}/{@code term_add}
+ * durable home, but not as a write-time rejection: gating the {@code submit} of a role or a term
  * against each other would pull in a cross-context edge (ubiquitous-language &lt;-&gt; actor)
  * that ADR-37 deliberately avoids for a rule that only ever reports. This check is that home -
  * read-only, over the same generic {@link StoreSnapshot} every other {@code store_check} selector

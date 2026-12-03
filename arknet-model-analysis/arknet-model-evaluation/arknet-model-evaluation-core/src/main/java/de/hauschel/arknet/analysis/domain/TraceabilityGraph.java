@@ -101,22 +101,22 @@ public final class TraceabilityGraph {
 
     /**
      * {@code arkddd:upstream}/{@code arkddd:downstream} - ContextRelationship -&gt; BoundedContext
-     * (issue #293), the same shared constants {@code KognioRdfContextRelationshipRepository}
+     * (issue #293), the same shared constants the write path
      * serialises them with.
      */
     private static final String UPSTREAM = ArkdddVocabulary.UPSTREAM;
     private static final String DOWNSTREAM = ArkdddVocabulary.DOWNSTREAM;
 
     /**
-     * The five edges kogn-io/arknet#566's delete guards block on that this read side did not yet
-     * follow: {@code arkreq:scopedTo} (Requirement -&gt; BoundedContext) blocks {@code bc_delete}; {@code oslc_rm:satisfies} (UseCase -&gt;
-     * Requirement) and {@code arkreq:dependsOn} (Requirement -&gt; Requirement) block
-     * {@code req_delete}; {@code arkreq:includesUseCase}/{@code arkreq:extendsUseCase} (UseCase -&gt;
-     * UseCase) block {@code uc_delete}. Only {@code oslc_rm:satisfies} is written by a tool today
-     * ({@code uc_add}/{@code uc_update} mint it alongside a step's {@code arkreq:realises}),
-     * so that one was a live edge this traversal did not follow, not a precaution. The other four
-     * are declared by a shipped ontology or shape all the same, which is precisely the store-first
-     * shape the guards exist to catch, so this side has to see them too (see
+     * The five edges the delete guard (kogn-io/arknet#566) blocks on that this read side did not
+     * yet follow: {@code arkreq:scopedTo} (Requirement -&gt; BoundedContext) blocks deleting the
+     * bounded context; {@code oslc_rm:satisfies} (UseCase -&gt; Requirement) and
+     * {@code arkreq:dependsOn} (Requirement -&gt; Requirement) block deleting the requirement;
+     * {@code arkreq:includesUseCase}/{@code arkreq:extendsUseCase} (UseCase -&gt; UseCase) block
+     * deleting the use case. {@code oslc_rm:satisfies} was a live edge this traversal did not
+     * follow, not a precaution. The other four are declared by a shipped ontology or shape all the
+     * same, which is precisely the store-first shape the guard exists to catch, so this side has
+     * to see them too (see
      * {@link #DEPENDENT_EDGE_PREDICATES}).
      */
     private static final String SCOPED_TO = ArkreqVocabulary.SCOPED_TO;
@@ -227,11 +227,11 @@ public final class TraceabilityGraph {
     private static final String OPTION_RATIONALE = ArkarchVocabulary.OPTION_RATIONALE;
 
     // arkddd:ubiquitousLanguageTerm moved to ArkdddVocabulary#UBIQUITOUS_LANGUAGE_TERM with issue
-    // #335, once KognioRdfTermRepository's reference check became a third reader. Since
+    // #335, once the glossary's reference check became a third reader. Since
     // kogn-io/arknet#148, ArkdddVocabulary mirrors the whole arknet-ddd.ttl module - the class
     // javadoc's earlier claim that arkddd:BoundedContext "stays local" turned out to be false, once
-    // KognioRdfAdrRepository/KognioRdfBoundedContextLookup/KognioRdfContextRelationshipRepository
-    // each turned out to already carry their own private copy of the exact same type IRI.
+    // several adapters each turned out to already carry their own private copy of the exact same
+    // type IRI.
     private static final String UBIQUITOUS_LANGUAGE_TERM = ArkdddVocabulary.UBIQUITOUS_LANGUAGE_TERM;
 
     /**
@@ -258,10 +258,9 @@ public final class TraceabilityGraph {
 
     // arkact:HumanActor/SystemActor/LegalActor/GroupActor come from ArkprocVocabulary
     // (kogn-io/arknet#148): before that class existed, these four type IRIs were each an
-    // adapter-private copy duplicated across this class, arknet-actor's KognioRdfActorRepository
-    // (the writer) and arknet-use-cases' KognioRdfActorLookup. This class still stays free of any
-    // dependency on either out-adapter (see the class javadoc) - only the shared, technology-neutral
-    // IRI constants are pulled in.
+    // adapter-private copy duplicated across this class and the then-existing actor writer and
+    // lookup. This class stays free of any dependency on an out-adapter (see the class javadoc) -
+    // only the shared, technology-neutral IRI constants are pulled in.
     private static final String HUMAN_ACTOR_TYPE = ArkprocVocabulary.HUMAN_ACTOR_TYPE;
     private static final String SYSTEM_ACTOR_TYPE = ArkprocVocabulary.SYSTEM_ACTOR_TYPE;
     private static final String LEGAL_ACTOR_TYPE = ArkprocVocabulary.LEGAL_ACTOR_TYPE;
@@ -277,7 +276,7 @@ public final class TraceabilityGraph {
 
     /**
      * {@code arkact:filledBy} - Role -&gt; Actor (ADR-37/kogn-io/arknet#405), the same shared
-     * constant {@code KognioRdfRoleRepository} serialises the occupancy edge with.
+     * constant the write path serialises the occupancy edge with.
      */
     private static final String FILLED_BY = ArkprocVocabulary.FILLED_BY;
 
@@ -318,19 +317,19 @@ public final class TraceabilityGraph {
      * would need a two-hop traversal analogous to {@code mainStep}/{@code realises}, left for a
      * follow-up if ever needed. {@code arkact:filledBy} (Role -&gt; Actor, ADR-37/
      * kogn-io/arknet#405) joins the set backwards for the same reason and with the same
-     * consistency obligation issue #293 taught: {@code KognioRdfActorRepository}'s delete guard
-     * refuses to remove an actor a role still occupies, so leaving the edge out here would let
+     * consistency obligation issue #293 taught: the delete guard of {@code submit} refuses to
+     * remove an actor a role still occupies, so leaving the edge out here would let
      * {@code impact_analysis} answer "nothing depends on this" for exactly the actor
-     * {@code actor_delete} then refuses to delete - the one tool asked "what breaks if I change
+     * {@code submit} then refuses to delete - the one tool asked "what breaks if I change
      * this" contradicting the one that enforces the answer.
      *
      * <p>{@code arkreq:scopedTo}, {@code oslc_rm:satisfies},
      * {@code arkreq:dependsOn}, {@code arkreq:includesUseCase} and {@code arkreq:extendsUseCase}
      * (kogn-io/arknet#566) join under exactly that obligation: each one blocks
-     * {@code bc_delete}/{@code req_delete}/{@code uc_delete}, so leaving any of them out would
-     * reproduce the {@code filledBy} contradiction five times over - {@code impact_analysis}
-     * answering "nothing depends on this" for a store-first-referenced use case that
-     * {@code uc_delete} then refuses to delete. ({@code orphan_check} is untouched by this set: it
+     * the {@code submit} delete of a bounded context, requirement or use case, so leaving any of
+     * them out would reproduce the {@code filledBy} contradiction five times over -
+     * {@code impact_analysis} answering "nothing depends on this" for a store-first-referenced use
+     * case that {@code submit} then refuses to delete. ({@code orphan_check} is untouched by this set: it
      * reads its own dedicated checks through {@link #isCarriedByUseCase(String)} (which follows
      * {@code oslc_rm:satisfies} and nothing else of this set), {@link #isReferencedTerm(String)} and {@link #isConstraintReferenced(String)}, and reports no
      * use-case or bounded-context orphans at all.) The {@code relatedTo} exception does not
@@ -484,8 +483,8 @@ public final class TraceabilityGraph {
     /**
      * Whether a use case carries the requirement: some use case binds it through {@code
      * oslc_rm:satisfies}, or some step realises it (see {@link #realisingUseCases(String)}). The
-     * {@code satisfies} edge counts on its own because it is the edge {@code req_delete} refuses
-     * to break; a requirement it binds is not an orphan even when no step realises it.
+     * {@code satisfies} edge counts on its own because it is the edge the {@code submit} delete of a
+     * requirement refuses to break; a requirement it binds is not an orphan even when no step realises it.
      *
      * @return {@code true} if a use case satisfies or realises the requirement
      */
@@ -868,7 +867,7 @@ public final class TraceabilityGraph {
      * review): {@link #rolesOf(String)} yields ROLE IRIs, and they are compared against the TERM
      * IRIs {@code LabelMentions} reports - so the exemption can only ever fire where one and the
      * same IRI is typed both {@code skos:Concept} and {@code arkact:Role}. Under a well-formed
-     * write path that does not happen: {@code role_add} mints a role's own identity, and ADR-37
+     * write path that does not happen: {@code submit} mints a role's own identity, and ADR-37
      * keeps role and glossary term apart as separate resources. A project that names a role in a
      * goal text and keeps a same-named term therefore still gets that mention reported as
      * unlinked. Stated here rather than quietly widened: making the exemption reach a same-named

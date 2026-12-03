@@ -117,8 +117,7 @@ import de.hauschel.arknet.prj.domain.UnattributedRegistrationConflictException;
  * decorator wraps each caller's {@link DatasetTx} so that it blocks on a two-party
  * {@link CyclicBarrier} right before its first {@code add} - the moment every guard of that
  * transaction has passed and nothing has been written yet. The hook deliberately hangs on the
- * first write rather than on a counted {@code contains} call the way {@code
- * BoundedContextServiceRealStoreConcurrencyTest} does: this write path issues four such guards
+ * first write rather than on a counted {@code contains} call: this write path issues four such guards
  * ({@link RegistryWrites}' identity and label checks, then the body's own label and per-anchor checks), and
  * a count would silently stop pinning the intended moment the day one of them is added or dropped.
  * "The last guard has passed" is what matters, and "about to write" says exactly that. The same

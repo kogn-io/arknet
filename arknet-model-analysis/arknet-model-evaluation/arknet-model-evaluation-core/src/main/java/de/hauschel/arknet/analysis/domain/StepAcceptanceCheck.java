@@ -31,7 +31,7 @@ import de.hauschel.arknet.persistence.ArkreqVocabulary;
  * <p>The model carries that question, but until this check nothing answered it: {@code
  * orphan_check} walks the opposite direction (a requirement no use case realises), {@code
  * trace_matrix} is requirement-centric rather than step-centric, and {@code impact_analysis} needs
- * a named starting node. A reader had to pull {@code uc_list}/{@code req_list} and join them in
+ * a named starting node. A reader had to pull {@code resource_list} of use cases and requirements and join them in
  * their head.</p>
  *
  * <p><strong>Two findings, never one row.</strong> A step with no {@code realises} edge

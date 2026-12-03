@@ -202,8 +202,7 @@ public class KognioRdfProjectRegistry implements ProjectRegistry {
      * Targeted patch of {@code dcterms:description}/{@code arkprj:defaultLanguage}, sharing
      * {@link #compareAndUpdate}'s CAS token but never its replace-by-identity write - see {@link
      * ProjectRegistry#updateAttributes} and {@link #deleteProjectAndItsAnchors}'s javadoc for why
-     * these two predicates must stay outside that write entirely. Mirrors {@code
-     * KognioRdfTermRepository#attemptUpdate}: reads the project's current label/anchors (needed
+     * these two predicates must stay outside that write entirely. Reads the project's current label/anchors (needed
      * only to assert them to the SHACL gate - {@code prjshapes:ProjectShape} requires
      * {@code dcterms:identifier}/{@code arkprj:anchor} unconditionally, and this write never
      * touches either) before the write transaction, then deletes-and-reinserts only the
@@ -230,8 +229,7 @@ public class KognioRdfProjectRegistry implements ProjectRegistry {
 
         // Only the predicate(s) actually being replaced go into the gate's candidate; the
         // project's own type, identifier and anchors - untouched by this method, but required by
-        // prjshapes:ProjectShape - are asserted instead, validation-only, mirroring
-        // KognioRdfTermRepository#attemptUpdate's assertedContext for an untouched prefLabel.
+        // prjshapes:ProjectShape - are asserted instead, validation-only.
         Graph writeCandidate = rdf.createGraph();
         Graph assertedContext = rdf.createGraph();
         assertedContext.add(projectIri, VocabRdf.TYPE, rdf.createIRI(ArkprjVocabulary.PROJECT_TYPE));
@@ -313,18 +311,17 @@ public class KognioRdfProjectRegistry implements ProjectRegistry {
      * never throws, silently degrading a typo like {@code "de_DE"} to {@code "und"}).
      *
      * <p>{@link #deleteDescriptionOfLanguage} originally compared {@code lang(?o)} case-sensitively
-     * against this method's {@code tag} argument, so an un-normalized case mismatch between two calls (e.g. {@code project_add(...,
-     * language="de")} followed by {@code project_update(..., language="DE")}) leaves the existing
-     * {@code @de} literal undeleted and inserts a second {@code @DE} one instead of correcting it
-     * - the same class of bug fixed for {@code TermRepository#update}
-     * ({@code KognioRdfTermRepository#canonicalLanguageTag}), only triggered by case here.
+     * against this method's {@code tag} argument, so an un-normalized case mismatch between two
+     * calls (e.g. a {@code project_add} with {@code language="de"} followed by a
+     * {@code project_update} with {@code language="DE"}) leaves the existing {@code @de} literal undeleted
+     * and inserts a second {@code @DE} one instead of correcting it - the same class of bug as one
+     * a language tag of differing case causes anywhere else a literal is replaced per language.
      * Canonicalizing every tag through this method before both writing a literal and building the
      * delete filter keeps stored tags in one consistent case - the same guarantee
-     * {@code DisplayLocale#matching} already gives the read side by comparing tags
-     * case-insensitively. Since kognio-rdf 0.4.0 lower-cases every tag on the way into the store
-     * ({@code de-CH} is stored as {@code @de-ch}), the delete filter itself compares
-     * case-insensitively too; canonicalizing stays, because it is also what rejects a malformed
-     * tag.</p>
+     * {@code DisplayLocale#matching} already gives the read side by comparing tags case-insensitively.
+     * Since kognio-rdf 0.4.0 lower-cases every tag on the way into the store ({@code de-CH} is
+     * stored as {@code @de-ch}), the delete filter itself compares case-insensitively too;
+     * canonicalizing stays, because it is also what rejects a malformed tag.</p>
      */
     private static String canonicalLanguageTag(String language) {
         return LanguageTag.canonicalize(language);
@@ -487,7 +484,7 @@ public class KognioRdfProjectRegistry implements ProjectRegistry {
      * #updateAttributes}'s targeted, language-scoped patch, never through this replace-by-identity
      * write - if this delete touched them too, every rename or attached anchor would silently
      * wipe a project's description (and every one of its language variants) and the set of
-     * languages it maintains, the same way an earlier {@code term_update} used to wipe a term's
+     * languages it maintains, the same way an earlier glossary update used to wipe a term's
      * {@code skos:prefLabel} (issue #228). The candidate {@link #replaceExistingProject} re-adds
      * after this delete ({@code ProjectGraphs#buildGraph}) never contains any of the three
      * predicates either, so they stay symmetric: neither deleted here nor re-added there.</p>

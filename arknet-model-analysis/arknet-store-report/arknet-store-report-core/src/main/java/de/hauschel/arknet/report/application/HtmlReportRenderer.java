@@ -928,7 +928,7 @@ final class HtmlReportRenderer {
      * references stay visible instead of being quietly styled away.
      *
      * <p>The chip shows the target's label; its business code, which is what a human types into
-     * {@code term_get}, moves into the tooltip instead of taking the reader's attention.</p>
+     * {@code resource_get}, moves into the tooltip instead of taking the reader's attention.</p>
      */
     private void appendChips(
             final StringBuilder html, final List<Ref> refs, final Set<String> carded, final Set<String> subjects) {
