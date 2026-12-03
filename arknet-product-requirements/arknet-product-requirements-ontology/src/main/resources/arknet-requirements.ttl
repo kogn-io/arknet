@@ -7,9 +7,9 @@
 #
 #  Scope: Requirements Engineering (ISO/IEC/IEEE 29148) als Metamodell.
 #         Funktionale und nicht-funktionale Requirements, Constraints,
-#         Use Cases (Cockburn). Verknuepft
-#         Requirements ueber Use Cases mit der taktischen DDD-Schicht
-#         (Command -> Aggregate -> BoundedContext).
+#         Use Cases (Cockburn). Die Bruecke zur taktischen DDD-Schicht
+#         (arkreq:realizedBy, Use Case -> Command) liegt geparkt in
+#         parked/arknet-requirements_parked.ttl.
 #
 #  GENERISCH: Allgemeines RE-Metamodell fuer JEDES Projekt. Keine
 #             projektspezifischen Kategorien oder IDs.
@@ -18,7 +18,7 @@
 #    - arkreq:Requirement rdfs:subClassOf oslc_rm:Requirement (OASIS OSLC RM).
 #    - OSLC-RM-Trace-Properties werden WIEDERVERWENDET statt neu erfunden:
 #      oslc_rm:constrainedBy, oslc_rm:satisfies/satisfiedBy,
-#      oslc_rm:decomposedBy/decomposes, oslc_rm:implementedBy.
+#      oslc_rm:decomposedBy/decomposes.
 #    - Identitaet/Text ueber Dublin Core: dcterms:identifier / title / description
 #      (NICHT arknet:name -- bewusste Abweichung fuer OSLC-Interop; Projektionen,
 #      die Requirements rendern, muessen dcterms lesen).
@@ -26,7 +26,8 @@
 #      FR/NFR-Unterscheidung, MoSCoW-Priority, Status-Lifecycle, Quality-Kategorie.
 #
 #  Traceability-Kette:
-#    Requirement -> UseCase -> Command -> Aggregate -> BoundedContext
+#    Requirement -> UseCase (live); UseCase -> Command ueber die geparkte
+#    arkreq:realizedBy
 #
 #  Imports: arknet-ddd (BoundedContext), arknet-actor (Role), OSLC RM.
 #
@@ -249,13 +250,6 @@ arkreq:supportingRole a owl:ObjectProperty ;
     rdfs:label  "supporting role"@en , "unterstuetzende Rolle"@de ;
     rdfs:comment "A supporting (secondary) role that the system calls upon. The edge is named after its target: it points at a Role, not at whoever fills it. A role may remain unoccupied -- the specification never reads the occupancy."@en ,
                  "Eine unterstuetzende (sekundaere) Rolle, die das System aufruft. Die Kante heisst nach ihrem Ziel: sie zeigt auf eine Rolle, nicht auf deren Traeger. Eine Rolle darf unbesetzt bleiben -- die Spezifikation liest die Besetzung nie."@de .
-
-arkreq:realizedBy a owl:ObjectProperty ;
-    rdfs:subPropertyOf oslc_rm:implementedBy ;
-    rdfs:domain arkreq:UseCase ;
-    rdfs:range  <https://w3id.org/arknet/ddd#Command> ;
-    rdfs:label  "realized by"@en ;
-    rdfs:comment "Bruecke zur taktischen DDD-Schicht: dieser Use Case wird durch das angegebene Command umgesetzt. Sub-Property von oslc_rm:implementedBy. Sein Wertebereich, arkddd:Command, lebt in der geparkten, noch nicht implementierten parked/arknet-ddd_parked.ttl."@de .
 
 arkreq:includesUseCase a owl:ObjectProperty ;
     rdfs:domain arkreq:UseCase ;

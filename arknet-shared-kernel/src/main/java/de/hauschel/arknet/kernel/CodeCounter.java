@@ -10,32 +10,29 @@ import java.util.function.Function;
 /**
  * Reads the running number out of a project-unique business code ({@code TERM-7}, {@code FR-3},
  * {@code UC12}, {@code TCON-2}, ...) and derives the highest one a set of codes carries - the read
- * half of every bounded context's code counter, whose write half is minting
- * {@code prefix + (highest + 1)}.
+ * half of a code counter, whose write half is minting {@code prefix + (highest + 1)}.
  *
  * <p><strong>The prefix is the anchor, not a separator convention.</strong> A caller hands in the
  * very same prefix expression it mints with, and only codes starting with it are counted; the rest
  * of the code must then be digits or it counts for nothing. That single rule replaces two divergent
  * parses this codebase carried side by side - "the digits after the last dash" for {@code TERM-7}
  * and "the digits after the leading letters" for {@code UC12} - and needs no separator convention of
- * its own, because {@code UC} and {@code TERM-} are each simply the literal their own bounded
- * context prepends.</p>
+ * its own, because {@code UC} and {@code TERM-} are each simply the literal their resource type
+ * prepends.</p>
  *
  * <p><strong>Anchoring doubles as the type filter.</strong> Requirements and constraints run one
- * counter per type ({@code FR}/{@code NFR}, {@code TCON}/{@code BCON}/{@code RCON}), which they used
- * to obtain by filtering materialised resources on their domain type before counting. Passing
- * {@code type.idPrefix() + "-"} here gets the same partition out of the code itself, so the counter
- * no longer depends on a resource's type triple being readable - the point of counting over raw
- * codes in the first place (kogn-io/arknet#360). {@code FR-} never matches {@code NFR-3}, since the
- * match is anchored at the start rather than searched for.</p>
+ * counter per type ({@code FR}/{@code NFR}, {@code TCON}/{@code BCON}/{@code RCON}). Passing the
+ * type's code prefix including its separator ({@code "FR-"}, built from the {@code arkres:codePrefix}
+ * of its shape) here gets that partition out of the code itself, so the counter does not depend on a resource's type triple
+ * being readable - the point of counting over raw codes in the first place. {@code FR-} never
+ * matches {@code NFR-3}, since the match is anchored at the start rather than searched for.</p>
  *
- * <p><strong>Why it lives in the shared kernel.</strong> It is technology-neutral and has several
- * users in different modules: the resource-access out-adapter reads the highest running number of
- * a prefix with it, from which the submit engine mints the next code, and the model-evaluation
- * core orders ADR codes by running number, which is the same parse. The cores must stay free of RDF technology (ArchUnit rule 3), so the one
- * technology-neutral module they all already depend on is where a helper reachable from all of them
- * belongs. {@link CodeAssignment}, the retry wrapper beside it, has no production caller; only its
- * test uses it.</p>
+ * <p><strong>Why it lives in the shared kernel.</strong> It is technology-neutral and has two users
+ * in different modules: the resource-access out-adapter reads the highest running number of a
+ * prefix with it, from which the submit engine mints the next code, and the model-evaluation core
+ * orders ADR codes by running number, which is the same parse. The cores must stay free of RDF
+ * technology (ArchUnit rule 3), so the one technology-neutral module both already depend on is
+ * where a helper reachable from both of them belongs.</p>
  */
 public final class CodeCounter {
 

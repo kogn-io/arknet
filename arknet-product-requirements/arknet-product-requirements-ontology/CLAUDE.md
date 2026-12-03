@@ -2,7 +2,7 @@
 
 Ontologiemodul des Bounded Context "Produkt & Anforderungen" (BC-1 im Store): die Published Language des Kontexts als Turtle, nur `.ttl`-Ressourcen, kein Java.
 Live sind `arknet-requirements.ttl` (Ontologie) und `requirements-shapes.ttl` (Shapes von Requirement, Constraint, Use Case und ihren Kindern).
-`parked/` haelt `arknet-requirements_parked.ttl` (Milestone, Release als `doap:Version`-Spezialisierung samt Properties, `plannedFor`/`deliveredIn` und die Step-Felder `stepLabel`/`stepOutcome`): ohne Schreibpfad und ohne Konsument, nicht im Index, aber wie jede `.ttl` veroeffentlicht.
+`parked/` haelt `arknet-requirements_parked.ttl` (Milestone, Release als `doap:Version`-Spezialisierung samt Properties, `plannedFor`/`deliveredIn`, die Step-Felder `stepLabel`/`stepOutcome` und die Kante `realizedBy` zur taktischen DDD-Schicht): ohne Schreibpfad und ohne Konsument, nicht im Index, aber wie jede `.ttl` veroeffentlicht.
 `META-INF/arknet/ontology.index` nennt die live Dateien mit absolutem Classpath-Namen, eine je Zeile; `OntologyIndexListsEveryShippedFileTest` haelt ihn gegen den Modulinhalt fest.
 Die Classpath-Namen sind Vertrag und haengen nicht daran, welches Modul eine Datei liefert.
 Im Compile-Scope haengt allein `arknet-app` (Composition Root) daran, dessen Resource-Access-Adapter die Dateien zur Laufzeit ueber den Index findet.

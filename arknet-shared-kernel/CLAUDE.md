@@ -5,8 +5,6 @@ DDD Shared Kernel -- technologieneutrale, von mehreren Bausteinen geteilte Domai
 - `ResourceIdFactory`-Port und `UuidResourceIdFactory` (mintet flach unter `https://w3id.org/arknet/id/<uuid>`, kein BC-/Typ-Segment -- der Typ lebt in `rdf:type`).
 - `DisplayLocale` (Record `requested`/`systemDefault: Locale`, statische `DEFAULT`-Instanz, Methode `select(Collection<LocalizedLiteral>)`) und `LocalizedLiteral` (Record `value`/`languageTag`, technologieneutrale Projektion eines sprachgetaggten RDF-Literals): die Anzeige-Sprachauswahl fuer mehrsprachige Literale ueber eine vierstufige Fallback-Kette -- angefordertes Locale, System-Default, ungetaggtes Literal, deterministischer Fallback ueber eine stabile Sortierung (nie ein hartes `FILTER`, das eine Ressource ohne Label in der angeforderten Sprache stumm verschluckt).
   `DisplayLocale`/`LocalizedLiteral` liegen im Kernel, weil sie ein Wert pro Prozess sind, einmal im Composition Root konfiguriert und in die Module injiziert.
-- `CodeAssignment` (`createRetryingOnCodeCollision`): die "naechsten Business-Code lesen-berechnen, `create()`, bei Kollision neu berechnen"-Schleife, generisch ueber Ressourcentyp und Kollisions-Exception; kein Produktivcode ruft sie, nur `CodeAssignmentTest` (die Code-Vergabe der Ressourcen und ihr Retry liegen in `arknet-resource-access`).
-  Sie liegt im Kernel und nicht in `arknet-persistence-support`: persistence-support traegt `io.kogn.rdf`-Compile-Deps, die Kernel-Helfer bleiben reines JDK (ArchUnit Regel 6).
 - `CodeCounter` und `LanguageTag` (unten).
 
 `ProjectId` traegt die Invariante `RESERVED_SYSTEM_DATASET` (`urn:arknet:system`, das Dataset der

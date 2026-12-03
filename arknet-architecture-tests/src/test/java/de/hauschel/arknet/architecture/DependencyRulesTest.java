@@ -113,7 +113,6 @@ class DependencyRulesTest {
             "DefaultResourceId",
             "UuidResourceIdFactory",
             "CodeCounter",
-            "CodeAssignment",
             "LanguageTag",
             "InvalidLanguageTagException",
             "MissingDefaultLanguageException",

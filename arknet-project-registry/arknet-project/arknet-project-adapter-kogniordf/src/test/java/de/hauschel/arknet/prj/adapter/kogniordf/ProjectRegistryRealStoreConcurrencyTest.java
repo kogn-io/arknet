@@ -65,22 +65,22 @@ import de.hauschel.arknet.prj.domain.UnattributedRegistrationConflictException;
  * {@link KognioRdfProjectRegistry#compareAndUpdate} against a real RDF4J-backed store (on-disk
  * {@code NativeStore}) with real threads: transactions whose writers genuinely <em>overlap</em>,
  * so that both pass their in-transaction guards before either commits and only the second commit
- * is rejected - by the store, not by a guard, the {@code arknet-project} counterpart of the four
- * model contexts' {@code *RealStoreConcurrencyTest}s.
+ * is rejected - by the store, not by a guard, the {@code arknet-project} counterpart of the submit
+ * engine's {@code Submit*RealStoreConcurrencyTest}s.
  *
- * <p><strong>What the {@code register} races prove.</strong> Two things the four model contexts' tests cannot cover,
- * because this context differs from them in two ways. First: it guards <em>two</em> uniqueness
+ * <p><strong>What the {@code register} races prove.</strong> Two things the submit engine's tests cannot cover,
+ * because this context differs from it in two ways. First: it guards <em>two</em> uniqueness
  * rules, the label (through {@link RegistryWrites#create}'s {@code code}
  * parameter) and the anchor ({@link KognioRdfProjectRegistry#checkAnchorUniqueness}
  * decision 4) - so "you lost the commit race" does not by itself say which rule was broken.
- * Second: there is no {@code CodeAssignment} retry to heal the loser (there is no {@code PRJ-N}
- * code to recompute), so whatever the loser is thrown is what a caller actually reads. The proof
+ * Second: there is no code-collision rerun, as {@code SubmitService} does for a lost code race, to
+ * heal the loser (there is no {@code PRJ-N} code to recompute), so whatever the loser is thrown is what a caller actually reads. The proof
  * is therefore not only that the invariant holds - one anchor, one project, even under a genuinely
  * overlapping race - but that the losing caller is told <em>which</em> collision cost it the
  * write.</p>
  *
  * <p><strong>What the {@code compareAndUpdate} races prove (issue #178).</strong> The register
- * race above is the create-path counterpart of {@code CodeAssignment}-style contests; the
+ * race above is the create-path counterpart of the code-collision contests of the submit engine; the
  * read-modify-write path behind {@code project_attach_anchor}/{@code project_rename} had no real
  * -store, real-thread proof of its own before this class. Two {@code compareAndUpdate} calls
  * against the very same, already-registered project, both reading the same

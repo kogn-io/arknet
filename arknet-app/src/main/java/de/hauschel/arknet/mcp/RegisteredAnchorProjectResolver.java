@@ -26,11 +26,12 @@ import de.hauschel.arknet.prj.domain.UnknownAnchorException;
  * project or fails. The collision is gone structurally, not by being made less likely.</p>
  *
  * <p><strong>Where the bounded contexts meet.</strong> This is a composition-root class wiring the
- * kernel's {@link ProjectResolver} port onto the project component's {@link ResolveProject} in-port
+ * neutral {@link ProjectResolver} port onto the project component's {@link ResolveProject} in-port
  * - the same in-adapter-as-gateway role the Borrowed In-Port pattern grants, here for routing
  * rather than for display.
- * The four model bounded contexts stay unaware of it: they depend on the neutral port, never on
- * {@code arknet-project}. That direction matters, because the project component is what answers the
+ * The other components (resource access, model analysis and its store report) stay unaware of it:
+ * they depend on the neutral port, never on {@code arknet-project}. That direction matters,
+ * because the project component is what answers the
  * routing question and therefore cannot itself sit behind an answer to it.</p>
  *
  * <p><strong>Deliberately uncached</strong>, unlike the git-based resolver it replaces. That one
@@ -79,8 +80,8 @@ final class RegisteredAnchorProjectResolver implements ProjectResolver {
             return new ResolvedProject(project.id(), project.defaultLanguage(),
                     project.maintainedLanguages(), project.label());
         } catch (final UnknownAnchorException e) {
-            // Translated at the port boundary rather than propagated: the four model bounded
-            // contexts see only the kernel's port, and an exception from arknet-project's domain
+            // Translated at the port boundary rather than propagated: the other
+            // components see only the neutral port, and an exception from arknet-project's domain
             // crossing into them would make them depend on the very component they must not know.
             //
             // Deliberately not passed as this exception's cause: Spring AI's MCP tool callback
