@@ -468,50 +468,16 @@ activities, applied whole or not at all; `describe` explains each resource type 
 runnable example -- not by text-editing a `.ttl`. SHACL validation applies uniformly at
 the store's write gate: an invalid write is rejected and nothing is persisted.
 
-**Upgrading from the per-component layout:** a store written before the
-versioned write path kept one named graph per component and a provenance graph
-of revisions. At startup, before any tool call reaches a project, the daemon
-migrates each such project dataset to the one content graph, as the first step
-of its schema migration and in one transaction per dataset together with every
-later step: the end state is checked once against the current SHACL rules, every
-resource is published once, child resources are renamed to fragments of their parent, the
-revision trail is dropped (codes of deleted resources stay reserved), and an
-acceptance criterion stored as a plain literal (v0.3.8 to v0.6.0) becomes a
-regular criterion resource with its text and language tag unchanged, listed with
-its text. An edge is dropped and listed with resource, property and the dropped
-value when its object is a blank node, when it is a literal on a property whose
-shape requires another resource (such as `arkreq:usesTerm "Kunde"@de`), or when
-its property no longer exists: the `arkreq:primaryActor`/`arkreq:supportingActor`
-of a use case written before v0.8.0, listed with the actor's IRI and code; the
-migration does not turn an actor into a role. A record that earlier versions kept
-past their own gate but the current gate rejects - a requirement without an
-acceptance criterion, a use case without a primary role - is carried over
-unchanged and listed. The store report reads it with a placeholder for the missing part,
-and a write that leaves the part missing is refused: give the requirement an
-acceptance criterion, or name the use case's primary role, in a `submit`
-document; deleting the resource works either way. The daemon log
-carries the report under `schema migration`: one summary line per project
-(resources per type, dropped edges, retained codes, reshaped criteria), one line
-per listed item and one per record carried past the gate. A project whose
-migration fails for a technical reason is rolled back to its old layout, its
-tools refuse it with a message pointing to that log, and the next start retries. The
-registry's system dataset is not versioned and not migrated.
-
-**Upgrading to 0.13.0 (vocabulary renames):** 0.13.0 renames IRIs of the
-vocabulary (kogn-io/arknet#745, #442): the actor namespace
-`https://w3id.org/arknet/process#` becomes `https://w3id.org/arknet/actor#`, the
-class `arkarch:ArchitectureDecisionRecord` becomes `arkarch:ADR`, property names
-drop their class prefix (`arkarch:adrContext` -> `arkarch:context`,
-`arkreq:useCaseGoal` -> `arkreq:goal`, ...), and `arkreq:position` merges into
-`arknet:position`. The first start of 0.13.0 backs up every project with a
-migration due (see below) and then runs the due steps on each project dataset in
-one transaction: first the repairs of earlier forms, then the renames, so no
-triple with a retired IRI is left. The daemon log carries one report per
-project. Clients that send their own Turtle (`submit`) or SPARQL with the old
-IRIs must switch to the new ones. Once a store ran on 0.13.0, do not start
-0.12.0 or an earlier image on the same storage directory again: it does not know
-the new IRIs and would read the migrated data wrongly. The way back is the backup:
-restore the copy as described below, then start the earlier image.
+**Upgrading:** this version opens a store only if every project in it ran all
+schema migration steps up to v0.13.0. A store last run on v0.13.0 starts as is. A
+store, or a restored `project_export` dump, from an earlier version is left untouched
+and refused: its project tools answer that the dataset lacks retired migration steps, and
+the daemon log names them under `schema migration`. To upgrade it, start the v0.13.0
+image once on the same storage directory, which migrates every project, then start
+this version. Once a store ran on 0.13.0 or later, do not start 0.12.0 or an earlier
+image on it again: it does not know the renamed vocabulary IRIs and would read the
+data wrongly. The way back is the backup v0.13.0 takes before it migrates a
+project, described below.
 
 Before it changes a project, the daemon backs it up: a byte-exact copy of the
 project's directory in `.arknet-backups/` inside the storage directory
