@@ -309,6 +309,7 @@ class SchemaMigrationRealStoreTest {
 
         assertEquals(SchemaMigrationReport.Outcome.NEEDS_EARLIER_VERSION, report.outcome());
         assertTrue(report.failure().contains(RETIRED), report.failure());
+        assertTrue(report.failure().contains("earlier arknet version"), "names the way out: " + report.failure());
         assertEquals(before, content(PROJECT));
         assertEquals(Set.of(), applied(PROJECT), "never stamped half-migrated");
     }

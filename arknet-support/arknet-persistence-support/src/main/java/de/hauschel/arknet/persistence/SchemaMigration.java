@@ -170,7 +170,9 @@ public final class SchemaMigration {
             Set<String> retiredMissing = steps.missingRetired(applied);
             if (holdsData && !retiredMissing.isEmpty()) {
                 return SchemaMigrationReport.of(id.value(), SchemaMigrationReport.Outcome.NEEDS_EARLIER_VERSION,
-                        "the dataset lacks steps this daemon no longer carries: " + String.join(", ", retiredMissing));
+                        "the dataset lacks steps this daemon no longer carries: " + String.join(", ", retiredMissing)
+                                + "; upgrade it through an earlier arknet version that still carries them - the"
+                                + " release notes name the last one - then start this version");
             }
             due = steps.due(applied);
             if (!holdsData) {

@@ -442,8 +442,8 @@ class DependencyRulesTest {
      * <p>{@code VersionedWriteFunnel#migratePublished} publishes a slice without validating it, so the
      * schema migration can carry a stored record over that an earlier version kept past its own gate:
      * the migration checks the end state of a whole dataset against the gate itself and lists every
-     * violation. Every migration step - step 0 included, the move of the storage layout up to v0.12.0
-     * in {@code arknet-app} - reaches the store through that one caller, never through the method. The
+     * violation. Every migration step reaches the store through that one caller, never through the
+     * method. The
      * method is package-private, its caller lives in the funnel's package; this rule is what keeps it
      * from becoming a way around the gate for another class of that package.</p>
      */
