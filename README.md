@@ -468,10 +468,11 @@ activities, applied whole or not at all; `describe` explains each resource type 
 runnable example -- not by text-editing a `.ttl`. SHACL validation applies uniformly at
 the store's write gate: an invalid write is rejected and nothing is persisted.
 
-**Upgrading:** this version opens a store only if every project in it ran all
+**Upgrading:** this version opens a project only if its dataset ran all
 schema migration steps up to v0.13.0. A store last run on v0.13.0 starts as is. A
-store, or a restored `project_export` dump, from an earlier version is left untouched
-and refused: its project tools answer that the dataset lacks retired migration steps, and
+project from an earlier version, or a restored `project_export` dump of one, is left
+untouched and refused while the other projects of the store keep working: its tools
+answer that the dataset lacks retired migration steps, and
 the daemon log names them under `schema migration`. To upgrade it, start the v0.13.0
 image once on the same storage directory, which migrates every project, then start
 this version. Once a store ran on 0.13.0 or later, do not start 0.12.0 or an earlier
