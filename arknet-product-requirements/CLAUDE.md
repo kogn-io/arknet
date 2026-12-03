@@ -6,7 +6,7 @@ Requirement, Constraint und Use Case (samt Kindern) sind Ressourcentypen, die `s
 Ein Bounded Context ist ein Maven-Parent, kein Hexagon.
 Sein `dependencyManagement` fuehrt nur das Vokabular- und das Ontologiemodul.
 
-Das Vokabularmodul `arknet-product-requirements-shared` haengt an einem einzigen anderen Modul (`arknet-shared-kernel`); heute haengt allein `arknet-architecture-tests` (Test-Scope) an ihm, kein Modul des Produktivcodes.
+Das Vokabularmodul `arknet-product-requirements-shared` haengt an einem einzigen anderen Modul (`arknet-shared-kernel`); es haengt allein `arknet-architecture-tests` (Test-Scope) an ihm, kein Modul des Produktivcodes.
 Das Ontologiemodul haengt im Compile-Scope allein `arknet-app` an.
 Kein `api`-Modul (ADR-58), keine Ausbaustufe `starter`, `bom` oder `adapter-events`: es gibt genau eine Anwendung (`arknet-app`) und einen Reactor.
 

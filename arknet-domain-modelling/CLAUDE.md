@@ -8,5 +8,5 @@ Der Kontext ist die Grenze der Bedeutung, nicht die Bauform (ADR-48).
 
 ## Abhaengigkeiten
 
-Das Vokabularmodul `arknet-domain-modelling-shared` haengt an keinem anderen Modul; heute haengt allein `arknet-architecture-tests` (Test-Scope) an ihm, kein Modul des Produktivcodes.
+Das Vokabularmodul `arknet-domain-modelling-shared` haengt an keinem anderen Modul; es haengt allein `arknet-architecture-tests` (Test-Scope) an ihm, kein Modul des Produktivcodes.
 Das Ontologiemodul haengt im Compile-Scope allein `arknet-app` an; Details in dessen `CLAUDE.md`.

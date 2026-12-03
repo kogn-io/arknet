@@ -2,7 +2,7 @@
 
 Vokabularmodul des Bounded Context Domain Modelling (ADR-57): die typisierten Business-Codes des Kontexts.
 Package `de.hauschel.arknet.dm.shared`, Inhalt heute genau ein Typ -- `TermCode`, das `TERM-N`-Label eines Glossarbegriffs (`dcterms:identifier`).
-Heute haengt allein `arknet-architecture-tests` (Test-Scope) an dem Modul; kein Modul des Produktivcodes nutzt `TermCode`.
+Es haengt allein `arknet-architecture-tests` (Test-Scope) an dem Modul; kein Modul des Produktivcodes nutzt `TermCode`.
 
 ## Aufnahmeregel
 

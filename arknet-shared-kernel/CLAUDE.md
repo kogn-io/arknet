@@ -6,7 +6,7 @@ DDD Shared Kernel -- technologieneutrale, von mehreren Bausteinen geteilte Domai
 - `DisplayLocale` (Record `requested`/`systemDefault: Locale`, statische `DEFAULT`-Instanz, Methode `select(Collection<LocalizedLiteral>)`) und `LocalizedLiteral` (Record `value`/`languageTag`, technologieneutrale Projektion eines sprachgetaggten RDF-Literals): die Anzeige-Sprachauswahl fuer mehrsprachige Literale ueber eine vierstufige Fallback-Kette -- angefordertes Locale, System-Default, ungetaggtes Literal, deterministischer Fallback ueber eine stabile Sortierung (nie ein hartes `FILTER`, das eine Ressource ohne Label in der angeforderten Sprache stumm verschluckt).
   `DisplayLocale`/`LocalizedLiteral` liegen im Kernel, weil sie ein Wert pro Prozess sind, einmal im Composition Root konfiguriert und in die Module injiziert.
 - `CodeAssignment` (`createRetryingOnCodeCollision`): die "naechsten Business-Code lesen-berechnen, `create()`, bei Kollision neu berechnen"-Schleife, generisch ueber Ressourcentyp und Kollisions-Exception; heute ruft sie der Out-Adapter von `arknet-project` (`PRJ`-Codes).
-  Sie liegt im Kernel und nicht in `arknet-persistence-support`: persistence-support traegt `io.kogn.rdf`-Compile-Deps, die Kernel-Helfer bleiben reines JDK (ArchUnit Regel 3).
+  Sie liegt im Kernel und nicht in `arknet-persistence-support`: persistence-support traegt `io.kogn.rdf`-Compile-Deps, die Kernel-Helfer bleiben reines JDK (ArchUnit Regel 6).
 - `CodeCounter` und `LanguageTag` (unten).
 
 `ProjectId` traegt die Invariante `RESERVED_SYSTEM_DATASET` (`urn:arknet:system`, das Dataset der
@@ -41,7 +41,7 @@ Der Unterschied ist die Zustaendigkeit: `resolveWriteLanguage` entscheidet, ob e
 Der Aufrufer uebergibt genau das Praefix-Literal, mit dem er auch praegt (`TERM-`, `UC`, `FR-`, `ACTOR-`), sodass Praegen und Zaehlen dieselbe Konstante lesen und der Helfer ohne Trennzeichen-Konvention auskommt.
 Der Match ist **am Anfang verankert**: ein Code, der nicht mit dem Praefix beginnt, zaehlt nicht, und was auf das Praefix folgt, muss reine Ziffern sein (sonst 0); `FR-` trifft nie `NFR-3`.
 Die Partition steckt damit im Code selbst, sodass der Zaehler nicht davon abhaengt, ob das Typ-Tripel einer Ressource lesbar ist.
-Der Helfer ist reines JDK, weil er im Kernel liegt (ArchUnit Regel 3).
+Der Helfer ist reines JDK, weil er im Kernel liegt (ArchUnit Regel 6).
 
 **Aufnahmeregel (ADR-56).**
 Dies ist das einzige Modul, das die Kerne verschiedener Bausteine teilen, und es haelt Werte und ihre Regeln, sonst nichts.

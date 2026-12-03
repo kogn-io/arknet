@@ -1,7 +1,7 @@
 # arknet-product-requirements-shared
 
 Vokabularmodul des Bounded Context "Produkt & Anforderungen" (ADR-57): die Sprache des Kontexts als Code.
-Heute haengt allein `arknet-architecture-tests` (Test-Scope) an dem Modul; kein Modul des Produktivcodes nutzt die Typen.
+Es haengt allein `arknet-architecture-tests` (Test-Scope) an dem Modul; kein Modul des Produktivcodes nutzt die Typen.
 Package `de.hauschel.arknet.pr.shared`.
 Drei Typen, alle `record`, alle ohne Verhalten ueber den Wert hinaus: `RequirementCode` (`FR-1`, `NFR-7`), `ConstraintCode` (`TCON-1`, `BCON-3`, `RCON-1`) und `TermRef` (der Verweis auf einen Glossarbegriff, getragen als opake `ResourceId`).
 
