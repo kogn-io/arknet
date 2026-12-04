@@ -130,7 +130,7 @@ Repos bleibt fuers eigene Dogfooding gegen den hier gebauten MCP-Server bestehen
 
 - Nicht-Code-Artefakte, die dieses Repo ausliefert (Maven-`<description>`), sind **Englisch**.
 - Ontologie-Beschriftungen (`rdfs:label`, `rdfs:comment`, `sh:message`) sind zweisprachig, `@en` zuerst, dann `@de`: `arknet-ontology/CLAUDE.md`.
-- Was in den Store geschrieben wird, ist fuer die zentralen Felder nativ mehrsprachig (getaggte Literale, Glossar-`prefLabel` unter jedem Tag dasselbe Wort, enges Markdown-Subset in Prosa): `arknet-resource-access/CLAUDE.md`.
+- Welche Store-Felder mehrsprachig sind, legen die Shapes fest (`sh:uniqueLang true`); `submit` verlangt dort einen Sprachtag (`arknet-resource-access/CLAUDE.md`). Glossar-`prefLabel`: `arknet-domain-modelling-ontology/CLAUDE.md`; Markdown-Subset in Prosa: `arknet-store-report/CLAUDE.md`.
 - Arknets **eigenes** Modell in diesem Store wird in Deutsch und Englisch gleichrangig gefuehrt: eine inhaltliche Aenderung an einem mehrsprachigen Feld ist erst vollstaendig, wenn beide Sprachen sie tragen. Projektregel fuer diesen Bestand, keine Werkzeugregel.
 
 ## Regel fuer diese Datei
