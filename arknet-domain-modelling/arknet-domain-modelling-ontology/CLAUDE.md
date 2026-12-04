@@ -15,3 +15,5 @@ Regeln, die SHACL Core nicht ausdrueckt (Begriff nicht sein eigener `skos:broade
 Die Subdomain-Einstufung ist ein flaches Feld des Bounded Context (`arkddd:subdomainType`, `shapes:BoundedContext-subdomainType`: hoechstens einer der drei `arkddd:SubdomainType`-Werte) und damit auch per `submit` schreibbar; `arkddd:Domain`/`arkddd:Subdomain` samt `partOf`/`hasContext`/`hasSubdomain` liegen geparkt in `parked/arknet-ddd_parked.ttl`.
 Welche Regel wo steht, fuehrt `docs/rules-inventory.md`.
 Benennung, Aenderung einer Namespace-IRI und Shapes ohne Schreibpfad regelt `arknet-ontology/CLAUDE.md` fuer alle Ontologiemodule.
+
+Das `prefLabel` eines Glossarbegriffs traegt unter jedem Sprachtag dasselbe Wort, uebersetzt wird allein die Definition -- zwei Woerter fuer denselben Begriff heben auf, wozu ein Glossar da ist; `ulshapes:Term-prefLabel-oneWord` erzwingt das, eine Umbenennung schreibt das neue Wort unter jedem vorhandenen Sprachtag.

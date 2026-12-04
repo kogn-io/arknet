@@ -23,7 +23,7 @@ Erst die Zusage macht Unvollstaendigkeit definierbar -- ein Feld mit nur einer S
 Zwei nicht-kanonische Konstruktoren setzen `maintainedLanguages` auf leer bzw. `label` auf `null`, damit Aufrufstellen ohne Interesse daran unveraendert bleiben.
 
 **Uebersetzungs-Signal.**
-`StaleTranslationHint` beantwortet fuer jedes `*_update`, das ein mehrsprachiges Feld schreibt, die Frage "welche vom Projekt gefuehrte Sprache traegt dieses Feld noch, die dieser Aufruf nicht schreibt" -- ein Hinweisblock an der Antwort, nie eine Ablehnung.
+`StaleTranslationHint` beantwortet fuer `project_update`, das die mehrsprachige Projektbeschreibung schreibt, die Frage "welche vom Projekt gefuehrte Sprache traegt dieses Feld noch, die dieser Aufruf nicht schreibt" -- ein Hinweisblock an der Antwort, nie eine Ablehnung; `submit` meldet keinen solchen Hinweis.
 Ein Hinweis entsteht nur, wenn alle vier Eingaben etwas sagen: der Aufruf schreibt eine Sprache, das Projekt fuehrt eine andere (`ResolvedProject#maintainedLanguages`), das Feld trug die geschriebene Sprache schon vorher, und es traegt die andere tatsaechlich.
 Traegt es die andere nicht, ist das eine **Luecke**, die `store_check LANGUAGE` meldet, und sie hier "veraltet" zu nennen waere dieselbe Aussage doppelt und einmal falsch.
 Trug es die geschriebene Sprache vorher nicht, wird **uebersetzt**, nicht korrigiert: die vorhandene Variante ist die Quelle der Uebersetzung, nichts ist veraltet -- der zweite Aufruf des eigenen Zwei-Aufrufe-Workflows endet ohne Hinweis, und bei einer ADR ausserhalb `PROPOSED` ist genau dieser Write der einzige, den die Textfelder noch annehmen.
@@ -47,7 +47,7 @@ Die zweite Port-Methode `ofProjectRegistration(String projectLabel)` ist kein So
 `WriteResponse` ist der gemeinsame Renderer der drei Bestandteile jeder schreibenden Tool-Antwort: `withProject(body, project)` haengt die abschliessende Zeile `project: <name>` an (ein vergessener `projectAnchor` schreibt sonst unsichtbar ins Anker-Projekt der Sitzung), `linked(...)`/`unlinked(...)` rendern die Kurzbestaetigung einer Kantenoperation (`linked FR-3 -> TERM-7 (usesTerm)`, der Aufrufer haelt beide Enden schon), `listFieldDiff(field, before, after)` die Diff-Zeile eines Wholesale-Listenfeldes (`usesTerm: removed TERM-22, added TERM-9`) und `countDiff(field, removed, added)` deren Zaehlvariante fuer Listen ohne stabile, vom Aufrufer getippte Eintragsidentitaet (Use-Case-Schritt, ADR-Konsequenz, Akzeptanzkriterium).
 Der Diff wird aus dem Zustand des Feldes vor und nach dem Write berechnet, nie aus dem Request: ein wholesale ersetztes Feld verliert, was der Aufrufer zu wiederholen vergass, und gerade das steht im Request nicht.
 Ein unveraendertes Feld liefert die leere Zeichenkette und kostet keine Zeile.
-Liegt zentral und nicht je Adapter, aus demselben Grund wie `StaleTranslationHint`: dreizehn In-Adapter bauen ihre Antwort selbst zusammen, und eine Form, die in jedem anders aussaehe, koennte ein Agent nicht einmal lernen.
+Liegt zentral und nicht je Adapter, aus demselben Grund wie `StaleTranslationHint`: baute jeder In-Adapter seine Antwort selbst zusammen, saehe die Form in jedem anders aus, und ein Agent koennte sie nicht einmal lernen.
 
 **Tool-Parameter-Texte.**
 `ToolParameterDescriptions` traegt die kurzen `@McpToolParam`-Beschreibungstexte fuer `projectAnchor`, `language` und `displayLocale` -- der querschnittliche Teil des Tool-Schemas jedes `*-adapter-mcp`-Moduls.
