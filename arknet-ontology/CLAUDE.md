@@ -47,7 +47,6 @@ Ein deklarierter Begriff ohne Schreibpfad ist Vokabular-Vorrat; ohne Konsument i
 Wer den Schreibpfad spaeter baut, schreibt die Shape mit ihm zusammen -- dann gegen echte Anforderungen statt gegen eine blosse Vermutung.
 Damit ein Vorrat spaeter nicht als Altlast gestrichen wird, kann der Begriff seinen Grund als `skos:note` festhalten (so bei `arkreq:Milestone` und `arkreq:Release`).
 
-
 ## Beschriftungen
 
 Ausgelieferter Text ist Englisch; `rdfs:label`, `rdfs:comment` und SHACL-

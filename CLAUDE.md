@@ -71,7 +71,7 @@ Je Modul liegt die Detail-Doku (Klassen, Ports, Invarianten, ADR-Bezuege) in ein
 Beschreibung des Moduls. Hier nur die Landkarte; wie die Module zu Komponenten und Bounded Contexts
 gehoeren (Bausteinsicht), steht in `docs/building-block-view.md`.
 
-- Bounded Contexts, je ein Kontext-Parent ohne Code mit Ontologiemodul `<bc>-ontology`, teils auch Vokabularmodul `<bc>-shared`:
+- Bounded Contexts, je ein Kontext-Parent ohne Code; BC-1 bis BC-5 mit Ontologiemodul `<bc>-ontology`, BC-1 und BC-2 auch mit Vokabularmodul `<bc>-shared`:
   - `arknet-product-requirements` (BC-1): Requirement, Constraint, UseCase (`arkreq:`)
   - `arknet-domain-modelling` (BC-2): Glossarbegriff, BoundedContext, ContextRelationship (`arkddd:`)
   - `arknet-architecture-decisions` (BC-3): ADR (`arkarch:`)
@@ -130,7 +130,7 @@ Repos bleibt fuers eigene Dogfooding gegen den hier gebauten MCP-Server bestehen
 
 - Nicht-Code-Artefakte, die dieses Repo ausliefert (Maven-`<description>`), sind **Englisch**.
 - Ontologie-Beschriftungen (`rdfs:label`, `rdfs:comment`, `sh:message`) sind zweisprachig, `@en` zuerst, dann `@de`: `arknet-ontology/CLAUDE.md`.
-- Welche Store-Felder mehrsprachig sind, legen die Shapes fest (`sh:uniqueLang true`); `submit` verlangt dort einen Sprachtag (`arknet-resource-access/CLAUDE.md`). Glossar-`prefLabel`: `arknet-domain-modelling-ontology/CLAUDE.md`; Markdown-Subset in Prosa: `arknet-store-report/CLAUDE.md`.
+- Welche Store-Felder mehrsprachig sind, legen die Shapes fest (`sh:uniqueLang true`); `submit` verlangt dort einen Sprachtag (`arknet-resource-access/CLAUDE.md`). Glossar-`prefLabel`: `arknet-domain-modelling/arknet-domain-modelling-ontology/CLAUDE.md`; Markdown-Subset in Prosa: `arknet-model-analysis/arknet-store-report/CLAUDE.md`.
 - Arknets **eigenes** Modell in diesem Store wird in Deutsch und Englisch gleichrangig gefuehrt: eine inhaltliche Aenderung an einem mehrsprachigen Feld ist erst vollstaendig, wenn beide Sprachen sie tragen. Projektregel fuer diesen Bestand, keine Werkzeugregel.
 
 ## Regel fuer diese Datei
