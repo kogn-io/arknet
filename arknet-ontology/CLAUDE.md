@@ -47,12 +47,6 @@ Ein deklarierter Begriff ohne Schreibpfad ist Vokabular-Vorrat; ohne Konsument i
 Wer den Schreibpfad spaeter baut, schreibt die Shape mit ihm zusammen -- dann gegen echte Anforderungen statt gegen eine blosse Vermutung.
 Damit ein Vorrat spaeter nicht als Altlast gestrichen wird, kann der Begriff seinen Grund als `skos:note` festhalten (so bei `arkreq:Milestone` und `arkreq:Release`).
 
-## Namespaces
-
-- `https://w3id.org/arknet/core#` (Prefix: `arknet:`) -- generisches Utility-Vokabular (name, description, `position` als Reihenfolge jeder Kind-Ressource, ...), wiederverwendbar in jedem Modul
-- `https://w3id.org/arknet/resource#` (Prefix: `arkres:`) -- Vokabular des generischen Ressourcenzugriffs (`arknet-resource.ttl`, von arknet-resource-access genutzt): die Aktivitaeten eines eingereichten Dokuments (`Activity`, `Create`, `Update`, `AddTo`, `RemoveFrom`, `UpdateIn`, `Delete`) mit ihren Properties (`object`, `set`, `clear`, `field`, `value`, `position`) und die Regeldaten an den Shapes (`ResourceType`, `codePrefix`, `childKind`, `orderedBy`, dazu die Statusregeln `initialStatus`, `Transition`/`transition` mit `fromStatus`, `toStatus`, `condition` und `deletableIn`, sowie die Vorher/Nachher-Regeln `FieldGroup`/`fieldGroup` mit `groupField` und `editableIn`, `immutable` und `Default`/`default` mit `defaultField`, `defaultValue` und `today`, dazu der Lesehinweis `labelField`); kein Namespace eines Bounded Context, keine Ressource des Architekturmodells ist mit einer seiner Klassen typisiert
-- `https://w3id.org/arknet/provenance#` (Prefix: `arkprov:`) -- Revision und head aus dem frueheren Revisions-Trail; seit der Versionierung ueber die Bibliothek (ADR-61) schreibt kein Pfad mehr dieses Vokabular, die Ontologie-Datei bleibt veroeffentlicht stehen
-- `https://w3id.org/arknet/privacy#` (Prefix: `arkpriv:`) -- DataCategory, LegalBasis, ProcessingPurpose
 
 ## Beschriftungen
 

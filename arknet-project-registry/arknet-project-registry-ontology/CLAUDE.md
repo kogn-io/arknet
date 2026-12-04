@@ -11,7 +11,3 @@ Im Compile-Scope haengt allein `arknet-project-adapter-kogniordf` daran, der `pr
 Kein Vokabularmodul im Sinn von ADR-57: das Modul traegt keinen Java-Typ; die IRIs als Java-Konstanten stehen in `ArkprjVocabulary` (`arknet-persistence-support`), ein Architekturtest gleicht sie gegen `arknet-project.ttl` ab.
 Seine Shapes nennen als `sh:targetClass` nur Klassen aus `arkprj:` (`ContextShapesTargetOwnNamespaceTest`).
 Benennung, Aenderung einer Namespace-IRI und Shapes ohne Schreibpfad regelt `arknet-ontology/CLAUDE.md` fuer alle Ontologiemodule.
-
-## Namespaces
-
-- `https://w3id.org/arknet/project#` (Prefix: `arkprj:`) -- Project (registrierte Store-Identitaet), Anchor + AnchorType (`PathAnchor`/`UrlAnchor`/`UuidAnchor`), defaultLanguage (einwertiger Rueckfall) und maintainedLanguage (mehrwertige Zusage); Praefix bewusst `arkprj` statt `arkproj`, um die Verwechslung mit `arkproc:` in SPARQL-Queries auszuschliessen

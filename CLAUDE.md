@@ -87,8 +87,8 @@ gehoeren (Bausteinsicht), steht in `docs/building-block-view.md`.
 
 ## Ontologie-Namespaces
 
-Basis `https://w3id.org/arknet/`. Klassen, Properties und geparkten Rest je Namespace beschreibt
-das zustaendige Ontologiemodul in seiner `CLAUDE.md` (Abschnitt "Namespaces").
+Basis `https://w3id.org/arknet/`. Was ein Namespace enthaelt (Klassen, Properties, geparkter Rest),
+steht in seinen `.ttl`-Dateien im zustaendigen Ontologiemodul -- hier nur, wo sie liegen.
 
 - `arknet:` (`core#`), `arkres:` (`resource#`), `arkprov:` (`provenance#`), `arkpriv:` (`privacy#`, geparkt) -- `arknet-ontology`
 - `arkreq:` (`requirements#`) -- `arknet-product-requirements-ontology`
