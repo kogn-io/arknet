@@ -15,3 +15,7 @@ Regeln, die SHACL Core nicht ausdrueckt (Begriff nicht sein eigener `skos:broade
 Die Subdomain-Einstufung ist ein flaches Feld des Bounded Context (`arkddd:subdomainType`, `shapes:BoundedContext-subdomainType`: hoechstens einer der drei `arkddd:SubdomainType`-Werte) und damit auch per `submit` schreibbar; `arkddd:Domain`/`arkddd:Subdomain` samt `partOf`/`hasContext`/`hasSubdomain` liegen geparkt in `parked/arknet-ddd_parked.ttl`.
 Welche Regel wo steht, fuehrt `docs/rules-inventory.md`.
 Benennung, Aenderung einer Namespace-IRI und Shapes ohne Schreibpfad regelt `arknet-ontology/CLAUDE.md` fuer alle Ontologiemodule.
+
+## Namespaces
+
+- `https://w3id.org/arknet/ddd#` (Prefix: `arkddd:`) -- BoundedContext mit der Subdomain-Einstufung als flachem Feld (`subdomainType`, `SubdomainType`), ContextRelationship, RelationshipType (Live, `arknet-ddd.ttl`, von den generischen Ressourcenpfaden gelesen und geschrieben); Domain und Subdomain als Klassen samt `partOf`/`hasContext`/`hasSubdomain`, ContextMap sowie das taktische DDD (Aggregate, Entity, ValueObject, Command, DomainEvent, ...) bleiben geparkt (`parked/arknet-ddd_parked.ttl`, kein BC), teilen sich aber den Namespace

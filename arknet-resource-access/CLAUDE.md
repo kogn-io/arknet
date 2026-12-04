@@ -110,6 +110,50 @@ Die Engine setzt darum die Slices aller ueber Verweise erreichbaren Ressourcen n
 Diese Nachbarn liest sie ueber den Batch in der Schreibtransaktion; `SubmitRealStoreConcurrencyTest` haelt fest, dass ein paralleler Loescher des Gelesenen die Engine ihren Commit kostet und der zweite Lauf den Verweis ablehnt.
 Weil die Nachbarn mitvalidiert werden, blockiert eine gespeicherte Ressource, die ihre Shapes verletzt (etwa ein Altbegriff ohne Definition), jedes Dokument, das sie ueber einen Verweis erreicht, nicht nur Schreibvorgaenge an ihr selbst.
 
+## Mehrsprachige Felder und Prosa
+
+Was **in den Store**
+geschrieben wird, ist fuer die zentralen benannten/beschreibenden Felder nativ
+**mehrsprachig**: Glossarbegriffe (`prefLabel`/`definition`), die optionale
+Projektbeschreibung (`project_add`/`project_update`), Requirement-`title`/
+`description`/`rationale`/AcceptanceCriterion-`text`,
+UseCase-`title`/`goal`/`scope`/`trigger`/`precondition`/`postcondition`/
+Step-`text`/Extension-`text`, Constraint-`title`/`statement`, Role-`name`/
+`description`, BoundedContext-`name`/`domainVision`, Actor-`name`/`description`
+sowie die ADR-Felder `name`/`context`/`decision` samt Consequence- und
+ConsideredOption-Texten tragen jeweils mehrere sprachgetaggte RDF-Literale je
+Ressource. Ein `submit`-Dokument schreibt jedes Literal eines solchen Felds mit
+Sprachtag (ohne Tag lehnt die Engine es ab), und ein gesetztes getaggtes Literal
+ersetzt nur seine Sprache; beim Lesen loest die `DisplayLocale`-Fallback-Kette
+auf. Ausgenommen von der Uebersetzung
+ist das `prefLabel` eines Glossarbegriffs: es traegt unter jedem Sprachtag
+dasselbe Wort, uebersetzt wird allein die Definition -- zwei Woerter fuer
+denselben Begriff heben auf, wozu ein Glossar da ist. Die Shape
+`ulshapes:Term-prefLabel-oneWord` erzwingt das; eine Umbenennung schreibt
+das neue Wort unter jedem vorhandenen Sprachtag. Arknets **eigenes**
+Modell in diesem Store -- Glossar, Requirements, Constraints, Use Cases und
+die eigenen ADRs -- wird in **beiden** Sprachen gefuehrt, Deutsch und Englisch
+gleichrangig: eine inhaltliche Aenderung an einem mehrsprachigen Feld ist erst
+vollstaendig, wenn beide Sprachen sie tragen. Das ist eine Projektregel fuer
+diesen Bestand, keine Werkzeugregel -- andere Projekte im selben Store duerfen
+einsprachig bleiben. Die Werkzeugseite dieses Umstands ist ein Signal, kein
+Zwang und sitzt allein an `project_update`: es haengt an seine Antwort, welche der
+vom Projekt gefuehrten Sprachen (`arkprj:maintainedLanguage`) die geschriebene
+Projektbeschreibung noch traegt, ohne dass dieser Aufruf sie geschrieben haette
+-- also moeglicherweise veraltet ist (`StaleTranslationHint` + `FieldLanguageLookup`
+in arknet-mcp-support, im Composition Root ueber den generischen Store-Lesepfad
+bedient); `submit` meldet keinen solchen Hinweis. Der Mechanismus blockt
+nie und behauptet keinen Stand je Sprachvariante -- die Versionierung fuehrt
+Drafts und Versionen je Ressource, nicht je Literal. Das Gegenstueck dazu ist
+`store_check LANGUAGE`: dort fehlt eine Sprache ganz, beim Hinweis ist sie da, aber
+alt. Quer dazu akzeptiert **jedes**
+Prosa-Feld ein enges Markdown-Subset (`**fett**`, `*kursiv*`, `` `code` ``,
+`- `-Listen, Absaetze an Leerzeilen); Links, Ueberschriften, Tabellen und HTML
+bleiben bewusst Text, weil ein handgeschriebener Link den modellvalidierten
+Bezug (`usesTerm` & Co.) und damit die Luecken-Erkennung umginge. Das
+Store-Literal bleibt roh -- geparst wird beim Lesen (`ProseMarkdown` in
+`arknet-store-report-core`), nicht beim Schreiben.
+
 ## describe
 
 `describe` liest einen Ressourcentyp allein aus Shapes und Ontologie (ADR-59, ADR-69).
