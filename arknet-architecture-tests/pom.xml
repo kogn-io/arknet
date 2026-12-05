@@ -24,8 +24,8 @@
     </description>
 
     <dependencies>
-        <!-- Regeln 11/12: das Support-Modul der Werkzeugadapter, von dem die Kerne und die
-             Vokabularmodule fernbleiben, und der Shared Kernel, dessen Inhalt Regel 12 auflistet
+        <!-- Regeln 11/12: das Support-Modul der Werkzeugadapter, von dem die Kerne
+             fernbleiben, und der Shared Kernel, dessen Inhalt Regel 12 auflistet
              (der Kernel kommt transitiv ueber die Kerne, das Support-Modul nur hierueber). -->
         <dependency>
             <groupId>de.hauschel.arknet</groupId>
@@ -48,20 +48,6 @@
         <dependency>
             <groupId>de.hauschel.arknet</groupId>
             <artifactId>arknet-project-adapter-kogniordf</artifactId>
-            <version>${project.version}</version>
-            <scope>test</scope>
-        </dependency>
-
-        <!-- Regel 7: die Vokabularmodule der Kontexte. -->
-        <dependency>
-            <groupId>de.hauschel.arknet</groupId>
-            <artifactId>arknet-product-requirements-shared</artifactId>
-            <version>${project.version}</version>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>de.hauschel.arknet</groupId>
-            <artifactId>arknet-domain-modelling-shared</artifactId>
             <version>${project.version}</version>
             <scope>test</scope>
         </dependency>

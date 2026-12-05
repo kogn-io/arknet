@@ -12,7 +12,6 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
 import java.util.Arrays;
 import java.util.Set;
-import java.util.stream.Stream;
 
 import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaClass;
@@ -129,14 +128,12 @@ class DependencyRulesTest {
             "VersionedWriteFunnel",
             "Slices",
             "WriteConstraintViolationException",
-            "UnresolvedReferenceException",
             "SparqlTerms");
 
     /**
      * The bounded contexts with Java code, by the package abbreviation of each of their components
      * (see CLAUDE.md); model analysis has two, {@code analysis} and {@code report}. The four model
-     * contexts carry no component of their own any more, only an ontology module and, for two of
-     * them, a vocabulary module.
+     * contexts carry no component of their own, only an ontology module.
      */
     private static final String[] BOUNDED_CONTEXT_PACKAGES = {
             "de.hauschel.arknet.prj..",
@@ -145,14 +142,13 @@ class DependencyRulesTest {
     };
 
     /**
-     * The contexts that own a piece of the architecture model, and their vocabulary modules --
+     * The contexts that own a piece of the architecture model --
      * everything model analysis reads but must not name (rule 13). Deliberately not
      * {@link #BOUNDED_CONTEXT_PACKAGES}: that set contains the components of model analysis
      * themselves, and a rule cannot ban a context from depending on its own packages.
      */
     private static final String[] MODEL_CONTEXT_PACKAGES = {
-            "de.hauschel.arknet.prj..",
-            "de.hauschel.arknet.*.shared.."
+            "de.hauschel.arknet.prj.."
     };
 
     /** The components of model analysis: the evaluation and the store report. */
@@ -162,15 +158,13 @@ class DependencyRulesTest {
     };
 
     /**
-     * The hexagon interiors and the vocabulary modules together -- everything a bounded context
-     * holds apart from its adapters. Rule 11 binds this set; the {@code ..adapter..} exclusion
+     * The hexagon interiors -- everything a bounded context holds apart from its adapters. Rule 11 binds this set; the {@code ..adapter..} exclusion
      * there is what turns the context packages into the cores.
      */
-    private static final String[] CORE_AND_VOCABULARY_PACKAGES = {
+    private static final String[] CORE_PACKAGES = {
             "de.hauschel.arknet.prj..",
             "de.hauschel.arknet.analysis..",
-            "de.hauschel.arknet.report..",
-            "de.hauschel.arknet.*.shared.."
+            "de.hauschel.arknet.report.."
     };
 
     /**
@@ -295,26 +289,6 @@ class DependencyRulesTest {
                             + "cores themselves");
 
     /**
-     * Rule 7 -- a context's vocabulary module ({@code <context>-shared}) depends on nothing but
-     * the shared kernel (ADR-57).
-     *
-     * <p>It holds the typed business codes more than one component of the context speaks: values
-     * and their rules, no behaviour. Its whole value is that it is safe for two cores to share,
-     * and that is exactly what one added dependency would end -- a vocabulary module that reaches
-     * for a core, an adapter or a framework drags all of it into every core of the context. Maven
-     * states the current POM, not the rule; phrased over the package name so it covers every
-     * context's vocabulary module, present and future.</p>
-     */
-    @ArchTest
-    static final ArchRule vocabulary_modules_depend_on_nothing_but_the_shared_kernel =
-            classes()
-                    .that().resideInAPackage("de.hauschel.arknet.*.shared..")
-                    .should().onlyDependOnClassesThat().resideInAnyPackage(
-                            "java..", "de.hauschel.arknet.kernel..", "de.hauschel.arknet.*.shared..")
-                    .because("a vocabulary module is the language of its bounded context as code; "
-                            + "two cores can only share it while it carries no dependency of its own");
-
-    /**
      * Rule 8 -- a driving (In-) adapter sees only the in-ports of its core, never its application
      * services or out-ports (ADR-58).
      *
@@ -335,7 +309,7 @@ class DependencyRulesTest {
                             + "api module only this rule keeps it out of the rest of the core");
 
     /**
-     * Rule 11 -- no core and no vocabulary module depends on {@code arknet-mcp-support}
+     * Rule 11 -- no core depends on {@code arknet-mcp-support}
      * (ADR-56).
      *
      * <p>The support module of the driving adapters holds what the shared kernel used to carry
@@ -348,9 +322,9 @@ class DependencyRulesTest {
      * it sits in front of.</p>
      */
     @ArchTest
-    static final ArchRule cores_and_vocabulary_modules_stay_off_the_tool_adapter_support =
+    static final ArchRule cores_stay_off_the_tool_adapter_support =
             noClasses()
-                    .that().resideInAnyPackage(CORE_AND_VOCABULARY_PACKAGES)
+                    .that().resideInAnyPackage(CORE_PACKAGES)
                     .and().resideOutsideOfPackage("..adapter..")
                     .should().dependOnClassesThat().resideInAPackage("de.hauschel.arknet.mcpsupport..")
                     .because("anchor resolution, the translation signal and a tool's answer "
@@ -391,7 +365,7 @@ class DependencyRulesTest {
      * way a context may know a neighbour: as the published language in the store, read through
      * its own out-port and addressed by the {@code Ark*Vocabulary} predicate constants. The
      * moment a class here names a requirement, a term, a use case, a bounded context, a decision,
-     * an actor or a project -- or one of the vocabulary modules those contexts share -- the
+     * an actor or a project -- the
      * component has stopped reading a published language and started depending on its
      * neighbours, which is the construction it was cut out of the composition root to end.</p>
      *
@@ -461,8 +435,8 @@ class DependencyRulesTest {
      * Rule 16 -- generic resource access names no module of a bounded context (ADR-69).
      *
      * <p>The component reads every resource type at runtime from the ontology and the shapes and
-     * belongs to no bounded context. The moment one of its classes names a type of a context, of a
-     * vocabulary module, or one of the {@code Ark*Vocabulary} classes that mirror a context's
+     * belongs to no bounded context. The moment one of its classes names a type of a context or one of
+     * the {@code Ark*Vocabulary} classes that mirror a context's
      * namespace, it has started to know a resource type in code -- the construction ADR-69 rules
      * out. Its own vocabulary is {@code ArkresVocabulary} in its core, which this rule does not
      * touch.</p>
@@ -664,10 +638,9 @@ class DependencyRulesTest {
                     .because("HTTP is served by the store report's web adapter and configured by the "
                             + "composition root, nowhere else");
 
-    /** Every module of a bounded context: its components' packages and the vocabulary modules. */
+    /** Every module of a bounded context: its components' packages. */
     private static String[] boundedContextModulePackages() {
-        return Stream.concat(Arrays.stream(BOUNDED_CONTEXT_PACKAGES),
-                Stream.of("de.hauschel.arknet.*.shared..")).toArray(String[]::new);
+        return BOUNDED_CONTEXT_PACKAGES.clone();
     }
 
     /**

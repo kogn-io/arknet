@@ -86,26 +86,14 @@ Model Analysis (including `adr_check`, which reads the decision records over the
 published language) and generic resource access. The resource types of Product &
 Requirements, Domain Modelling, Architecture & Decisions and Actor have no Component of
 their own: their resources are written through `submit` and read through the generic read
-tools, and each of these contexts holds its ontology module (plus a vocabulary module in
-two of them). Every Bounded Context is a Maven parent above its modules -- module schema,
-no record behind it. Product & Requirements and Domain Modelling carry a `<bc>-shared`
-vocabulary module (typed codes, the context's one `TermRef`); Architecture & Decisions,
-Actor, Project Registry and Model Analysis have none.
+tools, and each of these contexts holds its ontology module. Every Bounded Context is a Maven
+parent above its modules -- module schema, no record behind it. No Bounded Context carries a
+`<bc>-shared` vocabulary module (ADR-57).
 
-`arknet-product-requirements` is the Maven parent of the vocabulary module
-`arknet-product-requirements-shared`, which holds `RequirementCode`, `ConstraintCode`
-and the context's one `TermRef`, and of the ontology module
-`arknet-product-requirements-ontology`.
-
-`arknet-domain-modelling` is the Maven parent of the vocabulary module
-`arknet-domain-modelling-shared`, which holds `TermCode`, and of the ontology module
-`arknet-domain-modelling-ontology`.
-
-`arknet-architecture-decisions` and `arknet-actor` are the Maven parents of their ontology
-module alone; `arknet-project-registry` is the Maven parent of its ontology module and of
-`arknet-project`; `arknet-model-analysis` is the Maven parent of its two Components,
-`arknet-model-evaluation` and `arknet-store-report`. None of these four carries a
-vocabulary module (ADR-57).
+`arknet-product-requirements`, `arknet-domain-modelling`, `arknet-architecture-decisions` and
+`arknet-actor` are the Maven parents of their ontology module alone; `arknet-project-registry`
+is the Maven parent of its ontology module and of `arknet-project`; `arknet-model-analysis` is
+the Maven parent of its two Components, `arknet-model-evaluation` and `arknet-store-report`.
 
 `arknet-store-report`'s core holds the presentation model, the section order and the three renderers; its `-adapter-resource-access` serves the out-port `ModelSections` through the in-port `ListResources` of generic resource access and maps each rendered resource type onto cards, its `-adapter-kogniordf` serves `StoreSnapshots` out of the shared store read path, and its driving `-adapter-mcp` (`store_overview`) and `-adapter-web` (`/report`, `/specification`) call the in-port `RenderStoreReport`.
 
@@ -134,9 +122,7 @@ The three technical-library modules (`arknet-persistence-support`,
 
 | Bounded Context               | Component                          | Modules                                   |
 |---------------------------------|--------------------------------------|----------------------------------------------|
-| Product & Requirements          | (vocabulary module, no Component)     | arknet-product-requirements-shared          |
 | Product & Requirements          | (ontology module, no Component)       | arknet-product-requirements-ontology        |
-| Domain Modelling                | (vocabulary module, no Component)     | arknet-domain-modelling-shared              |
 | Domain Modelling                | (ontology module, no Component)       | arknet-domain-modelling-ontology            |
 | Architecture & Decisions        | (ontology module, no Component)       | arknet-architecture-decisions-ontology      |
 | Actor                            | (ontology module, no Component)       | arknet-actor-ontology                       |
@@ -153,7 +139,7 @@ Outside every Bounded Context:
 | Application (composition root)     | arknet-app                      | Spring Boot daemon; wires the Components, including the store report of Model Analysis (ADR-70). `project_export` belongs to the Project Registry |
 | Shared Kernel                      | arknet-shared-kernel            | ADR-56: ProjectId, ResourceId + factory, CodeCounter, LanguageTag, DisplayLocale, LocalizedLiteral. `DependencyRulesTest` rule 12 lists the admitted terms, so a new type in the package turns a test red |
 | Technical library                  | arknet-persistence-support      | Under the `arknet-support` aggregator. SHACL gate, the versioned write path VersionedWriteFunnel (draft, publish and tombstone over kognio-rdf rdf-versioning, one content graph per project dataset), vocabulary constants, ExportMetadata (the envelope of every `project_export` dump) and the type-independent read path over a project's dataset (StoreReader, the triple read model, Prefixes, HandleResolver, ResourceRenderer) -- no model term, hence neither Shared Kernel nor vocabulary |
-| Technical library                  | arknet-mcp-support              | Under the `arknet-support` aggregator. Support of the driving MCP adapters and the composition root: ProjectResolver/ResolvedProject, StaleTranslationHint/FieldLanguageLookup, WriteResponse, ToolParameterDescriptions, FileNameSanitizer. No core and no vocabulary module depends on it (rule 11) |
+| Technical library                  | arknet-mcp-support              | Under the `arknet-support` aggregator. Support of the driving MCP adapters and the composition root: ProjectResolver/ResolvedProject, StaleTranslationHint/FieldLanguageLookup, WriteResponse, ToolParameterDescriptions, FileNameSanitizer. No core depends on it (rule 11) |
 | Technical library (test scope)     | arknet-persistence-test-support | Under the `arknet-support` aggregator. Guarded* decorators |
 | Published Language (schema)        | arknet-ontology                 | .ttl ontologies and shapes outside the bounded contexts: core vocabulary, `arkres:`, provenance. Each of Product & Requirements, Domain Modelling, Architecture & Decisions, Actor and Project Registry ships its own as `<context>-ontology` under its Maven parent; every ontology module lists its files in `META-INF/arknet/ontology.index` |
 | Checker                            | arknet-architecture-tests       | ArchUnit rules and ontology cross-checks |
@@ -199,9 +185,9 @@ a module of another; for the driving adapters this already holds.
 | `api` per Component                           | not required: extension stage, no foreign in-port caller in arknet (ADR-58) |
 | `core` per Component, framework-free          | present                                              |
 | one adapter per technology per Component      | present (kogniordf, mcp; the store report adds resource-access and web) |
-| `<bc>-shared` once ownerless identities exist | built for both contexts that need one: `arknet-product-requirements-shared` (RequirementCode, ConstraintCode, TermRef) and `arknet-domain-modelling-shared` (TermCode) |
+| `<bc>-shared` once ownerless identities exist | not built: no context has ownerless identities (ADR-57) |
 | Application outside every Bounded Context     | present (arknet-app); it holds no evaluation and no tool of its own, only wiring |
-| dependency rules as a checker                 | partial: ArchUnit carries that a driving adapter sees only in-ports and domain types, that a `<bc>-shared` hangs on nothing but the Shared Kernel, that no core or vocabulary module reaches into `arknet-mcp-support`, that the Shared Kernel holds exactly the terms ADR-56 admits, and that Model Analysis names no module of the contexts it reads; generic resource access names no module of a context, only the composition root names it, and its core stays free of RDF4J and Spring, with a scan of its class files for any namespace of the model |
+| dependency rules as a checker                 | partial: ArchUnit carries that a driving adapter sees only in-ports and domain types, that no core reaches into `arknet-mcp-support`, that the Shared Kernel holds exactly the terms ADR-56 admits, and that Model Analysis names no module of the contexts it reads; generic resource access names no module of a context, only the composition root names it, and its core stays free of RDF4J and Spring, with a scan of its class files for any namespace of the model |
 | extension stages (starter, bom, adapter-events) | no trigger met -- correctly absent                 |
 
 ## 6. Cross-cutting concepts (pointers only)

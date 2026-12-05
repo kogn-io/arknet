@@ -12,20 +12,14 @@
 
     <artifactId>arknet-product-requirements</artifactId>
     <packaging>pom</packaging>
-    <description>Product &amp; Requirements bounded context (BC-1): aggregates the context's vocabulary module and its ontology module</description>
+    <description>Product &amp; Requirements bounded context (BC-1): aggregates the context's ontology module</description>
 
     <modules>
-        <module>arknet-product-requirements-shared</module>
         <module>arknet-product-requirements-ontology</module>
     </modules>
 
     <dependencyManagement>
         <dependencies>
-            <dependency>
-                <groupId>de.hauschel.arknet</groupId>
-                <artifactId>arknet-product-requirements-shared</artifactId>
-                <version>${project.version}</version>
-            </dependency>
             <dependency>
                 <groupId>de.hauschel.arknet</groupId>
                 <artifactId>arknet-product-requirements-ontology</artifactId>

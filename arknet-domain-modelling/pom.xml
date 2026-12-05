@@ -12,20 +12,14 @@
 
     <artifactId>arknet-domain-modelling</artifactId>
     <packaging>pom</packaging>
-    <description>Domain Modelling bounded context (BC-2): aggregates the context's vocabulary module and its ontology module</description>
+    <description>Domain Modelling bounded context (BC-2): aggregates the context's ontology module</description>
 
     <modules>
-        <module>arknet-domain-modelling-shared</module>
         <module>arknet-domain-modelling-ontology</module>
     </modules>
 
     <dependencyManagement>
         <dependencies>
-            <dependency>
-                <groupId>de.hauschel.arknet</groupId>
-                <artifactId>arknet-domain-modelling-shared</artifactId>
-                <version>${project.version}</version>
-            </dependency>
             <dependency>
                 <groupId>de.hauschel.arknet</groupId>
                 <artifactId>arknet-domain-modelling-ontology</artifactId>
