@@ -25,7 +25,7 @@ public final class ArknetVocabulary {
 
     /**
      * {@code arknet:name} - the human-readable name of a resource, multilingual (an ADR, a considered
-     * option, a bounded context).
+     * option, a bounded context, an actor, a role).
      */
     public static final String NAME = NAMESPACE + "name";
 
