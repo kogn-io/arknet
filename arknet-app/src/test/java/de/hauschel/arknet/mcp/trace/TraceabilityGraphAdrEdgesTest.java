@@ -149,9 +149,8 @@ class TraceabilityGraphAdrEdgesTest {
                 [] a arkres:Update ; arkres:object <%s> ; arkres:set [ arkarch:status arkarch:Deprecated ] .
                 """.formatted(adr1, adr2, adr3));
 
-        // ADR-4 legacy-supersedes ADR-3 (pre-#357 shape, store-first only - no write path produces
-        // it any more): a raw triple, inserted directly, the same way store-first data would have
-        // arrived before this issue.
+        // ADR-4 legacy-supersedes ADR-3 (no write path produces it): a raw triple, the leftover the
+        // schema migration keeps because ADR-3 records no successor.
         try (DatasetHandle handle = lifecycle.acquire(new DatasetId(PROJECT.value()))) {
             handle.transactor().inTransaction(tx -> {
                 tx.update("INSERT DATA { GRAPH <" + ADR_GRAPH + "> { <" + adr4
@@ -200,9 +199,8 @@ class TraceabilityGraphAdrEdgesTest {
     }
 
     /**
-     * The pre-#357 legacy shape stays reachable backwards, exactly as the current-model edge is
-     * reachable forwards in {@link #dependentsOfASupersededAdrReachItsSuccessor()}: a store-first
-     * {@code arkarch:supersedes} triple still lets a changed predecessor reach its successor.
+     * A stored {@code arkarch:supersedes} leftover stays reachable backwards: the delete guard of
+     * {@code submit} blocks on it, so impact analysis names the same dependant.
      */
     @Test
     void dependentsOfALegacySupersededAdrReachItsSuccessor() {

@@ -32,11 +32,13 @@ import de.hauschel.arknet.resource.adapter.kogniordf.KognioRdfResourceRepository
  *
  * <p>The fixture is written as raw triples on purpose, because it holds what no current write path
  * produces: an unrecognised status, a consequence position gap, a blank decision, the flat
- * consequence and alternative literals and the {@code supersedes} edge of the releases before
- * kogn-io/arknet#357, a {@code relatedTo} edge written on one side only, a supersession pointing at
- * an unreadable successor, and fields in only one of two languages. The expected texts are the
- * output of the decision context's own check over the same fixture at the time it moved here
- * (kogn-io/arknet#747); a difference is a change of the tool's output, not of its location.</p>
+ * consequence and alternative literals of the releases before kogn-io/arknet#357, a leftover
+ * {@code supersedes} edge of those releases without its {@code supersededBy} counterpart (which the
+ * check does not read as a link, so ADR-5 and ADR-6 name each other without an edge), a
+ * {@code relatedTo} edge written on one side only, a supersession pointing at an unreadable
+ * successor, and fields in only one of two languages. The expected texts are the output of the
+ * decision context's own check over the same fixture at the time it moved here (kogn-io/arknet#747),
+ * apart from the leftover edge; a difference is a change of the tool's output, not of its location.</p>
  */
 class AdrCheckRealStoreTest {
 
@@ -104,7 +106,7 @@ class AdrCheckRealStoreTest {
 
     private static final String EXPECTED_GERMAN =
                 """
-                adr_check: 6 decisions checked, 19 fact(s), 10 suspicion(s).
+                adr_check: 6 decisions checked, 22 fact(s), 10 suspicion(s).
                 (3 decisions skipped: unresolvable store-first status or supersededBy data - see server logs)
 
                 Facts (decidable as stated):
@@ -119,10 +121,13 @@ class AdrCheckRealStoreTest {
                 - ADR-3: names a decision this project does not hold (context: ADR-4)
                 - ADR-3: names a decision it has no supersedes/supersededBy/relatedTo edge to (decision: ADR-1)
                 - ADR-5: an option was never chosen, though the decision was taken
+                - ADR-5: names a decision it has no supersedes/supersededBy/relatedTo edge to (context: ADR-6)
+                - ADR-5: names a decision it has no supersedes/supersededBy/relatedTo edge to (decision: ADR-6)
                 - ADR-6: no consequence recorded
                 - ADR-6: no considered option recorded
                 - ADR-6: neither addressesRequirement nor affectsContext
                 - ADR-6: names a decision it has no supersedes/supersededBy/relatedTo edge to (context: ADR-1)
+                - ADR-6: names a decision it has no supersedes/supersededBy/relatedTo edge to (decision: ADR-5)
                 - ADR-9: no consequence recorded
                 - ADR-9: no considered option recorded
                 - ADR-9: neither addressesRequirement nor affectsContext
@@ -148,7 +153,7 @@ class AdrCheckRealStoreTest {
 
     private static final String EXPECTED_ENGLISH =
                 """
-                adr_check: 6 decisions checked, 19 fact(s), 11 suspicion(s).
+                adr_check: 6 decisions checked, 22 fact(s), 11 suspicion(s).
                 (3 decisions skipped: unresolvable store-first status or supersededBy data - see server logs)
 
                 Facts (decidable as stated):
@@ -163,10 +168,13 @@ class AdrCheckRealStoreTest {
                 - ADR-3: names a decision this project does not hold (context: ADR-4)
                 - ADR-3: names a decision it has no supersedes/supersededBy/relatedTo edge to (decision: ADR-1)
                 - ADR-5: an option was never chosen, though the decision was taken
+                - ADR-5: names a decision it has no supersedes/supersededBy/relatedTo edge to (context: ADR-6)
+                - ADR-5: names a decision it has no supersedes/supersededBy/relatedTo edge to (decision: ADR-6)
                 - ADR-6: no consequence recorded
                 - ADR-6: no considered option recorded
                 - ADR-6: neither addressesRequirement nor affectsContext
                 - ADR-6: names a decision it has no supersedes/supersededBy/relatedTo edge to (context: ADR-1)
+                - ADR-6: names a decision it has no supersedes/supersededBy/relatedTo edge to (decision: ADR-5)
                 - ADR-9: no consequence recorded
                 - ADR-9: no considered option recorded
                 - ADR-9: neither addressesRequirement nor affectsContext

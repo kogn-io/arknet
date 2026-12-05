@@ -182,10 +182,12 @@ public final class TraceabilityGraph {
     private static final String SUPERSEDED_BY = ArkarchVocabulary.SUPERSEDED_BY;
 
     /**
-     * {@code arkarch:supersedes} - the pre-#357 write shape: no tool asserts it any more, but a
-     * store-first record may still carry it, and {@link #dependents(String)} keeps following it
-     * backwards (in {@link #DEPENDENT_EDGE_PREDICATES}) so such a record's successor stays reachable
-     * the same way it always was.
+     * {@code arkarch:supersedes} - never written; a stored triple is a leftover of the releases before
+     * kogn-io/arknet#357 that the schema migration kept because the superseded decision records no
+     * such successor. {@link #dependents(String)} still follows it backwards (in
+     * {@link #DEPENDENT_EDGE_PREDICATES}): the delete guard of {@code submit} derives its edges from
+     * the ontology, where the property is live with range {@code arkarch:ADR}, so it refuses to delete
+     * a decision such a leftover points at, and impact analysis has to name the same dependant.
      */
     private static final String SUPERSEDES = ArkarchVocabulary.SUPERSEDES;
 
@@ -291,11 +293,11 @@ public final class TraceabilityGraph {
      * decision that addresses it is affected; change a bounded context and the decision affecting it
      * is; change (or delete) a glossary term and the decision that uses it
      * ({@code arkarch:usesTerm}, kogn-io/arknet#393) is too - the same reasoning
-     * {@code arkreq:usesTerm} already earns a place in this set for. {@code arkarch:supersedes} is the
-     * pre-#357 write shape - no tool asserts it any more, but a
-     * store-first record may still carry it, and this backward read is what keeps such a record's
-     * successor reachable. {@code arkarch:supersededBy}, the current write shape, is deliberately
-     * <strong>not</strong> in this backward-followed set: kogn-io/arknet#357 moved that edge onto the
+     * {@code arkreq:usesTerm} already earns a place in this set for. {@code arkarch:supersedes} is
+     * never written; a stored leftover the schema migration kept still blocks a delete, so it is
+     * followed backwards like every other guarded edge (see the constant).
+     * {@code arkarch:supersededBy}, the current write shape, is deliberately <strong>not</strong>
+     * in this backward-followed set: kogn-io/arknet#357 moved that edge onto the
      * <em>superseded</em> decision, so "the successor is affected when the superseded decision
      * changes" is now a <em>forward</em> traversal - see {@link #FORWARD_DEPENDENT_EDGE_PREDICATES}
      * and {@link #dependents(String)}. {@code arkarch:relatedTo} stays out on purpose: a symmetric
@@ -1119,9 +1121,9 @@ public final class TraceabilityGraph {
      * forwards, from {@code targetIri} - i.e. what is affected when {@code targetIri} changes.
      * Superseding a decision affects its successor either way the edge happens to be typed
      * (kogn-io/arknet#357): a live decision names its own {@code supersededBy}
-     * ({@link #FORWARD_DEPENDENT_EDGE_PREDICATES}), while any pre-#357 store-first record still
-     * asserting the old {@code arkarch:supersedes} shape is reached backwards, alongside every
-     * other {@link #DEPENDENT_EDGE_PREDICATES} member.
+     * ({@link #FORWARD_DEPENDENT_EDGE_PREDICATES}), while a stored {@code arkarch:supersedes}
+     * leftover the schema migration kept is reached backwards, alongside every other
+     * {@link #DEPENDENT_EDGE_PREDICATES} member.
      *
      * <p>{@code arkreq:Step} nodes are traversed <em>through</em> (the
      * {@code mainStep}/{@code extensionStep} hop needs them to reach the owning use case) but

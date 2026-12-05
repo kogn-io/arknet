@@ -156,7 +156,10 @@ final class AdrCardMapper {
     /**
      * The decisions a relation names, by running number. {@code supersedes} is the inverse of the
      * stored {@code supersededBy}, and {@code relatedTo} is symmetric: the engine merges the edges
-     * pointing at the record in, but outside the shaped fields, so both lists are read.
+     * pointing at the record in, but outside the shaped fields, so both lists are read. The merged
+     * inverse carries the IRI of {@code supersedes}, as would a stored {@code supersedes} triple left
+     * over from before kogn-io/arknet#357; the read model does not tell them apart, and the schema
+     * migration removed every leftover whose succession {@code supersededBy} records.
      */
     private static List<RenderedValue.Reference> byRunningNumber(final List<RenderedField> relations,
             final String iri) {
