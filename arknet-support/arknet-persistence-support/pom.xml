@@ -69,8 +69,8 @@
             <scope>test</scope>
         </dependency>
         <!-- The Guarded* decorators pin a chosen interleaving of two writers against the real
-             store; VersionedWriteFunnel#writeAll is the one write path every module funnels
-             through, so its concurrency test lives here instead of in every module. No cycle:
+             store; VersionedWriteFunnel#writeAll carries every model-resource write, so its
+             concurrency test lives here instead of in every module. No cycle:
              arknet-persistence-test-support does not depend on arknet-persistence-support. -->
         <dependency>
             <groupId>de.hauschel.arknet</groupId>
