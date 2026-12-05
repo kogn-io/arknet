@@ -171,9 +171,21 @@ class ResourceReadRealStoreTest {
         assertTrue(deleted.deletedAt().isPresent());
         assertEquals(Optional.of("ADR-1"), deleted.code());
         assertFalse(deleted.lastVersion().isEmpty());
+        assertOwnedConsequence(deleted);
         assertEquals("DELETED", entries.publishState());
         assertTrue(entries.entries().get(entries.entries().size() - 1).tombstone());
-        assertTrue(entries.deleted().isPresent());
+        assertOwnedConsequence(entries.deleted().orElseThrow());
+    }
+
+    /** The last version shows the owned child under the resource's own IRI, with its content. */
+    private static void assertOwnedConsequence(final ResourceReading.Deleted deleted) {
+        List<RenderedValue> consequences = values(deleted.lastVersion(), CONSEQUENCE);
+        assertEquals(1, consequences.size(), consequences.toString());
+        RenderedValue.Child child = assertInstanceOf(RenderedValue.Child.class, consequences.get(0));
+        assertTrue(child.iri().startsWith(deleted.iri() + "#"), child.iri());
+        assertEquals(List.of("Only."), values(child.fields(), ARKARCH + "statement").stream()
+                .map(value -> assertInstanceOf(RenderedValue.Text.class, value).text())
+                .toList());
     }
 
     @Test

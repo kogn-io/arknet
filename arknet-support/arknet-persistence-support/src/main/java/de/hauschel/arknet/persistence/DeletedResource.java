@@ -11,8 +11,10 @@ import java.util.Optional;
  * A deleted resource, as far as the store still records it. Backend-neutral, like {@link VersionEntry}.
  *
  * <p>A resource deleted through the library versioning has a tombstone as its latest history entry:
- * the record carries when it was deleted, the comment of that entry and the root statements of the
- * last version it published, re-keyed to the resource's own IRI. The statements are empty when the
+ * the record carries when it was deleted, the comment of that entry and the last version it
+ * published: the whole slice - the root's statements, those of its owned {@code #fragment} children
+ * and of the blank nodes it reaches - with every content-id IRI re-keyed to the resource's own IRI
+ * ({@code iri} and {@code iri#fragment}), in subject and object position. The statements are empty when the
  * resource was never published (only a store-first resource, deleted without a prior publish, has
  * no content behind its tombstone).</p>
  *
@@ -27,7 +29,7 @@ import java.util.Optional;
  *                       deletion before versioning
  * @param comment        the comment recorded with the tombstone, or {@code null}
  * @param retainedCode   the business code recorded for a deletion before versioning, or {@code null}
- * @param lastStatements the root statements of the last published version; empty if none exists
+ * @param lastStatements the slice of the last published version, re-keyed to {@code iri}; empty if none exists
  */
 public record DeletedResource(String iri, String deletedAt, String comment, String retainedCode,
         List<Triple> lastStatements) {
@@ -46,7 +48,7 @@ public record DeletedResource(String iri, String deletedAt, String comment, Stri
      * @param iri            the deleted resource's IRI
      * @param deletedAt      the instant the tombstone was recorded, ISO-8601
      * @param comment        the comment recorded with the tombstone, or {@code null}
-     * @param lastStatements the root statements of the last published version; empty if none exists
+     * @param lastStatements the slice of the last published version, re-keyed to {@code iri}; empty if none exists
      * @return the deletion record
      */
     public static DeletedResource fromTombstone(String iri, String deletedAt, String comment,

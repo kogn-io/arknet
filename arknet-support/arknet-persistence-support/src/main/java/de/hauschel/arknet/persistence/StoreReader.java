@@ -461,8 +461,9 @@ public final class StoreReader {
 
     /**
      * Reads what the store still knows of a deleted resource: when its latest history entry is
-     * a tombstone, its deletion instant, comment and the root statements of the last version that
-     * entry names. An IRI without history on which the startup migration retained the code of a
+     * a tombstone, its deletion instant, comment and the last version that entry names - the whole
+     * slice (root, {@code #fragment} children, reachable blank nodes), re-keyed from its content id
+     * to {@code iri} in subject and object position. An IRI without history on which the startup migration retained the code of a
      * resource deleted before versioning yields a record carrying only that code. A resource that
      * was never deleted, or recreated since, or never existed yields empty. A blank-node handle
      * yields empty.
@@ -504,9 +505,7 @@ public final class StoreReader {
         }
         List<Triple> statements = last.cid()
                 .flatMap(cid -> versioning.readVersionByCID(tx, cid).map(graph -> graph.stream()
-                        .filter(triple -> triple.getSubject().equals(cid))
-                        .map(triple -> new Triple(iri, triple.getPredicate().getIRIString(),
-                                toNode(triple.getObject())))
+                        .map(triple -> reKeyed(triple, cid.getIRIString(), iri))
                         .toList()))
                 .orElse(List.of());
         return Optional.of(DeletedResource.fromTombstone(iri, last.created().toString(),
@@ -571,6 +570,31 @@ public final class StoreReader {
                 .filter(Literal.class::isInstance)
                 .map(code -> DeletedResource.beforeVersioning(iri, ((Literal) code).getLexicalForm()))
                 .findFirst();
+    }
+
+    /**
+     * A statement of a stored version, its content-id IRIs ({@code cid} and {@code cid#fragment})
+     * rewritten to the resource's own IRI ({@code iri} and {@code iri#fragment}) in subject and
+     * object position - the version names its own resource by its content id, see {@link
+     * ResourceVersioning#readVersionByCID}.
+     */
+    private static Triple reKeyed(io.kogn.rdf.terms.Triple triple, String cid, String iri) {
+        String subject = subjectReference(triple.getSubject());
+        RdfNode object = toNode(triple.getObject());
+        if (object instanceof RdfNode.Resource resource) {
+            object = new RdfNode.Resource(reKeyed(resource.iri(), cid, iri));
+        }
+        return new Triple(reKeyed(subject, cid, iri), triple.getPredicate().getIRIString(), object);
+    }
+
+    private static String reKeyed(String reference, String cid, String iri) {
+        if (reference.equals(cid)) {
+            return iri;
+        }
+        if (reference.startsWith(cid + "#")) {
+            return iri + reference.substring(cid.length());
+        }
+        return reference;
     }
 
     private static VersionEntry toVersionEntry(HistoryEntry entry) {
