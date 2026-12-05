@@ -132,7 +132,8 @@ public interface ResourceReader {
      * @param deletedAt   when it was deleted, empty for a deletion from before versioning
      * @param comment     the comment of the deletion, if any
      * @param code        the business code it kept, if any
-     * @param lastVersion the root statements of its last version, empty if not recorded
+     * @param lastVersion the slice of its last version under its own IRI - root, owned children and the
+     *                    blank nodes it reaches -, empty if not recorded
      */
     record Deletion(IRI resource, Optional<String> deletedAt, Optional<String> comment, Optional<String> code,
             ReadableGraph lastVersion) {
