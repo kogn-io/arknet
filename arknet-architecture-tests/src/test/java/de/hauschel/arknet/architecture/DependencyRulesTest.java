@@ -407,9 +407,8 @@ class DependencyRulesTest {
      * schema migration can carry a stored record over that an earlier version kept past its own gate:
      * the migration checks the end state of a whole dataset against the gate itself and lists every
      * violation. Every migration step reaches the store through that one caller, never through the
-     * method. The
-     * method is package-private, its caller lives in the funnel's package; this rule is what keeps it
-     * from becoming a way around the gate for another class of that package.</p>
+     * method. The method is package-private, its caller lives in the funnel's package; this rule is
+     * what keeps it from becoming a way around the gate for another class of that package.</p>
      */
     @ArchTest
     static final ArchRule only_the_schema_migration_publishes_past_the_gate =

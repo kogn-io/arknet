@@ -3,13 +3,9 @@
 
 package de.hauschel.arknet.persistence;
 
-import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.Set;
-import java.util.TreeSet;
-import java.util.stream.Collectors;
 
 import io.kogn.rdf.shacl.ShaclMessage;
 import io.kogn.rdf.shacl.ShaclReport;
@@ -70,8 +66,6 @@ import de.hauschel.arknet.kernel.LocalizedLiteral;
  */
 public final class ShaclWriteGate {
 
-    private static final String SHACL = "http://www.w3.org/ns/shacl#";
-
     private final ShaclValidation validation;
     private final ReadableGraph shapes;
     private final ReadableGraph axioms;
@@ -101,28 +95,6 @@ public final class ShaclWriteGate {
         this.displayLocale = Objects.requireNonNull(displayLocale, "displayLocale");
     }
 
-    /**
-     * The properties whose object the shapes require to be another resource: the {@code sh:path}
-     * of every property shape carrying {@code sh:nodeKind sh:IRI} or an {@code sh:class}. Read off
-     * the shapes this gate validates against, so it follows them rather than a list kept by hand.
-     *
-     * @return the property IRIs
-     */
-    public Set<String> objectProperties() {
-        IRI path = rdf.createIRI(SHACL + "path");
-        IRI nodeKind = rdf.createIRI(SHACL + "nodeKind");
-        IRI iriKind = rdf.createIRI(SHACL + "IRI");
-        IRI shaclClass = rdf.createIRI(SHACL + "class");
-        Set<String> properties = new TreeSet<>();
-        shapes.stream(null, path, null).forEach(shape -> {
-            boolean pointsAtResource = shapes.stream(shape.getSubject(), nodeKind, iriKind).findAny().isPresent()
-                    || shapes.stream(shape.getSubject(), shaclClass, null).findAny().isPresent();
-            if (pointsAtResource && shape.getObject() instanceof IRI property) {
-                properties.add(property.getIRIString());
-            }
-        });
-        return Collections.unmodifiableSet(properties);
-    }
 
     /**
      * Validates the candidate graph against the SHACL shapes and rejects it if it does not
