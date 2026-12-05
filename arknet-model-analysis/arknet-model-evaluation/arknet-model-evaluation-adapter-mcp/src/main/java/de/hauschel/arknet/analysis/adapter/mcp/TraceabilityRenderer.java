@@ -17,7 +17,6 @@ import de.hauschel.arknet.analysis.domain.LabelMentions;
 import de.hauschel.arknet.analysis.domain.TraceabilityGraph;
 import de.hauschel.arknet.kernel.ProjectId;
 import de.hauschel.arknet.persistence.Prefixes;
-import de.hauschel.arknet.persistence.ResourceRenderer;
 import de.hauschel.arknet.persistence.StoreResource;
 
 /**
@@ -143,10 +142,8 @@ public final class TraceabilityRenderer {
      * <p>{@link HandleResolver} only expands a CURIE/bare-id syntactically or via a store lookup
      * that can itself go stale between resolution and read - it never guarantees {@code
      * targetIri} actually carries a statement. Reporting "Transitively affected (0)" for such a
-     * handle would read as "nothing depends on this" when the truth is "no such resource exists"
-     * (issue #135) - the same distinction {@code resource_get} already draws via {@link
-     * ResourceRenderer#notFoundMessage}, reused here so both tools describe an unknown handle
-     * identically.</p>
+     * handle would read as "nothing depends on this" when the truth is "no such resource exists",
+     * so such a target gets a not-found notice instead.</p>
      *
      * @param projectId  the project the graph was read from
      * @param graph      the traceability graph to report on
@@ -162,7 +159,7 @@ public final class TraceabilityRenderer {
         Objects.requireNonNull(targetIri, "targetIri");
 
         if (!graph.knows(targetIri)) {
-            return ResourceRenderer.notFoundMessage(prefixes, targetIri);
+            return notFoundMessage(targetIri);
         }
 
         List<String> affected = graph.dependents(targetIri, directOnly);
@@ -344,6 +341,11 @@ public final class TraceabilityRenderer {
         for (String iri : iris) {
             out.append("- ").append(displayLine(graph, iri)).append('\n');
         }
+    }
+
+    /** The notice for a target that carries no statement: its CURIE, then its full IRI. */
+    private String notFoundMessage(String iri) {
+        return "Resource not found (no statements): " + prefixes.toCurie(iri) + "\n<" + iri + ">";
     }
 
     private String codesOrNone(TraceabilityGraph graph, List<String> iris) {

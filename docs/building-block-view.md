@@ -103,7 +103,7 @@ of the decision corpus, its `-adapter-kogniordf` serves the three out-ports
 path, and its `-adapter-mcp` carries the five evaluation tools, `store_check` and
 `adr_check`. The generic read model those
 tools read (`StoreReader`, `StoreSnapshot`, `StoreResource`, `Triple`, `RdfNode`,
-`Prefixes`, `HandleResolver`, `ResourceRenderer`, `VersionEntry`) lives in
+`Prefixes`, `HandleResolver`, `VersionEntry`) lives in
 `arknet-persistence-support`, alongside the vocabulary constants: it is the mechanism
 by which any published language is read, and both the component and the
 application's type-independent read path speak it.
@@ -138,7 +138,7 @@ Outside every Bounded Context:
 |------------------------------------|---------------------------------|------|
 | Application (composition root)     | arknet-app                      | Spring Boot daemon; wires the Components, including the store report of Model Analysis (ADR-70). `project_export` belongs to the Project Registry |
 | Shared Kernel                      | arknet-shared-kernel            | ADR-56: ProjectId, ResourceId + factory, CodeCounter, LanguageTag, DisplayLocale, LocalizedLiteral. `DependencyRulesTest` rule 12 lists the admitted terms, so a new type in the package turns a test red |
-| Technical library                  | arknet-persistence-support      | Under the `arknet-support` aggregator. SHACL gate, the versioned write path VersionedWriteFunnel (draft, publish and tombstone over kognio-rdf rdf-versioning, one content graph per project dataset), vocabulary constants, ExportMetadata (the envelope of every `project_export` dump) and the type-independent read path over a project's dataset (StoreReader, the triple read model, Prefixes, HandleResolver, ResourceRenderer) -- no model term, hence neither Shared Kernel nor vocabulary |
+| Technical library                  | arknet-persistence-support      | Under the `arknet-support` aggregator. SHACL gate, the versioned write path VersionedWriteFunnel (draft, publish and tombstone over kognio-rdf rdf-versioning, one content graph per project dataset), vocabulary constants, ExportMetadata (the envelope of every `project_export` dump) and the type-independent read path over a project's dataset (StoreReader, the triple read model, Prefixes, HandleResolver) -- no model term, hence neither Shared Kernel nor vocabulary |
 | Technical library                  | arknet-mcp-support              | Under the `arknet-support` aggregator. Support of the driving MCP adapters and the composition root: ProjectResolver/ResolvedProject, StaleTranslationHint/FieldLanguageLookup, WriteResponse, ToolParameterDescriptions, FileNameSanitizer. No core depends on it (rule 11) |
 | Technical library (test scope)     | arknet-persistence-test-support | Under the `arknet-support` aggregator. Guarded* decorators |
 | Published Language (schema)        | arknet-ontology                 | .ttl ontologies and shapes outside the bounded contexts: core vocabulary, `arkres:`, provenance. Each of Product & Requirements, Domain Modelling, Architecture & Decisions, Actor and Project Registry ships its own as `<context>-ontology` under its Maven parent; every ontology module lists its files in `META-INF/arknet/ontology.index` |

@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 import de.hauschel.arknet.report.domain.Glossary;
 import de.hauschel.arknet.persistence.ArkarchVocabulary;
 import de.hauschel.arknet.persistence.ArkdddVocabulary;
-import de.hauschel.arknet.persistence.ArkprocVocabulary;
+import de.hauschel.arknet.persistence.ArkactVocabulary;
 import de.hauschel.arknet.persistence.ArkreqVocabulary;
 import de.hauschel.arknet.report.domain.Block;
 import de.hauschel.arknet.report.domain.CardLabels;
@@ -153,13 +153,13 @@ class UnreadableResourceTest {
                         Rendered.text(ModelFields.NAME, "n"))), List.of(), Glossary.empty()).cards())
                 .extracting(ModelCard::code).containsExactly("BC-1");
         assertThat(ActorCardMapper.section(List.of(
-                Rendered.resource("ACTOR-1", ArkprocVocabulary.HUMAN_ACTOR_TYPE, Rendered.text(ModelFields.NAME, "n")),
-                Rendered.resource("ACTOR-2", ArkprocVocabulary.HUMAN_ACTOR_TYPE,
+                Rendered.resource("ACTOR-1", ArkactVocabulary.HUMAN_ACTOR_TYPE, Rendered.text(ModelFields.NAME, "n")),
+                Rendered.resource("ACTOR-2", ArkactVocabulary.HUMAN_ACTOR_TYPE,
                         Rendered.text(ModelFields.NAME, " ")))).cards())
                 .extracting(ModelCard::code).containsExactly("ACTOR-1");
         assertThat(RoleCardMapper.section(List.of(
-                Rendered.resource("ROLE-1", ArkprocVocabulary.ROLE_TYPE, Rendered.text(ModelFields.NAME, "n")),
-                Rendered.resource("ROLE-2", ArkprocVocabulary.ROLE_TYPE))).cards())
+                Rendered.resource("ROLE-1", ArkactVocabulary.ROLE_TYPE, Rendered.text(ModelFields.NAME, "n")),
+                Rendered.resource("ROLE-2", ArkactVocabulary.ROLE_TYPE))).cards())
                 .extracting(ModelCard::code).containsExactly("ROLE-1");
     }
 

@@ -29,6 +29,7 @@ import io.kogn.rdf.terms.BlankNode;
 import io.kogn.rdf.terms.Graph;
 import io.kogn.rdf.terms.RDF;
 import io.kogn.rdf.terms.SimpleRdf;
+import io.kogn.rdf.versioning.EntryDetails;
 import io.kogn.rdf.versioning.VersioningGraphs;
 
 import de.hauschel.arknet.kernel.DisplayLocale;
@@ -90,14 +91,17 @@ class KognioRdfProjectDatasetsExportTest {
                 KognioRdfProjectRepositoryFactory.buildGate(DisplayLocale.DEFAULT), ContentGraph.GRAPH_IRI,
                 VersionedWriteFunnel.DEFAULT_WRITE_CONFLICT);
         RDF rdf = new SimpleRdf();
-        funnel.create(new DatasetId(PROJECT.value()), iri, code, null, IllegalStateException::new,
-                IllegalStateException::new, (tx, current) -> {
-                    Graph slice = rdf.createGraph();
-                    slice.add(rdf.createIRI(iri), rdf.createIRI(RDF_TYPE), rdf.createIRI(FUNCTIONAL_REQUIREMENT));
-                    slice.add(rdf.createIRI(iri), rdf.createIRI(DCTERMS_IDENTIFIER), rdf.createLiteral(code));
-                    slice.add(rdf.createIRI(iri), rdf.createIRI(DCTERMS_TITLE), rdf.createLiteral(title));
-                    return slice;
-                });
+        funnel.writeAll(new DatasetId(PROJECT.value()), EntryDetails.NONE, conflict -> null,
+                batch -> batch.create(iri, code, null,
+                        new VersionedWriteFunnel.CreateSignals(IllegalStateException::new, IllegalStateException::new),
+                        (tx, current) -> {
+                            Graph slice = rdf.createGraph();
+                            slice.add(rdf.createIRI(iri), rdf.createIRI(RDF_TYPE),
+                                    rdf.createIRI(FUNCTIONAL_REQUIREMENT));
+                            slice.add(rdf.createIRI(iri), rdf.createIRI(DCTERMS_IDENTIFIER), rdf.createLiteral(code));
+                            slice.add(rdf.createIRI(iri), rdf.createIRI(DCTERMS_TITLE), rdf.createLiteral(title));
+                            return slice;
+                        }));
     }
 
     private String exportTrig() {

@@ -153,40 +153,60 @@ public final class SchemaMigration {
     }
 
     private SchemaMigrationReport backedUpMigration(DatasetLifecycle lifecycle, DatasetId id) {
-        List<SchemaMigrationStep> due;
+        return switch (plan(lifecycle, id)) {
+            case Plan.Done done -> done.report();
+            case Plan.Stamp stamp -> stamp(lifecycle, id, stamp.ids());
+            case Plan.Run run -> run(lifecycle, id, run.due());
+        };
+    }
+
+    /** What a dataset needs, decided from its recorded steps and whether it holds data; changes nothing. */
+    private Plan plan(DatasetLifecycle lifecycle, DatasetId id) {
         try (DatasetHandle handle = lifecycle.acquire(id)) {
             SparqlQuery query = handle.sparqlQuery();
             Set<String> applied = appliedSteps(query);
             Set<String> unknown = steps.unknown(applied);
             if (!unknown.isEmpty()) {
-                return SchemaMigrationReport.of(id.value(), SchemaMigrationReport.Outcome.UNKNOWN_STEPS,
-                        "the dataset records steps this daemon does not know: " + String.join(", ", unknown));
+                return new Plan.Done(SchemaMigrationReport.of(id.value(), SchemaMigrationReport.Outcome.UNKNOWN_STEPS,
+                        "the dataset records steps this daemon does not know: " + String.join(", ", unknown)));
             }
             List<String> missing = steps.missingAll(applied);
             if (missing.isEmpty()) {
-                return SchemaMigrationReport.of(id.value(), SchemaMigrationReport.Outcome.NOT_NEEDED, null);
+                return new Plan.Done(SchemaMigrationReport.of(id.value(), SchemaMigrationReport.Outcome.NOT_NEEDED,
+                        null));
             }
             boolean holdsData = holdsData(query);
             Set<String> retiredMissing = steps.missingRetired(applied);
             if (holdsData && !retiredMissing.isEmpty()) {
-                return SchemaMigrationReport.of(id.value(), SchemaMigrationReport.Outcome.NEEDS_EARLIER_VERSION,
+                return new Plan.Done(SchemaMigrationReport.of(id.value(),
+                        SchemaMigrationReport.Outcome.NEEDS_EARLIER_VERSION,
                         "the dataset lacks steps this daemon no longer carries: " + String.join(", ", retiredMissing)
                                 + "; upgrade it through an earlier arknet version that still carries them - the"
-                                + " release notes name the last one - then start this version");
+                                + " release notes name the last one - then start this version"));
             }
-            due = steps.due(applied);
-            if (!holdsData) {
-                List<String> ids = missing;
-                handle.transactor().inTransaction(tx -> {
-                    stamp(tx, ids, clock.instant());
-                    return null;
-                });
-                return new SchemaMigrationReport(id.value(), SchemaMigrationReport.Outcome.STAMPED, ids, List.of(),
-                        List.of(), List.of(), null);
-            }
+            return holdsData ? new Plan.Run(steps.due(applied)) : new Plan.Stamp(missing);
+        } catch (RuntimeException e) {
+            return new Plan.Done(SchemaMigrationReport.of(id.value(), SchemaMigrationReport.Outcome.FAILED,
+                    describe(e)));
+        }
+    }
+
+    /** Records the steps on a dataset without data, without running them and without a backup. */
+    private SchemaMigrationReport stamp(DatasetLifecycle lifecycle, DatasetId id, List<String> ids) {
+        try (DatasetHandle handle = lifecycle.acquire(id)) {
+            handle.transactor().inTransaction(tx -> {
+                stamp(tx, ids, clock.instant());
+                return null;
+            });
         } catch (RuntimeException e) {
             return SchemaMigrationReport.of(id.value(), SchemaMigrationReport.Outcome.FAILED, describe(e));
         }
+        return new SchemaMigrationReport(id.value(), SchemaMigrationReport.Outcome.STAMPED, ids, List.of(),
+                List.of(), List.of(), null);
+    }
+
+    /** Backs a dataset with data up, then runs its due steps in one transaction. */
+    private SchemaMigrationReport run(DatasetLifecycle lifecycle, DatasetId id, List<SchemaMigrationStep> due) {
         Optional<String> defaultLanguage;
         try {
             defaultLanguage = defaultLanguage(lifecycle, id);
@@ -216,7 +236,8 @@ public final class SchemaMigration {
         Graph working = Slices.copyOf(stored);
         List<String> notes = new ArrayList<>();
         for (SchemaMigrationStep step : due) {
-            step.apply(new StepWork(working, tx, defaultLanguage, line -> notes.add(step.id() + ": " + line)));
+            step.apply(new StepWork(working, new ContentGraphWriteGuardTx(tx), defaultLanguage,
+                    line -> notes.add(step.id() + ": " + line)));
         }
 
         Map<String, Set<String>> before = keysByResource(stored);
@@ -429,6 +450,23 @@ public final class SchemaMigration {
         }
     }
 
+    /** What {@link #plan} decided for one dataset. */
+    private sealed interface Plan {
+
+        /** Nothing to run: the report says why. */
+        record Done(SchemaMigrationReport report) implements Plan {
+        }
+
+        /** A dataset without data: record the steps without running them. */
+        record Stamp(List<String> ids) implements Plan {
+        }
+
+        /** A dataset with data: back it up and run the due steps. */
+        record Run(List<SchemaMigrationStep> due) implements Plan {
+        }
+    }
+
+    /** The work of a step; its transaction refuses writes to the content graph. */
     private record StepWork(Graph content, DatasetTx tx, Optional<String> defaultLanguage,
             java.util.function.Consumer<String> notes) implements SchemaMigrationStep.Work {
 

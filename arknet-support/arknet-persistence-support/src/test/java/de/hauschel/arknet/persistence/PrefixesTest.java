@@ -1,15 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Fred Hauschel
 
-package de.hauschel.arknet.mcp.store;
+package de.hauschel.arknet.persistence;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
-
-import de.hauschel.arknet.persistence.Prefixes;
 
 /**
  * Unit tests for the domain-agnostic CURIE / IRI resolution.
@@ -28,6 +26,11 @@ class PrefixesTest {
     void expandsVocabularyCurie() {
         assertThat(prefixes.toIri("skos:Concept"))
                 .contains("http://www.w3.org/2004/02/skos/core#Concept");
+    }
+
+    @Test
+    void shortensTheProjectVocabulary() {
+        assertThat(prefixes.toCurie(ArkprjVocabulary.PROJECT_TYPE)).isEqualTo("arkprj:Project");
     }
 
     @Test

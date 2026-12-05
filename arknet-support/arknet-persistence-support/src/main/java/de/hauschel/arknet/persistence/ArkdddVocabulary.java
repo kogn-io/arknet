@@ -5,41 +5,29 @@ package de.hauschel.arknet.persistence;
 
 /**
  * The absolute IRIs of the {@code arkddd:} strategic-DDD vocabulary as Java {@code String}
- * constants - the single source of truth for the code that
- * <em>reads</em> them - {@code arknet-app}'s traceability read path,
- * {@code de.hauschel.arknet.analysis.domain.TraceabilityGraph}, which scans {@link #DOMAIN_VISION} for
- * unlinked glossary mentions and traverses {@link #UPSTREAM}/{@link #DOWNSTREAM} for
- * {@code impact_analysis} (issue #293), {@link #BOUNDED_CONTEXT_TYPE} for its own type-listing
- * and {@link #UBIQUITOUS_LANGUAGE_TERM} for {@code isReferencedTerm}/{@code linkedTerms}.
- * Bounded contexts and their relationships are written through {@code submit} in
- * {@code arknet-resource-access}, which reads its rules from the shapes and names none of these
- * constants.
+ * constants - the single source of truth for the code that <em>reads</em> them: the traceability
+ * read path in {@code arknet-model-evaluation-core}
+ * ({@code de.hauschel.arknet.analysis.domain.TraceabilityGraph}, which scans {@link #DOMAIN_VISION}
+ * for unlinked glossary mentions, traverses {@link #UPSTREAM}/{@link #DOWNSTREAM} for
+ * {@code impact_analysis}, lists {@link #BOUNDED_CONTEXT_TYPE} and reads
+ * {@link #UBIQUITOUS_LANGUAGE_TERM} for {@code isReferencedTerm}/{@code linkedTerms}), the store
+ * report and the architecture tests. Bounded contexts and their relationships are written through
+ * {@code submit} in {@code arknet-resource-access}, which reads its rules from the shapes and names
+ * none of these constants.
  *
  * <p>Same rationale as {@link ArkreqVocabulary}: these are RDF serialization constants, the
- * literal IRI form of ontology predicates, classes and individuals. The bounded-context core
- * deliberately never sees them - opaque identity keeps IRIs out of the domain - so they are not
- * domain vocabulary in the sense that keeps {@code arknet-shared-kernel} free of such concerns.
- * Being plain {@code String}s they leave this module's RDF4J-freedom untouched.</p>
+ * literal IRI form of ontology predicates, classes and individuals. Being plain {@code String}s they
+ * leave this module's RDF4J-freedom untouched.</p>
  *
- * <p><strong>Scope: the whole active module, not just the cross-module subset
- * (kogn-io/arknet#148).</strong> This class used to name only the handful of predicates
- * duplicated across two modules, the same narrow scope {@link ArkreqVocabulary} still keeps - a
- * javadoc claim that {@code arkddd:BoundedContext} and {@code arkddd:ContextRelationship} "stay
- * local" turned out to be false the moment a second, third or fourth private copy of the exact
- * same IRI literal appeared in several adapters' private constants -
- * silent drift the narrow-scope class existed to prevent, on the very predicate it claimed was
- * safe. This class now follows {@link ArkprjVocabulary}/
- * {@link ArkarchVocabulary} instead: it mirrors the whole active {@code arknet-ddd.ttl} module
- * (BoundedContext plus the strategic classification of its subdomain, plus the
- * ContextRelationship mapping layer), held against that ontology by a bidirectional architecture
- * test ({@code arknet-architecture-tests}) - the mirror is what makes that test possible in the
- * first place. Domain and Subdomain as classes with their edges ({@code partOf},
- * {@code hasContext}, {@code hasSubdomain}) and the tactical-DDD block (Aggregate, Entity,
- * ValueObject, ...) have no active consumer and stay parked in
- * {@code parked/arknet-ddd_parked.ttl}, sharing the namespace but out
- * of this class's scope - {@link #HAS_AGGREGATE_PROPERTY}'s range, {@code arkddd:Aggregate},
- * is one such parked class, named nowhere in this file since no adapter ever writes that IRI as
- * a triple component.</p>
+ * <p><strong>Scope: the whole active module.</strong> Like {@link ArkprjVocabulary} and
+ * {@link ArkarchVocabulary}, this class mirrors the whole active {@code arknet-ddd.ttl} module
+ * (BoundedContext plus the strategic classification of its subdomain, plus the ContextRelationship
+ * mapping layer), held against that ontology by a bidirectional architecture test
+ * ({@code arknet-architecture-tests}). Domain and Subdomain as classes with their edges
+ * ({@code partOf}, {@code hasContext}, {@code hasSubdomain}) and the tactical-DDD block (Aggregate,
+ * Entity, ValueObject, ...) have no active consumer and stay parked in
+ * {@code parked/arknet-ddd_parked.ttl}, sharing the namespace but out of this class's scope -
+ * {@link #HAS_AGGREGATE_PROPERTY}'s range, {@code arkddd:Aggregate}, is one such parked class.</p>
  */
 public final class ArkdddVocabulary {
 
@@ -81,7 +69,7 @@ public final class ArkdddVocabulary {
 
     /**
      * {@code arkddd:BoundedContext} - an explicit semantic boundary within which a domain model
-     * holds consistently. Read by {@code arknet-app}'s traceability graph for its own
+     * holds consistently. Read by the traceability graph of the model analysis for its own
      * type-listing. Writing a bounded context, and resolving a {@code BC-N} reference from an ADR
      * or a context relationship, is {@code submit}'s job in {@code arknet-resource-access}.
      */

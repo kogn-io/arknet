@@ -120,7 +120,7 @@ final class KognioRdfResourceReader implements ResourceReader {
 
         @Override
         public String publishState(final IRI resource) {
-            return storeReader.publishState(tx, resource.getIRIString());
+            return storeReader.publishState(tx, resource.getIRIString()).name();
         }
 
         @Override

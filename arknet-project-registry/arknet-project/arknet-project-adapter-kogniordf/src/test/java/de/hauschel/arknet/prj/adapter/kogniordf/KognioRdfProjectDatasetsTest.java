@@ -105,14 +105,15 @@ class KognioRdfProjectDatasetsTest {
         VersionedWriteFunnel funnel = new VersionedWriteFunnel(lifecycle, KognioRdfProjectRepositoryFactory
                 .buildGate(DisplayLocale.DEFAULT), ContentGraph.GRAPH_IRI, VersionedWriteFunnel.DEFAULT_WRITE_CONFLICT);
         SimpleRdf rdf = new SimpleRdf();
-        funnel.create(dataset, "urn:req:1", "FR-1", null, IllegalStateException::new, IllegalStateException::new,
+        funnel.writeAll(dataset, EntryDetails.NONE, conflict -> null, batch -> batch.create("urn:req:1", "FR-1", null,
+                new VersionedWriteFunnel.CreateSignals(IllegalStateException::new, IllegalStateException::new),
                 (tx, current) -> {
                     Graph slice = rdf.createGraph();
                     slice.add(rdf.createIRI("urn:req:1"), VocabRdf.TYPE, rdf.createIRI(ARKREQ + "FunctionalRequirement"));
                     return slice;
-                });
-        funnel.delete(dataset, "urn:req:1", "FR-1", EntryDetails.NONE, IllegalStateException::new,
-                IllegalStateException::new, tx -> { });
+                }));
+        funnel.writeAll(dataset, EntryDetails.NONE, conflict -> null,
+                batch -> batch.delete("urn:req:1", "FR-1", IllegalStateException::new, tx -> { }));
 
         assertEquals(2L, datasets.historyEntryCount(PROJECT));
         assertEquals(Map.of(), datasets.modelResourceCounts(PROJECT));

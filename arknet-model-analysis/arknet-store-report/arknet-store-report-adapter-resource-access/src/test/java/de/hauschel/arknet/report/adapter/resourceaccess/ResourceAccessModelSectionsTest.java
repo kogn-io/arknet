@@ -16,7 +16,7 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 import de.hauschel.arknet.kernel.ProjectId;
-import de.hauschel.arknet.persistence.ArkprocVocabulary;
+import de.hauschel.arknet.persistence.ArkactVocabulary;
 import de.hauschel.arknet.persistence.ArkreqVocabulary;
 import de.hauschel.arknet.report.application.ModelViews;
 import de.hauschel.arknet.report.domain.ModelCard;
@@ -54,7 +54,7 @@ class ResourceAccessModelSectionsTest {
     @Test
     void assemblesTheSectionsInReadingOrderAndLeavesOutTheEmptyOnes() {
         final FakeListing listing = new FakeListing();
-        listing.add("arkact:Actor", Rendered.resource("ACTOR-1", ArkprocVocabulary.HUMAN_ACTOR_TYPE,
+        listing.add("arkact:Actor", Rendered.resource("ACTOR-1", ArkactVocabulary.HUMAN_ACTOR_TYPE,
                 Rendered.text(NAME, "Clerk")));
         listing.add("arkreq:Requirement", requirement("FR-1"));
         listing.add("skos:Concept", Rendered.resource("TERM-1", ArkreqVocabulary.CONCEPT_TYPE,

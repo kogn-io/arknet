@@ -44,9 +44,8 @@
             <groupId>io.kogn.rdf</groupId>
             <artifactId>rdf-cid</artifactId>
         </dependency>
-        <!-- WriteFunnel#delete logs a WARN when a code cannot be retained (no recorded revision
-             to hang it on, issue #350). Explicit rather than only transitive; version managed by
-             the rdf4j BOM imported in the root pom. -->
+        <!-- SchemaMigration logs its startup decisions. Explicit rather than only transitive;
+             version managed by the rdf4j BOM imported in the root pom. -->
         <dependency>
             <groupId>org.slf4j</groupId>
             <artifactId>slf4j-api</artifactId>
@@ -61,10 +60,8 @@
             <artifactId>assertj-core</artifactId>
             <scope>test</scope>
         </dependency>
-        <!-- Issue #168: WriteFunnel#compareAndUpdate's Head-CAS, unlike create's code-uniqueness
-             guard, never ran against a real on-disk store under genuine thread concurrency - only
-             against WriteFunnelTest's FakeTx/FakeTransactor. The real-store concurrency test needs
-             an actual RDF4J-backed DatasetLifecycle (NativeStore); test-scope, not compile - no
+        <!-- The real-store tests (write funnel concurrency, schema migration, backup) need an
+             actual RDF4J-backed DatasetLifecycle (NativeStore); test-scope, not compile - no
              production code here depends on RDF4J. -->
         <dependency>
             <groupId>io.kogn.rdf</groupId>
@@ -72,12 +69,9 @@
             <scope>test</scope>
         </dependency>
         <!-- The Guarded* decorators pin a chosen interleaving of two writers against the real
-             store, the same mechanism the RealStoreConcurrency tests of the other modules
-             use - this module has no bounded context of its own, but
-             WriteFunnel is the one place all of them funnel compareAndUpdate through, so the
-             test belongs here instead of duplicated into every BC (issue #168's resolved scope
-             question). No cycle: arknet-persistence-test-support does not depend on
-             arknet-persistence-support. -->
+             store; VersionedWriteFunnel#writeAll is the one write path every module funnels
+             through, so its concurrency test lives here instead of in every module. No cycle:
+             arknet-persistence-test-support does not depend on arknet-persistence-support. -->
         <dependency>
             <groupId>de.hauschel.arknet</groupId>
             <artifactId>arknet-persistence-test-support</artifactId>

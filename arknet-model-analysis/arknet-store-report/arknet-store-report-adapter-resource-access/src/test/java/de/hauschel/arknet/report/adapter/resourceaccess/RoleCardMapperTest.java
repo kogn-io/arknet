@@ -9,7 +9,7 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import de.hauschel.arknet.persistence.ArkprocVocabulary;
+import de.hauschel.arknet.persistence.ArkactVocabulary;
 import de.hauschel.arknet.report.domain.Block;
 import de.hauschel.arknet.report.domain.ModelCard;
 import de.hauschel.arknet.resource.application.port.in.RenderedResource;
@@ -19,7 +19,7 @@ class RoleCardMapperTest {
     private static final String NAME = ModelFields.NAME;
     private static final String DESCRIPTION = ModelFields.CORE_DESCRIPTION;
     private static final String FILLED_BY = ModelFields.FILLED_BY;
-    private static final String ROLE = ArkprocVocabulary.ROLE_TYPE;
+    private static final String ROLE = ArkactVocabulary.ROLE_TYPE;
 
     @Test
     void showsDescriptionAndTheActorsFillingTheRoleByCodeAndName() {

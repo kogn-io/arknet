@@ -25,6 +25,7 @@ import io.kogn.rdf.terms.Graph;
 import io.kogn.rdf.terms.IRI;
 import io.kogn.rdf.terms.RDF;
 import io.kogn.rdf.terms.SimpleRdf;
+import io.kogn.rdf.versioning.PublishState;
 import io.kogn.rdf.versioning.VersioningGraphs;
 import io.kogn.rdf.versioning.VocabVersioning;
 
@@ -417,7 +418,7 @@ class StoreReaderTest {
     @Test
     void historyHoldsTheCreatedVersionRightAfterTheCreate() {
         assertThat(storeReader.history(PROJECT, frIri)).hasSize(1);
-        assertThat(storeReader.publishState(PROJECT, frIri)).isEqualTo("PUBLISHED_UNCHANGED");
+        assertThat(storeReader.publishState(PROJECT, frIri)).isEqualTo(PublishState.PUBLISHED_UNCHANGED);
     }
 
     /**
@@ -433,7 +434,7 @@ class StoreReaderTest {
         assertThat(history).extracting(VersionEntry::tombstone).containsExactly(false, false);
         assertThat(history).allMatch(entry -> entry.cid() != null);
         assertThat(history.get(0).cid()).isNotEqualTo(history.get(1).cid());
-        assertThat(storeReader.publishState(PROJECT, frIri)).isEqualTo("PUBLISHED_UNCHANGED");
+        assertThat(storeReader.publishState(PROJECT, frIri)).isEqualTo(PublishState.PUBLISHED_UNCHANGED);
     }
 
     /**

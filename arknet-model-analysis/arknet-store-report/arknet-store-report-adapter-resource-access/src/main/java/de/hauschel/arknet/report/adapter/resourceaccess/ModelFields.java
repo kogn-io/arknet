@@ -6,7 +6,7 @@ package de.hauschel.arknet.report.adapter.resourceaccess;
 import de.hauschel.arknet.persistence.ArkarchVocabulary;
 import de.hauschel.arknet.persistence.ArkdddVocabulary;
 import de.hauschel.arknet.persistence.ArknetVocabulary;
-import de.hauschel.arknet.persistence.ArkprocVocabulary;
+import de.hauschel.arknet.persistence.ArkactVocabulary;
 import de.hauschel.arknet.persistence.ArkreqVocabulary;
 
 /**
@@ -49,7 +49,7 @@ final class ModelFields {
     static final String STEP_REALISES = ArkreqVocabulary.STEP_REALISES;
     static final String USE_CASE_USES_TERM = ArkreqVocabulary.USES_TERM;
 
-    static final String FILLED_BY = ArkprocVocabulary.FILLED_BY;
+    static final String FILLED_BY = ArkactVocabulary.FILLED_BY;
 
     static final String DOMAIN_VISION = ArkdddVocabulary.DOMAIN_VISION;
     static final String OWNED_BY = ArkdddVocabulary.OWNED_BY_PROPERTY;

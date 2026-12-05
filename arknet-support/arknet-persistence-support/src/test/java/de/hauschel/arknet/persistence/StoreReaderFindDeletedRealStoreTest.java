@@ -81,10 +81,11 @@ class StoreReaderFindDeletedRealStoreTest {
     @Test
     void theLastVersionIsTheWholeSliceReKeyedToTheResourcesOwnIri() {
         // given - a resource with an owned child, an inline blank node and a reference to another resource
-        funnel.create(DATASET, SUBJECT, CODE, null, Signals::unexpected, Signals::unexpected,
-                (tx, current) -> requirement());
-        funnel.delete(DATASET, SUBJECT, CODE, EntryDetails.NONE, Signals::unexpected, Signals::unexpected,
-                tx -> { });
+        funnel.writeAll(DATASET, EntryDetails.NONE, conflict -> null, batch -> batch.create(SUBJECT, CODE, null,
+                new VersionedWriteFunnel.CreateSignals(Signals::unexpected, Signals::unexpected),
+                (tx, current) -> requirement()));
+        funnel.writeAll(DATASET, EntryDetails.NONE, conflict -> null,
+                batch -> batch.delete(SUBJECT, CODE, Signals::unexpected, tx -> { }));
 
         // when
         DeletedResource deleted = tx(t -> reader.findDeleted(t, SUBJECT)).orElseThrow();

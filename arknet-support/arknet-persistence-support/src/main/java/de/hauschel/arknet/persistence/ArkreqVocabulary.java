@@ -9,34 +9,23 @@ package de.hauschel.arknet.persistence;
  * ({@code arkreq:criterionText}, {@code arkreq:stepText}, {@code arknet:position}) that the same
  * readers scan on the resource at its far end, plus the type IRIs the traceability traversal
  * tests those edges' endpoints against, as Java {@code String} constants - the single source of
- * truth shared by the code that <em>writes</em> them (the {@code *-adapter-kogniordf}
- * out-adapters) and the code that <em>reads</em> them ({@code arknet-app}'s traceability read
- * path, {@code de.hauschel.arknet.analysis.domain.TraceabilityGraph}, and its report renderer,
- * {@code de.hauschel.arknet.mcp.report.HtmlReportRenderer}).
+ * truth for the code that <em>reads</em> them: the traceability read path in
+ * {@code arknet-model-evaluation-core} ({@code de.hauschel.arknet.analysis.domain.TraceabilityGraph}
+ * and the store checks), the store report and the architecture tests.
  *
  * <p><strong>Why here, and why this is technology, not domain vocabulary.</strong> These are RDF
- * serialization constants: the literal IRI form of ontology predicates and classes. The
- * bounded-context cores deliberately never see them - opaque identity keeps IRIs out of the
- * domain - so they are <em>not</em> domain vocabulary in the sense that keeps
- * {@code arknet-shared-kernel} free of such concerns; putting them in the kernel would leak RDF
- * serialization into the domain the cores consume. They belong with the other RDF-serialization
- * support in this module (alongside {@link SparqlTerms}, which serializes arbitrary IRIs), and
- * they are consumed by exactly the three modules that already depend on
- * {@code arknet-persistence-support}: the two out-adapters (for the SHACL write gate) and
- * {@code arknet-app} (for {@code SparqlTerms}). Being plain {@code String}s, they keep this
- * module RDF4J-free untouched.</p>
+ * serialization constants: the literal IRI form of ontology predicates and classes. Putting them in
+ * the kernel would leak RDF serialization into the cores that consume it. They belong with the other
+ * RDF-serialization support in this module (alongside {@link SparqlTerms}, which serializes arbitrary
+ * IRIs). Being plain {@code String}s, they keep this module RDF4J-free.</p>
  *
- * <p>Before this class each of those places declared its own private copy of the same IRI
- * literals. That compiled and tested green even when they drifted: rename a predicate or type in
- * the ontology and one out-adapter, and the traceability traversal would keep compiling but
- * silently stop finding the edge or classifying the resource (emptier traversals, more false
- * "orphans"). Naming each IRI once here removes that failure mode - a rename now touches one Java
- * constant (plus the {@code .ttl}).</p>
+ * <p>Naming each IRI once here keeps a rename in the ontology from compiling green while a reader
+ * silently stops finding the edge or classifying the resource (emptier traversals, more false
+ * "orphans"): a rename touches one Java constant (plus the {@code .ttl}).</p>
  *
- * <p>Scope is deliberately narrow: only the predicates and type IRIs an {@code arknet-app} read
- * path or an {@code arknet-architecture-tests} check traverses, reads or tests - whether
- * traversed as an edge or merely read as a literal - live here. Single-adapter predicates ({@code arkreq:status}, {@code arkreq:priority}, ...) are not
- * cross-module-duplicated in the same way and stay with their one owner.</p>
+ * <p>Scope is deliberately narrow: only the predicates and type IRIs a read path of another module
+ * or an {@code arknet-architecture-tests} check traverses, reads or tests live here. Predicates no
+ * such reader needs ({@code arkreq:status}, {@code arkreq:priority}, ...) are not named.</p>
  */
 public final class ArkreqVocabulary {
 
@@ -126,15 +115,14 @@ public final class ArkreqVocabulary {
 
     /**
      * {@code arkreq:AcceptanceCriterion} - the class of a requirement's positioned criterion
-     * resource. Shared here because the startup migration in {@code arknet-app} turns a criterion
-     * stored as a literal into such a resource.
+     * resource, for the readers that recognise a criterion by its type.
      */
     public static final String ACCEPTANCE_CRITERION_TYPE = NAMESPACE + "AcceptanceCriterion";
 
     /**
      * {@code arkreq:criterionText} - AcceptanceCriterion -&gt; its testable "Done when ..." text
-     * (issue #266). Shared here because {@code arknet-app}'s traceability read path needs it too,
-     * to scan a requirement's acceptance-criteria prose for unlinked glossary mentions - the same
+     * Shared here because the traceability read path of the model analysis needs it too, to
+     * scan a requirement's acceptance-criteria prose for unlinked glossary mentions - the same
      * reason {@link #ACCEPTANCE_CRITERION} itself is already shared.
      */
     public static final String CRITERION_TEXT = NAMESPACE + "criterionText";
@@ -228,8 +216,8 @@ public final class ArkreqVocabulary {
      * {@code arkreq:Constraint} - the abstract superclass every constraint subtype specializes;
      * the {@code sh:class} the {@code oslc_rm:constrainedBy} property shapes constrain their
      * target to (kogn-io/arknet#481), read by the delete-guard architecture test the same way it
-     * already reads {@link #CONCEPT_TYPE}/{@link ArkprocVocabulary#ACTOR_TYPE} - only
-     * {@code arknet-architecture-tests} reads it, no {@code arknet-app} path does.
+     * already reads {@link #CONCEPT_TYPE}/{@link ArkactVocabulary#ACTOR_TYPE} - only
+     * {@code arknet-architecture-tests} reads it.
      */
     public static final String CONSTRAINT_TYPE = NAMESPACE + "Constraint";
 
