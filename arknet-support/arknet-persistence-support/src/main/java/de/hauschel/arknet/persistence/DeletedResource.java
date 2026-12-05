@@ -98,6 +98,8 @@ public record DeletedResource(String iri, String deletedAt, String comment, Stri
         if (retainedCode != null) {
             return Optional.of(retainedCode);
         }
-        return new StoreResource(iri, lastStatements).identifier();
+        return new StoreResource(iri, lastStatements.stream()
+                .filter(statement -> statement.subject().equals(iri))
+                .toList()).identifier();
     }
 }
