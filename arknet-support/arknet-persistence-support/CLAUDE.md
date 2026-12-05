@@ -74,7 +74,7 @@ Die Transaktion eines Schritts (`Work#tx`, `ContentGraphWriteGuardTx`) lehnt jed
 Die Standardsprache liest `SchemaMigration` einmal vor dem Lauf aus der Registry im System-Dataset (`REGISTRY_GRAPH`), am Subjekt der Selbstbeschreibung im eigenen Dataset (`IDENTITY_GRAPH`); die Selbstbeschreibung selbst traegt nie eine Sprache.
 Ein datasetweiter Schritt bekommt dieselbe Sicherung, Transaktion und Endstand-Pruefung wie jeder andere Schritt; alle Schritte bis v0.13.0 (von `0000-legacy-layout` bis `0900-vocabulary-renames`) sind stillgelegt und stehen als `retired` im `migration.index` von `arknet-app`.
 Zwei Formen: eine Abbildungstabelle als Daten (`MappingTableStep`, Textdatei alt-IRI neu-IRI, bewusst kein Turtle, damit sie nicht als Ontologie veroeffentlicht wird; benennt Praedikat und Objekt um, nie Subjekte) und eine Java-Klasse; beide tragen ihre Alt-IRIs selbst, nie aus `Ark*Vocabulary`.
-Kein ausgelieferter Schritt nutzt die Tabellenform derzeit; sie bleibt die Datenform, die ADR-72 fuer einen Schritt vorsieht, der aus Daten statt Code besteht.
+Kein ausgelieferter Schritt nutzt die Tabellenform; sie bleibt die Datenform, die ADR-72 fuer einen Schritt vorsieht, der aus Daten statt Code besteht.
 Die Daten eines Schritts gehoeren zum Kontext seines Vokabulars.
 Gefunden werden Schritte ueber `META-INF/arknet/migration.index` in jedem Modul auf dem Classpath (`SchemaMigrationSteps`): `<id> table <ressource>`, `<id> java <klasse>` oder `<id> retired`.
 Eine ID beginnt mit einer vierstelligen Laufnummer (`0120-adr-proposed-date`); die lexikalische Ordnung der IDs ist die Ausfuehrungsreihenfolge ueber alle Module, unabhaengig von der Classpath-Reihenfolge; eine doppelte oder ungueltige ID bricht den Start ab.
