@@ -8,9 +8,9 @@ package de.hauschel.arknet.persistence;
  * {@code String} constants - the single source of truth for the code that <em>reads</em> them: the
  * traceability read path in {@code arknet-model-evaluation-core}
  * ({@code de.hauschel.arknet.analysis.domain.TraceabilityGraph}, which traverses
- * {@code addressesRequirement}/{@code affectsContext}/{@code supersedes} backwards and
- * {@code supersededBy} forwards for {@code impact_analysis}), the decision-record reader of
- * {@code adr_check}, the store report and the architecture tests.
+ * {@code addressesRequirement}/{@code affectsContext} backwards and {@code supersededBy} forwards
+ * for {@code impact_analysis}), the decision-record reader of {@code adr_check}, the store report
+ * and the architecture tests.
  *
  * <p>Same rationale as {@link ArkreqVocabulary} and {@link ArkdddVocabulary}: these are RDF
  * serialization constants, the literal IRI form of ontology predicates, classes and individuals.
@@ -27,8 +27,10 @@ package de.hauschel.arknet.persistence;
  * <p><strong>Supersession.</strong> {@link #SUPERSEDED_BY} is written on the <em>superseded</em>
  * decision, together with its status {@link #SUPERSEDED}, in one {@code submit} document - the two
  * are coupled by a bi-implication that {@code architecture-shapes.ttl} enforces at the write gate.
- * Nothing writes {@link #SUPERSEDES}; readers still follow it where stored data carries it.
- * {@link #RELATED_TO} is written in one direction only, although the ontology declares it an
+ * {@link #SUPERSEDES} is never stored: it names the inverse direction, under which the generic read
+ * merges the incoming {@code supersededBy} edges. A stored {@code supersedes} triple is a leftover
+ * of an earlier release that the schema migration kept; only {@code impact_analysis} follows it,
+ * because the delete guard of {@code submit} blocks on it. {@link #RELATED_TO} is written in one direction only, although the ontology declares it an
  * {@code owl:SymmetricProperty}: a {@code submit} document writes only the forward triple, and a
  * reader sees both directions via a reverse read.</p>
  */
@@ -146,9 +148,11 @@ public final class ArkarchVocabulary {
     public static final String DECISION_DATE = NAMESPACE + "decisionDate";
 
     /**
-     * {@code arkarch:supersedes} - ADR -&gt; an older ADR this one replaces. No write path produces
-     * this predicate (the written edge is {@link #SUPERSEDED_BY}, on the <em>superseded</em>
-     * decision); readers still follow it where stored data carries it.
+     * {@code arkarch:supersedes} - ADR -&gt; an older ADR this one replaces, the inverse of
+     * {@link #SUPERSEDED_BY}. Never stored: the written edge is {@link #SUPERSEDED_BY}, on the
+     * <em>superseded</em> decision. The term names the merged inverse direction a reader shows on the
+     * successor; the schema migration removes a stored triple of an earlier release wherever
+     * {@link #SUPERSEDED_BY} records the same succession.
      */
     public static final String SUPERSEDES = NAMESPACE + "supersedes";
 

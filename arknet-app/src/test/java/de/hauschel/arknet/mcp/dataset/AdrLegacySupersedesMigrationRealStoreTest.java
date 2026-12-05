@@ -1,0 +1,178 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Fred Hauschel
+
+package de.hauschel.arknet.mcp.dataset;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.nio.file.Path;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.List;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import io.kogn.rdf.dataset.hosting.DatasetHandle;
+import io.kogn.rdf.dataset.hosting.DatasetId;
+import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
+
+import de.hauschel.arknet.kernel.DisplayLocale;
+import de.hauschel.arknet.kernel.ProjectId;
+import de.hauschel.arknet.mcp.SeededResources;
+import de.hauschel.arknet.mcp.SubmitSeed;
+import de.hauschel.arknet.persistence.ContentGraph;
+import de.hauschel.arknet.persistence.MigrationBackup;
+import de.hauschel.arknet.persistence.SchemaMigration;
+import de.hauschel.arknet.persistence.SchemaMigrationReport;
+import de.hauschel.arknet.persistence.SchemaMigrationSteps;
+import de.hauschel.arknet.persistence.ShaclWriteGate;
+import de.hauschel.arknet.persistence.VersionedWriteFunnel;
+import de.hauschel.arknet.resource.adapter.kogniordf.KognioRdfResourceRepositoryFactory;
+import de.hauschel.arknet.resource.application.port.in.SubmitResult;
+
+/**
+ * The legacy succession edge in a store as v0.13.0 left it, migrated with the steps and the gate the
+ * daemon wires: decisions written through {@code submit}, every step up to v0.13.0 recorded, and the
+ * legacy {@code arkarch:supersedes} triples, which no write path produces any more, inserted raw into
+ * the content graph, the one graph every read path reads. One has its {@code supersededBy}
+ * counterpart and goes, the other has none and stays, listed in the report. That a changed resource is
+ * published with the migration comment is {@code SchemaMigrationRealStoreTest}'s subject; here the raw
+ * edge never reached a published revision, so removing it adds none.
+ */
+class AdrLegacySupersedesMigrationRealStoreTest {
+
+    private static final ProjectId PROJECT = new ProjectId("adr-legacy-supersedes-test");
+    private static final DatasetId DATASET = new DatasetId(PROJECT.value());
+    private static final String STEP = "0910-adr-legacy-supersedes-removed";
+    private static final String SUPERSEDES = "https://w3id.org/arknet/architecture#supersedes";
+    private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-12-05T10:00:00Z"), ZoneOffset.UTC);
+
+    @TempDir
+    Path storageDir;
+
+    private DatasetLifecycle lifecycle;
+    private SchemaMigrationSteps steps;
+    private String adr1;
+    private String adr2;
+    private String adr3;
+    private String adr4;
+
+    @BeforeEach
+    void setUp() {
+        lifecycle = KognioRdfResourceRepositoryFactory.persistentLifecycle(storageDir);
+        steps = SchemaMigrationSteps.fromClasspath(getClass().getClassLoader());
+        SubmitSeed seed = new SubmitSeed(lifecycle);
+        SubmitResult decisions = seed.submit(PROJECT, """
+                [] a arkres:Create ; arkres:object _:adr1 .
+                _:adr1 a arkarch:ADR ; arknet:name "Use an embedded triple store"@en ;
+                    arkarch:context "A single-user client must work without a server."@en ;
+                    arkarch:decision "Use kognio-rdf behind an out-port."@en .
+                [] a arkres:Create ; arkres:object _:adr2 .
+                _:adr2 a arkarch:ADR ; arknet:name "Swap the store"@en ;
+                    arkarch:context "The embedded store no longer covers the team case."@en ;
+                    arkarch:decision "Move to a remote endpoint behind the same out-port."@en .
+                [] a arkres:Create ; arkres:object _:adr3 .
+                _:adr3 a arkarch:ADR ; arknet:name "Store data in files"@en ;
+                    arkarch:context "An earlier storage choice."@en ;
+                    arkarch:decision "Use plain files behind an out-port."@en .
+                [] a arkres:Create ; arkres:object _:adr4 .
+                _:adr4 a arkarch:ADR ; arknet:name "Back to the triple store"@en ;
+                    arkarch:context "The file-based approach did not scale."@en ;
+                    arkarch:decision "Revisit the embedded triple store."@en .
+                """);
+        adr1 = SeededResources.iriOf(decisions, "ADR-1");
+        adr2 = SeededResources.iriOf(decisions, "ADR-2");
+        adr3 = SeededResources.iriOf(decisions, "ADR-3");
+        adr4 = SeededResources.iriOf(decisions, "ADR-4");
+        seed.submit(PROJECT, """
+                [] a arkres:Update ; arkres:object <%s> ; arkres:set [ arkarch:status arkarch:Accepted ] .
+                [] a arkres:Update ; arkres:object <%s> ; arkres:set [ arkarch:status arkarch:Accepted ] .
+                [] a arkres:Update ; arkres:object <%s> ; arkres:set [ arkarch:status arkarch:Accepted ] .
+                """.formatted(adr1, adr2, adr3));
+        seed.submit(PROJECT, """
+                [] a arkres:Update ; arkres:object <%s> ;
+                    arkres:set [ arkarch:status arkarch:Superseded ; arkarch:supersededBy <%s> ] .
+                """.formatted(adr1, adr2));
+
+        try (DatasetHandle handle = lifecycle.acquire(DATASET)) {
+            handle.transactor().inTransaction(tx -> {
+                SchemaMigration.stamp(tx, steps.retired(), CLOCK.instant());
+                tx.update("INSERT DATA { GRAPH <" + ContentGraph.GRAPH_IRI + "> { <" + adr2 + "> <" + SUPERSEDES
+                        + "> <" + adr1 + "> . <" + adr4 + "> <" + SUPERSEDES + "> <" + adr3 + "> } }");
+                return null;
+            });
+        }
+    }
+
+    @AfterEach
+    void tearDown() {
+        lifecycle.shutDownAll();
+    }
+
+    @Test
+    void theLegacyEdgeWithItsCounterpartGoesAndTheOneWithoutStaysListed() {
+        // when
+        SchemaMigrationReport report = migration().migrate(lifecycle, DATASET);
+
+        // then
+        assertThat(report.outcome()).as(report.failure()).isEqualTo(SchemaMigrationReport.Outcome.MIGRATED);
+        assertThat(report.steps()).containsExactly(STEP);
+        assertThat(report.changedResources()).containsExactly(adr2);
+        assertThat(report.violations()).isEmpty();
+        assertThat(report.notes()).containsExactly(
+                STEP + ": ADR-4 supersedes ADR-3: kept, ADR-3 does not record ADR-4 as its successor",
+                STEP + ": removed 1 legacy supersedes edge(s) whose successor edge exists");
+        assertThat(legacyEdge(adr2, adr1)).isFalse();
+        assertThat(legacyEdge(adr4, adr3)).isTrue();
+    }
+
+    @Test
+    void aSecondRunFindsNothingDue() {
+        // given
+        migration().migrate(lifecycle, DATASET);
+
+        // when
+        SchemaMigrationReport second = migration().migrate(lifecycle, DATASET);
+
+        // then
+        assertThat(second.outcome()).isEqualTo(SchemaMigrationReport.Outcome.NOT_NEEDED);
+    }
+
+    private boolean legacyEdge(final String successor, final String superseded) {
+        try (DatasetHandle handle = lifecycle.acquire(DATASET)) {
+            return handle.sparqlQuery().ask("ASK { GRAPH <" + ContentGraph.GRAPH_IRI + "> { <" + successor + "> <"
+                    + SUPERSEDES + "> <" + superseded + "> } }");
+        }
+    }
+
+    private SchemaMigration migration() {
+        ShaclWriteGate gate = gate();
+        return new SchemaMigration(steps, funnel(gate), gate, new NoBackup(), CLOCK);
+    }
+
+    private ShaclWriteGate gate() {
+        return KognioRdfResourceRepositoryFactory.gate(DisplayLocale.DEFAULT);
+    }
+
+    private VersionedWriteFunnel funnel(final ShaclWriteGate gate) {
+        return new VersionedWriteFunnel(lifecycle, gate, ContentGraph.GRAPH_IRI,
+                VersionedWriteFunnel.DEFAULT_WRITE_CONFLICT, CLOCK);
+    }
+
+    /** The backup is {@code StorageFolderBackup}'s concern; this test is about the step. */
+    private static final class NoBackup implements MigrationBackup {
+
+        @Override
+        public Copy backUp(final DatasetLifecycle ignored, final DatasetId id, final List<String> dueSteps) {
+            return new Copy(Path.of("backup"), 0);
+        }
+
+        @Override
+        public void discardIncomplete() {
+        }
+    }
+}

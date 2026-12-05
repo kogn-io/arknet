@@ -22,6 +22,8 @@ import de.hauschel.arknet.persistence.SchemaMigrationSteps;
  * missing from the index would turn every dataset that recorded it into one carrying an unknown
  * step, which the daemon refuses - so the retired ids are pinned just as tightly as the running
  * ones.</p>
+ *
+ * <p>The steps since v0.13.0 run, in the order of their ids.</p>
  */
 class SchemaMigrationStepIdsTest {
 
@@ -52,14 +54,17 @@ class SchemaMigrationStepIdsTest {
             "0510-subdomain-flat",
             "0900-vocabulary-renames");
 
+    private static final List<String> RUNNING_IDS = List.of(
+            "0910-adr-legacy-supersedes-removed");
+
     @Test
-    void theDaemonRunsNoStep() {
+    void theDaemonRunsExactlyTheStepsSinceV0130() {
         // when
         List<String> found = SchemaMigrationSteps.fromClasspath(SchemaMigrationStepIdsTest.class.getClassLoader())
                 .ids();
 
         // then
-        assertThat(found).isEmpty();
+        assertThat(found).containsExactlyElementsOf(RUNNING_IDS);
     }
 
     @Test

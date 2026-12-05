@@ -58,8 +58,9 @@ import de.hauschel.arknet.persistence.Triple;
  * {@code arkarch:supersededBy} the inverse of {@code arkarch:supersedes}, but each is written on one
  * side only. {@link DecisionRecord#linkedDecisions()} therefore merges both directions over the
  * whole corpus: a {@code supersededBy} edge (resolved to the successor's code even when the
- * successor itself is unreadable), a {@code relatedTo} edge between two readable records, and a
- * {@code supersedes} edge left over from before kogn-io/arknet#357.</p>
+ * successor itself is unreadable) and a {@code relatedTo} edge between two readable records. A
+ * stored {@code supersedes} triple, left over from before kogn-io/arknet#357, is not read: the schema
+ * migration removed every one whose succession {@code supersededBy} records.</p>
  *
  * <p>Like {@link KognioRdfModelSnapshots} this names no module of the decision context, only the
  * predicates it publishes ({@link ArkarchVocabulary}). The coupling is to the ontology, and no
@@ -133,7 +134,7 @@ public final class KognioRdfDecisionRecords implements DecisionRecords {
                 readable.put(resource.iri(), draft);
             }
         }
-        final Map<String, Set<String>> linked = linkedDecisions(readable, decisionCodes, byIri);
+        final Map<String, Set<String>> linked = linkedDecisions(readable, decisionCodes);
         final List<DecisionRecord> records = readable.values().stream()
                 .map(draft -> draft.toRecord(linked.getOrDefault(draft.code(), Set.of())))
                 .toList();
@@ -272,11 +273,10 @@ public final class KognioRdfDecisionRecords implements DecisionRecords {
 
     /**
      * Every peer each readable decision is connected to, keyed by its code: both directions of
-     * {@code supersededBy}, of {@code relatedTo} between readable decisions, and of the pre-#357
-     * {@code supersedes}.
+     * {@code supersededBy} and of {@code relatedTo} between readable decisions.
      */
     private static Map<String, Set<String>> linkedDecisions(final Map<String, Draft> readable,
-            final Map<String, String> decisionCodes, final Map<String, StoreResource> byIri) {
+            final Map<String, String> decisionCodes) {
         final Map<String, Set<String>> linked = new LinkedHashMap<>();
         for (final Map.Entry<String, Draft> entry : readable.entrySet()) {
             final Draft draft = entry.getValue();
@@ -290,23 +290,6 @@ public final class KognioRdfDecisionRecords implements DecisionRecords {
                 final Draft related = readable.get(peer);
                 if (related != null) {
                     link(linked, draft.code(), related.code());
-                }
-            }
-        }
-        for (final StoreResource resource : byIri.values()) {
-            final List<String> supersedingCodes = literalValues(resource, IDENTIFIER);
-            for (final Triple triple : resource.outgoing()) {
-                if (!ArkarchVocabulary.SUPERSEDES.equals(triple.predicate())
-                        || !(triple.object() instanceof RdfNode.Resource target)) {
-                    continue;
-                }
-                final StoreResource superseded = byIri.get(target.iri());
-                final List<String> supersededCodes =
-                        superseded == null ? List.of() : literalValues(superseded, IDENTIFIER);
-                for (final String supersedingCode : supersedingCodes) {
-                    for (final String supersededCode : supersededCodes) {
-                        link(linked, supersedingCode, supersededCode);
-                    }
                 }
             }
         }

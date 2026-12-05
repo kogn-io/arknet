@@ -184,8 +184,8 @@ arkarch:supersedes a owl:ObjectProperty ;
     rdfs:domain arkarch:ADR ;
     rdfs:range  arkarch:ADR ;
     rdfs:label  "supersedes"@en , "loest ab"@de ;
-    rdfs:comment "The pre-#357 write shape (kogn-io/arknet#357): no longer asserted by any tool, which writes arkarch:supersededBy on the superseded decision instead. Read back only, to keep a store-first record written before that change working."@en ,
-                 "Die Schreibform vor #357 (kogn-io/arknet#357): wird von keinem Werkzeug mehr geschrieben, das stattdessen arkarch:supersededBy an der abgeloesten Entscheidung setzt. Nur noch lesbar, damit ein vor der Aenderung geschriebener Bestands-Record funktionsfaehig bleibt."@de .
+    rdfs:comment "The newer decision's side of a succession, the inverse of arkarch:supersededBy. Not written by any tool, which writes arkarch:supersededBy on the superseded decision instead; a read shows the incoming arkarch:supersededBy edges on the successor under this name. A stored triple left over from before kogn-io/arknet#357 is removed by the schema migration wherever arkarch:supersededBy records the same succession."@en ,
+                 "Die Seite der neueren Entscheidung bei einer Abloesung, die Inverse von arkarch:supersededBy. Wird von keinem Werkzeug geschrieben, das stattdessen arkarch:supersededBy an der abgeloesten Entscheidung setzt; eine Lesesicht zeigt die eingehenden arkarch:supersededBy-Kanten am Nachfolger unter diesem Namen. Ein gespeichertes Tripel aus der Zeit vor kogn-io/arknet#357 entfernt die Schema-Migration, wo arkarch:supersededBy dieselbe Abloesung festhaelt."@de .
 
 arkarch:supersededBy a owl:ObjectProperty ;
     rdfs:domain arkarch:ADR ;

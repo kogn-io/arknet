@@ -45,8 +45,7 @@ import de.hauschel.arknet.resource.domain.ResourceSchema;
  * <p><strong>Why the obligation runs in one direction only.</strong> Every guarded edge must be
  * traversed, but not every traversed edge guards a delete: {@code arkreq:mainStep}/
  * {@code arkreq:extensionStep} are in the traversal purely to hop a reached step back to its use
- * case, and {@code arkarch:supersedes} is a read-only legacy write shape. So this test asserts
- * containment, never equality.</p>
+ * case. So this test asserts containment, never equality.</p>
  *
  * <p><strong>Why this cannot be caught elsewhere.</strong> The guard side derives itself from the
  * shapes and ontologies, so a new edge is guarded the moment it ships. The traversal does not: it is

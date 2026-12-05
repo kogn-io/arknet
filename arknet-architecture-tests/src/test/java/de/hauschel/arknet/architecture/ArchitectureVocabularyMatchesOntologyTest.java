@@ -185,13 +185,11 @@ class ArchitectureVocabularyMatchesOntologyTest {
     }
 
     /**
-     * {@code supersededBy} is declared the inverse of {@code supersedes} - unchanged by
-     * kogn-io/arknet#357, even though which direction is actually <em>written</em> flipped: the
-     * adapter now asserts {@code supersededBy} itself (on the superseded decision) and reads a
-     * store-first record's pre-#357 {@code supersedes} triple back through this very
-     * {@code owl:inverseOf} relationship, rather than the other way around as before. Either
-     * direction, the declaration is what makes deriving one from the other a reading of the shipped
-     * vocabulary instead of an invention.
+     * {@code supersededBy} is declared the inverse of {@code supersedes}. Only {@code supersededBy}
+     * is stored (on the superseded decision); the generic read merges its incoming edges into the
+     * successor under {@code supersedes} through this very {@code owl:inverseOf} relationship. The
+     * declaration is what makes deriving one from the other a reading of the shipped vocabulary
+     * instead of an invention.
      */
     @Test
     void theOntologyDeclaresSupersededByAsTheInverseOfSupersedes() {

@@ -3,6 +3,7 @@
 # but lacks one of them is refused (NEEDS_EARLIER_VERSION) and has to be upgraded through v0.13.0 first; a
 # dataset without data gets them recorded. The ids stay listed so a dataset that ran them is not refused as
 # carrying unknown steps, and their numbers are never handed out again.
+# The steps since v0.13.0 run; their code lives outside the composition root, this index only names them.
 0000-legacy-layout retired
 0110-adr-supersedes-direction retired
 0120-adr-proposed-date retired
@@ -28,3 +29,4 @@
 0420-use-case-literal-edges-dropped retired
 0510-subdomain-flat retired
 0900-vocabulary-renames retired
+0910-adr-legacy-supersedes-removed java de.hauschel.arknet.persistence.migration.AdrLegacySupersedesRemovedStep
