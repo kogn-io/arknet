@@ -32,8 +32,8 @@ import de.hauschel.arknet.resource.application.port.in.RenderedValue;
 /**
  * The decision-record cards, built from rendered {@code arkarch:ADR} resources.
  *
- * <p>The generic read path has no notion of a record the cores could not materialise, so the
- * section never carries the "skipped" note the core-built one adds for them.</p>
+ * <p>A record no card can be built of is left out and named in the subtitle of the section with
+ * its code and the reason, so a reader sees that the section is incomplete and why.</p>
  */
 final class AdrCardMapper {
 
@@ -56,26 +56,27 @@ final class AdrCardMapper {
      *         no card can be built of is left out, as the component cores skip it
      */
     static ModelSection section(final List<RenderedResource> adrs, final Glossary glossary) {
-        final List<ModelCard> cards = Fields.readable(adrs.stream()
+        final Fields.Read<ModelCard> read = Fields.read(adrs.stream()
                 .sorted(Comparator.comparing(RenderedResource::handle, BusinessCodes.ORDER))
                 .toList(), adr -> card(adr, glossary));
-        return new ModelSection(SECTION_TITLE, "architecture-decisions", subtitle(adrs.size() - cards.size()),
-                cards);
+        return new ModelSection(SECTION_TITLE, "architecture-decisions", subtitle(read.skipped()), read.cards());
     }
 
     /**
-     * @param skipped how many decisions the store holds that no card could be built of
+     * @param skipped the decisions the store holds that no card could be built of, ordered by code
      * @return the subtitle of the section, with a note on the skipped decisions if there are any
      */
-    private static String subtitle(final int skipped) {
-        return skipped == 0 ? "decisions made, their status, what they replace and what they relate to"
+    private static String subtitle(final List<Fields.UnreadableResource> skipped) {
+        return skipped.isEmpty() ? "decisions made, their status, what they replace and what they relate to"
                 : "decisions made, their status, what they replace and what they relate to. " + skippedNote(skipped);
     }
 
-    /** The note on decisions no card could be built of. */
-    private static String skippedNote(final int skipped) {
-        return "(" + skipped + (skipped == 1 ? " decision" : " decisions")
-                + " skipped: unresolvable store-first status or supersededBy data - see server logs)";
+    /** The note on decisions no card could be built of: how many, then code and reason of each. */
+    private static String skippedNote(final List<Fields.UnreadableResource> skipped) {
+        return "(" + skipped.size() + (skipped.size() == 1 ? " decision" : " decisions") + " skipped - "
+                + skipped.stream().map(decision -> decision.code() + ": " + decision.reason())
+                        .collect(Collectors.joining("; "))
+                + ")";
     }
 
     /**
@@ -84,15 +85,22 @@ final class AdrCardMapper {
      * @return its card
      */
     static ModelCard card(final RenderedResource adr, final Glossary glossary) {
-        final String name = Fields.requiredText(adr, ModelFields.NAME);
-        final String context = Fields.requiredText(adr, ModelFields.ADR_CONTEXT);
-        final String decision = Fields.requiredText(adr, ModelFields.ADR_DECISION);
+        final String status = adr.status().map(RenderedValue.Reference::iri).orElse("");
+        if (!STATUSES.contains(status)) {
+            throw unreadable(adr, "unrecognised or missing arkarch:status");
+        }
+        final String name = Fields.optionalText(adr.fields(), ModelFields.NAME);
+        final String context = Fields.optionalText(adr.fields(), ModelFields.ADR_CONTEXT);
+        final String decision = Fields.optionalText(adr.fields(), ModelFields.ADR_DECISION);
+        if (name == null || context == null || decision == null) {
+            throw unreadable(adr, "no non-blank name, context and decision in the language variant read");
+        }
         final List<RenderedValue.Child> consequences = Fields.children(adr.fields(), ModelFields.ADR_CONSEQUENCE);
         final List<RenderedValue.Child> options = Fields.children(adr.fields(), ModelFields.ADR_CONSIDERED_OPTION);
-        requireReadable(adr, consequences, options);
+        requireReadable(adr, status, consequences, options);
 
         final List<Badge> badges = new ArrayList<>();
-        adr.status().ifPresent(status -> badges.add(new Badge(Badge.Kind.Known.STATUS, Fields.humanise(status))));
+        adr.status().ifPresent(value -> badges.add(new Badge(Badge.Kind.Known.STATUS, Fields.humanise(value))));
         final Set<ResourceId> linked = Fields.referencesByIri(adr.fields(), ModelFields.ADR_USES_TERM).stream()
                 .map(term -> ResourceId.of(term.iri()))
                 .collect(Collectors.toCollection(LinkedHashSet::new));
@@ -126,27 +134,49 @@ final class AdrCardMapper {
     }
 
     /**
-     * Leaves out a decision the ADR core cannot read either: an unknown status, a gap in the
-     * positions of its consequences or options, more than one chosen option, a relation to itself,
-     * or a status {@code Superseded} without {@code supersededBy} (or the other way round).
+     * Leaves out a decision the ADR core cannot read either, beyond an unknown status or a missing
+     * text, which {@link #card} checks first: a gap in the positions of its consequences or options,
+     * more than one chosen option, a relation to itself, or a status {@code Superseded} without
+     * {@code supersededBy} (or the other way round). The reason names the first rule the record
+     * breaks, in the order and the words {@code adr_check} uses.
      */
-    private static void requireReadable(final RenderedResource adr, final List<RenderedValue.Child> consequences,
-            final List<RenderedValue.Child> options) {
-        final String status = adr.status().map(RenderedValue.Reference::iri).orElse("");
+    private static void requireReadable(final RenderedResource adr, final String status,
+            final List<RenderedValue.Child> consequences, final List<RenderedValue.Child> options) {
         final List<RenderedValue.Reference> supersededBy = Fields.references(adr.fields(), ModelFields.SUPERSEDED_BY);
         final long chosen = options.stream()
                 .filter(option -> Fields.reference(option.fields(), ModelFields.OPTION_OUTCOME)
                         .filter(outcome -> outcome.iri().equals(ArkarchVocabulary.CHOSEN)).isPresent())
                 .count();
-        final boolean readable = STATUSES.contains(status)
-                && Fields.consecutive(positions(consequences)) && Fields.consecutive(positions(options))
-                && chosen <= 1
-                && supersededBy.isEmpty() != status.equals(ArkarchVocabulary.SUPERSEDED)
-                && Stream.concat(supersededBy.stream(), Fields.references(adr.fields(), ModelFields.RELATED_TO).stream())
-                        .noneMatch(reference -> reference.iri().equals(adr.iri()));
-        if (!readable) {
-            throw new Fields.UnreadableResource(adr.handle() + " is not a readable decision record");
+        if (!Fields.consecutive(positions(consequences))) {
+            throw unreadable(adr, "consequence positions do not run 1.." + consequences.size());
         }
+        if (!Fields.consecutive(positions(options))) {
+            throw unreadable(adr, "considered option positions do not run 1.." + options.size());
+        }
+        if (chosen > 1) {
+            throw unreadable(adr, "more than one considered option is chosen");
+        }
+        if (namesItself(adr, supersededBy)) {
+            throw unreadable(adr, "supersededBy names the record itself");
+        }
+        if (namesItself(adr, Fields.references(adr.fields(), ModelFields.RELATED_TO))) {
+            throw unreadable(adr, "relatedTo names the record itself");
+        }
+        if (supersededBy.isEmpty() && status.equals(ArkarchVocabulary.SUPERSEDED)) {
+            throw unreadable(adr, "status arkarch:Superseded without a supersededBy edge");
+        }
+        if (!supersededBy.isEmpty() && !status.equals(ArkarchVocabulary.SUPERSEDED)) {
+            throw unreadable(adr, "supersededBy set on status arkarch:" + Fields.localName(status)
+                    + " - only arkarch:Superseded carries it");
+        }
+    }
+
+    private static boolean namesItself(final RenderedResource adr, final List<RenderedValue.Reference> references) {
+        return references.stream().anyMatch(reference -> reference.iri().equals(adr.iri()));
+    }
+
+    private static Fields.UnreadableResource unreadable(final RenderedResource adr, final String reason) {
+        return new Fields.UnreadableResource(adr.handle(), reason);
     }
 
     private static List<Integer> positions(final List<RenderedValue.Child> children) {

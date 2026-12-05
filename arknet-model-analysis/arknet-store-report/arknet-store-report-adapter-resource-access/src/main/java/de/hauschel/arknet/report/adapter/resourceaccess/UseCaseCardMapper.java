@@ -78,7 +78,7 @@ final class UseCaseCardMapper {
                 .filter(step -> Fields.text(step.fields(), ModelFields.STEP_TEXT).isPresent())
                 .toList();
         if (steps.isEmpty() || !Fields.consecutive(steps.stream().map(step -> step.position().orElse(-1)).toList())) {
-            throw new Fields.UnreadableResource(useCase.handle() + " has no main flow of consecutive steps");
+            throw new Fields.UnreadableResource(useCase.handle(), "no main flow of consecutive steps");
         }
         final List<String> extensions = Fields.children(useCase.fields(), ModelFields.EXTENSION_STEP).stream()
                 .flatMap(extension -> Fields.text(extension.fields(), ModelFields.STEP_TEXT).stream())

@@ -115,7 +115,7 @@ class UnreadableResourceTest {
     }
 
     @Test
-    void anUnreadableDecisionIsLeftOutAndCountedInTheSubtitle() {
+    void anUnreadableDecisionIsLeftOutAndNamedWithItsReasonInTheSubtitle() {
         final ModelSection section = AdrCardMapper.section(List.of(
                 adr("ADR-1", ArkarchVocabulary.ACCEPTED),
                 adr("ADR-2", null),
@@ -129,13 +129,32 @@ class UnreadableResourceTest {
                 adr("ADR-7", ArkarchVocabulary.PROPOSED,
                         Rendered.refs(ModelFields.RELATED_TO, Rendered.ref("ADR-7", "self"))),
                 Rendered.withStatus("ADR-8", ArkarchVocabulary.ADR_TYPE, ArkarchVocabulary.ACCEPTED,
-                        Rendered.text(ModelFields.NAME, "n"), Rendered.text(ModelFields.ADR_CONTEXT, "c"))),
+                        Rendered.text(ModelFields.NAME, "n"), Rendered.text(ModelFields.ADR_CONTEXT, "c")),
+                adr("ADR-9", ArkarchVocabulary.PROPOSED, Rendered.children(ModelFields.ADR_CONSIDERED_OPTION,
+                        option(1, ArkarchVocabulary.CHOSEN), option(3, ArkarchVocabulary.OPTION_REJECTED))),
+                Rendered.withStatus("ADR-10", ArkarchVocabulary.ADR_TYPE, null,
+                        Rendered.text(ModelFields.NAME, "n"))),
                 Glossary.empty());
 
         assertThat(section.cards()).extracting(ModelCard::code).containsExactly("ADR-1");
         assertThat(section.subtitle()).isEqualTo("decisions made, their status, what they replace and what they"
-                + " relate to. (7 decisions skipped: unresolvable store-first status or supersededBy data - see"
-                + " server logs)");
+                + " relate to. (9 decisions skipped - ADR-2: unrecognised or missing arkarch:status;"
+                + " ADR-3: status arkarch:Superseded without a supersededBy edge;"
+                + " ADR-4: supersededBy set on status arkarch:Accepted - only arkarch:Superseded carries it;"
+                + " ADR-5: more than one considered option is chosen;"
+                + " ADR-6: consequence positions do not run 1..2;"
+                + " ADR-7: relatedTo names the record itself;"
+                + " ADR-8: no non-blank name, context and decision in the language variant read;"
+                + " ADR-9: considered option positions do not run 1..2;"
+                + " ADR-10: unrecognised or missing arkarch:status)");
+    }
+
+    @Test
+    void aSingleUnreadableDecisionIsNamedInTheSingular() {
+        final ModelSection section = AdrCardMapper.section(List.of(adr("ADR-1", ArkarchVocabulary.PROPOSED,
+                Rendered.refs(ModelFields.SUPERSEDED_BY, Rendered.ref("ADR-1", "self")))), Glossary.empty());
+
+        assertThat(section.subtitle()).endsWith(". (1 decision skipped - ADR-1: supersededBy names the record itself)");
     }
 
     @Test
