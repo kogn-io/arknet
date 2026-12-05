@@ -50,7 +50,6 @@ Tests geben dem Trichter ueber den Konstruktor mit `ChildIdSource` eine determin
 Welches gespeicherte Kind seinen Namen behaelt, entscheidet der Adapter aus dem, was die Schreiboperation ueber die Identitaet verraet (`ChildFragments#carried` mit der neuen Position je alter Position); alle anderen Positionen bekommen mit `ChildFragments#name` neue IDs.
 `retainCode` (statisch) haelt in einer Transaktion des Aufrufers einen Code ohne Tombstone fest; der Delete im Batch ruft es selbst, wenn ein Code mitgegeben wird.
 `migratePublished` (package-private) ersetzt oder legt den Draft einer Ressource in einer Transaktion des Aufrufers ohne Gate an und veroeffentlicht ihn; das ist der einzige Schreibweg am Gate vorbei, aufrufen darf es allein `SchemaMigration` (ArchUnit-Regel 15 in `arknet-architecture-tests`), die den Endstand selbst gegen das Gate prueft.
-`ShaclWriteGate#objectProperties` (durchgereicht als `VersionedWriteFunnel#objectProperties`) nennt die Properties, deren Shape eine Ressource als Objekt verlangt (`sh:nodeKind sh:IRI` oder `sh:class`); Produktivcode liest es nicht; `ShaclWriteGateTest` haelt es fest.
 Abgesichert durch `VersionedWriteFunnelRealStoreTest` gegen einen echten `NativeStore` unter `@TempDir`, inklusive ueberlappender Batches auf dieselbe Ressource, ueberlappender Creates mit demselben Code, ueberlappender Deletes, der ersten Writes auf einem frischen Dataset und eines Batches, dessen letzte Ressource das Gate ablehnt und der darum nichts aendert.
 
 **Der Uniqueness-Guard sieht mehr als ein Lesepfad (kogn-io/arknet#360).**

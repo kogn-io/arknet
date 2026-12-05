@@ -87,9 +87,8 @@ public final class SchemaStateRefusingDatasetLifecycle implements DatasetLifecyc
         Set<String> retiredMissing = steps.missingRetired(applied);
         if (holdsData && !retiredMissing.isEmpty()) {
             return "it lacks the migration steps " + String.join(", ", retiredMissing) + ", which this daemon no"
-                    + " longer carries: its data is in a form this version cannot bring forward. Upgrade through an earlier"
-                    + " arknet version that still carries them - the release notes name the last one: start a daemon of"
-                    + " that version once on this storage directory, which migrates the project, then this version.";
+                    + " longer carries: its data is in a form this version cannot bring forward. "
+                    + SchemaMigration.EARLIER_VERSION_WAY_OUT;
         }
         List<String> missing = steps.missingAll(applied);
         if (missing.isEmpty()) {

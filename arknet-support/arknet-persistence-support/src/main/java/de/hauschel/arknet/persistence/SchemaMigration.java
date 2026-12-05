@@ -68,9 +68,8 @@ import io.kogn.rdf.terms.vocab.VocabXsd;
  * faces the gate. Last, the step ids are recorded. A technical failure rolls all of it back; the
  * dataset keeps its earlier state and the guard refuses it.</p>
  *
- * <p>A step that reshapes a whole dataset is a step like any other - the move of the storage layout
- * up to v0.12.0 into the content graph is step 0 of every daemon that still carries it: it takes the
- * same one backup, runs in the same transaction, and its end state faces the same one check.</p>
+ * <p>A step that reshapes a whole dataset is a step like any other: it takes the same one backup,
+ * runs in the same transaction, and its end state faces the same one check.</p>
  *
  * <p>The reserved system dataset of the project registry is outside the versioning and is never
  * migrated. Earlier versions of a resource keep the form they were published in.</p>
@@ -85,6 +84,14 @@ public final class SchemaMigration {
 
     /** The start of the comment of the history entry a migrated resource gets. */
     public static final String MIGRATION_COMMENT_PREFIX = "schema migration: ";
+
+    /**
+     * The way out for a dataset that holds data but lacks steps this daemon no longer carries, named
+     * both in the migration report and in the refusal of {@link SchemaStateRefusingDatasetLifecycle}.
+     */
+    static final String EARLIER_VERSION_WAY_OUT = "Upgrade through an earlier arknet version that still"
+            + " carries them - the release notes name the last one: start a daemon of that version once on"
+            + " this storage directory, which migrates the project, then this version.";
 
     private static final Logger LOG = LoggerFactory.getLogger(SchemaMigration.class);
     private static final DatasetId SYSTEM_DATASET = new DatasetId(ProjectId.RESERVED_SYSTEM_DATASET);
@@ -181,8 +188,7 @@ public final class SchemaMigration {
                 return new Plan.Done(SchemaMigrationReport.of(id.value(),
                         SchemaMigrationReport.Outcome.NEEDS_EARLIER_VERSION,
                         "the dataset lacks steps this daemon no longer carries: " + String.join(", ", retiredMissing)
-                                + "; upgrade it through an earlier arknet version that still carries them - the"
-                                + " release notes name the last one - then start this version"));
+                                + ". " + EARLIER_VERSION_WAY_OUT));
             }
             return holdsData ? new Plan.Run(steps.due(applied)) : new Plan.Stamp(missing);
         } catch (RuntimeException e) {
