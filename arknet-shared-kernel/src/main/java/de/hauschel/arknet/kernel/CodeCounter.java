@@ -24,8 +24,9 @@ import java.util.function.Function;
  * counter per type ({@code FR}/{@code NFR}, {@code TCON}/{@code BCON}/{@code RCON}). Passing the
  * type's {@code arkres:codePrefix} unchanged ({@code "FR-"}, or {@code "UC"} without a separator)
  * here gets that partition out of the code itself, so the counter does not depend on a resource's
- * type triple being readable - the point of counting over raw codes in the first place. {@code FR-} never
- * matches {@code NFR-3}, since the match is anchored at the start rather than searched for.</p>
+ * type triple being readable - the point of counting over raw codes in the first place.
+ * {@code FR-} never matches {@code NFR-3}, since the match is anchored at the start rather than
+ * searched for.</p>
  *
  * <p><strong>Why it lives in the shared kernel.</strong> It is technology-neutral and has two users
  * in different modules: the resource-access out-adapter reads the highest running number of a
