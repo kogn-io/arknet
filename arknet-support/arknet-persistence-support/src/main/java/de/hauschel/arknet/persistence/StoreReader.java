@@ -59,7 +59,6 @@ import de.hauschel.arknet.kernel.ProjectId;
  */
 public final class StoreReader {
 
-    private static final String DCTERMS_IDENTIFIER = "http://purl.org/dc/terms/identifier";
 
 
     private final DatasetLifecycle lifecycle;
@@ -215,7 +214,8 @@ public final class StoreReader {
         Objects.requireNonNull(query, "query");
         Objects.requireNonNull(identifier, "identifier");
         String literal = "\"" + SparqlTerms.escape(identifier) + "\"";
-        String select = "SELECT DISTINCT ?s WHERE { " + inContentGraph("?s <" + DCTERMS_IDENTIFIER + "> " + literal)
+        String select = "SELECT DISTINCT ?s WHERE { "
+                + inContentGraph("?s <" + VocabDct.IDENTIFIER.getIRIString() + "> " + literal)
                 + " }";
         return query.select(select)
                 .map(row -> row.getValue("s").orElse(null))
@@ -324,7 +324,7 @@ public final class StoreReader {
                 ? ArkprjVocabulary.REGISTRY_GRAPH
                 : ContentGraph.GRAPH_IRI;
         String query = "SELECT DISTINCT ?p ?lang WHERE { GRAPH <" + graph + "> { "
-                + "?s <" + DCTERMS_IDENTIFIER + "> " + literal + " . "
+                + "?s <" + VocabDct.IDENTIFIER.getIRIString() + "> " + literal + " . "
                 + "{ ?s ?p ?o . BIND(lang(?o) AS ?lang) FILTER(BOUND(?lang) && ?lang != \"\") } "
                 + "UNION "
                 + "{ ?s ?p ?child . ?child ?cp ?o . BIND(lang(?o) AS ?lang) "
@@ -425,15 +425,13 @@ public final class StoreReader {
      *
      * @param projectId the project to read
      * @param iri       the resource's IRI, exactly as {@link HandleResolver} resolves it
-     * @return the publish state's name ({@code NEVER_PUBLISHED}, {@code PUBLISHED_UNCHANGED},
-     *         {@code PUBLISHED_WITH_UNPUBLISHED_CHANGES} or {@code DELETED}); {@code NEVER_PUBLISHED}
-     *         for a blank-node handle
+     * @return the publish state; {@code NEVER_PUBLISHED} for a blank-node handle
      */
-    public String publishState(ProjectId projectId, String iri) {
+    public PublishState publishState(ProjectId projectId, String iri) {
         Objects.requireNonNull(projectId, "projectId");
         Objects.requireNonNull(iri, "iri");
         if (isBlankNodeReference(iri)) {
-            return PublishState.NEVER_PUBLISHED.name();
+            return PublishState.NEVER_PUBLISHED;
         }
         return read(projectId, tx -> publishState(tx, iri));
     }
@@ -443,20 +441,20 @@ public final class StoreReader {
      *
      * @param tx  the read transaction
      * @param iri the resource's IRI
-     * @return the publish state's name; {@code NEVER_PUBLISHED} for a blank-node handle
+     * @return the publish state; {@code NEVER_PUBLISHED} for a blank-node handle
      */
-    public String publishState(DatasetTx tx, String iri) {
+    public PublishState publishState(DatasetTx tx, String iri) {
         Objects.requireNonNull(tx, "tx");
         Objects.requireNonNull(iri, "iri");
         if (isBlankNodeReference(iri)) {
-            return PublishState.NEVER_PUBLISHED.name();
+            return PublishState.NEVER_PUBLISHED;
         }
         PublishState state = versioning.publishState(tx, new SimpleRdf().createIRI(iri));
         // a deletion before versioning left no history the library could read the state from
         if (state == PublishState.NEVER_PUBLISHED && retainedBeforeVersioning(tx, iri).isPresent()) {
-            return PublishState.DELETED.name();
+            return PublishState.DELETED;
         }
-        return state.name();
+        return state;
     }
 
     /**
@@ -543,7 +541,7 @@ public final class StoreReader {
         Objects.requireNonNull(query, "query");
         Objects.requireNonNull(code, "code");
         String select = "SELECT DISTINCT ?holder ?s WHERE { GRAPH <" + VersionedWriteFunnel.RETAINED_CODES_GRAPH
-                + "> { ?holder <" + DCTERMS_IDENTIFIER + "> \"" + SparqlTerms.escape(code) + "\" }"
+                + "> { ?holder <" + VocabDct.IDENTIFIER.getIRIString() + "> \"" + SparqlTerms.escape(code) + "\" }"
                 + " OPTIONAL { GRAPH <" + VersioningGraphs.HISTORY.getIRIString() + "> { ?s <"
                 + VocabVersioning.ENTRY.getIRIString() + "> ?holder } } }";
         return query.select(select)
