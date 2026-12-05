@@ -883,7 +883,10 @@ public final class TraceabilityGraph {
      * term it draws its boundary against has recorded that, under the second predicate; a
      * finding still names {@code ubiquitousLanguageTerm} as the missing edge). Reuses the very
      * matching rules the HTML report already applies inline ({@code
-     * de.hauschel.arknet.mcp.report.Glossary}), via the shared {@link LabelMentions} engine, so a text mention means the same thing in both places.
+     * de.hauschel.arknet.mcp.report.Glossary}), via the shared {@link LabelMentions} engine, so a
+     * text matches the same term in both places. Which edge covers a match differs in one case:
+     * the report links a context's vision only through {@code ubiquitousLanguageTerm} and still
+     * marks a delimited term as a gap.
      *
      * <p><strong>How far the role exemption actually reaches</strong> (kogn-io/arknet#524
      * review): {@link #rolesOf(String)} yields ROLE IRIs, and they are compared against the TERM
