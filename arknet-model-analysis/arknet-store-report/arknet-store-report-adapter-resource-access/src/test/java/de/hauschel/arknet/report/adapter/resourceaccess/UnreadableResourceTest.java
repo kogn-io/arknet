@@ -115,7 +115,7 @@ class UnreadableResourceTest {
     }
 
     @Test
-    void anUnreadableDecisionIsLeftOutAndCountedInTheSubtitle() {
+    void anUnreadableDecisionIsLeftOutAndNamedWithItsReasonInTheSubtitle() {
         final ModelSection section = AdrCardMapper.section(List.of(
                 adr("ADR-1", ArkarchVocabulary.ACCEPTED),
                 adr("ADR-2", null),
@@ -134,8 +134,21 @@ class UnreadableResourceTest {
 
         assertThat(section.cards()).extracting(ModelCard::code).containsExactly("ADR-1");
         assertThat(section.subtitle()).isEqualTo("decisions made, their status, what they replace and what they"
-                + " relate to. (7 decisions skipped: unresolvable store-first status or supersededBy data - see"
-                + " server logs)");
+                + " relate to. (7 decisions skipped - ADR-2: unrecognised or missing arkarch:status;"
+                + " ADR-3: status arkarch:Superseded without a supersededBy edge;"
+                + " ADR-4: supersededBy set on status arkarch:Accepted - only arkarch:Superseded carries it;"
+                + " ADR-5: more than one considered option is chosen;"
+                + " ADR-6: consequence positions do not run 1..2;"
+                + " ADR-7: relatedTo names the record itself;"
+                + " ADR-8: no non-blank decision)");
+    }
+
+    @Test
+    void aSingleUnreadableDecisionIsNamedInTheSingular() {
+        final ModelSection section = AdrCardMapper.section(List.of(adr("ADR-1", ArkarchVocabulary.PROPOSED,
+                Rendered.refs(ModelFields.SUPERSEDED_BY, Rendered.ref("ADR-1", "self")))), Glossary.empty());
+
+        assertThat(section.subtitle()).endsWith(". (1 decision skipped - ADR-1: supersededBy names the record itself)");
     }
 
     @Test

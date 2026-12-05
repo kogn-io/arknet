@@ -41,7 +41,7 @@ final class Fields {
      */
     static String requiredText(final RenderedResource resource, final String iri) {
         return text(resource.fields(), iri).filter(value -> !value.isBlank())
-                .orElseThrow(() -> new UnreadableResource(resource.handle() + " has no value for " + iri));
+                .orElseThrow(() -> new UnreadableResource(resource.handle(), "no non-blank " + localName(iri)));
     }
 
     /**
@@ -49,15 +49,33 @@ final class Fields {
      * {@link UnreadableResource} is left out, the others keep their order.
      */
     static <T> List<T> readable(final List<RenderedResource> resources, final Function<RenderedResource, T> card) {
+        return read(resources, card).cards();
+    }
+
+    /**
+     * As {@link #readable}, and keeps each resource left out with the reason its card gave, in the
+     * order of {@code resources}.
+     */
+    static <T> Read<T> read(final List<RenderedResource> resources, final Function<RenderedResource, T> card) {
         final List<T> cards = new ArrayList<>(resources.size());
+        final List<UnreadableResource> skipped = new ArrayList<>();
         for (final RenderedResource resource : resources) {
             try {
                 cards.add(card.apply(resource));
-            } catch (final UnreadableResource skipped) {
-                // left out, as the component cores leave out a resource they cannot read
+            } catch (final UnreadableResource unreadable) {
+                skipped.add(unreadable);
             }
         }
-        return cards;
+        return new Read<>(List.copyOf(cards), List.copyOf(skipped));
+    }
+
+    /**
+     * The cards a section could build and the resources it left out.
+     *
+     * @param cards   the cards, in the order of their resources
+     * @param skipped the resources no card could be built of, each with its reason
+     */
+    record Read<T>(List<T> cards, List<UnreadableResource> skipped) {
     }
 
     /**
@@ -82,8 +100,25 @@ final class Fields {
 
         private static final long serialVersionUID = 1L;
 
-        UnreadableResource(final String message) {
-            super(message);
+        private final String code;
+        private final String reason;
+
+        /**
+         * @param code   the business code of the resource
+         * @param reason why no card can be built of it, in the words a reader of the report sees
+         */
+        UnreadableResource(final String code, final String reason) {
+            super(code + ": " + reason);
+            this.code = code;
+            this.reason = reason;
+        }
+
+        String code() {
+            return code;
+        }
+
+        String reason() {
+            return reason;
         }
     }
 
