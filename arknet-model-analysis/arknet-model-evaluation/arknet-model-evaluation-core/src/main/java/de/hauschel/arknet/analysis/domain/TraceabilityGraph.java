@@ -25,6 +25,7 @@ import de.hauschel.arknet.persistence.StoreResource;
 import de.hauschel.arknet.persistence.StoreSnapshot;
 import de.hauschel.arknet.persistence.Triple;
 import de.hauschel.arknet.persistence.ArkarchVocabulary;
+import de.hauschel.arknet.persistence.ArknetVocabulary;
 import de.hauschel.arknet.persistence.ArkdddVocabulary;
 import de.hauschel.arknet.persistence.ArkactVocabulary;
 import de.hauschel.arknet.persistence.ArkreqVocabulary;
@@ -196,11 +197,10 @@ public final class TraceabilityGraph {
 
     /**
      * {@code arknet:name} - an ADR's own decision name, and (reused, kogn-io/arknet#357) a
-     * {@link #CONSIDERED_OPTION}'s short option name - see {@link ArkarchVocabulary#NAME}'s own
-     * javadoc for why one predicate serves both. {@link #adrFieldTexts(String)} (issue #406) reads
-     * it from both places.
+     * {@link #CONSIDERED_OPTION}'s short option name. {@link #adrFieldTexts(String)} (issue #406)
+     * reads it from both places.
      */
-    private static final String NAME = ArkarchVocabulary.NAME;
+    private static final String NAME = ArknetVocabulary.NAME;
 
     /** {@code arkarch:context} - ADR -&gt; why the decision was necessary (issue #406). */
     private static final String ADR_CONTEXT = ArkarchVocabulary.ADR_CONTEXT;

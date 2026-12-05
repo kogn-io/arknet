@@ -23,6 +23,12 @@ public final class ArknetVocabulary {
      */
     public static final String POSITION = NAMESPACE + "position";
 
+    /**
+     * {@code arknet:name} - the human-readable name of a resource, multilingual (an ADR, a considered
+     * option, a bounded context).
+     */
+    public static final String NAME = NAMESPACE + "name";
+
     /** {@code arknet:description} - the free-text description of a resource, multilingual (an actor, a role). */
     public static final String DESCRIPTION = NAMESPACE + "description";
 
