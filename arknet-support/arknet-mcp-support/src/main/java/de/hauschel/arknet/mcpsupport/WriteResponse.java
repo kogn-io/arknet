@@ -11,8 +11,8 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
- * The shapes a writing MCP tool's answer can be built from: the closing project line, the short
- * link/unlink confirmation, and the per-list-field diff line.
+ * The shapes a writing MCP tool's answer can be built from: the closing project line and the
+ * per-list-field diff line.
  *
  * <p><strong>Why one place.</strong> Each shape has to read the same in every driving adapter that
  * uses it, or an agent cannot learn it once. This class is to the answer what {@link
@@ -28,14 +28,9 @@ import java.util.Set;
  * the next {@code store_overview}. The project registry's writing tools use it; {@code submit}
  * does not, its answer lists the written resources without a project line.</p>
  *
- * <p><strong>The link line (kogn-io/arknet#600).</strong> A link or unlink call is a pure edge
- * operation whose caller already holds both ends - echoing the whole resource back pays a full
- * rendering for an answer that carries one bit of news. {@code linked FR-3 -&gt; TERM-7
- * (usesTerm)} carries all of it.</p>
- *
- * <p><strong>The diff line (kogn-io/arknet#598).</strong> A wholesale list field ({@code terms},
- * {@code usesTermCodes}, ...) replaces what was there, so a caller restating an incomplete set
- * silently drops the rest. The diff is computed from the field's state before and after the write,
+ * <p><strong>The diff line (kogn-io/arknet#598).</strong> A wholesale list field (a project's
+ * maintained languages) replaces what was there, so a caller restating an incomplete set silently
+ * drops the rest. The diff is computed from the field's state before and after the write,
  * never from the request: the request only says what was asked for, and what actually left or
  * joined the field is the thing that was invisible.</p>
  */
@@ -64,34 +59,14 @@ public final class WriteResponse {
     }
 
     /**
-     * The short confirmation an edge-creating tool answers with, e.g.
-     * {@code linked FR-3 -> TERM-7 (usesTerm)}.
-     *
-     * @param source the business code of the resource the edge starts at, e.g. {@code FR-3}
-     * @param target the business code of the resource the edge points at, e.g. {@code TERM-7}
-     * @param edge   what kind of edge was drawn - the local name of the predicate behind it, or,
-     *               where the edge is classified rather than named, that classification (a DDD
-     *               context relationship's {@code CUSTOMER_SUPPLIER})
-     * @return the one-line confirmation, without the project line ({@link #withProject} adds that)
-     */
-    public static String linked(final String source, final String target, final String edge) {
-        return edgeLine("linked", source, target, edge);
-    }
-
-    /** The counterpart of {@link #linked}, e.g. {@code unlinked FR-3 -> TERM-7 (usesTerm)}. */
-    public static String unlinked(final String source, final String target, final String edge) {
-        return edgeLine("unlinked", source, target, edge);
-    }
-
-    /**
      * The diff line for one wholesale list field, e.g.
-     * {@code usesTerm: removed TERM-22, added TERM-9} - empty when the field came out of the write
+     * {@code maintainedLanguage: removed fr, added de} - empty when the field came out of the write
      * holding exactly what it held before, so an unchanged field costs no line.
      *
      * <p>Both sides are compared as sets while each reported side keeps the order it was given in:
      * what left is named in the order the field held it, what joined in the order the field holds
-     * it now. A duplicate entry on either side is one entry - a list field is a set of edges, and
-     * reporting {@code TERM-9} twice would claim a change that did not happen.</p>
+     * it now. A duplicate entry on either side is one entry - a list field is a set, and reporting
+     * {@code de} twice would claim a change that did not happen.</p>
      *
      * @param field  the field's model name, the local name of the predicate behind it - the same
      *               vocabulary {@code store_check} and {@link StaleTranslationHint} name fields in
@@ -119,40 +94,5 @@ public final class WriteResponse {
             parts.add("added " + String.join(", ", added));
         }
         return field + ": " + String.join(", ", parts);
-    }
-
-    /**
-     * The count-only counterpart of {@link #listFieldDiff} for a list field with no stable
-     * per-entry identity a caller types (a use case's main-flow step, an ADR's consequence, a
-     * requirement's acceptance criterion), e.g. {@code mainStep: removed 1, added 2}. Reports how
-     * many entries left and joined, never the entries themselves - empty when nothing changed,
-     * the same convention {@link #listFieldDiff} follows.
-     *
-     * @param field        the field's model name, in the same vocabulary {@link #listFieldDiff}
-     *                     uses for coded fields
-     * @param removedCount how many entries left the field, never negative
-     * @param addedCount   how many entries joined the field, never negative
-     * @return the diff line, or an empty string if nothing changed
-     */
-    public static String countDiff(final String field, final int removedCount, final int addedCount) {
-        Objects.requireNonNull(field, "field");
-        if (removedCount == 0 && addedCount == 0) {
-            return "";
-        }
-        final List<String> parts = new ArrayList<>();
-        if (removedCount > 0) {
-            parts.add("removed " + removedCount);
-        }
-        if (addedCount > 0) {
-            parts.add("added " + addedCount);
-        }
-        return field + ": " + String.join(", ", parts);
-    }
-
-    private static String edgeLine(final String verb, final String source, final String target, final String edge) {
-        Objects.requireNonNull(source, "source");
-        Objects.requireNonNull(target, "target");
-        Objects.requireNonNull(edge, "edge");
-        return "%s %s -> %s (%s)".formatted(verb, source, target, edge);
     }
 }
