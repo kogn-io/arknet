@@ -17,7 +17,7 @@ Sperre und Lifecycle lesen den Storage-Root aus derselben Konstante `ArknetMcpCo
 **Startablauf: die Schema-Migration.**
 Der `datasetLifecycle`-Bean delegiert an `mcp/dataset/StoreStartup`; dort laeuft nach `daemonStorageLock` und vor jedem Tool-Aufruf `SchemaMigration` aus arknet-persistence-support ueber den ungeschuetzten Lifecycle: die Migrationsschritte aller Module auf dem Classpath (`SchemaMigrationSteps#fromClasspath`, je Modul ein `META-INF/arknet/migration.index`), die ein Dataset noch nicht vermerkt hat; Details in `arknet-support/arknet-persistence-support/CLAUDE.md`.
 `StoreStartup` reicht eine `StorageFolderBackup` unter dem Storage-Root aus `LockConflictReportingDatasetLifecycle#storageDir` hinein (Daemon-Version in der Notiz aus dem `ServerVersion`-Bean), einen `VersionedWriteFunnel` und das Gate ueber alle aktuellen Shapes aus `KognioRdfResourceRepositoryFactory#gate`; jedes Dataset wird vor seinem ersten faelligen Schritt genau einmal gesichert, schlaegt die Sicherung fehl, bleibt es unmigriert.
-`StoreStartup` ist Startlogik im Composition Root hinter keinem Komponenten-Port; ADR-70 verlangt fuer solche Logik eine Entscheidung ueber ihren Ort (Konsequenz 3), die kogn-io/arknet#861 traegt.
+`StoreStartup` liegt im Composition Root hinter keinem Komponenten-Port; ob die Startfolge (Migration, Sicherung) Verdrahtung ist oder nach ADR-70 (Konsequenz 3) einen eigenen Ort braucht, ist offen (kogn-io/arknet#861).
 Ganz aussen liegt `SchemaStateRefusingDatasetLifecycle`: ein Dataset, dessen vermerkte Schritte nicht die dieses Daemons sind, wird beim ersten `acquire` abgewiesen, in beide Richtungen -- darunter ein Dataset, das noch im frueheren Layout liegt, weil seine Migration scheiterte.
 
 **Die Schritte bis v0.13.0 sind stillgelegt.**
