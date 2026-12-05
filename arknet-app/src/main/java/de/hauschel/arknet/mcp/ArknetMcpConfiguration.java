@@ -8,6 +8,7 @@ import java.time.Clock;
 import java.util.Locale;
 import java.util.Optional;
 
+import org.springframework.ai.mcp.customizer.McpServerCustomizer;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.info.BuildProperties;
@@ -16,6 +17,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.DependsOn;
 
 import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
+import io.modelcontextprotocol.server.McpServer;
 
 import de.hauschel.arknet.analysis.adapter.kogniordf.KognioRdfDecisionRecords;
 import de.hauschel.arknet.analysis.adapter.kogniordf.KognioRdfModelSnapshots;
@@ -34,24 +36,17 @@ import de.hauschel.arknet.kernel.ResourceIdFactory;
 import de.hauschel.arknet.kernel.UuidResourceIdFactory;
 import de.hauschel.arknet.mcp.dataset.DaemonStorageLock;
 import de.hauschel.arknet.mcp.dataset.LockConflictReportingDatasetLifecycle;
+import de.hauschel.arknet.mcp.dataset.StoreStartup;
 import de.hauschel.arknet.mcp.store.StoreFieldLanguageLookup;
 import de.hauschel.arknet.mcp.version.OntologyVersions;
 import de.hauschel.arknet.mcp.version.ServerVersion;
 import de.hauschel.arknet.mcp.version.ToolErrorVersionStamp;
 import de.hauschel.arknet.mcpsupport.ProjectResolver;
 import de.hauschel.arknet.mcpsupport.StaleTranslationHint;
-import de.hauschel.arknet.persistence.ContentGraph;
 import de.hauschel.arknet.persistence.ExportMetadata;
 import de.hauschel.arknet.persistence.HandleResolver;
-import de.hauschel.arknet.persistence.MigrationBackup;
 import de.hauschel.arknet.persistence.Prefixes;
-import de.hauschel.arknet.persistence.SchemaMigration;
-import de.hauschel.arknet.persistence.SchemaMigrationSteps;
-import de.hauschel.arknet.persistence.SchemaStateRefusingDatasetLifecycle;
-import de.hauschel.arknet.persistence.ShaclWriteGate;
-import de.hauschel.arknet.persistence.StorageFolderBackup;
 import de.hauschel.arknet.persistence.StoreReader;
-import de.hauschel.arknet.persistence.VersionedWriteFunnel;
 import de.hauschel.arknet.prj.adapter.kogniordf.KognioRdfDatasetInventory;
 import de.hauschel.arknet.prj.adapter.kogniordf.KognioRdfProjectDatasets;
 import de.hauschel.arknet.prj.adapter.kogniordf.KognioRdfProjectRepositoryFactory;
@@ -95,7 +90,7 @@ import de.hauschel.arknet.resource.application.port.out.ResourceRepository;
  * {@code resource_get}, {@code resource_history}, {@code resource_list} and {@code text_search};
  * that component belongs to no bounded context. Beside it stand the analysis tools of the model
  * analysis context, {@code adr_check}, the project registry and the store report. No model
- * component offers tools of its own type any more.</p>
+ * component offers tools of its own type.</p>
  *
  * <p><strong>No model component is wired.</strong> The four model contexts contribute their
  * ontologies and shapes only; every resource type of theirs is read and written through the generic
@@ -115,37 +110,39 @@ import de.hauschel.arknet.resource.application.port.out.ResourceRepository;
  * single {@link ProjectResolver} bean. Every tool call resolves its {@link ProjectId} per request
  * by looking up the anchor the caller sent - in the request header (see
  * {@link AnchorHttpTransportConfiguration}) or as an explicit tool parameter - so the resources of
- * the <em>same</em> project land in the same dataset and can reference each other, while different projects stay
- * isolated.</p>
+ * the <em>same</em> project land in the same dataset and can reference each other, while different
+ * projects stay isolated.</p>
  *
- * <p><strong>What is no longer wired here, and why that is the point.</strong>
- * There used to be a resolver bean deriving that identity from the caller's directory
- * ({@code arknet.workspace.id}, a git top-level lookup, slugging, a fallback to the daemon's own
- * working directory). It is gone in full rather than kept as a fallback: a second resolution path
- * that quietly takes over when the first finds nothing is precisely how two different projects came
- * to share one dataset, and a fallback would have reinstated that failure while
- * looking like a safety net.</p>
+ * <p><strong>One resolution path, no fallback.</strong> No bean derives a project from the
+ * caller's directory, and none steps in when the anchor lookup finds nothing: a second path that
+ * quietly takes over is how two different projects come to share one dataset, while it looks like
+ * a safety net.</p>
  */
 @Configuration(proxyBeanMethods = false)
 public class ArknetMcpConfiguration {
+
+    /**
+     * The storage root of the one shared store, as a property placeholder. The single source for
+     * {@link #daemonStorageLock} and {@link #datasetLifecycle}: the lock has to guard the very folder
+     * the lifecycle opens.
+     */
+    static final String STORAGE_DIR = "${arknet.rdf.storage:${user.home}/.arknet/rdf}";
 
     // --- Shared store ----------------------------------------------------------
 
     /**
      * The daemon-wide guard against a second arknet process starting against the same storage
      * root (issue #139): an exclusive OS file lock over {@code storageDir}, acquired once here,
-     * before {@link #datasetLifecycle} - and therefore anything able to open a project dataset -
-     * is even constructed. {@link DependsOn} on {@link #datasetLifecycle} makes Spring build this
-     * bean first, so a losing second daemon fails the whole application context at startup with
-     * {@code DaemonAlreadyRunningException} instead of racing the winner to open a freshly
-     * registered project's dataset - see {@link DaemonStorageLock} for why only a lock scoped to
-     * the whole root, not to one dataset, closes that race. Released via
-     * {@code destroyMethod = "close"} when the context shuts down, so a subsequent daemon start
-     * against the same root succeeds again.
+     * before {@link #datasetLifecycle} - and therefore the startup migration, the backup and
+     * anything able to open a project dataset - is even constructed. {@link DependsOn} on
+     * {@link #datasetLifecycle} makes Spring build this bean first, so a losing second daemon
+     * fails the whole application context at startup with {@code DaemonAlreadyRunningException}
+     * instead of migrating and backing up the same storage folder at the same time as the winner -
+     * see {@link DaemonStorageLock}. Released via {@code destroyMethod = "close"} when the context
+     * shuts down, so a subsequent daemon start against the same root succeeds again.
      */
     @Bean(destroyMethod = "close")
-    DaemonStorageLock daemonStorageLock(
-            @Value("${arknet.rdf.storage:${user.home}/.arknet/rdf}") final Path storageDir) {
+    DaemonStorageLock daemonStorageLock(@Value(STORAGE_DIR) final Path storageDir) {
         return DaemonStorageLock.acquire(storageDir);
     }
 
@@ -153,60 +150,28 @@ public class ArknetMcpConfiguration {
      * The single kognio-rdf dataset lifecycle shared by every store consumer: the generic
      * resource access, the project registry, the analysis and the store report.
      *
-     * <p>Extracted into one bean so all consumers acquire datasets from the <em>same</em>
-     * persistent store under {@code arknet.rdf.storage} instead of each factory building its
-     * own {@code DatasetLifecycleRdf4j} over the same directory (a lock risk). The lifecycle
-     * is created via {@link KognioRdfResourceRepositoryFactory#persistentLifecycle(Path)},
-     * which returns the technology-neutral {@link DatasetLifecycle} - so this composition root
-     * stays free of any direct RDF4J dependency.</p>
+     * <p>One bean, so all consumers acquire datasets from the <em>same</em> persistent store under
+     * {@code arknet.rdf.storage} instead of each factory building its own lifecycle over the same
+     * directory, which would collide on the store's lock. {@link StoreStartup} opens it, wraps it in
+     * {@link LockConflictReportingDatasetLifecycle} (a lock conflict on {@code acquire} - a second
+     * process holding the same store open - becomes a message naming the cause and its remedy),
+     * runs the startup migration with its backup and returns the schema-checked lifecycle; this
+     * composition root stays free of any direct RDF4J dependency. Every migration step up to
+     * v0.13.0 is retired (its code lives at tag v0.13.0): a dataset that holds data but lacks one
+     * of them is refused and has to be upgraded through v0.13.0 first. This bean depends on
+     * {@link #daemonStorageLock}, so the migration runs exclusively over the storage root.</p>
      *
-     * <p>Wrapped in {@link LockConflictReportingDatasetLifecycle}: if this shared
-     * instance is not actually the only one holding {@code storageDir} open - a client/subagent
-     * MCP config that spawns arknet as a local {@code stdio} subprocess instead of pointing at the
-     * one running daemon, say - the first {@code acquire} call fails with a storage-level lock
-     * exception. The wrapper recognises that failure via the injected {@code isLockConflict}
-     * predicate ({@link KognioRdfResourceRepositoryFactory#DEFAULT_LOCK_CONFLICT}, next to the
-     * lifecycle that factory builds) and translates it into a message naming the actual cause
-     * and its remedy instead of leaving a caller to decode a storage exception; a failure the
-     * predicate does not recognise - a permissions problem, a full disk, a corrupted store -
-     * passes through unchanged rather than being misdiagnosed as a lock conflict. A second full
-     * daemon instance no longer reaches this path at all - {@link #daemonStorageLock} above fails
-     * it first, at startup. arknet-app itself stays free of any direct RDF4J dependency either
-     * way.</p>
-     *
-     * <p>Before any tool can reach a dataset, {@link SchemaMigration} brings every project dataset
-     * to the current schema: the migration steps every module on the classpath lists
-     * ({@link SchemaMigrationSteps#fromClasspath}) run on each dataset that has not recorded them
-     * yet. Every step up to v0.13.0 is retired (its code lives at tag v0.13.0): a dataset that holds
-     * data but lacks one of them is refused and has to be upgraded through v0.13.0 first. Each dataset is backed up once, through {@link StorageFolderBackup},
-     * whose note records the {@link ServerVersion}, and its end state is checked against the gate over
-     * every current shape. This bean depends on {@link #daemonStorageLock}, so the migration runs
-     * exclusively over the unguarded lifecycle. Outermost, {@link SchemaStateRefusingDatasetLifecycle}
-     * refuses a dataset whose recorded steps are not this daemon's, in either direction - among them
-     * a dataset still in the earlier layout because its migration failed.</p>
-     *
-     * <p>{@code destroyMethod = "close"} (issue #140): {@link LockConflictReportingDatasetLifecycle}
-     * is {@link AutoCloseable}, closing every dataset {@code list()} reports through the neutral
-     * port so a daemon shutdown releases them in an orderly way instead of relying on crash
-     * recovery. Best-effort only - it does not wait for an in-flight request's open lease to be
-     * released, see that class's own Javadoc.</p>
+     * <p>{@code destroyMethod = "close"} (issue #140): the returned lifecycle closes every dataset
+     * {@code list()} reports through the neutral port, so a daemon shutdown releases them in an
+     * orderly way instead of relying on crash recovery. Best-effort only - it does not wait for an
+     * in-flight request's open lease to be released, see
+     * {@link LockConflictReportingDatasetLifecycle}.</p>
      */
     @Bean(destroyMethod = "close")
     @DependsOn("daemonStorageLock")
-    DatasetLifecycle datasetLifecycle(
-            @Value("${arknet.rdf.storage:${user.home}/.arknet/rdf}") final Path storageDir,
+    DatasetLifecycle datasetLifecycle(@Value(STORAGE_DIR) final Path storageDir,
             final DisplayLocale displayLocale, final ServerVersion serverVersion) {
-        LockConflictReportingDatasetLifecycle store = new LockConflictReportingDatasetLifecycle(
-                KognioRdfResourceRepositoryFactory.persistentLifecycle(storageDir), storageDir,
-                KognioRdfResourceRepositoryFactory.DEFAULT_LOCK_CONFLICT);
-        MigrationBackup backup = new StorageFolderBackup(store.storageDir(), serverVersion.version());
-        SchemaMigrationSteps steps =
-                SchemaMigrationSteps.fromClasspath(ArknetMcpConfiguration.class.getClassLoader());
-        ShaclWriteGate currentRules = KognioRdfResourceRepositoryFactory.gate(displayLocale);
-        VersionedWriteFunnel migrationFunnel = new VersionedWriteFunnel(store, currentRules, ContentGraph.GRAPH_IRI,
-                VersionedWriteFunnel.DEFAULT_WRITE_CONFLICT);
-        new SchemaMigration(steps, migrationFunnel, currentRules, backup, Clock.systemUTC()).migrateAll(store);
-        return new SchemaStateRefusingDatasetLifecycle(store, steps, serverVersion.version(), Clock.systemUTC());
+        return StoreStartup.open(storageDir, displayLocale, serverVersion.version(), Clock.systemUTC());
     }
 
     // --- Shared beans ----------------------------------------------------------
@@ -222,17 +187,16 @@ public class ArknetMcpConfiguration {
     }
 
     /**
-     * Resolves each tool call's target project by looking the caller's anchor up in the registry
-     *. arknet-app is one shared server for every project on the machine, so there is no
-     * single project fixed at boot; the anchor arrives per call in the request header (see
+     * Resolves each tool call's target project by looking the caller's anchor up in the registry.
+     * arknet-app is one shared server for every project on the machine, so there is no single
+     * project fixed at boot; the anchor arrives per call in the request header (see
      * {@link AnchorHttpTransportConfiguration}) or as a tool parameter.
      *
-     * <p>This bean is where the model hexagons meet the project hexagon: it adapts the
-     * kernel's {@link ProjectResolver} port onto {@link ProjectService}'s {@code ResolveProject}
-     * in-port, so the model hexagons depend on the neutral port and never on {@code arknet-project} - see
-     * {@link RegisteredAnchorProjectResolver}. It takes no configuration at all, which is the
-     * point: {@code arknet.workspace.id}, the working-directory fallback and the git derivation
-     * they fed are gone, not made optional.</p>
+     * <p>This bean is where the other components meet the project registry: it adapts the
+     * {@link ProjectResolver} port onto {@link ProjectService}'s {@code ResolveProject} in-port, so
+     * they depend on the neutral port and never on {@code arknet-project} - see
+     * {@link RegisteredAnchorProjectResolver}. It takes no configuration at all: the registry is the
+     * one place an anchor resolves.</p>
      */
     @Bean
     ProjectResolver projectResolver(final ProjectService projectService) {
@@ -334,12 +298,8 @@ public class ArknetMcpConfiguration {
      * by looking it up in the registry; this adapter also treats the anchor as opaque and
      * looks it up, same as every other anchor-aware adapter. Wiring it without a separate
      * resolver is not an omission but intentional - this component answers the routing question
-     * and therefore cannot itself sit behind a routing answer.</p>
-     *
-     * <p>This bean implements the anchor registry resolver: every
-     * tool call routes through anchor lookup instead of directory derivation. The old
-     * workspace-based path has been removed; registry lookup is now the sole routing
-     * mechanism for all project-scoped tool calls.</p>
+     * and therefore cannot itself sit behind a routing answer. The resolver the other tools route
+     * on is {@link #projectResolver}.</p>
      */
     @Bean
     ProjectMcpTools projectMcpTools(final ProjectService service,
@@ -350,8 +310,12 @@ public class ArknetMcpConfiguration {
 
     // --- Store read path: generic query, model-shaped report -------------------
 
+    /**
+     * The namespace prefixes every type-agnostic read renders IRIs with: the store report, the
+     * handle resolution of the analysis and the analysis tools share this one bean.
+     */
     @Bean
-    Prefixes storeReportPrefixes() {
+    Prefixes prefixes() {
         return Prefixes.defaults();
     }
 
@@ -429,27 +393,35 @@ public class ArknetMcpConfiguration {
 
     /**
      * The build this daemon runs, as one string three places state (issue #194): the MCP
-     * {@code initialize} handshake, every backup dump's envelope, and the suffix on every failing
-     * tool call.
+     * {@code initialize} handshake ({@link #serverInfoVersion}), every backup dump's envelope, and
+     * the suffix on every failing tool call. All three take this bean, so an error suffix can never
+     * disagree with the version the client was handed at connect time.
      *
-     * <p>Read from {@code arknet.version}, the very property {@code application.properties}
-     * feeds into {@code spring.ai.mcp.server.version}, rather than derived here a second time -
-     * an error suffix that could disagree with the version the client was handed at connect time
-     * would be worse than no suffix at all. The build time comes from Spring Boot's
-     * {@link BuildProperties}, present only when {@code build-info.properties} was produced by the
-     * Maven build; without it the version degrades to {@link ServerVersion#UNKNOWN} and no build
-     * time is claimed.</p>
-     *
-     * <p>A blank value is treated as no value at all rather than passed on: Spring reads a
-     * present-but-empty {@code ARKNET_VERSION} env var as a real value, and a daemon that refused
-     * to start over an empty version string would fail far more expensively than it would inform.</p>
+     * <p>Read from {@code arknet.version}; a blank value becomes {@link ServerVersion#UNKNOWN}
+     * ({@link ServerVersion#of}). The build time comes from Spring Boot's {@link BuildProperties},
+     * present only when {@code build-info.properties} was produced by the Maven build; without it no
+     * build time is claimed.</p>
      */
     @Bean
     ServerVersion serverVersion(
             @Value("${arknet.version:" + ServerVersion.UNKNOWN + "}") final String version,
             final ObjectProvider<BuildProperties> buildProperties) {
-        return new ServerVersion(version.isBlank() ? ServerVersion.UNKNOWN : version,
+        return ServerVersion.of(version,
                 Optional.ofNullable(buildProperties.getIfAvailable()).map(BuildProperties::getTime));
+    }
+
+    /**
+     * Sets the {@code serverInfo} of the MCP {@code initialize} handshake from {@link #serverVersion},
+     * so the handshake reports the same version as the error stamp and the export envelope. Spring
+     * AI applies its server customizers after it has set the server info from
+     * {@code spring.ai.mcp.server.*}, which is why {@code application.properties} sets no
+     * {@code spring.ai.mcp.server.version}.
+     */
+    @Bean
+    McpServerCustomizer<McpServer.SyncSpecification<?>> serverInfoVersion(
+            @Value("${spring.ai.mcp.server.name:arknet}") final String serverName,
+            final ServerVersion serverVersion) {
+        return specification -> specification.serverInfo(serverName, serverVersion.version());
     }
 
     /**
@@ -479,8 +451,9 @@ public class ArknetMcpConfiguration {
     /**
      * The one backup tool ({@code project_export}), the project registry's second MCP adapter
      * class. Project-scoped only on request: by default it exports every project
-     * {@link ProjectService} (as its {@code ListProjects} in-port) reports as registered, in one call, and narrows to this call's own project - resolved through
-     * {@code projectResolver} like every other tool's - when the caller passes
+     * {@link ProjectService} (as its {@code ListProjects} in-port) reports as registered, in one
+     * call, and narrows to this call's own project - resolved through {@code projectResolver} like
+     * every other tool's - when the caller passes
      * {@code projectOnly=true}. {@code arknet.export.dir}/{@code arknet.export.host-dir} mirror
      * {@code arknet.report.dir}/{@code arknet.report.host-dir} for the same reason: on a
      * containerized daemon the export directory is a container-internal mount point the calling
@@ -498,7 +471,7 @@ public class ArknetMcpConfiguration {
 
     /**
      * The out-adapters of the model-analysis hexagon (ADR-54): both serve their out-port out of
-     * the very same {@link #storeReader}/{@link #storeReportPrefixes} beans the composition
+     * the very same {@link #storeReader}/{@link #prefixes} beans the composition
      * root's own type-agnostic tools use, rather than opening a second read path over the same
      * dataset. That the component reads every other context over its published language and
      * names no module of it is what makes it a bounded context of its own; the architecture

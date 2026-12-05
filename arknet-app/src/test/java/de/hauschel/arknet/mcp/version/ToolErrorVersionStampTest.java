@@ -104,7 +104,7 @@ class ToolErrorVersionStampTest {
                 .orElseThrow();
     }
 
-    /** Stands in for any of the seven hexagons' {@code *McpTools} beans. */
+    /** Stands in for the {@code *McpTools} bean of any component that offers tools. */
     public static final class Probe {
 
         @McpTool(name = "probe_fail", description = "Fails on purpose.")

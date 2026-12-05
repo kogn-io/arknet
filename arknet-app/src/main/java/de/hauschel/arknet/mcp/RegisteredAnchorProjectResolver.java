@@ -18,12 +18,10 @@ import de.hauschel.arknet.prj.domain.UnknownAnchorException;
  * The composition root's {@link ProjectResolver}: answers every tool call's routing question by
  * looking the caller's anchor up in the project registry.
  *
- * <p><strong>This class is the switch-over.</strong> Its predecessor derived a {@link ProjectId}
- * from the calling client's directory - {@code slug(basename(git-common-dir))} - and so mapped two
- * identically named directories in different places onto one dataset, mixing their data with
- * nothing to see at either call site. Nothing is computed here any more: the anchor
- * arrives opaque, is matched whole against what was registered, and either hits exactly one
- * project or fails. The collision is gone structurally, not by being made less likely.</p>
+ * <p><strong>Nothing is computed from the anchor.</strong> It arrives opaque, is matched whole
+ * against what was registered, and either hits exactly one project or fails. A {@code ProjectId}
+ * derived from the caller's directory would map two identically named directories in different
+ * places onto one dataset; a lookup cannot.</p>
  *
  * <p><strong>Where the bounded contexts meet.</strong> This is a composition-root class wiring the
  * neutral {@link ProjectResolver} port onto the project component's {@link ResolveProject} in-port
@@ -33,10 +31,9 @@ import de.hauschel.arknet.prj.domain.UnknownAnchorException;
  * That direction matters, because the project component is what answers the routing question and
  * therefore cannot itself sit behind an answer to it.</p>
  *
- * <p><strong>Deliberately uncached</strong>, unlike the git-based resolver it replaces. That one
- * cached because resolution spawned a {@code git} process per call, which is expensive enough to be
- * worth a staleness window; this one performs a local store read on a subject the registry indexes
- * directly. Caching it would buy little and cost correctness at the edge that matters most: a
+ * <p><strong>Deliberately uncached.</strong> Resolution is a local store read on a subject the
+ * registry indexes directly; a staleness window pays off only against a cost on the order of a
+ * process start. Caching it would buy little and cost correctness at the edge that matters most: a
  * project registered or adopted a moment ago must resolve on the very next call, or the remedy the
  * error message just named would appear not to work.</p>
  */
@@ -102,9 +99,9 @@ final class RegisteredAnchorProjectResolver implements ProjectResolver {
      * send an anchor would read as if the server had not received one, and it would look for a
      * transport fault instead of registering the project it is actually missing.
      *
-     * <p>The {@link AnchorType#PATH} above is not part of the lookup: an anchor's identity is its
-     * value alone (see {@code Anchor#equals}), so the type never influences which project is hit
-     * and is only a constructor requirement here.</p>
+     * <p>The {@link AnchorType#PATH} {@link #resolve} builds its lookup anchor with is not part of
+     * the lookup: an anchor's identity is its value alone (see {@code Anchor#equals}), so the type
+     * never influences which project is hit and is only a constructor requirement there.</p>
      */
     private static String unknownAnchorMessage(final String anchor) {
         return "No project is registered for anchor '" + anchor + "'. An unknown anchor is an error, "

@@ -246,7 +246,7 @@ running, Claude Code reports the MCP connection as failed.
 a second `docker compose up`, or a hand-rolled `stdio` MCP entry that launches
 the server as a local process all try to open the same storage root a second
 time. Each daemon takes an exclusive lock over the whole storage root at
-startup, before it opens any project's dataset, so a second instance now fails
+startup, before it migrates or opens any project's dataset, so a second instance fails
 immediately on its own start -- not just once a call happens to reach a
 project the first daemon already opened. This applies to every client that
 talks to arknet, including any custom subagent configuration you write
@@ -273,7 +273,7 @@ The version is the release tag or commit sha baked into the image
 (`ARKNET_VERSION`), falling back to the Maven version of the jar being run.
 A local Compose build reports `dev` unless `ARKNET_VERSION` is set; `scripts/rebuild-daemon.sh`
 sets it to the full commit sha plus `-local` (and `-dirty` for an unclean working tree).
-A daemon that answers `unknown` was started from a source tree that was never
+A daemon that answers `unknown` was started with an empty `ARKNET_VERSION` or from a source tree that was never
 packaged.
 
 ### Register your project

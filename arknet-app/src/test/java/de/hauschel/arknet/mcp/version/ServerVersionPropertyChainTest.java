@@ -5,21 +5,22 @@ package de.hauschel.arknet.mcp.version;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.Optional;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.core.env.Environment;
 
 /**
- * Pins the claim the whole of issue #194 rests on: the version the MCP handshake reports and the
- * version stamped onto a failed tool call come from <em>one</em> property, not from two
- * independently maintained ones.
+ * Pins the property chain behind the one {@link ServerVersion} the daemon names itself by (issue
+ * #194): the MCP handshake, the export envelope and the suffix on a failed tool call all take the
+ * {@link ServerVersion} bean, and that bean reads {@code arknet.version}.
  *
- * <p>The three consumers are wired in three different places - {@code application.properties} feeds
- * {@code spring.ai.mcp.server.version}, {@code ArknetMcpConfiguration} reads {@code arknet.version}
- * into {@link ServerVersion}, and the export envelope takes that bean. Nothing but this test says
- * they must agree, and the failure would be exactly the confusion the issue set out to remove: a
- * daemon that names one build at connect time and another when something goes wrong.</p>
+ * <p>The handshake is the consumer that could drift: Spring AI reads its own
+ * {@code spring.ai.mcp.server.version} property unless the composition root sets the server info
+ * from the bean. {@code application.properties} therefore sets no such property, and this test
+ * keeps it that way; {@code ActorHeaderEndToEndTest} checks what the running handshake reports.</p>
  *
  * <p>Loads only the real {@code application.properties} through
  * {@link ConfigDataApplicationContextInitializer} - no beans, no web server, no
@@ -31,13 +32,9 @@ class ServerVersionPropertyChainTest {
             new ApplicationContextRunner().withInitializer(new ConfigDataApplicationContextInitializer());
 
     @Test
-    void theHandshakeVersionIsTheSamePropertyTheErrorStampReads() {
-        contextRunner.run(context -> {
-            final Environment environment = context.getEnvironment();
-
-            assertThat(environment.getProperty("spring.ai.mcp.server.version"))
-                    .isEqualTo(environment.getProperty("arknet.version"));
-        });
+    void theHandshakeVersionIsNoSecondPropertyBesideArknetVersion() {
+        contextRunner.run(context ->
+                assertThat(context.getEnvironment().getProperty("spring.ai.mcp.server.version")).isNull());
     }
 
     /**
@@ -64,5 +61,21 @@ class ServerVersionPropertyChainTest {
     void anExplicitImageVersionOverridesTheBuildVersion() {
         contextRunner.withPropertyValues("ARKNET_VERSION=v9.9.9").run(context ->
                 assertThat(context.getEnvironment().getProperty("arknet.version")).isEqualTo("v9.9.9"));
+    }
+
+    /**
+     * A present but empty {@code ARKNET_VERSION} (a plain jar start with the variable set to
+     * nothing) is a value to Spring, so {@code arknet.version} comes out empty. The bean turns it
+     * into {@link ServerVersion#UNKNOWN}, and since every consumer takes the bean, none of them
+     * reports an empty version.
+     */
+    @Test
+    void anEmptyImageVersionIsReportedAsUnknown() {
+        contextRunner.withPropertyValues("ARKNET_VERSION=").run(context -> {
+            final String configured = context.getEnvironment().getProperty("arknet.version");
+
+            assertThat(configured).isEmpty();
+            assertThat(ServerVersion.of(configured, Optional.empty()).version()).isEqualTo(ServerVersion.UNKNOWN);
+        });
     }
 }
