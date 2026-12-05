@@ -46,32 +46,32 @@ class WriteResponseTest {
 
     @Test
     void rendersWhatLeftAndWhatJoinedAListField() {
-        String diff = WriteResponse.listFieldDiff("usesTerm", List.of("TERM-22", "TERM-3"),
-                List.of("TERM-3", "TERM-9"));
+        String diff = WriteResponse.listFieldDiff("maintainedLanguage", List.of("fr", "en"),
+                List.of("en", "de"));
 
-        assertEquals("usesTerm: removed TERM-22, added TERM-9", diff);
+        assertEquals("maintainedLanguage: removed fr, added de", diff);
     }
 
     @Test
     void namesOnlyTheSideThatChanged() {
-        assertEquals("usesTerm: added TERM-9",
-                WriteResponse.listFieldDiff("usesTerm", List.of(), List.of("TERM-9")));
-        assertEquals("usesTerm: removed TERM-9",
-                WriteResponse.listFieldDiff("usesTerm", List.of("TERM-9"), List.of()));
+        assertEquals("maintainedLanguage: added de",
+                WriteResponse.listFieldDiff("maintainedLanguage", List.of(), List.of("de")));
+        assertEquals("maintainedLanguage: removed de",
+                WriteResponse.listFieldDiff("maintainedLanguage", List.of("de"), List.of()));
     }
 
     /** An unchanged field costs no line - reordering it is not a change either. */
     @Test
     void staysSilentWhenTheFieldHoldsWhatItHeldBefore() {
-        assertEquals("", WriteResponse.listFieldDiff("usesTerm", List.of("TERM-3", "TERM-9"),
-                List.of("TERM-9", "TERM-3")));
+        assertEquals("", WriteResponse.listFieldDiff("maintainedLanguage", List.of("en", "de"),
+                List.of("de", "en")));
     }
 
-    /** A list field is a set of edges: a duplicate entry is not a change. */
+    /** A list field is a set: a duplicate entry is not a change. */
     @Test
     void treatsADuplicateEntryAsOneEntry() {
-        assertEquals("", WriteResponse.listFieldDiff("usesTerm", List.of("TERM-3"),
-                List.of("TERM-3", "TERM-3")));
+        assertEquals("", WriteResponse.listFieldDiff("maintainedLanguage", List.of("en"),
+                List.of("en", "en")));
     }
 
     @Test
@@ -79,6 +79,6 @@ class WriteResponseTest {
         assertThrows(NullPointerException.class, () -> WriteResponse.withProject(null,
                 new ResolvedProject(PROJECT, "en")));
         assertThrows(NullPointerException.class, () -> WriteResponse.withProject("BC-1", null));
-        assertThrows(NullPointerException.class, () -> WriteResponse.listFieldDiff("usesTerm", null, List.of()));
+        assertThrows(NullPointerException.class, () -> WriteResponse.listFieldDiff("maintainedLanguage", null, List.of()));
     }
 }
