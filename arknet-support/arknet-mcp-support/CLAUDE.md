@@ -43,12 +43,6 @@ Die zweite Port-Methode `ofProjectRegistration(String projectLabel)` ist kein So
 **Dateinamen.**
 `FileNameSanitizer` macht aus einem vom Client bestimmten Wert (Projekt-Label, `ProjectId`) ein dateisystemsicheres Pfadsegment; `uniqueSegment` haengt einen SHA-256-Auszug an, weil `sanitize` allein nicht injektiv ist. Genutzt von `project_export` (Projekt-Registry) und `store_overview` (`arknet-app`).
 
-**Antwortform der schreibenden Tools.**
-`WriteResponse` ist der gemeinsame Renderer der zwei Bestandteile, aus denen eine schreibende Tool-Antwort gebaut werden kann; genutzt wird er von den schreibenden `project_*`-Tools, `submit` antwortet ohne ihn und ohne Projektzeile. `withProject(body, project)` haengt die abschliessende Zeile `project: <name>` an (ein vergessener `projectAnchor` schreibt sonst unsichtbar ins Anker-Projekt der Sitzung), `listFieldDiff(field, before, after)` rendert die Diff-Zeile eines Wholesale-Listenfeldes (`maintainedLanguage: removed fr, added de`).
-Der Diff wird aus dem Zustand des Feldes vor und nach dem Write berechnet, nie aus dem Request: ein wholesale ersetztes Feld verliert, was der Aufrufer zu wiederholen vergass, und gerade das steht im Request nicht.
-Ein unveraendertes Feld liefert die leere Zeichenkette und kostet keine Zeile.
-Liegt zentral und nicht je Adapter, aus demselben Grund wie `StaleTranslationHint`: baute jeder In-Adapter seine Antwort selbst zusammen, saehe die Form in jedem anders aus, und ein Agent koennte sie nicht einmal lernen.
-
 **Tool-Parameter-Texte.**
 `ToolParameterDescriptions` traegt die kurzen `@McpToolParam`-Beschreibungstexte fuer `projectAnchor`, `language` und `displayLocale` -- der querschnittliche Teil des Tool-Schemas jedes `*-adapter-mcp`-Moduls.
 Sie sind bewusst kurz und sagen nur, *wann* ein Aufrufer den Parameter setzt; die ausfuehrliche Erklaerung (`projectAnchor` als Override des `X-Arknet-Project-Anchor`-Headers, der Projekt-Default als Rueckfall von `language` und `displayLocale`) steht einmal in `arknet-app`s `spring.ai.mcp.server.instructions`, die volle `displayLocale`-Fallback-Kette am `DisplayLocale#select` des Kernels.
