@@ -138,7 +138,11 @@ final class AdrCardMapper {
      * text, which {@link #card} checks first: a gap in the positions of its consequences or options,
      * more than one chosen option, a relation to itself, or a status {@code Superseded} without
      * {@code supersededBy} (or the other way round). The reason names the first rule the record
-     * breaks, in the order and the words {@code adr_check} uses.
+     * breaks; for the rules both check, it uses the order and the words of {@code adr_check}.
+     * {@code adr_check} has rules this method lacks (a position that is not an integer, a considered
+     * option with a blank name or rationale) and drops a child without position, type or text before
+     * it checks positions, where this method counts the missing position as a gap -- so the two can
+     * leave out different records.
      */
     private static void requireReadable(final RenderedResource adr, final String status,
             final List<RenderedValue.Child> consequences, final List<RenderedValue.Child> options) {
