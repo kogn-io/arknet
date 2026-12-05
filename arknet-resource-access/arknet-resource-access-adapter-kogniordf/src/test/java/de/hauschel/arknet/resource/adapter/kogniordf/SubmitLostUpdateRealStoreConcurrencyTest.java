@@ -19,7 +19,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import de.hauschel.arknet.persistence.ArknetVocabulary;
-import de.hauschel.arknet.persistence.ArkarchVocabulary;
 import de.hauschel.arknet.persistence.ArkdddVocabulary;
 import de.hauschel.arknet.persistence.ArkactVocabulary;
 import de.hauschel.arknet.persistence.ArkreqVocabulary;
@@ -39,8 +38,6 @@ class SubmitLostUpdateRealStoreConcurrencyTest {
     private static final String DE = "de";
     private static final String DCT_TITLE = "http://purl.org/dc/terms/title";
     private static final String SKOS_PREF_LABEL = "http://www.w3.org/2004/02/skos/core#prefLabel";
-    /** No vocabulary constant names {@code arknet:description}; the actor and role field it is. */
-    private static final String DESCRIPTION = ArkarchVocabulary.NAME.replace("#name", "#description");
 
     @TempDir
     Path storageRoot;
@@ -64,13 +61,13 @@ class SubmitLostUpdateRealStoreConcurrencyTest {
 
         // when
         SubmitRace.Outcome outcome = race.race(PausingBatch.Read.SLICE, actor,
-                document().update(actor, Node.fields().with(ArkarchVocabulary.NAME, text("Lead architect", EN))),
-                document().update(actor, Node.fields().with(DESCRIPTION, text("Designs the system.", EN))));
+                document().update(actor, Node.fields().with(ArknetVocabulary.NAME, text("Lead architect", EN))),
+                document().update(actor, Node.fields().with(ArknetVocabulary.DESCRIPTION, text("Designs the system.", EN))));
         outcome.racerResult();
 
         // then
-        assertEquals(Set.of("Lead architect@en"), race.values(actor, ArkarchVocabulary.NAME));
-        assertEquals(Set.of("Designs the system.@en"), race.values(actor, DESCRIPTION));
+        assertEquals(Set.of("Lead architect@en"), race.values(actor, ArknetVocabulary.NAME));
+        assertEquals(Set.of("Designs the system.@en"), race.values(actor, ArknetVocabulary.DESCRIPTION));
         assertEquals(2, outcome.runs(), "the lost commit runs the document once more");
     }
 
@@ -78,19 +75,19 @@ class SubmitLostUpdateRealStoreConcurrencyTest {
     void aGermanNameAndAnEnglishDescriptionWrittenByTwoRacersLoseNoLanguage() throws Exception {
         // given
         String actor = race.created(document().create(Node.typed(ArkactVocabulary.HUMAN_ACTOR_TYPE)
-                .with(ArkarchVocabulary.NAME, text("Case worker", EN))
-                .with(DESCRIPTION, text("Handles applications.", EN))));
+                .with(ArknetVocabulary.NAME, text("Case worker", EN))
+                .with(ArknetVocabulary.DESCRIPTION, text("Handles applications.", EN))));
 
         // when
         SubmitRace.Outcome outcome = race.race(PausingBatch.Read.SLICE, actor,
-                document().update(actor, Node.fields().with(ArkarchVocabulary.NAME, text("Antragsbearbeiter", DE))),
+                document().update(actor, Node.fields().with(ArknetVocabulary.NAME, text("Antragsbearbeiter", DE))),
                 document().update(actor, Node.fields()
-                        .with(DESCRIPTION, text("Handles incoming applications in the back office.", EN))));
+                        .with(ArknetVocabulary.DESCRIPTION, text("Handles incoming applications in the back office.", EN))));
         outcome.racerResult();
 
         // then
-        assertEquals(Set.of("Antragsbearbeiter@de", "Case worker@en"), race.values(actor, ArkarchVocabulary.NAME));
-        assertEquals(Set.of("Handles incoming applications in the back office.@en"), race.values(actor, DESCRIPTION));
+        assertEquals(Set.of("Antragsbearbeiter@de", "Case worker@en"), race.values(actor, ArknetVocabulary.NAME));
+        assertEquals(Set.of("Handles incoming applications in the back office.@en"), race.values(actor, ArknetVocabulary.DESCRIPTION));
         assertEquals(2, outcome.runs(), "the lost commit runs the document once more");
     }
 
@@ -102,13 +99,13 @@ class SubmitLostUpdateRealStoreConcurrencyTest {
         // when
         SubmitRace.Outcome outcome = race.race(PausingBatch.Read.SLICE, role,
                 document().update(role, Node.fields()
-                        .with(ArkarchVocabulary.NAME, text("Senior Requirements Engineer", EN))),
-                document().update(role, Node.fields().with(DESCRIPTION, text("Elicits requirements.", EN))));
+                        .with(ArknetVocabulary.NAME, text("Senior Requirements Engineer", EN))),
+                document().update(role, Node.fields().with(ArknetVocabulary.DESCRIPTION, text("Elicits requirements.", EN))));
         outcome.racerResult();
 
         // then
-        assertEquals(Set.of("Senior Requirements Engineer@en"), race.values(role, ArkarchVocabulary.NAME));
-        assertEquals(Set.of("Elicits requirements.@en"), race.values(role, DESCRIPTION));
+        assertEquals(Set.of("Senior Requirements Engineer@en"), race.values(role, ArknetVocabulary.NAME));
+        assertEquals(Set.of("Elicits requirements.@en"), race.values(role, ArknetVocabulary.DESCRIPTION));
         assertEquals(2, outcome.runs(), "the lost commit runs the document once more");
     }
 
@@ -162,13 +159,13 @@ class SubmitLostUpdateRealStoreConcurrencyTest {
 
         // when
         SubmitRace.Outcome outcome = race.race(PausingBatch.Read.SLICE, context,
-                document().update(context, Node.fields().with(ArkarchVocabulary.NAME, text("Invoicing", EN))),
+                document().update(context, Node.fields().with(ArknetVocabulary.NAME, text("Invoicing", EN))),
                 document().update(context, Node.fields()
                         .with(ArkdddVocabulary.DOMAIN_VISION, text("Bills every order once.", EN))));
         outcome.racerResult();
 
         // then
-        assertEquals(Set.of("Invoicing@en"), race.values(context, ArkarchVocabulary.NAME));
+        assertEquals(Set.of("Invoicing@en"), race.values(context, ArknetVocabulary.NAME));
         assertEquals(Set.of("Bills every order once.@en"), race.values(context, ArkdddVocabulary.DOMAIN_VISION));
         assertEquals(2, outcome.runs(), "the lost commit runs the document once more");
     }
@@ -207,18 +204,18 @@ class SubmitLostUpdateRealStoreConcurrencyTest {
 
     private static Document actor(final String name) {
         return document().create(Node.typed(ArkactVocabulary.HUMAN_ACTOR_TYPE)
-                .with(ArkarchVocabulary.NAME, text(name, EN)));
+                .with(ArknetVocabulary.NAME, text(name, EN)));
     }
 
     private static Document role(final String actor, final String name) {
         return document().create(Node.typed(ArkactVocabulary.ROLE_TYPE)
-                .with(ArkarchVocabulary.NAME, text(name, EN))
+                .with(ArknetVocabulary.NAME, text(name, EN))
                 .with(ArkactVocabulary.FILLED_BY, iri(actor)));
     }
 
     private static Document boundedContext(final String name) {
         return document().create(Node.typed(ArkdddVocabulary.BOUNDED_CONTEXT_TYPE)
-                .with(ArkarchVocabulary.NAME, text(name, EN))
+                .with(ArknetVocabulary.NAME, text(name, EN))
                 .with(ArkdddVocabulary.DOMAIN_VISION, text("Keeps " + name + " consistent.", EN)));
     }
 

@@ -813,7 +813,7 @@ final class HtmlReportRenderer {
                 consequences);
         final Map<Integer, List<SubResource>> consideredOptions = new LinkedHashMap<>();
         collectPositioned(card, bySubject, CONSIDERED_OPTION_EDGE, ArknetVocabulary.POSITION, OPTION_RATIONALE,
-                ArkarchVocabulary.NAME, consideredOptions);
+                ArknetVocabulary.NAME, consideredOptions);
         final Map<String, Map<Integer, SubResource>> bullets = new LinkedHashMap<>();
         bullets.put(CardLabels.EXTENSIONS, unambiguous(extensions));
         bullets.put(CardLabels.ACCEPTANCE_CRITERIA, unambiguous(acceptanceCriteria));

@@ -41,24 +41,8 @@ public final class ArkarchVocabulary {
 
     private static final String NAMESPACE = "https://w3id.org/arknet/architecture#";
 
-    /**
-     * {@code https://w3id.org/arknet/core#} - the generic core namespace {@link #NAME} below borrows
-     * from (the position of a consequence or considered option is the shared
-     * {@link ArknetVocabulary#POSITION}), the same cross-namespace-constant precedent
-     * {@link ArkreqVocabulary#CONSTRAINED_BY} already sets for a single predicate this module's
-     * write/read pair both need named once.
-     */
-    private static final String CORE_NAMESPACE = "https://w3id.org/arknet/core#";
-
     /** {@code arkarch:ADR} - the type of an architecture decision record. */
     public static final String ADR_TYPE = NAMESPACE + "ADR";
-
-    /**
-     * {@code arknet:name} - an ADR's own decision name, and (kogn-io/arknet#357) a
-     * {@link #CONSIDERED_OPTION_TYPE_CLASS}'s short option name.
-     */
-    public static final String NAME = CORE_NAMESPACE + "name";
-
 
     /** {@code arkarch:context} - ADR -&gt; why the decision was necessary. */
     public static final String ADR_CONTEXT = NAMESPACE + "context";

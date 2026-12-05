@@ -168,7 +168,7 @@ public final class KognioRdfDecisionRecords implements DecisionRecords {
         if (status == null) {
             return skip(skipped, code, "unrecognised or missing arkarch:status");
         }
-        final Optional<String> name = selected(resource, ArkarchVocabulary.NAME, locale);
+        final Optional<String> name = selected(resource, ArknetVocabulary.NAME, locale);
         final Optional<String> context = selected(resource, ArkarchVocabulary.ADR_CONTEXT, locale);
         final Optional<String> decision = selected(resource, ArkarchVocabulary.ADR_DECISION, locale);
         if (name.isEmpty() || context.isEmpty() || decision.isEmpty()
@@ -262,7 +262,7 @@ public final class KognioRdfDecisionRecords implements DecisionRecords {
                 continue;
             }
             final int position = Integer.parseInt(positions.get(0));
-            final Optional<String> name = selected(child, ArkarchVocabulary.NAME, locale);
+            final Optional<String> name = selected(child, ArknetVocabulary.NAME, locale);
             final Optional<String> rationale = selected(child, ArkarchVocabulary.OPTION_RATIONALE, locale);
             if (name.isPresent() && rationale.isPresent()) {
                 options.add(new DecisionRecord.ConsideredOption(position, name.get(), rationale.get(),

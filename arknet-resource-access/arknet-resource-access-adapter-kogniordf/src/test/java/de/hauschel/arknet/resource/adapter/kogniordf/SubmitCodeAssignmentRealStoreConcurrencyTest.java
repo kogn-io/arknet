@@ -23,7 +23,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import de.hauschel.arknet.persistence.ArknetVocabulary;
-import de.hauschel.arknet.persistence.ArkarchVocabulary;
 import de.hauschel.arknet.persistence.ArkdddVocabulary;
 import de.hauschel.arknet.persistence.ArkactVocabulary;
 import de.hauschel.arknet.persistence.ArkreqVocabulary;
@@ -67,7 +66,7 @@ class SubmitCodeAssignmentRealStoreConcurrencyTest {
                         (actor, label) -> role(actor, label)),
                 new CodedType("BC-", fixture -> null, (neighbour, label) -> document().create(
                         Node.typed(ArkdddVocabulary.BOUNDED_CONTEXT_TYPE)
-                                .with(ArkarchVocabulary.NAME, text(label, EN))
+                                .with(ArknetVocabulary.NAME, text(label, EN))
                                 .with(ArkdddVocabulary.DOMAIN_VISION, text("Keeps " + label + ".", EN)))),
                 new CodedType("TERM-", fixture -> null, (neighbour, label) -> document().create(
                         Node.typed(ArkreqVocabulary.CONCEPT_TYPE)
@@ -112,12 +111,12 @@ class SubmitCodeAssignmentRealStoreConcurrencyTest {
 
     private static Document actor(final String name) {
         return document().create(Node.typed(ArkactVocabulary.HUMAN_ACTOR_TYPE)
-                .with(ArkarchVocabulary.NAME, text(name, EN)));
+                .with(ArknetVocabulary.NAME, text(name, EN)));
     }
 
     private static Document role(final String actor, final String name) {
         return document().create(Node.typed(ArkactVocabulary.ROLE_TYPE)
-                .with(ArkarchVocabulary.NAME, text(name, EN))
+                .with(ArknetVocabulary.NAME, text(name, EN))
                 .with(ArkactVocabulary.FILLED_BY, iri(actor)));
     }
 

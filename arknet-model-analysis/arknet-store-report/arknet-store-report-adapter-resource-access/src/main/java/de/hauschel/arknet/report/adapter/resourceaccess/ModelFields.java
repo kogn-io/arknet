@@ -22,7 +22,7 @@ final class ModelFields {
 
     static final String TITLE = ArkreqVocabulary.TITLE;
     static final String DESCRIPTION = ArkreqVocabulary.DESCRIPTION;
-    static final String NAME = ArkarchVocabulary.NAME;
+    static final String NAME = ArknetVocabulary.NAME;
     static final String CORE_DESCRIPTION = ArknetVocabulary.DESCRIPTION;
 
     static final String PREF_LABEL = ArkreqVocabulary.PREF_LABEL;
