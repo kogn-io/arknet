@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Fred Hauschel
 
-package de.hauschel.arknet.mcpsupport;
+package de.hauschel.arknet.prj.adapter.mcp;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -12,6 +12,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import de.hauschel.arknet.kernel.ProjectId;
+import de.hauschel.arknet.mcpsupport.ResolvedProject;
 
 /**
  * Pins the two answer shapes the project registry's writing tools compose from: the closing

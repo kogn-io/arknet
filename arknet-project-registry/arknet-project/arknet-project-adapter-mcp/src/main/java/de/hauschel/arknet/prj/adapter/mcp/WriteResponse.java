@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Fred Hauschel
 
-package de.hauschel.arknet.mcpsupport;
+package de.hauschel.arknet.prj.adapter.mcp;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -10,15 +10,18 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
+import de.hauschel.arknet.mcpsupport.ResolvedProject;
+import de.hauschel.arknet.mcpsupport.StaleTranslationHint;
+
 /**
  * The shapes a writing MCP tool's answer can be built from: the closing project line and the
  * per-list-field diff line.
  *
- * <p><strong>Why one place.</strong> Each shape has to read the same in every driving adapter that
- * uses it, or an agent cannot learn it once. This class is to the answer what {@link
- * StaleTranslationHint} is to the translation signal, and sits beside it for the same reason: a
- * helper of the driving adapters, which no {@code *-core} names and which therefore belongs in
- * their support module rather than in the shared kernel.</p>
+ * <p><strong>Why here.</strong> The project registry's writing tools are the only callers, so
+ * the shapes live beside them in this adapter. Should a second driving adapter need the same
+ * answer, it moves to the support module of the driving adapters, next to {@link
+ * StaleTranslationHint}: each shape has to read the same in every adapter that uses it, or an
+ * agent cannot learn it once.</p>
  *
  * <p><strong>The project line (kogn-io/arknet#597).</strong> A tool call whose
  * {@code projectAnchor} was forgotten falls back to the anchor the transport carried and writes
@@ -34,7 +37,7 @@ import java.util.Set;
  * never from the request: the request only says what was asked for, and what actually left or
  * joined the field is the thing that was invisible.</p>
  */
-public final class WriteResponse {
+final class WriteResponse {
 
     /** Separates the project line from the body, so it reads as a trailer rather than as content. */
     private static final String PROJECT_SEPARATOR = "\n\n";
@@ -50,7 +53,7 @@ public final class WriteResponse {
      * @param project the project this call resolved to, never {@code null}
      * @return {@code body}, followed by a blank line and {@code project: <name>}
      */
-    public static String withProject(final String body, final ResolvedProject project) {
+    static String withProject(final String body, final ResolvedProject project) {
         Objects.requireNonNull(body, "body");
         Objects.requireNonNull(project, "project");
         return body.isEmpty()
@@ -74,7 +77,7 @@ public final class WriteResponse {
      * @param after  the entries it holds after it, never {@code null}
      * @return the diff line, or an empty string if nothing changed
      */
-    public static String listFieldDiff(final String field, final Collection<String> before,
+    static String listFieldDiff(final String field, final Collection<String> before,
             final Collection<String> after) {
         Objects.requireNonNull(field, "field");
         Objects.requireNonNull(before, "before");

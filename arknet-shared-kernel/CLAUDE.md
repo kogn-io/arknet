@@ -45,7 +45,7 @@ Ein Begriff kommt nur hinein, wenn mindestens zwei Kontexte ihn tragen -- notwen
 Die Aufnahme ist je Begriff eine Entscheidung, und weil eine Entscheidung je Begriff kein Praedikat ueber Class-Files ist, steht sie als Liste im Test: `DependencyRulesTest` (arknet-architecture-tests, Regel 12) zaehlt die zwoelf zugelassenen Typen namentlich auf, sodass ein neuer Typ im Kernel-Package den Test rot faerbt und nur gruen wird, wenn jemand seinen Namen dort eintraegt.
 Regel 11 haelt die Gegenrichtung: kein `*-core` haengt am Support-Modul der Werkzeugadapter.
 
-Die Mechanik der Werkzeugadapter liegt nicht hier, sondern in `arknet-mcp-support` (ADR-56): Anker-Aufloesung (`ProjectResolver`/`ResolvedProject`/`UnresolvedProjectAnchorException`), das Uebersetzungs-Signal (`StaleTranslationHint`/`FieldLanguageLookup`), die Antwortformen der schreibenden Tools (`WriteResponse`) und die geteilten Tool-Parameter-Texte (`ToolParameterDescriptions`).
+Die Mechanik der Werkzeugadapter liegt nicht hier, sondern in `arknet-mcp-support` (ADR-56): Anker-Aufloesung (`ProjectResolver`/`ResolvedProject`/`UnresolvedProjectAnchorException`), das Uebersetzungs-Signal (`StaleTranslationHint`/`FieldLanguageLookup`) und die geteilten Tool-Parameter-Texte (`ToolParameterDescriptions`).
 Kein Kern nennt einen dieser Typen; ihre Aufrufer sind die treibenden MCP-Adapter und der Composition Root.
 
 `LocalizedLiteral` bleibt dagegen hier, obwohl es nur von Out-Adaptern und dem Support-Modul gelesen und geschrieben wird: `DisplayLocale#select(Collection<LocalizedLiteral>)` fuehrt den Kandidatentyp in seiner eigenen Signatur, und `DisplayLocale` ist ein Kernel-Begriff (jeder `*-core` nimmt es als Parameter seiner Out-Ports entgegen).
