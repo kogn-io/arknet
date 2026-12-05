@@ -55,12 +55,12 @@
              die der Modulschnitt NICHT erzwingen kann (#60). Kein BOM-Artefakt vorhanden,
              daher hier gepinnt. -->
         <archunit.version>1.5.1</archunit.version>
-        <!-- Spring AI 2.0 ist die Tech-Linie fuer arknets MCP-Layer.
+        <!-- Spring AI 2.1 ist die Tech-Linie fuer arknets MCP-Layer.
              Die Spring-AI-BOM managed den kompletten MCP-Stack transitiv (u.a. mcp-core 2.0.0),
              deshalb wird die MCP-SDK-Version hier NICHT mehr separat gepinnt (loest #27:
              frueher pinnte arknet mcp-core auf 1.1.0 -> Doppelversion im Reaktor). -->
         <spring-ai.version>2.1.0</spring-ai.version>
-        <!-- Spring Boot 4.1 = Baseline von Spring AI 2.0 (arknet-app Composition Root). -->
+        <!-- Spring Boot fuer die arknet-app Composition Root, passend zur Spring-AI-Linie. -->
         <spring-boot.version>4.2.0</spring-boot.version>
         <!-- kognio-rdf (io.kogn.rdf): embeddable RDF-Substrat hinter den Out-Ports.
              OSS auf github.com/kogn-io/rdf-core; kein BOM-Artefakt -> Version hier gepinnt.
@@ -186,7 +186,7 @@
                 <version>${archunit.version}</version>
                 <scope>test</scope>
             </dependency>
-            <!-- Spring AI 2.0 BOM: managed einheitliche Versionen fuer den Spring-AI-MCP-Stack
+            <!-- Spring AI BOM: managed einheitliche Versionen fuer den Spring-AI-MCP-Stack
                  (u.a. spring-ai-mcp-annotations). -->
             <dependency>
                 <groupId>org.springframework.ai</groupId>

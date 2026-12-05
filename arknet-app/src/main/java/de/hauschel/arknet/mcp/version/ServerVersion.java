@@ -12,8 +12,7 @@ import java.util.Optional;
  *
  * <p>One shared daemon serves every project on the machine and is started by hand, so "which
  * build am I calling?" is a question no caller could answer without knowing how the daemon was
- * started - it used to take {@code docker ps} and an image timestamp compared against a merge
- * date. This value object is the single answer three places give: the MCP {@code initialize}
+ * started ({@code docker ps} plus an image timestamp compared against a merge date). This value object is the single answer three places give: the MCP {@code initialize}
  * handshake (its {@code serverInfo}, which every client sees), the export envelope
  * of {@code project_export}, and the suffix stamped onto every failing tool call
  * ({@link ToolErrorVersionStamp}).</p>

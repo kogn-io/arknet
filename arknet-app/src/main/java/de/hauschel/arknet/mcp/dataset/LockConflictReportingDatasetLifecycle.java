@@ -35,15 +35,15 @@ import io.kogn.rdf.dataset.hosting.DatasetShutdownOutcome;
  *
  * <p><strong>Why this exists.</strong> arknet's shared {@link DatasetLifecycle} bean is meant to
  * be the <em>only</em> one opening its storage directory; every consumer acquires datasets through
- * it (see {@code ArknetMcpConfiguration#datasetLifecycle}). That invariant can still be broken from
+ * it (see {@link StoreStartup#open}). That invariant can still be broken from
  * outside this process - someone starts a second daemon instance against the same
  * {@code arknet.rdf.storage} directory, or hand-writes a {@code stdio}-type MCP entry that spawns
  * arknet as a local subprocess instead of pointing at the one running daemon's HTTP endpoint. When
  * that happens, the kognio-rdf {@code DatasetLifecycle} implementation's {@code acquire} fails
  * with a {@code DatasetStoreLockedException} as soon as it touches the same {@link DatasetId} - a
  * message that names a storage-level fact, not the arknet-level cause and its remedy. This
- * decorator is the one place that failure is translated, right where the shared lifecycle bean is
- * built.</p>
+ * decorator is the one place that failure is translated, applied where {@link StoreStartup} builds
+ * the shared lifecycle.</p>
  *
  * <p><strong>Why an injected predicate, not a catch by type.</strong> The composition root
  * deliberately does not know which store sits behind {@link DatasetLifecycle} (see
