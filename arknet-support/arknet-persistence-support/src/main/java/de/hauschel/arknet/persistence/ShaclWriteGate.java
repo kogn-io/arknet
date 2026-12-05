@@ -14,7 +14,6 @@ import io.kogn.rdf.shacl.ShaclValidation;
 import io.kogn.rdf.shacl.Severity;
 import io.kogn.rdf.shacl.ValidationOptions;
 import io.kogn.rdf.terms.Graph;
-import io.kogn.rdf.terms.IRI;
 import io.kogn.rdf.terms.RDF;
 import io.kogn.rdf.terms.RDFTerm;
 import io.kogn.rdf.terms.ReadableGraph;
@@ -94,7 +93,6 @@ public final class ShaclWriteGate {
         this.options = Objects.requireNonNull(options, "options");
         this.displayLocale = Objects.requireNonNull(displayLocale, "displayLocale");
     }
-
 
     /**
      * Validates the candidate graph against the SHACL shapes and rejects it if it does not
