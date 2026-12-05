@@ -111,9 +111,9 @@ final class KognioRdfResourceRepository implements ResourceRepository {
         @Override
         public void create(final IRI subject, final String code, final ReadableGraph slice,
                 final ReadableGraph context) {
-            batch.create(subject.getIRIString(), code, context,
+            batch.create(subject.getIRIString(), code, context, new VersionedWriteFunnel.CreateSignals(
                     () -> new SubmitConflictException(subject.getIRIString() + " exists already", null),
-                    () -> new SubmitConflictException("the code " + code + " was taken concurrently", null),
+                    () -> new SubmitConflictException("the code " + code + " was taken concurrently", null)),
                     (tx, current) -> slice);
         }
 

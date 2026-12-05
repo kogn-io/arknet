@@ -43,7 +43,6 @@ import io.kogn.rdf.terms.SimpleRdf;
 import io.kogn.rdf.terms.Triple;
 import io.kogn.rdf.terms.vocab.VocabDct;
 import io.kogn.rdf.terms.vocab.VocabRdf;
-import io.kogn.rdf.versioning.HistoryEntry;
 
 /**
  * The schema migration against a real store, with the fixture steps of the test classpath
@@ -112,10 +111,10 @@ class SchemaMigrationRealStoreTest {
         assertTrue(content.contains(A + " " + VocabRdf.TYPE.getIRIString() + " " + NS + "Thing"), content::toString);
         assertTrue(content.contains(A + " " + NS + "title t-FIX-1"), content::toString);
         assertFalse(content.stream().anyMatch(line -> line.contains(OLD)), content::toString);
-        List<HistoryEntry> history = funnel.history(PROJECT, A);
+        List<VersionEntry> history = history(A);
         assertEquals(2, history.size());
-        assertEquals("schema migration: " + RENAME + ", " + STATUS, history.get(1).comment().orElseThrow());
-        assertEquals(1, funnel.history(PROJECT, B).size(), "an unchanged resource gets no history entry");
+        assertEquals("schema migration: " + RENAME + ", " + STATUS, history.get(1).comment());
+        assertEquals(1, history(B).size(), "an unchanged resource gets no history entry");
         assertEquals(Set.of(RETIRED, RENAME, STATUS), applied(PROJECT));
         assertEquals(List.of(PROJECT.value() + " " + RENAME + "," + STATUS), backups);
 
@@ -124,7 +123,7 @@ class SchemaMigrationRealStoreTest {
 
         // then - nothing happens
         assertEquals(SchemaMigrationReport.Outcome.NOT_NEEDED, second.outcome());
-        assertEquals(2, funnel.history(PROJECT, A).size());
+        assertEquals(2, history(A).size());
         assertEquals(1, backups.size(), "a dataset with no step due is not backed up");
     }
 
@@ -141,7 +140,7 @@ class SchemaMigrationRealStoreTest {
         assertTrue(report.violations().get(0).startsWith("FIX-1 <" + A + ">: focusNode=" + A),
                 report.violations()::toString);
         assertTrue(content(PROJECT).contains(A + " " + NS + "status draft"));
-        assertEquals(2, funnel.history(PROJECT, A).size(), "carried over past the gate, still published");
+        assertEquals(2, history(A).size(), "carried over past the gate, still published");
     }
 
     @Test
@@ -175,7 +174,7 @@ class SchemaMigrationRealStoreTest {
         assertTrue(report.failure().contains("broken step"), report.failure());
         assertEquals(before, content(PROJECT));
         assertEquals(Set.of(RETIRED), applied(PROJECT));
-        assertEquals(1, funnel.history(PROJECT, A).size());
+        assertEquals(1, history(A).size());
     }
 
     @Test
@@ -208,7 +207,44 @@ class SchemaMigrationRealStoreTest {
         assertEquals(Set.of(), triples(PROJECT, elsewhere));
         assertEquals(before, content(PROJECT));
         assertEquals(Set.of(RETIRED), applied(PROJECT));
-        assertEquals(1, funnel.history(PROJECT, A).size());
+        assertEquals(1, history(A).size());
+    }
+
+    @Test
+    void aStepWritingTheContentGraphThroughTheTransactionIsRefusedAndOtherGraphsStillWork() {
+        // given - a step that writes another graph, then tries the content graph through the transaction
+        String elsewhere = "https://example.org/fixture-elsewhere";
+        seed(PROJECT, A, OLD + "Thing", OLD + "title", "FIX-1", "draft");
+        Set<String> before = content(PROJECT);
+        Graph sneaked = rdf.createGraph();
+        sneaked.add(rdf.createIRI(A), rdf.createIRI(NS + "title"), rdf.createLiteral("sneaked"));
+        IRI contentGraph = rdf.createIRI(ContentGraph.GRAPH_IRI);
+        List<String> refused = new java.util.ArrayList<>();
+        SchemaMigrationStep writing = step("0003-fixture-content-write", work -> {
+            Graph moved = rdf.createGraph();
+            moved.add(rdf.createIRI("urn:fixture:new"), rdf.createIRI("urn:fixture:p"), rdf.createLiteral("moved"));
+            work.tx().add(rdf.createIRI(elsewhere), moved);
+            for (Runnable write : List.<Runnable>of(() -> work.tx().add(contentGraph, sneaked),
+                    () -> work.tx().remove(contentGraph, sneaked), () -> work.tx().clear(contentGraph),
+                    () -> work.tx().update("CLEAR GRAPH <" + ContentGraph.GRAPH_IRI + ">"))) {
+                try {
+                    write.run();
+                } catch (IllegalStateException e) {
+                    refused.add(e.getMessage());
+                }
+            }
+        });
+
+        // when
+        SchemaMigrationReport report = migration(SchemaMigrationSteps.of(List.of(writing), List.of(RETIRED)))
+                .migrate(lifecycle, PROJECT);
+
+        // then - every content-graph write was refused, the write to the other graph landed
+        assertEquals(SchemaMigrationReport.Outcome.MIGRATED, report.outcome(), String.valueOf(report.failure()));
+        assertEquals(4, refused.size(), refused::toString);
+        assertTrue(refused.get(0).contains(ContentGraph.GRAPH_IRI), refused.get(0));
+        assertEquals(before, content(PROJECT));
+        assertEquals(Set.of("urn:fixture:new urn:fixture:p moved"), triples(PROJECT, elsewhere));
     }
 
     @Test
@@ -476,6 +512,10 @@ class SchemaMigrationRealStoreTest {
                 return null;
             });
         }
+    }
+
+    private List<VersionEntry> history(String subject) {
+        return new StoreReader(lifecycle).history(new ProjectId(PROJECT.value()), subject);
     }
 
     private Set<String> applied(DatasetId dataset) {

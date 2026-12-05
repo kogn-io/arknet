@@ -21,7 +21,9 @@ import io.kogn.rdf.terms.Graph;
  * as a whole. After the last step the migration compares the copy with the stored content graph and
  * publishes every resource whose slice changed. A step that reshapes the whole dataset - one that
  * reads graphs outside the content graph and clears them - gets the dataset's transaction through
- * {@link Work#tx()}; it must not write the content graph through it, the migration does that.</p>
+ * {@link Work#tx()}. That transaction refuses a write to the content graph and every SPARQL update
+ * with an {@link IllegalStateException}: the content graph changes only through the working copy,
+ * and the migration publishes it.</p>
  *
  * <p>A step should do nothing on data already in its target form, so a dataset restored from a
  * backup or copied in can run it again without harm.</p>

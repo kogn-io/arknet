@@ -18,11 +18,11 @@ import io.kogn.rdf.terms.ReadableGraph;
  * for the rest of the transaction.
  *
  * <p>{@code N} defaults to two via the two-argument constructor, the number of in-transaction
- * existence guards {@code VersionedWriteFunnel#create}/{@code #createIfAbsent} issue when a business code
+ * existence guards a create in {@code VersionedWriteFunnel#writeAll} issues when a business code
  * is checked - the subject-identity guard first, then (only reached once that one passed) the
  * business-code uniqueness guard. Pausing right after the second one therefore suspends a caller
  * at the exact point where it has decided "this code is free" but has written nothing yet. A
- * write path with only the identity guard (e.g. {@code createIfAbsent} called with a {@code null}
+ * write path with only the identity guard (e.g. a create called with a {@code null}
  * business code) instead wants the three-argument constructor with {@code guardCount = 1}.
  * Releasing two callers held there at once is what makes an overlapping-write conflict reproduce
  * deterministically rather than by luck: every guard the write path issues passes before either
@@ -61,7 +61,7 @@ public final class GuardSyncTx implements DatasetTx {
      * @param delegate               the real transaction every call is forwarded to
      * @param guardCountToPauseAfter how many {@code contains()} calls to let through before
      *        pausing - {@code 1} for a write path with only the identity guard (e.g.
-     *        {@code createIfAbsent} with a {@code null} business code), {@code 2} for the
+     *        a create with a {@code null} business code), {@code 2} for the
      *        identity-then-code pair the two-argument constructor already covers
      * @param afterGuard             run once, on the caller's thread, after the
      *        {@code guardCountToPauseAfter}th {@code contains()} call has returned

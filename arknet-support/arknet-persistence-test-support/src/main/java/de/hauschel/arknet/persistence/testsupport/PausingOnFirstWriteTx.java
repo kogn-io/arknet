@@ -20,7 +20,7 @@ import io.kogn.rdf.terms.ReadableGraph;
  * <p>That anchor is what pins a delete guard's atomicity. Every {@code *_delete} runs the
  * reference check first ({@code ask()} calls, or a {@code select()}), then lets the library
  * versioning remove the slice and record the tombstone, both inside the single transaction
- * {@code VersionedWriteFunnel#delete} owns. Pausing right before the first write therefore
+ * a delete in {@code VersionedWriteFunnel#writeAll} owns. Pausing right before the first write therefore
  * suspends a deleter at the exact point where it has decided "nothing references this" but has
  * removed nothing yet - the window a concurrent writer would have to slip a new referencing edge
  * through, if the check had run outside the transaction. A test holds the deleter there, lets the
