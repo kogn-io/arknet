@@ -534,6 +534,23 @@ class TraceabilityGraphTest {
             assertThat(freshGraph.isReferencedTerm(peerIri)).isTrue();
         }
 
+        /**
+         * kogn-io/arknet#731: a term a bounded context names only to draw its boundary is woven into
+         * the model as much as one of its language terms - {@code submit} refuses to delete it for
+         * that edge, so the orphan check must not report it either.
+         */
+        @Test
+        void isReferencedTermIsTrueForATermLinkedOnlyThroughABoundedContextsDelimitsTerm() {
+            String delimited = term(seed, "Rechnung", "A request for payment.");
+            SeededResources.create(seed, PROJECT, "a arkddd:BoundedContext ; arknet:name \"Shipping\"@en ;"
+                    + " arkddd:domainVision \"Wir versenden Pakete.\"@en ;"
+                    + " arkddd:delimitsTerm <" + delimited + ">");
+            StoreSnapshot snapshot = new StoreReader(lifecycle).readSnapshot(PROJECT);
+            TraceabilityGraph freshGraph = TraceabilityGraph.of(snapshot, DisplayLocale.DEFAULT);
+
+            assertThat(freshGraph.isReferencedTerm(delimited)).isTrue();
+        }
+
         /** Both ends of the one asserted edge see the peer - that is what "symmetric" has to mean here. */
         @Test
         void relatedTermsReadsBothDirectionsOfTheOneAssertedEdge() {

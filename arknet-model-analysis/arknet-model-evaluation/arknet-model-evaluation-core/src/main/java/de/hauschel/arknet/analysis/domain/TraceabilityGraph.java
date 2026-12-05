@@ -597,7 +597,9 @@ public final class TraceabilityGraph {
      * @return {@code true} if a term is used by a requirement or a use case
      *         ({@code arkreq:usesTerm}, issue #329), by an architecture decision
      *         ({@code arkarch:usesTerm}, kogn-io/arknet#393), is a bounded context's
-     *         ubiquitous language ({@code arkddd:ubiquitousLanguageTerm}), is another term's
+     *         ubiquitous language ({@code arkddd:ubiquitousLanguageTerm}) or a term it delimits
+     *         itself against ({@code arkddd:delimitsTerm} - {@code submit} refuses to delete a term
+     *         for that edge, so it must not be reported as an orphan either), is another term's
      *         broader (superordinate) term ({@code skos:broader}, issue #252) - an interior/root
      *         taxonomy term stops being reported as an orphan once something is hung under it - or
      *         is another term's associatively related peer ({@code skos:related},
@@ -622,6 +624,7 @@ public final class TraceabilityGraph {
         return incomingByObject.getOrDefault(termIri, List.of()).stream()
                 .anyMatch(t -> USES_TERM.equals(t.predicate()) || ADR_USES_TERM.equals(t.predicate())
                         || UBIQUITOUS_LANGUAGE_TERM.equals(t.predicate())
+                        || DELIMITS_TERM.equals(t.predicate())
                         || BROADER.equals(t.predicate())
                         || RELATED.equals(t.predicate()));
     }

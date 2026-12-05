@@ -108,7 +108,7 @@ public final class StoreCheckMcpTools {
             + "skipped rather than named by a guessed handle. ORPHAN reports every orphaned artifact "
             + "(kogn-io/arknet#473): a requirement no use case satisfies (oslc_rm:satisfies) or realises (arkreq:realises), a glossary term never "
             + "referenced (neither used by a requirement, a use case or an architecture decision "
-            + "(arkarch:usesTerm), a bounded context's ubiquitous language, nor another term's "
+            + "(arkarch:usesTerm), a bounded context's ubiquitous language or delimited term, nor another term's "
             + "skos:broader or skos:related), a requirement's, use case's, bounded context's or "
             + "architecture decision's text naming a term without the matching "
             + "usesTerm/primaryRole/supportingRole/ubiquitousLanguageTerm edge, or a term's own "
