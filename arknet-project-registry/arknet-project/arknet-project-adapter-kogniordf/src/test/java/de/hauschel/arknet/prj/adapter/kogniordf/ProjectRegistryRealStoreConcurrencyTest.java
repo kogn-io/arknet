@@ -74,7 +74,8 @@ import de.hauschel.arknet.prj.domain.UnattributedRegistrationConflictException;
  * parameter) and the anchor ({@link KognioRdfProjectRegistry#checkAnchorUniqueness}
  * decision 4) - so "you lost the commit race" does not by itself say which rule was broken.
  * Second: there is no code-collision rerun, as {@code SubmitService} does for a lost code race, to
- * heal the loser (there is no {@code PRJ-N} code to recompute), so whatever the loser is thrown is what a caller actually reads. The proof
+ * heal the loser (there is no {@code PRJ-N} code to recompute), so whatever the loser is thrown is
+ * what a caller actually reads. The proof
  * is therefore not only that the invariant holds - one anchor, one project, even under a genuinely
  * overlapping race - but that the losing caller is told <em>which</em> collision cost it the
  * write.</p>
