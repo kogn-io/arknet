@@ -61,9 +61,12 @@ import io.kogn.rdf.dataset.hosting.DatasetShutdownOutcome;
  * telling the underlying store to release its datasets in an orderly way, leaving it to crash
  * recovery on the next start instead. {@link #close()} shuts down every dataset {@link #list()}
  * reports, one by one, through the neutral {@code shutDown(DatasetId)} rather than
- * {@code shutDownAll()}: a failure on one dataset is logged with its id and does not abort the
- * loop - the remaining datasets are still worth an orderly shutdown even if one of them fails
- * (issue #302); {@code shutDown(DatasetId)}'s own contract does not promise to be exception-free.
+ * {@code shutDownAll()}. Both try every dataset; the difference is the open lease:
+ * {@code shutDownAll()} tears a dataset down even while a request still holds a lease on it,
+ * {@code shutDown(DatasetId)} leaves such a dataset open. A failure on one dataset is logged with
+ * its id and does not abort the loop - the remaining datasets are still worth an orderly shutdown
+ * even if one of them fails (issue #302); {@code shutDown(DatasetId)}'s own contract does not
+ * promise to be exception-free.
  * {@code ArknetMcpConfiguration#datasetLifecycle} registers this as the bean's destroy method, so it
  * runs once, automatically, when the context closes. This is best-effort, not a guarantee:
  * {@code shutDown(DatasetId)} leaves a dataset open while a concurrently in-flight

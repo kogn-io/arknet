@@ -14,14 +14,14 @@ import java.util.Optional;
  * build am I calling?" is a question no caller could answer without knowing how the daemon was
  * started - it used to take {@code docker ps} and an image timestamp compared against a merge
  * date. This value object is the single answer three places give: the MCP {@code initialize}
- * handshake ({@code spring.ai.mcp.server.version}, which every client sees), the export envelope
+ * handshake (its {@code serverInfo}, which every client sees), the export envelope
  * of {@code project_export}, and the suffix stamped onto every failing tool call
  * ({@link ToolErrorVersionStamp}).</p>
  *
- * <p><strong>One string, three consumers.</strong> {@link #version} is deliberately not derived
- * independently here: the composition root reads the very property the handshake is configured
- * from ({@code arknet.version}), so a caller comparing an error suffix against the version its
- * client reported can never be told two different things by the same process.</p>
+ * <p><strong>One string, three consumers.</strong> The composition root builds one bean of this
+ * type from {@code arknet.version} and every consumer takes that bean, the handshake included: a
+ * caller comparing an error suffix against the version its client reported can never be told two
+ * different things by the same process, not even when the configured value is blank.</p>
  *
  * <p><strong>Degrades, never throws.</strong> {@code build-info.properties} is produced by the
  * Maven build ({@code spring-boot-maven-plugin:build-info}); running straight from an IDE, or from
@@ -51,6 +51,20 @@ public record ServerVersion(String version, Optional<Instant> buildTime) {
         if (version.isBlank()) {
             throw new IllegalArgumentException("version must not be blank");
         }
+    }
+
+    /**
+     * The version a configured value names. A blank value counts as no value at all: Spring reads a
+     * present but empty {@code ARKNET_VERSION} as a real, empty value, and a daemon that refused to
+     * start over it would fail far more expensively than it would inform.
+     *
+     * @param configured the configured version, may be blank (not {@code null})
+     * @param buildTime  when this build was produced, empty when unknown
+     * @return the configured version, or {@link #UNKNOWN} for a blank one
+     */
+    public static ServerVersion of(final String configured, final Optional<Instant> buildTime) {
+        Objects.requireNonNull(configured, "configured");
+        return new ServerVersion(configured.isBlank() ? UNKNOWN : configured, buildTime);
     }
 
     /**

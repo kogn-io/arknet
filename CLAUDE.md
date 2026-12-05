@@ -60,7 +60,7 @@ Details/Start: `arknet-app/CLAUDE.md`, `README.md`.
 - AsciidoctorJ + asciidoctor-diagram (AsciiDoc → HTML/PDF)
 - PlantUML (Diagramme)
 - Mustache (Templates fuer AsciiDoc-Generierung)
-- Spring AI 2.0 (Tech-Linie fuer den MCP-Layer -- `@McpTool`)
+- Spring AI 2.1 (Tech-Linie fuer den MCP-Layer -- `@McpTool`)
 - kognio-rdf (`io.kogn.rdf`, embeddable RDF-Substrat hinter Out-Ports; OSS github.com/kogn-io/rdf-core)
 - Turtle (.ttl) als Primaerformat
 

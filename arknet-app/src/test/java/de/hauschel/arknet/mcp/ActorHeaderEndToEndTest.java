@@ -25,6 +25,8 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
+import de.hauschel.arknet.mcp.version.ServerVersion;
+import de.hauschel.arknet.mcp.version.ToolErrorVersionStamp;
 import de.hauschel.arknet.prj.application.ProjectService;
 import de.hauschel.arknet.prj.domain.Anchor;
 import de.hauschel.arknet.prj.domain.AnchorType;
@@ -39,7 +41,10 @@ import de.hauschel.arknet.resource.adapter.mcp.ResourceAccessMcpTools;
  *
  * <p>The one test of this module that starts the whole application on a port: the header travels
  * through the transport configuration ({@link AnchorHttpTransportConfiguration}) and the Spring AI
- * MCP server, which the {@code ApplicationContextRunner} tests leave out.</p>
+ * MCP server, which the {@code ApplicationContextRunner} tests leave out. For the same reason it
+ * pins what only the running server shows: the version the handshake reports and the
+ * {@link ToolErrorVersionStamp} suffix on a failing call, both taken from the {@link ServerVersion}
+ * bean.</p>
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class ActorHeaderEndToEndTest {
@@ -73,6 +78,9 @@ class ActorHeaderEndToEndTest {
 
     @Autowired
     ProjectService projects;
+
+    @Autowired
+    ServerVersion serverVersion;
 
     private final HttpClient http = HttpClient.newHttpClient();
 
@@ -122,6 +130,8 @@ class ActorHeaderEndToEndTest {
         // then: the write is refused and leaves nothing behind - the same document, written
         // without the header afterwards, receives the first code and is the one term listed
         assertThat(answer).contains("\"isError\":true").contains("ACTOR-99");
+        assertThat(answer).as("the error text ends with the version stamp")
+                .contains(serverVersion.errorStamp() + "\"");
         McpSession withoutActor = open(null);
         String before = withoutActor.call("resource_list", LIST_TERMS);
         assertThat(before).doesNotContain("\"isError\":true").doesNotContain("TERM-");
@@ -129,10 +139,18 @@ class ActorHeaderEndToEndTest {
         assertThat(withoutActor.call("resource_list", LIST_TERMS)).contains("TERM-1").doesNotContain("TERM-2");
     }
 
+    @Test
+    void theHandshakeReportsTheVersionTheErrorStampNames() throws Exception {
+        // when
+        String handshake = initialize(null).body();
+
+        // then
+        assertThat(handshake).containsPattern("\"serverInfo\":\\{[^}]*\"version\":\""
+                + Pattern.quote(serverVersion.version()) + "\"");
+    }
+
     private McpSession open(final String actor) throws IOException, InterruptedException {
-        HttpResponse<String> initialized = post(null, actor, "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\","
-                + "\"params\":{\"protocolVersion\":\"2025-06-18\",\"capabilities\":{},"
-                + "\"clientInfo\":{\"name\":\"" + CLIENT_NAME + "\",\"version\":\"" + CLIENT_VERSION + "\"}}}");
+        HttpResponse<String> initialized = initialize(actor);
         assertThat(initialized.statusCode()).isEqualTo(200);
         String session = initialized.headers().map().entrySet().stream()
                 .filter(header -> SESSION_HEADER.matcher(header.getKey()).matches())
@@ -141,6 +159,12 @@ class ActorHeaderEndToEndTest {
                 .orElseThrow();
         post(session, actor, "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}");
         return new McpSession(session, actor);
+    }
+
+    private HttpResponse<String> initialize(final String actor) throws IOException, InterruptedException {
+        return post(null, actor, "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\","
+                + "\"params\":{\"protocolVersion\":\"2025-06-18\",\"capabilities\":{},"
+                + "\"clientInfo\":{\"name\":\"" + CLIENT_NAME + "\",\"version\":\"" + CLIENT_VERSION + "\"}}}");
     }
 
     private HttpResponse<String> post(final String session, final String actor, final String body)

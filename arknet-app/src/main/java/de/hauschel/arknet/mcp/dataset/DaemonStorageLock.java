@@ -16,20 +16,16 @@ import java.nio.file.StandardOpenOption;
  * Holds an exclusive OS-level file lock over the whole arknet storage root for the lifetime of
  * this daemon process, acquired once at startup before any project dataset is touched.
  *
- * <p><strong>Why this exists (issue #139).</strong> The RDF4J-backed {@code DatasetLifecycle}'s
- * {@code createAndSeed} treats a lock-conflicting {@code acquire} on a dataset it believes it just
- * created ({@code isNewStore}, evaluated against the directory before the underlying
- * {@code NativeStore} takes its own file lock) as a half-created store and deletes it. Two daemon
- * processes racing to open the very same, freshly registered project's dataset for the first time
- * can land the losing process inside that window: it sees an empty directory, believes it created
- * it, fails to lock it, and deletes the directory the winning process just locked and is now
- * writing into - {@link LockConflictReportingDatasetLifecycle} then reports what looks like an
- * ordinary lock conflict, when actually the winner's data was just lost. A lock scoped to one
- * dataset cannot close that window, because both processes reach {@code isNewStore} before either
- * takes the per-dataset lock. A lock any second daemon fails on before it ever calls
- * {@code acquire} for any dataset can: this one is acquired once, over the storage root as a
- * whole, before {@code ArknetMcpConfiguration#datasetLifecycle} - and therefore anything that could
- * touch a project's directory - is even constructed.</p>
+ * <p><strong>Why this exists (issue #139).</strong> Every daemon start runs the startup sequence of
+ * {@link StoreStartup} over the storage root: the schema migration of every project dataset, with a
+ * backup of each dataset's folder before its first due step. Two daemons over the same root would
+ * run both at the same time - one copying a dataset's folder while the other migrates it. The
+ * store's own lock per dataset does not prevent that: it refuses a second opener while another
+ * holds the dataset open, leaving the storage untouched, but the backup shuts the dataset down in
+ * its own process and then copies the folder, which nothing in the store guards against a second
+ * process. This lock is acquired once, over the storage root as a whole, before
+ * {@code ArknetMcpConfiguration#datasetLifecycle} - and therefore the startup sequence - is even
+ * constructed, so a second daemon fails at startup before it touches any dataset.</p>
  *
  * <p>Deliberately a plain {@link FileLock} over a dedicated marker file, not a second
  * {@code NativeStore}/RDF4J concept: the arknet composition root stays free of any direct RDF4J

@@ -35,12 +35,10 @@ import de.hauschel.arknet.resource.adapter.mcp.ResourceAccessMcpTools;
  * places it in the per-call transport context under {@link ProjectResolver#ANCHOR_KEY}, where the
  * in-adapters pick it up.</p>
  *
- * <p><strong>An anchor, not a directory.</strong> The header used to carry the client's working
- * directory, from which the server derived an id by slugging its git top-level's basename - the
- * derivation registered anchors remove. What travels here now is opaque:
- * whatever string the client registered. A path is still the natural thing for a filesystem client
- * to send ({@code ${PWD}}), but the server no longer treats it as a path - it does not parse it,
- * shorten it, or fall back to anything when it does not recognise it.</p>
+ * <p><strong>An anchor, not a directory.</strong> What travels in the header is opaque: whatever
+ * string the client registered. A path is the natural thing for a filesystem client to send
+ * ({@code ${PWD}}), but the server does not treat it as a path - it does not parse it, shorten it,
+ * or fall back to anything when it does not recognise it.</p>
  *
  * <p>The bean otherwise reproduces the auto-configuration's provider verbatim (same JSON mapper,
  * endpoint, keep-alive and delete policy); it adds the extractor plus
@@ -90,8 +88,8 @@ class AnchorHttpTransportConfiguration {
      * Reads the {@value #ANCHOR_HEADER} header off the request and exposes it under
      * {@link ProjectResolver#ANCHOR_KEY}, and the {@value ResourceAccessMcpTools#ACTOR_HEADER} header
      * under {@link ResourceAccessMcpTools#ACTOR_KEY}. A missing or blank header puts nothing under its
-     * key; with neither, the context is {@link McpTransportContext#EMPTY}. No anchor no longer means
-     * "the default project" but "this call has no project yet": the in-adapters then require the
+     * key; with neither, the context is {@link McpTransportContext#EMPTY}. No anchor means "this call
+     * has no project yet", never a default project: the in-adapters then require the
      * tool's explicit {@code projectAnchor} parameter, and failing that reject the call. No actor
      * means a write without a creator.
      */

@@ -1,0 +1,60 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Fred Hauschel
+
+package de.hauschel.arknet.mcp.store;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.nio.file.Path;
+import java.util.Map;
+import java.util.Set;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+
+import de.hauschel.arknet.mcp.ArknetMcpConfiguration;
+import de.hauschel.arknet.persistence.StoreReader;
+import de.hauschel.arknet.prj.application.ProjectService;
+import de.hauschel.arknet.prj.domain.Anchor;
+import de.hauschel.arknet.prj.domain.AnchorType;
+import de.hauschel.arknet.prj.domain.Project;
+
+/**
+ * The production branch of {@link StoreFieldLanguageLookup}, over a real store:
+ * {@link StoreFieldLanguageLookup#ofProjectRegistration} has to read the registry graph of the
+ * reserved system dataset, which {@link StoreReader#languageTagsByField} picks from the dataset id.
+ * Every adapter test stubs the lookup, so if it read the wrong graph, {@code project_update} would
+ * lose its stale-translation hint without any other test noticing.
+ *
+ * <p>Wires the registry through the composition root, so the project is written exactly the way
+ * {@code project_add} and {@code project_update} write it.</p>
+ */
+class StoreFieldLanguageLookupTest {
+
+    private static final String LABEL = "lookup-project";
+
+    @TempDir
+    Path storageDir;
+
+    private final ApplicationContextRunner contextRunner =
+            new ApplicationContextRunner().withUserConfiguration(ArknetMcpConfiguration.class);
+
+    @Test
+    void aRegistrationDescribedInGermanAndThenEnglishCarriesBothTagsOnItsDescription() {
+        contextRunner.withPropertyValues("arknet.rdf.storage=" + storageDir).run(context -> {
+            // given
+            ProjectService projects = context.getBean(ProjectService.class);
+            Project project = projects.register(LABEL, new Anchor(storageDir.resolve("checkout").toString(),
+                    AnchorType.PATH), "Ein Projekt", "de", "de", null);
+            projects.update(project.id(), "A project", "en", null, null);
+            StoreFieldLanguageLookup lookup = new StoreFieldLanguageLookup(context.getBean(StoreReader.class));
+
+            // when
+            Map<String, Set<String>> byField = lookup.ofProjectRegistration(LABEL);
+
+            // then
+            assertThat(byField).isEqualTo(Map.of("description", Set.of("de", "en")));
+        });
+    }
+}
