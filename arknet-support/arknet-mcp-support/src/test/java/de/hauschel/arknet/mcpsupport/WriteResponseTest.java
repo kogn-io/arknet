@@ -14,10 +14,10 @@ import org.junit.jupiter.api.Test;
 import de.hauschel.arknet.kernel.ProjectId;
 
 /**
- * Pins the three answer shapes every writing tool composes from: the closing project line, the
- * short link/unlink confirmation and the wholesale-list diff line. One test per shape, plus the
- * two cases the shapes exist for - a project without a registered label still gets named, and an
- * unchanged list field costs no line.
+ * Pins the two answer shapes the project registry's writing tools compose from: the closing
+ * project line and the wholesale-list diff line. One test per shape, plus the two cases the shapes
+ * exist for - a project without a registered label still gets named, and an unchanged list field
+ * costs no line.
  */
 class WriteResponseTest {
 
@@ -34,7 +34,7 @@ class WriteResponseTest {
     }
 
     /**
-     * The point of the project line is that no writing answer leaves the project unnamed - a
+     * The point of the project line is that no answer carrying it leaves the project unnamed - a
      * resolution without a registered label therefore falls back to the id rather than to nothing.
      */
     @Test
@@ -42,16 +42,6 @@ class WriteResponseTest {
         String answer = WriteResponse.withProject("BC-1", new ResolvedProject(PROJECT, "en"));
 
         assertEquals("BC-1\n\nproject: " + PROJECT.value(), answer);
-    }
-
-    @Test
-    void rendersTheShortLinkConfirmation() {
-        assertEquals("linked FR-3 -> TERM-7 (usesTerm)", WriteResponse.linked("FR-3", "TERM-7", "usesTerm"));
-    }
-
-    @Test
-    void rendersTheShortUnlinkConfirmation() {
-        assertEquals("unlinked FR-3 -> TERM-7 (usesTerm)", WriteResponse.unlinked("FR-3", "TERM-7", "usesTerm"));
     }
 
     @Test
@@ -85,30 +75,10 @@ class WriteResponseTest {
     }
 
     @Test
-    void rendersWhatLeftAndWhatJoinedByCountAlone() {
-        assertEquals("mainStep: removed 1, added 2", WriteResponse.countDiff("mainStep", 1, 2));
-    }
-
-    @Test
-    void countDiffNamesOnlyTheSideThatChanged() {
-        assertEquals("mainStep: added 2", WriteResponse.countDiff("mainStep", 0, 2));
-        assertEquals("mainStep: removed 1", WriteResponse.countDiff("mainStep", 1, 0));
-    }
-
-    /** An unchanged field costs no line, the same convention {@link WriteResponse#listFieldDiff} follows. */
-    @Test
-    void countDiffStaysSilentWhenNothingChanged() {
-        assertEquals("", WriteResponse.countDiff("mainStep", 0, 0));
-    }
-
-    @Test
     void rejectsNullArguments() {
         assertThrows(NullPointerException.class, () -> WriteResponse.withProject(null,
                 new ResolvedProject(PROJECT, "en")));
         assertThrows(NullPointerException.class, () -> WriteResponse.withProject("BC-1", null));
-        assertThrows(NullPointerException.class, () -> WriteResponse.linked(null, "TERM-7", "usesTerm"));
-        assertThrows(NullPointerException.class, () -> WriteResponse.unlinked("FR-3", null, "usesTerm"));
         assertThrows(NullPointerException.class, () -> WriteResponse.listFieldDiff("usesTerm", null, List.of()));
-        assertThrows(NullPointerException.class, () -> WriteResponse.countDiff(null, 1, 1));
     }
 }
