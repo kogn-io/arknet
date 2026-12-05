@@ -296,7 +296,8 @@ public final class TraceabilityGraph {
      * {@code arkreq:usesTerm} already earns a place in this set for. {@code arkarch:supersedes} is
      * never written; a stored leftover the schema migration kept still blocks a delete, so it is
      * followed backwards like every other guarded edge (see the constant).
-     * {@code arkarch:supersededBy}, the current write shape, is deliberately <strong>not</strong> in this backward-followed set: kogn-io/arknet#357 moved that edge onto the
+     * {@code arkarch:supersededBy}, the current write shape, is deliberately <strong>not</strong>
+     * in this backward-followed set: kogn-io/arknet#357 moved that edge onto the
      * <em>superseded</em> decision, so "the successor is affected when the superseded decision
      * changes" is now a <em>forward</em> traversal - see {@link #FORWARD_DEPENDENT_EDGE_PREDICATES}
      * and {@link #dependents(String)}. {@code arkarch:relatedTo} stays out on purpose: a symmetric
