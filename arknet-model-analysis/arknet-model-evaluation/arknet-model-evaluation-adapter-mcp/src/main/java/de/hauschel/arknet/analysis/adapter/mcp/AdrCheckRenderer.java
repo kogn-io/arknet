@@ -7,6 +7,7 @@ import java.util.List;
 
 import de.hauschel.arknet.analysis.domain.DecisionRecordCheck.Finding;
 import de.hauschel.arknet.analysis.domain.DecisionRecordCheck.Report;
+import de.hauschel.arknet.analysis.domain.SkippedDecision;
 
 /**
  * Renders one {@code adr_check} report as text: a headline, the two severity classes as separate
@@ -21,14 +22,19 @@ public final class AdrCheckRenderer {
 
     /**
      * The note appended whenever a recorded decision could not be read (kogn-io/arknet#359): such a
-     * record is otherwise visible nowhere a caller of the tool looks.
+     * record is otherwise visible nowhere a caller of the tool looks. It names each skipped decision
+     * with the reason the reader gave, and points to the server log for the detail.
      *
-     * @param skipped how many recorded decisions were left out, greater than zero
-     * @return the note line
+     * @param skipped the decisions left out, not empty
+     * @return the note: a count line, then one line per skipped decision
      */
-    static String skippedNote(final int skipped) {
-        return "(" + skipped + (skipped == 1 ? " decision" : " decisions")
-                + " skipped: unresolvable store-first status or supersededBy data - see server logs)";
+    static String skippedNote(final List<SkippedDecision> skipped) {
+        final StringBuilder note = new StringBuilder("(").append(skipped.size())
+                .append(skipped.size() == 1 ? " decision" : " decisions").append(" skipped - see server logs)");
+        for (final SkippedDecision decision : skipped) {
+            note.append("\n- ").append(decision.code()).append(": ").append(decision.reason());
+        }
+        return note.toString();
     }
 
     /**
@@ -37,8 +43,8 @@ public final class AdrCheckRenderer {
      */
     public String render(final Report report) {
         final StringBuilder rendered = new StringBuilder(headline(report));
-        if (report.skippedCount() > 0) {
-            rendered.append("\n").append(skippedNote(report.skippedCount()));
+        if (!report.skipped().isEmpty()) {
+            rendered.append("\n").append(skippedNote(report.skipped()));
         }
         appendFindings(rendered, FACTS_CAPTION, report.facts());
         appendFindings(rendered, SUSPICIONS_CAPTION, report.suspicions());

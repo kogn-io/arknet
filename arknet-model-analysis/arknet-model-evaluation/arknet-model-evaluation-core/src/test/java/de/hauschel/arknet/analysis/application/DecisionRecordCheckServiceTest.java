@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 
 import de.hauschel.arknet.analysis.domain.DecisionCorpus;
 import de.hauschel.arknet.analysis.domain.DecisionRecord;
+import de.hauschel.arknet.analysis.domain.SkippedDecision;
 import de.hauschel.arknet.analysis.domain.DecisionRecord.Consequence;
 import de.hauschel.arknet.analysis.domain.DecisionRecord.ConsideredOption;
 import de.hauschel.arknet.analysis.domain.DecisionRecordCheck.Report;
@@ -40,10 +41,9 @@ class DecisionRecordCheckServiceTest {
     private static final String BC_1 = "https://w3id.org/arknet/id/bc-1";
 
     private final List<DecisionRecord> corpus = new ArrayList<>();
-    private int recordedCount = -1;
+    private final List<SkippedDecision> skipped = new ArrayList<>();
     private final DecisionRecordCheckService service = new DecisionRecordCheckService(
-            (projectId, displayLocale) -> new DecisionCorpus(corpus,
-                    recordedCount < 0 ? corpus.size() : recordedCount));
+            (projectId, displayLocale) -> new DecisionCorpus(corpus, skipped));
 
     @Test
     void reportsADecisionDateOnAProposedDecisionAsAFact() {
@@ -256,15 +256,30 @@ class DecisionRecordCheckServiceTest {
     }
 
     @Test
-    void carriesHowManyRecordedDecisionsCouldNotBeRead() {
+    void carriesWhichRecordedDecisionsCouldNotBeReadAndWhy() {
         // given three recorded decisions of which only one could be read
         record(draft(1).addressing(FR_1));
-        recordedCount = 3;
+        skipped.add(new SkippedDecision("ADR-2", "unrecognised or missing arkarch:status"));
+        skipped.add(new SkippedDecision("ADR-3", "relatedTo names the record itself"));
 
         Report report = service.check(PROJECT, LOCALE);
 
         assertEquals(1, report.checkedCount());
         assertEquals(2, report.skippedCount());
+        assertEquals(skipped, report.skipped());
+    }
+
+    @Test
+    void listsTheSkippedDecisionsByRunningNumberWhateverOrderTheStoreDelivers() {
+        // given skipped decisions in an order the store happened to deliver
+        skipped.add(new SkippedDecision("ADR-10", "relatedTo names the record itself"));
+        skipped.add(new SkippedDecision("ADR-2", "unrecognised or missing arkarch:status"));
+        skipped.add(new SkippedDecision("ADR-9", "relatedTo names the record itself"));
+
+        Report report = service.check(PROJECT, LOCALE);
+
+        assertEquals(List.of("ADR-2", "ADR-9", "ADR-10"),
+                report.skipped().stream().map(SkippedDecision::code).toList());
     }
 
     @Test
@@ -272,7 +287,7 @@ class DecisionRecordCheckServiceTest {
         List<DisplayLocale> seen = new ArrayList<>();
         DecisionRecordCheckService recording = new DecisionRecordCheckService((projectId, displayLocale) -> {
             seen.add(displayLocale);
-            return new DecisionCorpus(List.of(), 0);
+            return new DecisionCorpus(List.of(), List.of());
         });
 
         recording.check(PROJECT, LOCALE);
