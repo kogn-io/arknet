@@ -43,7 +43,7 @@ Der Helfer ist reines JDK, weil er im Kernel liegt (ArchUnit Regel 6).
 Dies ist das einzige Modul, das die Kerne verschiedener Bausteine teilen, und es haelt Werte und ihre Regeln, sonst nichts.
 Ein Begriff kommt nur hinein, wenn mindestens zwei Kontexte ihn tragen -- notwendig, nicht hinreichend: dass zwei ihn tragen, genuegt nicht, denn ein Begriff kann Sprache eines Kontexts bleiben, auch wenn ein anderer ihn ebenfalls fuehrt.
 Die Aufnahme ist je Begriff eine Entscheidung, und weil eine Entscheidung je Begriff kein Praedikat ueber Class-Files ist, steht sie als Liste im Test: `DependencyRulesTest` (arknet-architecture-tests, Regel 12) zaehlt die zwoelf zugelassenen Typen namentlich auf, sodass ein neuer Typ im Kernel-Package den Test rot faerbt und nur gruen wird, wenn jemand seinen Namen dort eintraegt.
-Regel 11 haelt die Gegenrichtung: kein `*-core` und kein Vokabularmodul haengt am Support-Modul der Werkzeugadapter.
+Regel 11 haelt die Gegenrichtung: kein `*-core` haengt am Support-Modul der Werkzeugadapter.
 
 Die Mechanik der Werkzeugadapter liegt nicht hier, sondern in `arknet-mcp-support` (ADR-56): Anker-Aufloesung (`ProjectResolver`/`ResolvedProject`/`UnresolvedProjectAnchorException`), das Uebersetzungs-Signal (`StaleTranslationHint`/`FieldLanguageLookup`), die Antwortformen der schreibenden Tools (`WriteResponse`) und die geteilten Tool-Parameter-Texte (`ToolParameterDescriptions`).
 Kein Kern nennt einen dieser Typen; ihre Aufrufer sind die treibenden MCP-Adapter und der Composition Root.

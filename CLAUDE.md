@@ -71,7 +71,7 @@ Je Modul liegt die Detail-Doku (Klassen, Ports, Invarianten, ADR-Bezuege) in ein
 Beschreibung des Moduls. Hier nur die Landkarte; wie die Module zu Komponenten und Bounded Contexts
 gehoeren (Bausteinsicht), steht in `docs/building-block-view.md`.
 
-- Bounded Contexts, je ein Kontext-Parent ohne Code; BC-1 bis BC-5 mit Ontologiemodul `<bc>-ontology`, BC-1 und BC-2 auch mit Vokabularmodul `<bc>-shared`:
+- Bounded Contexts, je ein Kontext-Parent ohne Code; BC-1 bis BC-5 mit Ontologiemodul `<bc>-ontology`:
   - `arknet-product-requirements` (BC-1): Requirement, Constraint, UseCase (`arkreq:`)
   - `arknet-domain-modelling` (BC-2): Glossarbegriff, BoundedContext, ContextRelationship (`arkddd:`)
   - `arknet-architecture-decisions` (BC-3): ADR (`arkarch:`)

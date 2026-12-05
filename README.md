@@ -503,11 +503,9 @@ truth anymore.
 
 | Module | Description |
 |--------|-------------|
-| `arknet-product-requirements` | Context parent of the Bounded Context "Product & Requirements" (`packaging=pom`, aggregation only): holds the vocabulary module `arknet-product-requirements-shared`, the ontology module `arknet-product-requirements-ontology`; requirements, constraints and use cases are resources written through `submit` |
-| `arknet-product-requirements-shared` | Vocabulary module of the context: `RequirementCode`, `ConstraintCode`, and the context's one `TermRef` |
+| `arknet-product-requirements` | Context parent of the Bounded Context "Product & Requirements" (`packaging=pom`, aggregation only): holds the ontology module `arknet-product-requirements-ontology`; requirements, constraints and use cases are resources written through `submit` |
 | `arknet-product-requirements-ontology` | Ontology module of the Bounded Context "Product & Requirements" (.ttl resources only, no Java): `arknet-requirements.ttl` and `requirements-shapes.ttl`, listed in `META-INF/arknet/ontology.index` |
-| `arknet-domain-modelling` | Context parent of the Bounded Context "Domain Modelling" (`packaging=pom`, aggregation only): holds the vocabulary module `arknet-domain-modelling-shared`, the ontology module `arknet-domain-modelling-ontology`; glossary terms, bounded contexts and context relationships are resources written through `submit` |
-| `arknet-domain-modelling-shared` | Vocabulary module of the context: `TermCode` |
+| `arknet-domain-modelling` | Context parent of the Bounded Context "Domain Modelling" (`packaging=pom`, aggregation only): holds the ontology module `arknet-domain-modelling-ontology`; glossary terms, bounded contexts and context relationships are resources written through `submit` |
 | `arknet-domain-modelling-ontology` | Ontology module of the Bounded Context "Domain Modelling" (.ttl resources only, no Java): `arknet-ddd.ttl`, `ul-shapes.ttl` and `arknet-shapes.ttl`, listed in `META-INF/arknet/ontology.index` |
 | `arknet-architecture-decisions` | Context parent of the Bounded Context "Architecture & Decisions" (`packaging=pom`, aggregation only): holds the ontology module `arknet-architecture-decisions-ontology`; no vocabulary module (ADR-57); architecture decision records are resources written through `submit` |
 | `arknet-architecture-decisions-ontology` | Ontology module of the Bounded Context "Architecture & Decisions" (.ttl resources only, no Java): `arknet-architecture.ttl` and `architecture-shapes.ttl`, listed in `META-INF/arknet/ontology.index` |
