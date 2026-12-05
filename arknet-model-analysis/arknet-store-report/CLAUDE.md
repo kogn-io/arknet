@@ -21,7 +21,7 @@ Verdrahtet werden alle fuenf Module im Composition Root (`ArknetMcpConfiguration
 
 ## Grenzen
 
-- Kein Modul nennt ein Modul eines Modellkontexts (`req`/`ul`/`uc`/`bc`/`adr`/`prj`/`actor`) -- Regel 13 in `arknet-architecture-tests` gilt fuer beide Komponenten von BC-6; was der Bericht von einem Ressourcentyp weiss, ist die Published Language im Store.
+- Kein Modul nennt ein Modul eines Modellkontexts (allein `prj` hat Java-Code; die uebrigen Modellkontexte haben nur ein Ontologiemodul) -- Regel 13 in `arknet-architecture-tests` gilt fuer beide Komponenten von BC-6; was der Bericht von einem Ressourcentyp weiss, ist die Published Language im Store.
 - Kern: kein RDF4J/kognio-rdf (Regel 3), kein `arknet-mcp-support` (Regel 11), kein Spring und kein generischer Ressourcenzugriff (Regel 20); nichts von der Schreibseite von `arknet-persistence-support` (Regel 14); aus `arknet-model-evaluation-core` allein `LabelMentions` (Regel 23).
 - Generischer Ressourcenzugriff nur aus `report.adapter.resourceaccess` (benannte Ausnahme in Regel 17) und dort nur ueber dessen In-Ports (Regel 22).
 - Die treibenden Adapter sehen vom Kern nur `port.in` (Regel 8) und keine RDF-Technologie (Regel 4); Spring Web nur in `report.adapter.web` und im Composition Root (Regel 24).
