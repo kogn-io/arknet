@@ -24,6 +24,7 @@ import de.hauschel.arknet.analysis.domain.DecisionRecordCheck;
 import de.hauschel.arknet.analysis.domain.DecisionRecordCheck.Finding;
 import de.hauschel.arknet.analysis.domain.DecisionRecordCheck.Report;
 import de.hauschel.arknet.analysis.domain.DecisionRecordCheck.Rule;
+import de.hauschel.arknet.analysis.domain.SkippedDecision;
 import de.hauschel.arknet.kernel.DisplayLocale;
 import de.hauschel.arknet.kernel.ProjectId;
 import de.hauschel.arknet.mcpsupport.ProjectResolver;
@@ -152,7 +153,7 @@ class AdrCheckMcpToolsTest {
     @Test
     void keepsFactsAndSuspicionsInSeparateBlocks() {
         // given one finding of each class
-        stub.report = new Report(2, 0, List.of(
+        stub.report = new Report(2, List.of(), List.of(
                 new Finding("ADR-1", Rule.NO_CONSEQUENCE, null, null),
                 new Finding("ADR-2", Rule.TRACKER_REFERENCE, "decision", "#123")));
 
@@ -168,7 +169,7 @@ class AdrCheckMcpToolsTest {
 
     @Test
     void namesWhatItDidNotCheckEvenWhenItFoundNothing() {
-        stub.report = new Report(17, 0, List.of());
+        stub.report = new Report(17, List.of(), List.of());
 
         String rendered = adapter.check(null, null, ANCHOR);
 
@@ -180,7 +181,9 @@ class AdrCheckMcpToolsTest {
 
     @Test
     void rendersAFullReportByteForByte() {
-        stub.report = new Report(3, 2, List.of(
+        stub.report = new Report(3, List.of(
+                new SkippedDecision("ADR-8", "unrecognised or missing arkarch:status"),
+                new SkippedDecision("ADR-9", "consequence positions do not run 1..2")), List.of(
                 new Finding("ADR-1", Rule.NO_CONSEQUENCE, null, null),
                 new Finding("ADR-1", Rule.POSSIBLE_DUPLICATE, null, "ADR-0"),
                 new Finding("ADR-2", Rule.UNRESOLVED_DECISION_REFERENCE, "context", "ADR-99"),
@@ -190,7 +193,9 @@ class AdrCheckMcpToolsTest {
 
         assertEquals("""
                 adr_check: 3 decisions checked, 2 fact(s), 2 suspicion(s).
-                (2 decisions skipped: unresolvable store-first status or supersededBy data - see server logs)
+                (2 decisions skipped - see server logs)
+                - ADR-8: unrecognised or missing arkarch:status
+                - ADR-9: consequence positions do not run 1..2
 
                 Facts (decidable as stated):
                 - ADR-1: no consequence recorded
@@ -210,13 +215,14 @@ class AdrCheckMcpToolsTest {
 
     @Test
     void rendersAnEmptyCorpusAndASingleSkippedDecisionByteForByte() {
-        stub.report = new Report(0, 1, List.of());
+        stub.report = new Report(0, List.of(new SkippedDecision("ADR-4", "relatedTo names the record itself")), List.of());
 
         String rendered = adapter.check(null, null, ANCHOR);
 
         assertEquals("""
                 adr_check: no decisions recorded.
-                (1 decision skipped: unresolvable store-first status or supersededBy data - see server logs)
+                (1 decision skipped - see server logs)
+                - ADR-4: relatedTo names the record itself
 
                 Not checked here - these need a reader:
                 - whether a record carries more than one decision - the independence test
@@ -228,7 +234,7 @@ class AdrCheckMcpToolsTest {
 
     @Test
     void saysOneDecisionInTheSingular() {
-        stub.report = new Report(1, 0, List.of());
+        stub.report = new Report(1, List.of(), List.of());
 
         assertTrue(adapter.check(null, null, ANCHOR).startsWith("adr_check: 1 decision checked, nothing found.\n"));
     }
@@ -236,7 +242,7 @@ class AdrCheckMcpToolsTest {
     /** Stub of the check in-port, recording what it was asked. */
     private static final class Stub implements CheckDecisionRecords {
 
-        private Report report = new Report(0, 0, List.of());
+        private Report report = new Report(0, List.of(), List.of());
         private ProjectId lastProjectId;
         private DisplayLocale lastDisplayLocale;
 

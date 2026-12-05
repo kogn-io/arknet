@@ -107,7 +107,10 @@ class AdrCheckRealStoreTest {
     private static final String EXPECTED_GERMAN =
                 """
                 adr_check: 6 decisions checked, 22 fact(s), 10 suspicion(s).
-                (3 decisions skipped: unresolvable store-first status or supersededBy data - see server logs)
+                (3 decisions skipped - see server logs)
+                - ADR-4: unrecognised or missing arkarch:status
+                - ADR-7: consequence positions do not run 1..2
+                - ADR-8: no non-blank name, context and decision in the language variant read
 
                 Facts (decidable as stated):
                 - ADR-1: names a decision it has no supersedes/supersededBy/relatedTo edge to (considered option 1 rationale: ADR-5)
@@ -154,7 +157,10 @@ class AdrCheckRealStoreTest {
     private static final String EXPECTED_ENGLISH =
                 """
                 adr_check: 6 decisions checked, 22 fact(s), 11 suspicion(s).
-                (3 decisions skipped: unresolvable store-first status or supersededBy data - see server logs)
+                (3 decisions skipped - see server logs)
+                - ADR-4: unrecognised or missing arkarch:status
+                - ADR-7: consequence positions do not run 1..2
+                - ADR-8: no non-blank name, context and decision in the language variant read
 
                 Facts (decidable as stated):
                 - ADR-1: names a decision it has no supersedes/supersededBy/relatedTo edge to (considered option 1 rationale: ADR-5)

@@ -258,21 +258,25 @@ public final class DecisionRecordCheck {
      *
      * @param checkedCount how many decisions were actually read - the denominator every finding
      *                     count is to be read against
-     * @param skippedCount how many recorded decisions could not be read and are therefore not part
-     *                     of the run - nonzero means the corpus was not fully visible
+     * @param skipped      the recorded decisions that could not be read, each with its reason, and
+     *                     are therefore not part of the run - not empty means the corpus was not
+     *                     fully visible
      * @param findings     every finding of both severities, ordered by decision and rule; empty when
      *                     there is nothing to report
      */
-    public record Report(int checkedCount, int skippedCount, List<Finding> findings) {
+    public record Report(int checkedCount, List<SkippedDecision> skipped, List<Finding> findings) {
 
         public Report {
             if (checkedCount < 0) {
                 throw new IllegalArgumentException("checkedCount must not be negative: " + checkedCount);
             }
-            if (skippedCount < 0) {
-                throw new IllegalArgumentException("skippedCount must not be negative: " + skippedCount);
-            }
+            skipped = skipped == null ? List.of() : List.copyOf(skipped);
             findings = findings == null ? List.of() : List.copyOf(findings);
+        }
+
+        /** @return how many recorded decisions could not be read; never negative */
+        public int skippedCount() {
+            return skipped.size();
         }
 
         /** @return the findings decidable without judgement, in report order */
@@ -326,7 +330,7 @@ public final class DecisionRecordCheck {
         findings.addAll(duplicateTitleSuspicions(records));
         List<Finding> ordered = new ArrayList<>(findings);
         ordered.sort(REPORT_ORDER);
-        return new Report(records.size(), corpus.skippedCount(), ordered);
+        return new Report(records.size(), corpus.skipped(), ordered);
     }
 
     /** Every finding about one decision: the record-level facts first, then its prose. */
