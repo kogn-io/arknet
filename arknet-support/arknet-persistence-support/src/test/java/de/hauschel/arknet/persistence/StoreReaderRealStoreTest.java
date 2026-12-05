@@ -37,9 +37,12 @@ import de.hauschel.arknet.kernel.DisplayLocale;
 import de.hauschel.arknet.kernel.ProjectId;
 
 /**
- * The public read methods of {@link StoreReader} against a real on-disk {@code NativeStore}, seed-free:
- * the fixtures are written through {@link VersionedWriteFunnel}. Covers what the transaction-scoped
- * reads of the funnel test and {@code StoreReaderFindDeletedRealStoreTest} do not.
+ * The project-scoped read methods of {@link StoreReader} ({@code readSnapshot}, {@code outgoing},
+ * {@code incoming}, {@code findByIdentifier}, {@code literalContaining}, {@code languageTagsByField},
+ * {@code history}, {@code publishState}) against a real on-disk {@code NativeStore}, seed-free: the
+ * fixtures are written through {@link VersionedWriteFunnel}. {@code read}, {@code draft} and the
+ * tombstone lookups are not covered here; {@code findDeleted} is covered by
+ * {@code StoreReaderFindDeletedRealStoreTest}.
  */
 class StoreReaderRealStoreTest {
 
@@ -236,7 +239,7 @@ class StoreReaderRealStoreTest {
     void historyListsTheVersionsOldestFirstAndEndsInTheTombstoneOfADeletion() {
         // given - created, changed, deleted
         create(FIRST, FIRST_CODE, titled("v1"));
-        update(FIRST, titled("v2"));
+        update(FIRST, FIRST_CODE, titled("v2"));
         delete(FIRST, FIRST_CODE);
 
         // when
@@ -299,7 +302,7 @@ class StoreReaderRealStoreTest {
         return graph;
     }
 
-    /** Writes the slice; the identifier statement is added here, as the sibling fixtures carry it. */
+    /** Writes the slice with its {@code dcterms:identifier} statement added. */
     private void create(String subject, String code, Graph content) {
         Graph slice = withIdentifier(subject, code, content);
         funnel.writeAll(DATASET, EntryDetails.NONE, conflict -> null, batch -> batch.create(subject, code, null,
@@ -307,8 +310,8 @@ class StoreReaderRealStoreTest {
                 (tx, current) -> slice));
     }
 
-    private void update(String subject, Graph content) {
-        Graph slice = withIdentifier(subject, FIRST_CODE, content);
+    private void update(String subject, String code, Graph content) {
+        Graph slice = withIdentifier(subject, code, content);
         funnel.writeAll(DATASET, EntryDetails.NONE, conflict -> null,
                 batch -> batch.update(subject, null, Signals::unexpected, (tx, current) -> slice));
     }
