@@ -104,7 +104,7 @@ public final class TraceabilityMcpTools {
                     + " mentions"
                     + " without a backing edge - a requirement's, use case's, bounded context's or architecture"
                     + " decision's text naming a term without the matching"
-                    + " usesTerm/primaryRole/supportingRole/ubiquitousLanguageTerm edge - and constraints no"
+                    + " usesTerm/primaryRole/supportingRole/ubiquitousLanguageTerm/delimitsTerm edge - and constraints no"
                     + " requirement or use case is bound by via constrainedBy; mentions only in an acceptance"
                     + " criterion or next to a covering reference are listed as uncounted hints. Same answer"
                     + " store_check returns"

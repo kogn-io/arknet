@@ -11,7 +11,7 @@ package de.hauschel.arknet.persistence;
  * for unlinked glossary mentions, traverses {@link #UPSTREAM}/{@link #DOWNSTREAM} for
  * {@code impact_analysis}, lists {@link #BOUNDED_CONTEXT_TYPE} and reads
  * {@link #UBIQUITOUS_LANGUAGE_TERM} for {@code isReferencedTerm}/{@code linkedTerms} and
- * {@link #DELIMITS_TERM} for {@code isReferencedTerm}), the store
+ * {@link #DELIMITS_TERM} for {@code isReferencedTerm}/{@code delimitedTerms}), the store
  * report and the architecture tests. Bounded contexts and their relationships are written through
  * {@code submit} in {@code arknet-resource-access}, which reads its rules from the shapes and names
  * none of these constants.

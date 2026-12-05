@@ -551,6 +551,47 @@ class TraceabilityGraphTest {
             assertThat(freshGraph.isReferencedTerm(delimited)).isTrue();
         }
 
+        /**
+         * kogn-io/arknet#862: a context naming in its vision the term it draws its boundary against
+         * is the typical case for {@code arkddd:delimitsTerm} - that edge covers the mention, so it
+         * is no unlinked mention of the context.
+         */
+        @Test
+        void unlinkedMentionsDoesNotFlagABoundedContextsVisionMentionOfATermItDelimits() {
+            String delimited = term(seed, "Rechnung", "A request for payment.");
+            String context = SeededResources.create(seed, PROJECT, "a arkddd:BoundedContext ;"
+                    + " arknet:name \"Shipping\"@en ;"
+                    + " arkddd:domainVision \"Wir versenden Pakete, die Rechnung stellt ein anderer.\"@en ;"
+                    + " arkddd:delimitsTerm <" + delimited + ">");
+            StoreSnapshot snapshot = new StoreReader(lifecycle).readSnapshot(PROJECT);
+            TraceabilityGraph freshGraph = TraceabilityGraph.of(snapshot, DisplayLocale.DEFAULT);
+
+            assertThat(freshGraph.classifiedMentions())
+                    .filteredOn(mention -> mention.sourceIri().equals(context))
+                    .extracting(TraceabilityGraph.UnlinkedMention::termIri)
+                    .doesNotContain(delimited);
+        }
+
+        /**
+         * The counterpart of {@link #unlinkedMentionsDoesNotFlagABoundedContextsVisionMentionOfATermItDelimits()}:
+         * without the {@code delimitsTerm} edge the same vision is still flagged, so the test above
+         * proves the edge and not a label that never matched.
+         */
+        @Test
+        void unlinkedMentionsFlagsABoundedContextsVisionMentionOfATermItNeitherOwnsNorDelimits() {
+            String named = term(seed, "Rechnung", "A request for payment.");
+            String context = SeededResources.create(seed, PROJECT, "a arkddd:BoundedContext ;"
+                    + " arknet:name \"Shipping\"@en ;"
+                    + " arkddd:domainVision \"Wir versenden Pakete, die Rechnung stellt ein anderer.\"@en");
+            StoreSnapshot snapshot = new StoreReader(lifecycle).readSnapshot(PROJECT);
+            TraceabilityGraph freshGraph = TraceabilityGraph.of(snapshot, DisplayLocale.DEFAULT);
+
+            assertThat(freshGraph.unlinkedMentions())
+                    .filteredOn(mention -> mention.sourceIri().equals(context))
+                    .extracting(TraceabilityGraph.UnlinkedMention::termIri, TraceabilityGraph.UnlinkedMention::edgeLocalName)
+                    .containsExactly(org.assertj.core.api.Assertions.tuple(named, "ubiquitousLanguageTerm"));
+        }
+
         /** Both ends of the one asserted edge see the peer - that is what "symmetric" has to mean here. */
         @Test
         void relatedTermsReadsBothDirectionsOfTheOneAssertedEdge() {

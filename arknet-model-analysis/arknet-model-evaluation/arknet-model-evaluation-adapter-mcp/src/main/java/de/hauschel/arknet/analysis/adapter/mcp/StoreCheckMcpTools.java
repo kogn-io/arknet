@@ -111,7 +111,7 @@ public final class StoreCheckMcpTools {
             + "(arkarch:usesTerm), a bounded context's ubiquitous language or delimited term, nor another term's "
             + "skos:broader or skos:related), a requirement's, use case's, bounded context's or "
             + "architecture decision's text naming a term without the matching "
-            + "usesTerm/primaryRole/supportingRole/ubiquitousLanguageTerm edge, or a term's own "
+            + "usesTerm/primaryRole/supportingRole/ubiquitousLanguageTerm/delimitsTerm edge, or a term's own "
             + "skos:definition naming another term without a skos:broader or skos:related edge - and "
             + "a constraint no requirement or use case is bound by via constrainedBy. Mentions are "
             + "listed one line per term with the number of sources, and each source is reported with "

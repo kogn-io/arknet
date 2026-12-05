@@ -722,9 +722,24 @@ public final class TraceabilityGraph {
 
     /** @return the term IRIs a bounded context links via {@code arkddd:ubiquitousLanguageTerm}, sorted. */
     public List<String> linkedTerms(String boundedContextIri) {
+        return boundedContextTerms(boundedContextIri, UBIQUITOUS_LANGUAGE_TERM);
+    }
+
+    /**
+     * @return the term IRIs a bounded context draws its boundary against via {@code
+     *         arkddd:delimitsTerm}, sorted. Kept apart from {@link #linkedTerms(String)}: a
+     *         delimited term covers a mention in the context's own text, but it is not the
+     *         context's language, so it does not cover a mention next to a reference to the
+     *         context ({@link #classifiedMentions()}).
+     */
+    public List<String> delimitedTerms(String boundedContextIri) {
+        return boundedContextTerms(boundedContextIri, DELIMITS_TERM);
+    }
+
+    private List<String> boundedContextTerms(String boundedContextIri, String predicate) {
         Objects.requireNonNull(boundedContextIri, "boundedContextIri");
         return outgoingBySubject.getOrDefault(boundedContextIri, List.of()).stream()
-                .filter(t -> UBIQUITOUS_LANGUAGE_TERM.equals(t.predicate()))
+                .filter(t -> predicate.equals(t.predicate()))
                 .map(Triple::object)
                 .filter(RdfNode.Resource.class::isInstance)
                 .map(o -> ((RdfNode.Resource) o).iri())
@@ -864,9 +879,14 @@ public final class TraceabilityGraph {
      * step naming the use case's own role is not an unlinked mention, since that relationship is
      * already recorded, just under a different predicate than {@code usesTerm}), and a
      * bounded context's {@code arkddd:domainVision} checked against its {@code
-     * arkddd:ubiquitousLanguageTerm} edges. Reuses the very matching rules the HTML report
-     * already applies inline ({@code de.hauschel.arknet.mcp.report.Glossary}), via the shared
-     * {@link LabelMentions} engine, so a text mention means the same thing in both places.
+     * arkddd:ubiquitousLanguageTerm} and {@code arkddd:delimitsTerm} edges (a context naming the
+     * term it draws its boundary against has recorded that, under the second predicate; a
+     * finding still names {@code ubiquitousLanguageTerm} as the missing edge). Reuses the very
+     * matching rules the HTML report already applies inline ({@code
+     * de.hauschel.arknet.mcp.report.Glossary}), via the shared {@link LabelMentions} engine, so a
+     * text matches the same term in both places. Which edge covers a match differs in one case:
+     * the report links a context's vision only through {@code ubiquitousLanguageTerm} and still
+     * marks a delimited term as a gap.
      *
      * <p><strong>How far the role exemption actually reaches</strong> (kogn-io/arknet#524
      * review): {@link #rolesOf(String)} yields ROLE IRIs, and they are compared against the TERM
@@ -964,8 +984,10 @@ public final class TraceabilityGraph {
             found.addAll(scan.of(useCaseIri, useCaseFieldTexts(useCaseIri), linked, "usesTerm", true));
         }
         for (String boundedContextIri : boundedContextIris()) {
-            found.addAll(scan.of(boundedContextIri, boundedContextFieldTexts(boundedContextIri),
-                    new HashSet<>(linkedTerms(boundedContextIri)), "ubiquitousLanguageTerm", true));
+            Set<String> linked = new HashSet<>(linkedTerms(boundedContextIri));
+            linked.addAll(delimitedTerms(boundedContextIri));
+            found.addAll(scan.of(boundedContextIri, boundedContextFieldTexts(boundedContextIri), linked,
+                    "ubiquitousLanguageTerm", true));
         }
         for (String termIri : termIris) {
             Set<String> linked = new HashSet<>(relatedTerms(termIri));
