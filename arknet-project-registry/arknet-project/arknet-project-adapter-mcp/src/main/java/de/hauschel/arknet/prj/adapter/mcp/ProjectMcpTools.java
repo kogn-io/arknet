@@ -114,8 +114,8 @@ import de.hauschel.arknet.prj.domain.Project;
  * something else than it held before, e.g. {@code maintainedLanguage: removed de, added fr} - the
  * one wholesale list field this hexagon has. All three tools that mint or reuse an identity
  * ({@link #add}, {@link #adopt}, {@link #attachAnchor}) and {@link #rename}/{@link #update} render
- * this the same way {@link WriteResponse} renders it for every other bounded context;
- * {@link #list} is read-only and carries no project line.</p>
+ * it through {@link WriteResponse#withProject}; {@link #list} is read-only and carries no project
+ * line.</p>
  *
  * <p><strong>{@link #delete} is the one writing tool that does not act on the caller's own
  * project.</strong> It takes the project to delete as an explicit {@code project} parameter (id or

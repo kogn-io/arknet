@@ -11,22 +11,22 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
- * The three shapes every writing MCP tool's answer is built from: the closing project line, the
- * short link/unlink confirmation, and the per-list-field diff line.
+ * The shapes a writing MCP tool's answer can be built from: the closing project line, the short
+ * link/unlink confirmation, and the per-list-field diff line.
  *
- * <p><strong>Why one place.</strong> Thirteen driving adapters compose their own answers inline,
- * and each of the three shapes has to read the same in all of them or an agent cannot learn it
- * once. This class is to the answer what {@link StaleTranslationHint} is to the translation
- * signal, and sits beside it for the same reason: a helper of the driving adapters, which no
- * {@code *-core} names and which therefore belongs in their support module rather than in the
- * shared kernel.</p>
+ * <p><strong>Why one place.</strong> Each shape has to read the same in every driving adapter that
+ * uses it, or an agent cannot learn it once. This class is to the answer what {@link
+ * StaleTranslationHint} is to the translation signal, and sits beside it for the same reason: a
+ * helper of the driving adapters, which no {@code *-core} names and which therefore belongs in
+ * their support module rather than in the shared kernel.</p>
  *
  * <p><strong>The project line (kogn-io/arknet#597).</strong> A tool call whose
  * {@code projectAnchor} was forgotten falls back to the anchor the transport carried and writes
  * into the session's project - correctly, silently, and into the wrong model. Nothing in the
- * answer used to say which project was hit. Every writing answer now ends with
+ * answer used to say which project was hit. An answer built with {@link #withProject} ends with
  * {@code project: <name>}, so a wrong hit is visible in the same turn it happened rather than at
- * the next {@code store_overview}.</p>
+ * the next {@code store_overview}. The project registry's writing tools use it; {@code submit}
+ * does not, its answer lists the written resources without a project line.</p>
  *
  * <p><strong>The link line (kogn-io/arknet#600).</strong> A link or unlink call is a pure edge
  * operation whose caller already holds both ends - echoing the whole resource back pays a full
