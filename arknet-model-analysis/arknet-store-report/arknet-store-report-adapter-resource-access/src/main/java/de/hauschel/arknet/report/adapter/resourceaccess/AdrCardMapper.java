@@ -72,7 +72,7 @@ final class AdrCardMapper {
                 : "decisions made, their status, what they replace and what they relate to. " + skippedNote(skipped);
     }
 
-    /** The note on decisions no card could be built of, as the decision core words it. */
+    /** The note on decisions no card could be built of. */
     private static String skippedNote(final int skipped) {
         return "(" + skipped + (skipped == 1 ? " decision" : " decisions")
                 + " skipped: unresolvable store-first status or supersededBy data - see server logs)";

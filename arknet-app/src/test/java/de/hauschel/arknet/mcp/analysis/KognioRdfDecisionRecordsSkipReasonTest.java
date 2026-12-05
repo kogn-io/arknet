@@ -86,7 +86,7 @@ class KognioRdfDecisionRecordsSkipReasonTest {
     @Test
     void namesAnUnreadablePosition() {
         assertSkipped(adr(accepted(), VALID_TEXT, "arkarch:consequence id:c1")
-                + consequence("id:c1", "\"one\""), "unreadable position of a consequence or considered option: ");
+                + consequence("id:c1", "\"one\""), "a consequence or considered option has a position that is not an integer");
     }
 
     @Test
@@ -132,14 +132,14 @@ class KognioRdfDecisionRecordsSkipReasonTest {
     @Test
     void namesASupersededStatusWithoutASupersededByEdge() {
         assertSkipped(adr("arkarch:status arkarch:Superseded", VALID_TEXT),
-                "status SUPERSEDED and supersededBy absent disagree - SUPERSEDED and supersededBy go together");
+                "status arkarch:Superseded without a supersededBy edge");
     }
 
     @Test
     void namesASupersededByEdgeWithoutTheSupersededStatus() {
         assertSkipped(adr(accepted(), VALID_TEXT, "arkarch:supersededBy id:dr-2")
                 + "id:dr-2 a arkarch:ADR ; dct:identifier \"ADR-2\" ; " + accepted() + " ; " + VALID_TEXT + " .\n",
-                "status ACCEPTED and supersededBy set disagree - SUPERSEDED and supersededBy go together");
+                "supersededBy set on status arkarch:Accepted - only arkarch:Superseded carries it");
     }
 
     private static String accepted() {

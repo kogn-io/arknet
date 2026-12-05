@@ -131,6 +131,12 @@ public final class DecisionRecordCheck {
                     .thenComparing(Finding::field, Comparator.nullsFirst(Comparator.naturalOrder()))
                     .thenComparing(Finding::evidence, Comparator.nullsFirst(Comparator.naturalOrder()));
 
+    /** Skipped decisions in the order of their running number, like the findings. */
+    private static final Comparator<SkippedDecision> SKIPPED_ORDER =
+            Comparator.<SkippedDecision>comparingInt(skipped -> CodeCounter.runningNumber(CODE_PREFIX, skipped.code()))
+                    .thenComparing(SkippedDecision::code)
+                    .thenComparing(SkippedDecision::reason);
+
     private DecisionRecordCheck() {
     }
 
@@ -330,7 +336,9 @@ public final class DecisionRecordCheck {
         findings.addAll(duplicateTitleSuspicions(records));
         List<Finding> ordered = new ArrayList<>(findings);
         ordered.sort(REPORT_ORDER);
-        return new Report(records.size(), corpus.skipped(), ordered);
+        List<SkippedDecision> skipped = new ArrayList<>(corpus.skipped());
+        skipped.sort(SKIPPED_ORDER);
+        return new Report(records.size(), skipped, ordered);
     }
 
     /** Every finding about one decision: the record-level facts first, then its prose. */

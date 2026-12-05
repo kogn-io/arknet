@@ -10,6 +10,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -180,8 +181,7 @@ public final class KognioRdfDecisionRecords implements DecisionRecords {
             consequences = consequencesOf(resource, locale, byIri);
             options = consideredOptionsOf(resource, locale, byIri);
         } catch (final NumberFormatException unreadablePosition) {
-            return skip(skipped, code, "unreadable position of a consequence or considered option: "
-                    + unreadablePosition.getMessage());
+            return skip(skipped, code, "a consequence or considered option has a position that is not an integer");
         }
         if (!consecutive(consequences.stream().map(DecisionRecord.Consequence::position).toList())) {
             return skip(skipped, code, "consequence positions do not run 1.." + consequences.size());
@@ -205,12 +205,18 @@ public final class KognioRdfDecisionRecords implements DecisionRecords {
             return skip(skipped, code, "relatedTo names the record itself");
         }
         if ((status == DecisionRecord.Status.SUPERSEDED) != (supersededBy != null)) {
-            return skip(skipped, code, "status " + status + " and supersededBy " + (supersededBy == null ? "absent" : "set")
-                    + " disagree - SUPERSEDED and supersededBy go together");
+            return skip(skipped, code, supersededBy == null ? "status arkarch:Superseded without a supersededBy edge"
+                    : "supersededBy set on status " + statusName(status) + " - only arkarch:Superseded carries it");
         }
         return new Draft(code, name.get(), status, decisionDateOf(resource), context.get(), decision.get(),
                 consequences, options, targetIris(resource, ArkarchVocabulary.ADDRESSES_REQUIREMENT),
                 targetIris(resource, ArkarchVocabulary.AFFECTS_CONTEXT), supersededBy, relatedTo);
+    }
+
+    /** The status as the ontology names it, e.g. {@code arkarch:Accepted}. */
+    private static String statusName(final DecisionRecord.Status status) {
+        final String name = status.name();
+        return "arkarch:" + name.charAt(0) + name.substring(1).toLowerCase(Locale.ROOT);
     }
 
     /** Names a left-out record in the corpus and in the log; returns {@code null} so a caller can return it directly. */

@@ -270,6 +270,19 @@ class DecisionRecordCheckServiceTest {
     }
 
     @Test
+    void listsTheSkippedDecisionsByRunningNumberWhateverOrderTheStoreDelivers() {
+        // given skipped decisions in an order the store happened to deliver
+        skipped.add(new SkippedDecision("ADR-10", "relatedTo names the record itself"));
+        skipped.add(new SkippedDecision("ADR-2", "unrecognised or missing arkarch:status"));
+        skipped.add(new SkippedDecision("ADR-9", "relatedTo names the record itself"));
+
+        Report report = service.check(PROJECT, LOCALE);
+
+        assertEquals(List.of("ADR-2", "ADR-9", "ADR-10"),
+                report.skipped().stream().map(SkippedDecision::code).toList());
+    }
+
+    @Test
     void handsTheChosenLanguageToTheOutPort() {
         List<DisplayLocale> seen = new ArrayList<>();
         DecisionRecordCheckService recording = new DecisionRecordCheckService((projectId, displayLocale) -> {
