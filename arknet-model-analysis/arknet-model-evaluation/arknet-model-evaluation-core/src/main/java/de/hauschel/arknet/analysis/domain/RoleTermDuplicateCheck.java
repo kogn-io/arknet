@@ -16,7 +16,7 @@ import de.hauschel.arknet.persistence.RdfNode;
 import de.hauschel.arknet.persistence.StoreResource;
 import de.hauschel.arknet.persistence.StoreSnapshot;
 import de.hauschel.arknet.persistence.Triple;
-import de.hauschel.arknet.persistence.ArkprocVocabulary;
+import de.hauschel.arknet.persistence.ArkactVocabulary;
 
 /**
  * Finds a role ({@code arkact:Role}) and a glossary term ({@code skos:Concept}) that carry the
@@ -47,7 +47,7 @@ public final class RoleTermDuplicateCheck {
     private static final String SKOS_CONCEPT_TYPE = "http://www.w3.org/2004/02/skos/core#Concept";
     private static final String PREF_LABEL_PREDICATE = "http://www.w3.org/2004/02/skos/core#prefLabel";
     private static final String NAME_PREDICATE = "https://w3id.org/arknet/core#name";
-    private static final String ROLE_TYPE = ArkprocVocabulary.ROLE_TYPE;
+    private static final String ROLE_TYPE = ArkactVocabulary.ROLE_TYPE;
 
     /**
      * One role and one term found to carry the same name.

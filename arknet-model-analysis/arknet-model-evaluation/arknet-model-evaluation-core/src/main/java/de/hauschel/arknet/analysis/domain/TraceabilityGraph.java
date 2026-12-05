@@ -26,7 +26,7 @@ import de.hauschel.arknet.persistence.StoreSnapshot;
 import de.hauschel.arknet.persistence.Triple;
 import de.hauschel.arknet.persistence.ArkarchVocabulary;
 import de.hauschel.arknet.persistence.ArkdddVocabulary;
-import de.hauschel.arknet.persistence.ArkprocVocabulary;
+import de.hauschel.arknet.persistence.ArkactVocabulary;
 import de.hauschel.arknet.persistence.ArkreqVocabulary;
 
 /**
@@ -256,15 +256,15 @@ public final class TraceabilityGraph {
     private static final String BUSINESS_CONSTRAINT_TYPE = ArkreqVocabulary.BUSINESS_CONSTRAINT_TYPE;
     private static final String REGULATORY_CONSTRAINT_TYPE = ArkreqVocabulary.REGULATORY_CONSTRAINT_TYPE;
 
-    // arkact:HumanActor/SystemActor/LegalActor/GroupActor come from ArkprocVocabulary
+    // arkact:HumanActor/SystemActor/LegalActor/GroupActor come from ArkactVocabulary
     // (kogn-io/arknet#148): before that class existed, these four type IRIs were each an
     // adapter-private copy duplicated across this class and the then-existing actor writer and
     // lookup. This class stays free of any dependency on an out-adapter (see the class javadoc) -
     // only the shared, technology-neutral IRI constants are pulled in.
-    private static final String HUMAN_ACTOR_TYPE = ArkprocVocabulary.HUMAN_ACTOR_TYPE;
-    private static final String SYSTEM_ACTOR_TYPE = ArkprocVocabulary.SYSTEM_ACTOR_TYPE;
-    private static final String LEGAL_ACTOR_TYPE = ArkprocVocabulary.LEGAL_ACTOR_TYPE;
-    private static final String GROUP_ACTOR_TYPE = ArkprocVocabulary.GROUP_ACTOR_TYPE;
+    private static final String HUMAN_ACTOR_TYPE = ArkactVocabulary.HUMAN_ACTOR_TYPE;
+    private static final String SYSTEM_ACTOR_TYPE = ArkactVocabulary.SYSTEM_ACTOR_TYPE;
+    private static final String LEGAL_ACTOR_TYPE = ArkactVocabulary.LEGAL_ACTOR_TYPE;
+    private static final String GROUP_ACTOR_TYPE = ArkactVocabulary.GROUP_ACTOR_TYPE;
 
     /**
      * {@code arkact:Role} (ADR-37/kogn-io/arknet#405 Part B/C) - the matrix row type
@@ -272,13 +272,13 @@ public final class TraceabilityGraph {
      * repointed the use-case edges at this type instead of {@link #HUMAN_ACTOR_TYPE} and its three
      * siblings.
      */
-    private static final String ROLE_TYPE = ArkprocVocabulary.ROLE_TYPE;
+    private static final String ROLE_TYPE = ArkactVocabulary.ROLE_TYPE;
 
     /**
      * {@code arkact:filledBy} - Role -&gt; Actor (ADR-37/kogn-io/arknet#405), the same shared
      * constant the write path serialises the occupancy edge with.
      */
-    private static final String FILLED_BY = ArkprocVocabulary.FILLED_BY;
+    private static final String FILLED_BY = ArkactVocabulary.FILLED_BY;
 
     /**
      * The predicates {@link #dependents(String)} follows backwards ("who references this").

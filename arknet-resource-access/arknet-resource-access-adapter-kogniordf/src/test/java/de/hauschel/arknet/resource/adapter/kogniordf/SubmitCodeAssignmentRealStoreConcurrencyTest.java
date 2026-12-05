@@ -25,7 +25,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import de.hauschel.arknet.persistence.ArknetVocabulary;
 import de.hauschel.arknet.persistence.ArkarchVocabulary;
 import de.hauschel.arknet.persistence.ArkdddVocabulary;
-import de.hauschel.arknet.persistence.ArkprocVocabulary;
+import de.hauschel.arknet.persistence.ArkactVocabulary;
 import de.hauschel.arknet.persistence.ArkreqVocabulary;
 import de.hauschel.arknet.resource.adapter.kogniordf.Document.Node;
 import de.hauschel.arknet.resource.application.port.in.SubmitResult;
@@ -111,14 +111,14 @@ class SubmitCodeAssignmentRealStoreConcurrencyTest {
     }
 
     private static Document actor(final String name) {
-        return document().create(Node.typed(ArkprocVocabulary.HUMAN_ACTOR_TYPE)
+        return document().create(Node.typed(ArkactVocabulary.HUMAN_ACTOR_TYPE)
                 .with(ArkarchVocabulary.NAME, text(name, EN)));
     }
 
     private static Document role(final String actor, final String name) {
-        return document().create(Node.typed(ArkprocVocabulary.ROLE_TYPE)
+        return document().create(Node.typed(ArkactVocabulary.ROLE_TYPE)
                 .with(ArkarchVocabulary.NAME, text(name, EN))
-                .with(ArkprocVocabulary.FILLED_BY, iri(actor)));
+                .with(ArkactVocabulary.FILLED_BY, iri(actor)));
     }
 
     private static String code(final SubmitResult result) {

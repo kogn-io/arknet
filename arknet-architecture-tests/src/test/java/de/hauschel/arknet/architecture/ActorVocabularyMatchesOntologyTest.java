@@ -19,22 +19,22 @@ import org.eclipse.rdf4j.model.vocabulary.RDF;
 import org.eclipse.rdf4j.model.vocabulary.RDFS;
 import org.junit.jupiter.api.Test;
 
-import de.hauschel.arknet.persistence.ArkprocVocabulary;
+import de.hauschel.arknet.persistence.ArkactVocabulary;
 
 /**
  * Nails down that arknet's actor vocabulary has one meaning, not two.
  *
  * <p>The same terms are written down twice, in two modules that do not depend on each other:
- * {@link ArkprocVocabulary} in {@code arknet-persistence-support} is what the traceability read
+ * {@link ArkactVocabulary} in {@code arknet-persistence-support} is what the traceability read
  * path ({@code TraceabilityGraph}) traverses out of the store (actors are written through
  * {@code submit} in {@code arknet-resource-access}, which reads its rules from the shapes),
  * {@code arknet-actor.ttl} in {@code arknet-actor-ontology} is what arknet ships as the documented
  * meaning of those statements. Nothing connects them.
  *
  * <p><strong>Why this cannot be caught elsewhere (kogn-io/arknet#148).</strong> Before
- * {@link ArkprocVocabulary} existed, each of {@link ArkprocVocabulary#HUMAN_ACTOR_TYPE}/
- * {@link ArkprocVocabulary#SYSTEM_ACTOR_TYPE}/{@link ArkprocVocabulary#LEGAL_ACTOR_TYPE}/
- * {@link ArkprocVocabulary#GROUP_ACTOR_TYPE} was declared as a private copy of the same four IRI
+ * {@link ArkactVocabulary} existed, each of {@link ArkactVocabulary#HUMAN_ACTOR_TYPE}/
+ * {@link ArkactVocabulary#SYSTEM_ACTOR_TYPE}/{@link ArkactVocabulary#LEGAL_ACTOR_TYPE}/
+ * {@link ArkactVocabulary#GROUP_ACTOR_TYPE} was declared as a private copy of the same four IRI
  * literals in several places (the typed actor adapters, since removed, and
  * {@code TraceabilityGraph}), with nothing checking they agreed - an IRI typo in one place would
  * compile and test green while silently desynchronising the write and read sides. The bidirectional check below is the same seam
@@ -52,7 +52,7 @@ class ActorVocabularyMatchesOntologyTest {
 
     /** Derived, never re-typed: a typo here would defeat the point of the comparison. */
     private static final String ARKPROC_NAMESPACE =
-            ArkprocVocabulary.ACTOR_TYPE.substring(0, ArkprocVocabulary.ACTOR_TYPE.indexOf('#') + 1);
+            ArkactVocabulary.ACTOR_TYPE.substring(0, ArkactVocabulary.ACTOR_TYPE.indexOf('#') + 1);
 
     private final Model ontology = parse(ONTOLOGY_RESOURCE, ActorVocabularyMatchesOntologyTest.class);
 
@@ -69,14 +69,14 @@ class ActorVocabularyMatchesOntologyTest {
                 .collect(Collectors.toSet());
 
         assertEquals(Set.of(
-                ArkprocVocabulary.ACTOR_TYPE,
-                ArkprocVocabulary.HUMAN_ACTOR_TYPE,
-                ArkprocVocabulary.SYSTEM_ACTOR_TYPE,
-                ArkprocVocabulary.LEGAL_ACTOR_TYPE,
-                ArkprocVocabulary.GROUP_ACTOR_TYPE,
-                ArkprocVocabulary.ROLE_TYPE,
-                ArkprocVocabulary.FILLED_BY), declared,
-                "arknet-actor.ttl and ArkprocVocabulary must describe the same vocabulary");
+                ArkactVocabulary.ACTOR_TYPE,
+                ArkactVocabulary.HUMAN_ACTOR_TYPE,
+                ArkactVocabulary.SYSTEM_ACTOR_TYPE,
+                ArkactVocabulary.LEGAL_ACTOR_TYPE,
+                ArkactVocabulary.GROUP_ACTOR_TYPE,
+                ArkactVocabulary.ROLE_TYPE,
+                ArkactVocabulary.FILLED_BY), declared,
+                "arknet-actor.ttl and ArkactVocabulary must describe the same vocabulary");
     }
 
     /**
@@ -86,27 +86,27 @@ class ActorVocabularyMatchesOntologyTest {
      */
     @Test
     void theOntologyDeclaresActorAsAProvAgentSubclass() {
-        assertTrue(ontology.contains(iri(ArkprocVocabulary.ACTOR_TYPE), RDF.TYPE, OWL.CLASS),
+        assertTrue(ontology.contains(iri(ArkactVocabulary.ACTOR_TYPE), RDF.TYPE, OWL.CLASS),
                 "arkact:Actor must be declared an owl:Class");
-        assertTrue(ontology.contains(iri(ArkprocVocabulary.ACTOR_TYPE), RDFS.SUBCLASSOF,
+        assertTrue(ontology.contains(iri(ArkactVocabulary.ACTOR_TYPE), RDFS.SUBCLASSOF,
                 iri("http://www.w3.org/ns/prov#Agent")),
                 "arkact:Actor must be declared rdfs:subClassOf prov:Agent");
     }
 
     /**
      * The four concrete types the actor out-adapter actually types every actor with - exactly one
-     * per actor, never the abstract {@link ArkprocVocabulary#ACTOR_TYPE} itself.
+     * per actor, never the abstract {@link ArkactVocabulary#ACTOR_TYPE} itself.
      */
     @Test
     void theOntologyDeclaresTheFourConcreteActorTypesAsActorSubclasses() {
-        assertTrue(ontology.contains(iri(ArkprocVocabulary.HUMAN_ACTOR_TYPE), RDFS.SUBCLASSOF,
-                iri(ArkprocVocabulary.ACTOR_TYPE)), "arkact:HumanActor must be rdfs:subClassOf arkact:Actor");
-        assertTrue(ontology.contains(iri(ArkprocVocabulary.SYSTEM_ACTOR_TYPE), RDFS.SUBCLASSOF,
-                iri(ArkprocVocabulary.ACTOR_TYPE)), "arkact:SystemActor must be rdfs:subClassOf arkact:Actor");
-        assertTrue(ontology.contains(iri(ArkprocVocabulary.LEGAL_ACTOR_TYPE), RDFS.SUBCLASSOF,
-                iri(ArkprocVocabulary.ACTOR_TYPE)), "arkact:LegalActor must be rdfs:subClassOf arkact:Actor");
-        assertTrue(ontology.contains(iri(ArkprocVocabulary.GROUP_ACTOR_TYPE), RDFS.SUBCLASSOF,
-                iri(ArkprocVocabulary.ACTOR_TYPE)), "arkact:GroupActor must be rdfs:subClassOf arkact:Actor");
+        assertTrue(ontology.contains(iri(ArkactVocabulary.HUMAN_ACTOR_TYPE), RDFS.SUBCLASSOF,
+                iri(ArkactVocabulary.ACTOR_TYPE)), "arkact:HumanActor must be rdfs:subClassOf arkact:Actor");
+        assertTrue(ontology.contains(iri(ArkactVocabulary.SYSTEM_ACTOR_TYPE), RDFS.SUBCLASSOF,
+                iri(ArkactVocabulary.ACTOR_TYPE)), "arkact:SystemActor must be rdfs:subClassOf arkact:Actor");
+        assertTrue(ontology.contains(iri(ArkactVocabulary.LEGAL_ACTOR_TYPE), RDFS.SUBCLASSOF,
+                iri(ArkactVocabulary.ACTOR_TYPE)), "arkact:LegalActor must be rdfs:subClassOf arkact:Actor");
+        assertTrue(ontology.contains(iri(ArkactVocabulary.GROUP_ACTOR_TYPE), RDFS.SUBCLASSOF,
+                iri(ArkactVocabulary.ACTOR_TYPE)), "arkact:GroupActor must be rdfs:subClassOf arkact:Actor");
     }
 
     /**
@@ -116,7 +116,7 @@ class ActorVocabularyMatchesOntologyTest {
      */
     @Test
     void theOntologyDeclaresExactlyFourConcreteActorTypes() {
-        Set<Resource> concreteTypes = ontology.filter(null, RDFS.SUBCLASSOF, iri(ArkprocVocabulary.ACTOR_TYPE))
+        Set<Resource> concreteTypes = ontology.filter(null, RDFS.SUBCLASSOF, iri(ArkactVocabulary.ACTOR_TYPE))
                 .subjects();
 
         assertEquals(4, concreteTypes.size(),
@@ -127,27 +127,27 @@ class ActorVocabularyMatchesOntologyTest {
 
     /**
      * {@code arkact:Role} (ADR-37) is a class of its own, never a subclass of
-     * {@link ArkprocVocabulary#ACTOR_TYPE}: an actor is rigid, a role is anti-rigid, and an
+     * {@link ArkactVocabulary#ACTOR_TYPE}: an actor is rigid, a role is anti-rigid, and an
      * anti-rigid type may not subclass a rigid one.
      */
     @Test
     void theOntologyDeclaresRoleAsAClassNotAnActorSubclass() {
-        assertTrue(ontology.contains(iri(ArkprocVocabulary.ROLE_TYPE), RDF.TYPE, OWL.CLASS),
+        assertTrue(ontology.contains(iri(ArkactVocabulary.ROLE_TYPE), RDF.TYPE, OWL.CLASS),
                 "arkact:Role must be declared an owl:Class");
-        assertTrue(ontology.filter(iri(ArkprocVocabulary.ROLE_TYPE), RDFS.SUBCLASSOF, null).isEmpty(),
+        assertTrue(ontology.filter(iri(ArkactVocabulary.ROLE_TYPE), RDFS.SUBCLASSOF, null).isEmpty(),
                 "arkact:Role must not be a subclass of arkact:Actor");
     }
 
     /** {@code arkact:filledBy} is the optional, multivalued occupancy edge from a role to its actor(s). */
     @Test
     void theOntologyDeclaresFilledByAsAnObjectPropertyFromRoleToActor() {
-        assertTrue(ontology.contains(iri(ArkprocVocabulary.FILLED_BY), RDF.TYPE, OWL.OBJECTPROPERTY),
+        assertTrue(ontology.contains(iri(ArkactVocabulary.FILLED_BY), RDF.TYPE, OWL.OBJECTPROPERTY),
                 "arkact:filledBy must be declared an owl:ObjectProperty");
-        assertTrue(ontology.contains(iri(ArkprocVocabulary.FILLED_BY), RDFS.DOMAIN,
-                iri(ArkprocVocabulary.ROLE_TYPE)),
+        assertTrue(ontology.contains(iri(ArkactVocabulary.FILLED_BY), RDFS.DOMAIN,
+                iri(ArkactVocabulary.ROLE_TYPE)),
                 "arkact:filledBy must be scoped to arkact:Role");
-        assertTrue(ontology.contains(iri(ArkprocVocabulary.FILLED_BY), RDFS.RANGE,
-                iri(ArkprocVocabulary.ACTOR_TYPE)),
+        assertTrue(ontology.contains(iri(ArkactVocabulary.FILLED_BY), RDFS.RANGE,
+                iri(ArkactVocabulary.ACTOR_TYPE)),
                 "arkact:filledBy must range over arkact:Actor");
     }
 }

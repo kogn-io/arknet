@@ -4,36 +4,22 @@
 package de.hauschel.arknet.persistence;
 
 /**
- * The absolute IRIs of the {@code arkact:} actor vocabulary as Java {@code String} constants -
- * the single source of truth for the code that
- * <em>reads</em> them: {@code arknet-app}'s traceability read path
- * ({@code de.hauschel.arknet.analysis.domain.TraceabilityGraph#actorIris()}) and the architecture tests
- * that hold the Actor taxonomy against the shipped ontology
- * ({@code ActorVocabularyMatchesOntologyTest}).
+ * The absolute IRIs of the {@code arkact:} actor vocabulary as Java {@code String} constants - the
+ * single source of truth for the code that <em>reads</em> them: the traceability read path in
+ * {@code arknet-model-evaluation-core} ({@code de.hauschel.arknet.analysis.domain.TraceabilityGraph}),
+ * the store report and the architecture tests that hold the Actor taxonomy against the shipped
+ * ontology ({@code ActorVocabularyMatchesOntologyTest}).
  *
  * <p>Same rationale as {@link ArkdddVocabulary}: these are RDF serialization constants, the
- * literal IRI form of ontology classes and a datatype property. The actor core deliberately never
- * sees them - opaque identity keeps IRIs out of the domain - so they are not domain vocabulary in
- * the sense that keeps {@code arknet-shared-kernel} free of such concerns. Being plain
- * {@code String}s they leave this module's RDF4J-freedom untouched.</p>
- *
- * <p><strong>Created for kogn-io/arknet#148.</strong> Before this class, {@link #HUMAN_ACTOR_TYPE}/
- * {@link #SYSTEM_ACTOR_TYPE}/{@link #LEGAL_ACTOR_TYPE}/{@link #GROUP_ACTOR_TYPE} were each
- * declared as a private copy of the same four IRI literals in several adapters, one writer
- * and the readers - the exact drift risk
- * {@link ArkdddVocabulary}/{@link ArkreqVocabulary} already closed for their own namespaces.
- * {@link #ACTOR_TYPE} had the same problem one level up: further private copies in another
- * adapter and in an architecture test.</p>
+ * literal IRI form of ontology classes and properties. Being plain {@code String}s they leave this
+ * module's RDF4J-freedom untouched.</p>
  *
  * <p><strong>Scope: the whole active module.</strong> This class mirrors the whole active
  * {@code arknet-actor.ttl} module (the Actor taxonomy plus the Role resource and its occupancy
- * edge), the same pattern {@link ArkprjVocabulary}/
- * {@link ArkarchVocabulary} follow and {@link ArkdddVocabulary} adopted alongside them
- * (kogn-io/arknet#148) - held against that ontology by a bidirectional architecture test
- * ({@code arknet-architecture-tests}), which is what the mirror makes possible in the first
- * place.</p>
+ * edge), like {@link ArkprjVocabulary}, {@link ArkarchVocabulary} and {@link ArkdddVocabulary} -
+ * held against that ontology by a bidirectional architecture test ({@code arknet-architecture-tests}).</p>
  */
-public final class ArkprocVocabulary {
+public final class ArkactVocabulary {
 
     private static final String NAMESPACE = "https://w3id.org/arknet/actor#";
 
@@ -87,6 +73,6 @@ public final class ArkprocVocabulary {
      */
     public static final String FILLED_BY = NAMESPACE + "filledBy";
 
-    private ArkprocVocabulary() {
+    private ArkactVocabulary() {
     }
 }

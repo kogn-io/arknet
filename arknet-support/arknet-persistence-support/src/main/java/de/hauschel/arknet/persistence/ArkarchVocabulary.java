@@ -5,48 +5,32 @@ package de.hauschel.arknet.persistence;
 
 /**
  * The absolute IRIs of the {@code arkarch:} architecture-decision vocabulary as Java
- * {@code String} constants - the single source of truth for the code that
- * <em>reads</em> them ({@code arknet-app}'s traceability read path,
- * {@code de.hauschel.arknet.analysis.domain.TraceabilityGraph}, which traverses
- * {@code addressesRequirement}/{@code affectsContext} backwards and, since kogn-io/arknet#357,
- * {@code supersededBy} forwards for {@code impact_analysis} (the pre-#357
- * {@code supersedes} shape, where store-first data still carries it, stays in the backward set
- * this predicate used to sit in).
+ * {@code String} constants - the single source of truth for the code that <em>reads</em> them: the
+ * traceability read path in {@code arknet-model-evaluation-core}
+ * ({@code de.hauschel.arknet.analysis.domain.TraceabilityGraph}, which traverses
+ * {@code addressesRequirement}/{@code affectsContext}/{@code supersedes} backwards and
+ * {@code supersededBy} forwards for {@code impact_analysis}), the decision-record reader of
+ * {@code adr_check}, the store report and the architecture tests.
  *
  * <p>Same rationale as {@link ArkreqVocabulary} and {@link ArkdddVocabulary}: these are RDF
  * serialization constants, the literal IRI form of ontology predicates, classes and individuals.
- * The ADR bounded context's core deliberately never sees them - opaque identity keeps IRIs out of
- * the domain - so they are not domain vocabulary in the sense that keeps
- * {@code arknet-shared-kernel} free of such concerns. Being plain {@code String}s they leave this
- * module's RDF4J-freedom untouched.</p>
+ * Being plain {@code String}s they leave this module's RDF4J-freedom untouched.</p>
  *
- * <p><strong>Scope: the whole active module, not just the cross-module subset.</strong> This
- * differs from {@link ArkreqVocabulary}, which still names only the handful of predicates
- * duplicated across two modules, and follows {@link ArkprjVocabulary}
- * instead: those mirror their whole ontology module and are held against it by a bidirectional
- * architecture test ({@code arknet-architecture-tests}). {@link ArkdddVocabulary} joined this
- * "whole module" camp with kogn-io/arknet#148, once its own narrow-scope javadoc turned out to be
- * wrong about which of its predicates were actually safe to leave duplicated. The active
+ * <p><strong>Scope: the whole active module.</strong> Like {@link ArkprjVocabulary} and
+ * {@link ArkdddVocabulary}, this class mirrors its whole ontology module and is held against it by
+ * a bidirectional architecture test ({@code arknet-architecture-tests}). The active
  * {@code arknet-architecture.ttl} is ADR-only (the remaining ISO-42010 concepts stay parked), so
- * "the whole module" and "what the ADR context writes" coincide here - and the mirror is what makes
- * the drift test possible in the first place. The one exception is {@link #ADR_CONSEQUENCES} and
- * {@link #ADR_ALTERNATIVES}: parked since kogn-io/arknet#745, read only, held against the parked
- * ontology instead.</p>
+ * "the whole module" and "what the ADR context writes" coincide here. The one exception is
+ * {@link #ADR_CONSEQUENCES} and {@link #ADR_ALTERNATIVES}: parked, read only, held against the
+ * parked ontology instead.</p>
  *
- * <p><strong>{@link #SUPERSEDED_BY} and {@link #SUPERSEDED} are real, written terms
- * (kogn-io/arknet#357).</strong> {@code arkarch:supersededBy} is written on the
- * <em>superseded</em> decision, together with its status transitioning to {@code Superseded}, in
- * one {@code submit} document - the two are coupled by a bi-implication;
- * {@code architecture-shapes.ttl}'s {@code ashapes:ADR-supersededByRequiresSupersededStatus}
- * and {@code ashapes:ADR-supersededNeedsSuccessor} enforce it at the write gate as two shapes
- * (kogn-io/arknet#359). {@link #SUPERSEDES} is the
- * pre-#357 shape: nothing writes it any more, and the readers of this vocabulary still follow
- * it, so a project with decisions superseded before this issue keeps working.
- * {@link #RELATED_TO} follows the same
- * one-direction-only rule {@link #SUPERSEDES} used to, although the ontology declares it an
- * {@code owl:SymmetricProperty}: a {@code submit} document writes only the forward triple,
- * and a reader sees both directions via a reverse read, never two hand-maintained triples for one
- * fact.</p>
+ * <p><strong>Supersession.</strong> {@link #SUPERSEDED_BY} is written on the <em>superseded</em>
+ * decision, together with its status {@link #SUPERSEDED}, in one {@code submit} document - the two
+ * are coupled by a bi-implication that {@code architecture-shapes.ttl} enforces at the write gate.
+ * Nothing writes {@link #SUPERSEDES}; readers still follow it where stored data carries it.
+ * {@link #RELATED_TO} is written in one direction only, although the ontology declares it an
+ * {@code owl:SymmetricProperty}: a {@code submit} document writes only the forward triple, and a
+ * reader sees both directions via a reverse read.</p>
  */
 public final class ArkarchVocabulary {
 
@@ -79,27 +63,26 @@ public final class ArkarchVocabulary {
 
     /**
      * {@code arkarch:adrConsequences} - ADR -&gt; the decision's positive and negative consequences,
-     * as a single flat string. The pre-#357 shape: no write path produces this predicate any more
-     * (see {@link #CONSEQUENCE}), but the decision-record reader of the model analysis still falls
-     * back to it for a record that carries one and no {@code arkarch:Consequence} child,
-     * synthesising a single neutral consequence from it (never persisted). Parked since
-     * kogn-io/arknet#745 ({@code parked/arknet-architecture_parked.ttl}).
+     * as a single flat string. No write path produces this predicate (see {@link #CONSEQUENCE}),
+     * but the decision-record reader of the model analysis falls back to it for a record that
+     * carries one and no {@code arkarch:Consequence} child, synthesising a single neutral
+     * consequence from it (never persisted). Parked ({@code parked/arknet-architecture_parked.ttl}).
      */
     public static final String ADR_CONSEQUENCES = NAMESPACE + "adrConsequences";
 
     /**
      * {@code arkarch:adrAlternatives} - ADR -&gt; the considered but rejected options (MADR), as a
-     * single flat string. The pre-#357 shape: no tool writes this predicate any more (see
-     * {@link #CONSIDERED_OPTION}), but the ADR out-adapter still reads a store-first record that
-     * still carries one, synthesising a single outcome-less {@code arkarch:ConsideredOption} from it.
-     * Parked and removed by the migration like {@link #ADR_CONSEQUENCES}.
+     * single flat string. No write path produces this predicate (see {@link #CONSIDERED_OPTION}),
+     * but the decision-record reader falls back to it like to {@link #ADR_CONSEQUENCES},
+     * synthesising a single outcome-less {@code arkarch:ConsideredOption} from it. Parked like
+     * {@link #ADR_CONSEQUENCES}.
      */
     public static final String ADR_ALTERNATIVES = NAMESPACE + "adrAlternatives";
 
     /**
      * {@code arkarch:Consequence} - a single positive, negative or neutral consequence of a decision,
-     * its own resource (kogn-io/arknet#357, replacing the pre-#357 flat {@link #ADR_CONSEQUENCES}
-     * string) - mirrors {@code arkreq:AcceptanceCriterion} (issue #266).
+     * its own resource in place of the flat {@link #ADR_CONSEQUENCES} string - mirrors
+     * {@code arkreq:AcceptanceCriterion}.
      */
     public static final String CONSEQUENCE_TYPE_CLASS = NAMESPACE + "Consequence";
 
@@ -123,14 +106,14 @@ public final class ArkarchVocabulary {
 
     /**
      * {@code arkarch:Neutral} - neither clearly beneficial nor detrimental; also the type the
-     * out-adapter's legacy-literal fallback assigns an unclassified pre-#357 consequence.
+     * decision-record reader assigns a consequence it synthesises from {@link #ADR_CONSEQUENCES}.
      */
     public static final String NEUTRAL = NAMESPACE + "Neutral";
 
     /**
      * {@code arkarch:ConsideredOption} - a single option considered while making a decision, its own
-     * resource (kogn-io/arknet#357, replacing the pre-#357 flat {@link #ADR_ALTERNATIVES} string) -
-     * mirrors {@link #CONSEQUENCE_TYPE_CLASS} in shape.
+     * resource in place of the flat {@link #ADR_ALTERNATIVES} string - mirrors
+     * {@link #CONSEQUENCE_TYPE_CLASS} in shape.
      */
     public static final String CONSIDERED_OPTION_TYPE_CLASS = NAMESPACE + "ConsideredOption";
 
@@ -163,10 +146,9 @@ public final class ArkarchVocabulary {
     public static final String DECISION_DATE = NAMESPACE + "decisionDate";
 
     /**
-     * {@code arkarch:supersedes} - ADR -&gt; an older ADR this one replaces. The pre-#357 shape: no
-     * tool writes this predicate any more (the written edge moved to {@link #SUPERSEDED_BY}, on the
-     * <em>superseded</em> decision), but the ADR out-adapter still reads a store-first record that
-     * still carries one, rather than dropping data no write ever touched.
+     * {@code arkarch:supersedes} - ADR -&gt; an older ADR this one replaces. No write path produces
+     * this predicate (the written edge is {@link #SUPERSEDED_BY}, on the <em>superseded</em>
+     * decision); readers still follow it where stored data carries it.
      */
     public static final String SUPERSEDES = NAMESPACE + "supersedes";
 

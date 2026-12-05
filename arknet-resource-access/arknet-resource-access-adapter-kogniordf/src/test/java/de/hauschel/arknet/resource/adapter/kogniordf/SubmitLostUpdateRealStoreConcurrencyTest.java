@@ -21,7 +21,7 @@ import org.junit.jupiter.api.io.TempDir;
 import de.hauschel.arknet.persistence.ArknetVocabulary;
 import de.hauschel.arknet.persistence.ArkarchVocabulary;
 import de.hauschel.arknet.persistence.ArkdddVocabulary;
-import de.hauschel.arknet.persistence.ArkprocVocabulary;
+import de.hauschel.arknet.persistence.ArkactVocabulary;
 import de.hauschel.arknet.persistence.ArkreqVocabulary;
 import de.hauschel.arknet.persistence.Triple;
 import de.hauschel.arknet.resource.adapter.kogniordf.Document.Node;
@@ -77,7 +77,7 @@ class SubmitLostUpdateRealStoreConcurrencyTest {
     @Test
     void aGermanNameAndAnEnglishDescriptionWrittenByTwoRacersLoseNoLanguage() throws Exception {
         // given
-        String actor = race.created(document().create(Node.typed(ArkprocVocabulary.HUMAN_ACTOR_TYPE)
+        String actor = race.created(document().create(Node.typed(ArkactVocabulary.HUMAN_ACTOR_TYPE)
                 .with(ArkarchVocabulary.NAME, text("Case worker", EN))
                 .with(DESCRIPTION, text("Handles applications.", EN))));
 
@@ -206,14 +206,14 @@ class SubmitLostUpdateRealStoreConcurrencyTest {
     }
 
     private static Document actor(final String name) {
-        return document().create(Node.typed(ArkprocVocabulary.HUMAN_ACTOR_TYPE)
+        return document().create(Node.typed(ArkactVocabulary.HUMAN_ACTOR_TYPE)
                 .with(ArkarchVocabulary.NAME, text(name, EN)));
     }
 
     private static Document role(final String actor, final String name) {
-        return document().create(Node.typed(ArkprocVocabulary.ROLE_TYPE)
+        return document().create(Node.typed(ArkactVocabulary.ROLE_TYPE)
                 .with(ArkarchVocabulary.NAME, text(name, EN))
-                .with(ArkprocVocabulary.FILLED_BY, iri(actor)));
+                .with(ArkactVocabulary.FILLED_BY, iri(actor)));
     }
 
     private static Document boundedContext(final String name) {
