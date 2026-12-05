@@ -31,7 +31,7 @@
     a owl:Ontology ;
     owl:imports      <http://usefulinc.com/ns/doap#> , <http://open-services.net/ns/rm#> ;
     dcterms:title    "arknet Requirements Ontology (parked)"@en ;
-    dcterms:description "Release- und Milestone-Planung sowie die Step-Felder stepLabel und stepOutcome sowie die Kante realizedBy zur taktischen DDD-Schicht der Requirements-Ontologie; ohne Schreibpfad."@de ;
+    dcterms:description "Release- und Milestone-Planung, die Step-Felder stepLabel und stepOutcome sowie die Kante realizedBy zur taktischen DDD-Schicht der Requirements-Ontologie; ohne Schreibpfad."@de ;
     dcterms:version  "0.3.0" ;
     dcterms:created  "2026-07-11"^^xsd:date ;
     dcterms:rights   "CC-BY-4.0" ;

@@ -28,11 +28,10 @@ import de.hauschel.arknet.prj.domain.UnknownAnchorException;
  * <p><strong>Where the bounded contexts meet.</strong> This is a composition-root class wiring the
  * neutral {@link ProjectResolver} port onto the project component's {@link ResolveProject} in-port
  * - the same in-adapter-as-gateway role the Borrowed In-Port pattern grants, here for routing
- * rather than for display.
- * The other components (resource access, model analysis and its store report) stay unaware of it:
- * they depend on the neutral port, never on {@code arknet-project}. That direction matters,
- * because the project component is what answers the
- * routing question and therefore cannot itself sit behind an answer to it.</p>
+ * rather than for display. The other components (resource access, model analysis and its store
+ * report) stay unaware of it: they depend on the neutral port, never on {@code arknet-project}.
+ * That direction matters, because the project component is what answers the routing question and
+ * therefore cannot itself sit behind an answer to it.</p>
  *
  * <p><strong>Deliberately uncached</strong>, unlike the git-based resolver it replaces. That one
  * cached because resolution spawned a {@code git} process per call, which is expensive enough to be
