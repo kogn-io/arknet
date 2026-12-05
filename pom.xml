@@ -56,9 +56,8 @@
              daher hier gepinnt. -->
         <archunit.version>1.5.1</archunit.version>
         <!-- Spring AI 2.1 ist die Tech-Linie fuer arknets MCP-Layer.
-             Die Spring-AI-BOM managed den kompletten MCP-Stack transitiv (u.a. mcp-core 2.0.0),
-             deshalb wird die MCP-SDK-Version hier NICHT mehr separat gepinnt (loest #27:
-             frueher pinnte arknet mcp-core auf 1.1.0 -> Doppelversion im Reaktor). -->
+             Die Spring-AI-BOM managed den kompletten MCP-Stack transitiv (u.a. mcp-core),
+             deshalb wird die MCP-SDK-Version hier NICHT separat gepinnt. -->
         <spring-ai.version>2.1.0</spring-ai.version>
         <!-- Spring Boot fuer die arknet-app Composition Root, passend zur Spring-AI-Linie. -->
         <spring-boot.version>4.2.0</spring-boot.version>
