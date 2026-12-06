@@ -71,7 +71,6 @@ final class ModelFields {
     static final String ADDRESSES_REQUIREMENT = ArkarchVocabulary.ADDRESSES_REQUIREMENT;
     static final String AFFECTS_CONTEXT = ArkarchVocabulary.AFFECTS_CONTEXT;
     static final String ADR_USES_TERM = ArkarchVocabulary.USES_TERM;
-    static final String SUPERSEDES = ArkarchVocabulary.SUPERSEDES;
     static final String SUPERSEDED_BY = ArkarchVocabulary.SUPERSEDED_BY;
     static final String RELATED_TO = ArkarchVocabulary.RELATED_TO;
 

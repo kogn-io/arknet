@@ -8,8 +8,8 @@ package de.hauschel.arknet.persistence;
  * {@code String} constants - the single source of truth for the code that <em>reads</em> them: the
  * traceability read path in {@code arknet-model-evaluation-core}
  * ({@code de.hauschel.arknet.analysis.domain.TraceabilityGraph}, which traverses
- * {@code addressesRequirement}/{@code affectsContext}/{@code usesTerm} and a leftover
- * {@code supersedes} backwards and {@code supersededBy} forwards for {@code impact_analysis}), the
+ * {@code addressesRequirement}/{@code affectsContext}/{@code usesTerm} backwards and
+ * {@code supersededBy} forwards for {@code impact_analysis}), the
  * decision-record reader of {@code adr_check}, the store report and the architecture tests.
  *
  * <p>Same rationale as {@link ArkreqVocabulary} and {@link ArkdddVocabulary}: these are RDF
@@ -27,12 +27,11 @@ package de.hauschel.arknet.persistence;
  * <p><strong>Supersession.</strong> {@link #SUPERSEDED_BY} is written on the <em>superseded</em>
  * decision, together with its status {@link #SUPERSEDED}, in one {@code submit} document - the two
  * are coupled by a bi-implication that {@code architecture-shapes.ttl} enforces at the write gate.
- * {@link #SUPERSEDES} is never written: it names the inverse direction, under which the generic
- * read merges the incoming {@code supersededBy} edges. A stored {@code supersedes} triple is a
- * leftover of an earlier release that the schema migration kept because the superseded decision
- * records no such successor. {@code resource_get} and the store report show such a leftover like the
- * merged inverse direction; {@code impact_analysis} follows it backwards because the delete guard of
- * {@code submit} blocks on it; {@code adr_check} does not read it. {@link #RELATED_TO} is written in
+ * It is the only stored form of a succession: the newer decision's side has no property of its own
+ * in the active ontology, and a reading shows it on the newer decision under the inverse label the
+ * ontology gives {@code supersededBy} ({@code arkres:inverseLabel}). The parked
+ * {@code arkarch:supersedes} of earlier releases has no constant here; the schema migration turns a
+ * stored triple of it into the {@code supersededBy} edge it states. {@link #RELATED_TO} is written in
  * one direction only, although the ontology declares it an {@code owl:SymmetricProperty}: a
  * {@code submit} document writes only the forward triple, and a reader sees both directions via a
  * reverse read.</p>
@@ -135,17 +134,7 @@ public final class ArkarchVocabulary {
     public static final String DECISION_DATE = NAMESPACE + "decisionDate";
 
     /**
-     * {@code arkarch:supersedes} - ADR -&gt; an older ADR this one replaces, the inverse of
-     * {@link #SUPERSEDED_BY}. Never written: the written edge is {@link #SUPERSEDED_BY}, on the
-     * <em>superseded</em> decision. The term names the merged inverse direction a reader shows on the
-     * successor; the schema migration removes a stored triple of an earlier release wherever
-     * {@link #SUPERSEDED_BY} records the same succession.
-     */
-    public static final String SUPERSEDES = NAMESPACE + "supersedes";
-
-    /**
-     * {@code arkarch:supersededBy} - ADR -&gt; the newer ADR replacing it ({@code owl:inverseOf}
-     * {@link #SUPERSEDES}). Written on the <em>superseded</em> decision, together with its
+     * {@code arkarch:supersededBy} - ADR -&gt; the newer ADR replacing it. Written on the <em>superseded</em> decision, together with its
      * {@link #ADR_STATUS} transitioning to {@link #SUPERSEDED}, in one {@code submit} document
      * (kogn-io/arknet#357) - the two are coupled by a bi-implication;
      * {@code architecture-shapes.ttl}'s {@code ashapes:ADR-supersededByRequiresSupersededStatus}

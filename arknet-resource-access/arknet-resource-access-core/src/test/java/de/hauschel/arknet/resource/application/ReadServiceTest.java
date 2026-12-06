@@ -69,6 +69,8 @@ class ReadServiceTest {
     private static final IRI RELATED = fx("related");
     private static final IRI SUPERSEDES = fx("supersedes");
     private static final IRI SUPERSEDED_BY = fx("supersededBy");
+    private static final IRI REPLACED_BY = fx("replacedBy");
+    private static final IRI REPLACES = fx("replaces");
     private static final IRI TARGET = fx("target");
     private static final IRI LEGACY = fx("legacy");
     private static final IRI PART_OF = fx("partOf");
@@ -189,6 +191,57 @@ class ReadServiceTest {
         assertEquals(List.of("T-2"), handles(values(t1.fields(), SUPERSEDES)));
         assertTrue(t1.incoming().stream().noneMatch(field -> field.iri().equals(RELATED.getIRIString())
                 || field.iri().equals(SUPERSEDED_BY.getIRIString())), "merged edges are not incoming");
+    }
+
+    @Test
+    void anEdgeWhosePropertyCarriesAnInverseLabelIsAFieldOfItsOwnBesideTheForwardField() {
+        // given - T-1 is replaced by T-2 and replaces T-3
+        storeReplacements();
+
+        // when
+        RenderedResource t1 = found("T-1");
+
+        // then
+        RenderedField forward = named(t1.fields(), "fx:replacedBy");
+        RenderedField inverse = named(t1.fields(), "^fx:replacedBy");
+        assertEquals(List.of("T-2"), handles(forward.values()));
+        assertFalse(forward.inverse());
+        assertEquals(List.of("T-3"), handles(inverse.values()));
+        assertEquals("replaces", inverse.label());
+        assertEquals(REPLACED_BY.getIRIString(), inverse.iri());
+        assertTrue(inverse.inverse());
+        assertEquals(List.of("dcterms:identifier", "fx:name", "fx:replacedBy", "^fx:replacedBy", "fx:status"),
+                t1.fields().stream().map(RenderedField::name).toList());
+        assertTrue(t1.incoming().isEmpty(), "the inverse field is not incoming");
+        assertTrue(t1.otherStatements().stream().noneMatch(field -> field.iri().equals(REPLACES.getIRIString())),
+                "the inverse label takes precedence over owl:inverseOf");
+    }
+
+    @Test
+    void theInverseFieldTakesThePlaceOfAnEmptyForwardField() {
+        // given
+        storeReplacements();
+
+        // when
+        RenderedResource t2 = found("T-2");
+
+        // then
+        assertEquals(List.of("dcterms:identifier", "fx:name", "^fx:replacedBy", "fx:status"),
+                t2.fields().stream().map(RenderedField::name).toList());
+        assertEquals(List.of("T-1"), handles(named(t2.fields(), "^fx:replacedBy").values()));
+    }
+
+    @Test
+    void theInverseLabelFollowsTheDisplayLanguage() {
+        // given
+        storeReplacements();
+
+        // when
+        RenderedResource t2 = assertInstanceOf(ResourceReading.Found.class,
+                service.read(PROJECT, List.of("T-2"), "de", false).get(0)).resource();
+
+        // then
+        assertEquals("ersetzt", named(t2.fields(), "^fx:replacedBy").label());
     }
 
     @Test
@@ -449,6 +502,17 @@ class ReadServiceTest {
         reader.content.add(t4Step, MENTIONS, T1);
     }
 
+    private void storeReplacements() {
+        for (IRI thing : List.of(T1, T2, T3)) {
+            reader.content.add(thing, STATUS, OPEN);
+        }
+        thing(T1, "T-1", "Alpha", "en");
+        thing(T2, "T-2", "Beta", "en");
+        thing(T3, "T-3", "Gamma", "en");
+        reader.content.add(T1, REPLACED_BY, T2);
+        reader.content.add(T3, REPLACED_BY, T1);
+    }
+
     private void thing(final IRI iri, final String code, final String name, final String language) {
         reader.content.add(iri, VocabRdf.TYPE, THING);
         reader.content.add(iri, VocabDct.IDENTIFIER, RDF_FACTORY.createLiteral(code));
@@ -474,6 +538,12 @@ class ReadServiceTest {
                 .findFirst()
                 .orElseThrow(() -> new AssertionError("no field " + property.getIRIString() + " in " + fields))
                 .values();
+    }
+
+    private static RenderedField named(final List<RenderedField> fields, final String name) {
+        return fields.stream().filter(field -> field.name().equals(name))
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("no field " + name + " in " + fields));
     }
 
     private static List<String> handles(final List<RenderedValue> values) {
@@ -508,7 +578,7 @@ class ReadServiceTest {
         shapes.add(steps, sh("class"), STEP);
         shapes.add(steps, arkres(ArkresVocabulary.CHILD_KIND), RDF_FACTORY.createLiteral("step"));
         shapes.add(steps, arkres(ArkresVocabulary.ORDERED_BY), POSITION);
-        for (IRI edge : List.of(REFERS_TO, RELATED, SUPERSEDES)) {
+        for (IRI edge : List.of(REFERS_TO, RELATED, SUPERSEDES, REPLACED_BY)) {
             shapes.add(property(shapes, thing, edge), sh("class"), THING);
         }
         IRI step = shape("Step");
@@ -533,6 +603,9 @@ class ReadServiceTest {
         ontology.add(OPEN, VocabRdfs.LABEL, RDF_FACTORY.createLiteral("Open", "en"));
         ontology.add(RELATED, VocabRdf.TYPE, RDF_FACTORY.createIRI(OWL + "SymmetricProperty"));
         ontology.add(SUPERSEDED_BY, RDF_FACTORY.createIRI(OWL + "inverseOf"), SUPERSEDES);
+        ontology.add(REPLACED_BY, RDF_FACTORY.createIRI(OWL + "inverseOf"), REPLACES);
+        ontology.add(REPLACED_BY, arkres(ArkresVocabulary.INVERSE_LABEL), RDF_FACTORY.createLiteral("replaces", "en"));
+        ontology.add(REPLACED_BY, arkres(ArkresVocabulary.INVERSE_LABEL), RDF_FACTORY.createLiteral("ersetzt", "de"));
         return ontology;
     }
 

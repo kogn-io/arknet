@@ -39,9 +39,10 @@ import de.hauschel.arknet.resource.application.port.in.SubmitResult;
  * daemon wires: decisions written through {@code submit}, every step up to v0.13.0 recorded, and the
  * legacy {@code arkarch:supersedes} triples, which no write path produces any more, inserted raw into
  * the content graph, the one graph every read path reads. One has its {@code supersededBy}
- * counterpart and goes, the other has none and stays, listed in the report. That a changed resource is
- * published with the migration comment is {@code SchemaMigrationRealStoreTest}'s subject; here the raw
- * edge never reached a published revision, so removing it adds none.
+ * counterpart and just goes; for the other the step adds the {@code supersededBy} edge on the older
+ * decision first. The step leaves the older decision's status alone, so the final-state check lists
+ * that it is not {@code Superseded}. That a changed resource is published with the migration comment
+ * is {@code SchemaMigrationRealStoreTest}'s subject.
  */
 class AdrLegacySupersedesMigrationRealStoreTest {
 
@@ -49,6 +50,7 @@ class AdrLegacySupersedesMigrationRealStoreTest {
     private static final DatasetId DATASET = new DatasetId(PROJECT.value());
     private static final String STEP = "0910-adr-legacy-supersedes-removed";
     private static final String SUPERSEDES = "https://w3id.org/arknet/architecture#supersedes";
+    private static final String SUPERSEDED_BY = "https://w3id.org/arknet/architecture#supersededBy";
     private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-12-05T10:00:00Z"), ZoneOffset.UTC);
 
     @TempDir
@@ -114,20 +116,24 @@ class AdrLegacySupersedesMigrationRealStoreTest {
     }
 
     @Test
-    void theLegacyEdgeWithItsCounterpartGoesAndTheOneWithoutStaysListed() {
+    void everyLegacyEdgeGoesAndTheMissingSuccessorEdgeIsAdded() {
         // when
         SchemaMigrationReport report = migration().migrate(lifecycle, DATASET);
 
         // then
         assertThat(report.outcome()).as(report.failure()).isEqualTo(SchemaMigrationReport.Outcome.MIGRATED);
         assertThat(report.steps()).containsExactly(STEP);
-        assertThat(report.changedResources()).containsExactly(adr2);
-        assertThat(report.violations()).isEmpty();
+        assertThat(report.changedResources()).containsExactlyInAnyOrder(adr2, adr3, adr4);
+        assertThat(report.violations()).singleElement().asString()
+                .startsWith("ADR-3 <" + adr3 + ">")
+                .contains("status must be Superseded");
         assertThat(report.notes()).containsExactly(
-                STEP + ": ADR-4 supersedes ADR-3: kept, ADR-3 does not record ADR-4 as its successor",
-                STEP + ": removed 1 legacy supersedes edge(s) whose successor edge exists");
-        assertThat(legacyEdge(adr2, adr1)).isFalse();
-        assertThat(legacyEdge(adr4, adr3)).isTrue();
+                STEP + ": ADR-4 supersedes ADR-3: added ADR-3 superseded by ADR-4",
+                STEP + ": removed 2 legacy supersedes edge(s)");
+        assertThat(edge(adr2, SUPERSEDES, adr1)).isFalse();
+        assertThat(edge(adr4, SUPERSEDES, adr3)).isFalse();
+        assertThat(edge(adr1, SUPERSEDED_BY, adr2)).isTrue();
+        assertThat(edge(adr3, SUPERSEDED_BY, adr4)).isTrue();
     }
 
     @Test
@@ -142,10 +148,10 @@ class AdrLegacySupersedesMigrationRealStoreTest {
         assertThat(second.outcome()).isEqualTo(SchemaMigrationReport.Outcome.NOT_NEEDED);
     }
 
-    private boolean legacyEdge(final String successor, final String superseded) {
+    private boolean edge(final String subject, final String predicate, final String object) {
         try (DatasetHandle handle = lifecycle.acquire(DATASET)) {
-            return handle.sparqlQuery().ask("ASK { GRAPH <" + ContentGraph.GRAPH_IRI + "> { <" + successor + "> <"
-                    + SUPERSEDES + "> <" + superseded + "> } }");
+            return handle.sparqlQuery().ask("ASK { GRAPH <" + ContentGraph.GRAPH_IRI + "> { <" + subject + "> <"
+                    + predicate + "> <" + object + "> } }");
         }
     }
 

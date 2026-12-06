@@ -210,33 +210,38 @@ class ResourceReadThroughTheCompositionRootTest {
     }
 
     /**
-     * An ADR with the flat consequence literal and the old {@code supersedes} direction of an
-     * earlier version: the literal stays readable outside the shapes, the old edge is merged into
-     * the field of its inverse on the superseded record.
+     * A succession is stored once, as {@code supersededBy} on the older decision; the newer one shows it
+     * under the inverse label of that property, as a field of its own and not as an incoming edge. A flat
+     * consequence literal of an earlier version stays readable outside the shapes.
      */
     @Test
-    void anAdrWithEarlierFormsKeepsTheFlatLiteralAndMergesTheOldSupersedesEdge() {
+    void aSuccessorShowsTheDecisionItSupersedesAndTheFlatLiteralOfAnEarlierFormStaysReadable() {
         onStore(store -> {
             // given
             Created older = store.addAdr("Store resources as RDF");
             Created newer = store.addAdr("Store resources as RDF-star");
-            String newerIri = newer.iri();
-            String olderIri = older.iri();
-            store.seed(graph -> {
-                graph.add(store.iri(newerIri), store.iri(ARKARCH + "adrConsequences"),
-                        store.rdf.createLiteral("Flat consequence text."));
-                graph.add(store.iri(newerIri), store.iri(ARKARCH + "supersedes"), store.iri(olderIri));
-            });
+            store.seeded().submit(store.project(), """
+                    [] a arkres:Update ; arkres:object <%s> ; arkres:set [ arkarch:status arkarch:Accepted ] .
+                    [] a arkres:Update ; arkres:object <%s> ; arkres:set [ arkarch:status arkarch:Accepted ] .
+                    """.formatted(older.iri(), newer.iri()));
+            store.seeded().submit(store.project(), """
+                    [] a arkres:Update ; arkres:object <%s> ;
+                        arkres:set [ arkarch:status arkarch:Superseded ; arkarch:supersededBy <%s> ] .
+                    """.formatted(older.iri(), newer.iri()));
+            store.seed(graph -> graph.add(store.iri(newer.iri()), store.iri(ARKARCH + "adrConsequences"),
+                    store.rdf.createLiteral("Flat consequence text.")));
 
             // when
             String olderReading = store.get(older.code());
             String newerReading = store.get(newer.code());
 
             // then
-            assertThat(newerReading).contains("\"Flat consequence text.\"");
-            String olderFields = olderReading.substring(0, olderReading.indexOf("## Incoming") > 0
-                    ? olderReading.indexOf("## Incoming") : olderReading.length());
-            assertThat(olderFields).contains(newer.code() + " \"Store resources as RDF-star\"");
+            assertThat(olderReading).contains("- superseded by (arkarch:supersededBy): " + newer.code()
+                    + " \"Store resources as RDF-star\"");
+            assertThat(newerReading).contains("- supersedes (^arkarch:supersededBy): " + older.code()
+                    + " \"Store resources as RDF\"")
+                    .doesNotContain("## Incoming")
+                    .contains("\"Flat consequence text.\"");
         });
     }
 

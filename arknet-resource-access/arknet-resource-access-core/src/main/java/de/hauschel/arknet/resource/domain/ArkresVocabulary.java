@@ -128,6 +128,9 @@ public final class ArkresVocabulary {
     /** {@code arkres:today} - stands for the day the document is applied, written as an {@code xsd:date}. */
     public static final String TODAY = NAMESPACE + "today";
 
+    /** {@code arkres:inverseLabel} - the name an edge is read under on the resource it points at. */
+    public static final String INVERSE_LABEL = NAMESPACE + "inverseLabel";
+
     private ArkresVocabulary() {
     }
 }

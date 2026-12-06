@@ -82,7 +82,8 @@ class ResourceVocabularyMatchesOntologyTest {
                 ArkresVocabulary.DEFAULT,
                 ArkresVocabulary.DEFAULT_FIELD,
                 ArkresVocabulary.DEFAULT_VALUE,
-                ArkresVocabulary.TODAY), declared,
+                ArkresVocabulary.TODAY,
+                ArkresVocabulary.INVERSE_LABEL), declared,
                 "arknet-resource.ttl and ArkresVocabulary must describe the same vocabulary");
     }
 

@@ -55,6 +55,7 @@ import de.hauschel.arknet.resource.application.port.in.ResourceReading;
 import de.hauschel.arknet.resource.application.port.in.TextHit;
 import de.hauschel.arknet.resource.application.port.in.TextSearchResult;
 import de.hauschel.arknet.resource.application.port.out.ResourceReader;
+import de.hauschel.arknet.resource.domain.ArkresVocabulary;
 import de.hauschel.arknet.resource.domain.PrefixBindings;
 import de.hauschel.arknet.resource.domain.ResourceSchema;
 import de.hauschel.arknet.resource.domain.ResourceSchema.OwnedField;
@@ -74,7 +75,10 @@ import de.hauschel.arknet.resource.domain.SubmitRejectedException;
  * falls back to type label and handle - an ontology term by its {@code rdfs:label}.</li>
  * <li>A multilingual field ({@code sh:uniqueLang}) shows its value in the display language, marked
  * when it fell back to another, or every language on request.</li>
- * <li>An edge pointing at the resource whose property the ontology declares
+ * <li>An edge pointing at the resource whose property carries an inverse label
+ * ({@code arkres:inverseLabel}) is shown as a field of its own, named by the inverse path
+ * ({@code ^} and the prefixed name) and labelled by the inverse label, directly after the place of the
+ * property's own field in describe order. Otherwise an edge whose property the ontology declares
  * {@code owl:SymmetricProperty}, or {@code owl:inverseOf} another, is merged into the resource's own
  * field; every other one is listed as incoming, from the resource owning its subject.</li>
  * <li>Any other node of the resource's slice - a fragment or blank node an edge of the resource
@@ -94,6 +98,8 @@ public final class ReadService implements ReadResources, ResourceHistory, ListRe
     private static final String OWL = "http://www.w3.org/2002/07/owl#";
     private static final IRI INVERSE_OF = RDF_FACTORY.createIRI(OWL + "inverseOf");
     private static final IRI SYMMETRIC_PROPERTY = RDF_FACTORY.createIRI(OWL + "SymmetricProperty");
+    private static final IRI INVERSE_LABEL = RDF_FACTORY.createIRI(ArkresVocabulary.INVERSE_LABEL);
+    private static final String INVERSE_PATH = "^";
     private static final String LANG_STRING = "http://www.w3.org/1999/02/22-rdf-syntax-ns#langString";
     private static final char FRAGMENT = '#';
     private static final Pattern CODE_NUMBER = Pattern.compile("^(.*?)(\\d+)$");
@@ -107,6 +113,7 @@ public final class ReadService implements ReadResources, ResourceHistory, ListRe
     private final DisplayLocale defaultLocale;
     private final Set<IRI> symmetric;
     private final Map<IRI, IRI> inverse;
+    private final Set<IRI> inverseLabelled;
     private final Map<String, List<FieldDescription>> fieldsByTypeAndLanguage = new ConcurrentHashMap<>();
 
     /**
@@ -114,8 +121,8 @@ public final class ReadService implements ReadResources, ResourceHistory, ListRe
      *
      * @param reader        the store
      * @param schema        the rule data of the shapes: resource types, label, status and owned fields
-     * @param ontology      the model ontologies: labels, class hierarchy, inverse and symmetric
-     *                      properties
+     * @param ontology      the model ontologies: labels, inverse labels, class hierarchy, inverse and
+     *                      symmetric properties
      * @param prefixes      the prefixes of the shipped files, for handles and prefixed names
      * @param describer     the description of the types, whose fields and order a reading shares
      * @param defaultLocale the display language when a call names none
@@ -141,6 +148,11 @@ public final class ReadService implements ReadResources, ResourceHistory, ListRe
             }
         });
         this.inverse = Map.copyOf(inverses);
+        this.inverseLabelled = ontology.stream(null, INVERSE_LABEL, null)
+                .map(Triple::getSubject)
+                .filter(IRI.class::isInstance)
+                .map(IRI.class::cast)
+                .collect(Collectors.toUnmodifiableSet());
     }
 
     @Override
@@ -442,6 +454,7 @@ public final class ReadService implements ReadResources, ResourceHistory, ListRe
             Set<IRI> types = typesOf(iri, slice);
             String handle = handleOf(iri, slice);
             Map<IRI, Set<RDFTerm>> merged = new LinkedHashMap<>();
+            Map<IRI, Set<RDFTerm>> inverted = new LinkedHashMap<>();
             Map<IRI, Set<RDFTerm>> incoming = new LinkedHashMap<>();
             snapshot.pointingAt(iri).stream().forEach(triple -> {
                 RDFTerm from = owner(triple.getSubject(), snapshot);
@@ -449,7 +462,9 @@ public final class ReadService implements ReadResources, ResourceHistory, ListRe
                     return;
                 }
                 IRI property = triple.getPredicate();
-                if (symmetric.contains(property)) {
+                if (inverseLabelled.contains(property)) {
+                    inverted.computeIfAbsent(property, any -> new LinkedHashSet<>()).add(from);
+                } else if (symmetric.contains(property)) {
                     merged.computeIfAbsent(property, any -> new LinkedHashSet<>()).add(from);
                 } else if (inverse.containsKey(property)) {
                     merged.computeIfAbsent(inverse.get(property), any -> new LinkedHashSet<>()).add(from);
@@ -457,7 +472,7 @@ public final class ReadService implements ReadResources, ResourceHistory, ListRe
                     incoming.computeIfAbsent(property, any -> new LinkedHashSet<>()).add(from);
                 }
             });
-            Fields fields = fields(iri, slice, types, merged, Set.of());
+            Fields fields = fields(iri, slice, types, merged, inverted, Set.of());
             Optional<RenderedValue.Text> label = labelField(types)
                     .flatMap(field -> fields.valuesOf(field).stream()
                             .filter(RenderedValue.Text.class::isInstance)
@@ -486,28 +501,31 @@ public final class ReadService implements ReadResources, ResourceHistory, ListRe
         ResourceReading.Deleted deleted(final String handle, final ResourceReader.Deletion deletion) {
             ReadableGraph last = deletion.lastVersion();
             Fields fields = fields(deletion.resource(), last, typesOf(deletion.resource(), last), Map.of(),
-                    Set.of());
+                    Map.of(), Set.of());
             return new ResourceReading.Deleted(handle, deletion.resource().getIRIString(), deletion.deletedAt(),
                     deletion.comment(), deletion.code(),
                     Stream.concat(fields.shaped().stream(), fields.others().stream()).toList());
         }
 
         /**
-         * The fields of {@code subject} in {@code graph}: those of its shapes in describe order, and
-         * the further statements.
+         * The fields of {@code subject} in {@code graph}: those of its shapes in describe order, each
+         * followed by its inverse field if {@code inverted} holds edges of that property pointing at the
+         * subject, and the further statements.
          */
         private Fields fields(final BlankNodeOrIRI subject, final ReadableGraph graph, final Set<IRI> types,
-                final Map<IRI, Set<RDFTerm>> merged, final Set<IRI> skipped) {
+                final Map<IRI, Set<RDFTerm>> merged, final Map<IRI, Set<RDFTerm>> inverted,
+                final Set<IRI> skipped) {
             inProgress.add(subject);
             try {
-                return fieldsOf(subject, graph, types, merged, skipped);
+                return fieldsOf(subject, graph, types, merged, inverted, skipped);
             } finally {
                 inProgress.remove(subject);
             }
         }
 
         private Fields fieldsOf(final BlankNodeOrIRI subject, final ReadableGraph graph, final Set<IRI> types,
-                final Map<IRI, Set<RDFTerm>> merged, final Set<IRI> skipped) {
+                final Map<IRI, Set<RDFTerm>> merged, final Map<IRI, Set<RDFTerm>> inverted,
+                final Set<IRI> skipped) {
             Map<IRI, Set<RDFTerm>> values = new LinkedHashMap<>();
             graph.stream(subject, null, null)
                     .filter(triple -> !VocabRdf.TYPE.equals(triple.getPredicate()))
@@ -517,16 +535,24 @@ public final class ReadService implements ReadResources, ResourceHistory, ListRe
             merged.forEach((property, from) -> values.computeIfAbsent(property, any -> new LinkedHashSet<>())
                     .addAll(from));
             Set<IRI> multilingual = schema.multilingualFields(types);
+            Map<IRI, Set<RDFTerm>> inverseLeft = new LinkedHashMap<>(inverted);
             List<RenderedField> shaped = new ArrayList<>();
             for (FieldDescription description : descriptions(types)) {
                 IRI property = RDF_FACTORY.createIRI(description.iri());
                 Set<RDFTerm> held = values.remove(property);
-                if (held == null || held.isEmpty()) {
-                    continue;
+                if (held != null && !held.isEmpty()) {
+                    shaped.add(field(property, description.label(),
+                            values(property, held, graph, multilingual.contains(property))));
                 }
-                shaped.add(field(property, description.label(),
-                        values(property, held, graph, multilingual.contains(property))));
+                Set<RDFTerm> from = inverseLeft.remove(property);
+                if (from != null) {
+                    shaped.add(inverseField(property, from));
+                }
             }
+            inverseLeft.entrySet().stream()
+                    .map(entry -> inverseField(entry.getKey(), entry.getValue()))
+                    .sorted(Comparator.comparing(RenderedField::name))
+                    .forEach(shaped::add);
             List<RenderedField> others = values.entrySet().stream()
                     .map(entry -> field(entry.getKey(), label(entry.getKey()),
                             values(entry.getKey(), entry.getValue(), graph, false)))
@@ -587,7 +613,7 @@ public final class ReadService implements ReadResources, ResourceHistory, ListRe
 
         /** A node of the slice no owned field reaches, rendered in place under the edge pointing at it. */
         private RenderedValue.Child inPlace(final BlankNodeOrIRI node, final ReadableGraph graph) {
-            Fields fields = fields(node, graph, typesOf(node, graph), Map.of(), Set.of());
+            Fields fields = fields(node, graph, typesOf(node, graph), Map.of(), Map.of(), Set.of());
             return new RenderedValue.Child(term(node), Optional.empty(), fields.shaped(), fields.others());
         }
 
@@ -601,7 +627,7 @@ public final class ReadService implements ReadResources, ResourceHistory, ListRe
                     .map(term -> parsePosition(((Literal) term).getLexicalForm()))
                     .flatMap(Optional::stream)
                     .findFirst();
-            Fields fields = fields(child, graph, types, Map.of(), Set.of(owned.orderedBy()));
+            Fields fields = fields(child, graph, types, Map.of(), Map.of(), Set.of(owned.orderedBy()));
             return new RenderedValue.Child(term(child), position, fields.shaped(), fields.others());
         }
 
@@ -736,13 +762,21 @@ public final class ReadService implements ReadResources, ResourceHistory, ListRe
         private String label(final IRI property) {
             return text(ontology, property, VocabRdfs.LABEL).orElseGet(() -> localName(property));
         }
+
+        /** The resources edges of {@code property} come from, read on the resource they point at. */
+        private RenderedField inverseField(final IRI property, final Set<RDFTerm> from) {
+            return new RenderedField(property.getIRIString(),
+                    INVERSE_PATH + prefixes.abbreviate(property.getIRIString()),
+                    text(ontology, property, INVERSE_LABEL).orElseGet(() -> INVERSE_PATH + localName(property)),
+                    from.stream().map(this::value).sorted(VALUE_ORDER).toList(), true);
+        }
     }
 
     /** The fields of one subject: those its shapes give it, and the further statements. */
     private record Fields(List<RenderedField> shaped, List<RenderedField> others) {
 
         List<RenderedValue> valuesOf(final IRI property) {
-            return shaped.stream().filter(field -> field.iri().equals(property.getIRIString()))
+            return shaped.stream().filter(field -> !field.inverse() && field.iri().equals(property.getIRIString()))
                     .flatMap(field -> field.values().stream())
                     .toList();
         }

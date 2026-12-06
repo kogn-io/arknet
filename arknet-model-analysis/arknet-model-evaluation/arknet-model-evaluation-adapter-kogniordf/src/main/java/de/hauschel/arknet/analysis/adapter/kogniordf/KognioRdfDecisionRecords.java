@@ -57,12 +57,11 @@ import de.hauschel.arknet.persistence.Triple;
  * of the releases before kogn-io/arknet#357, read as one entry.</p>
  *
  * <p><strong>Peer edges in both directions.</strong> {@code arkarch:relatedTo} is symmetric and
- * {@code arkarch:supersededBy} the inverse of {@code arkarch:supersedes}, but each is written on one
- * side only. {@link DecisionRecord#linkedDecisions()} therefore merges both directions over the
- * whole corpus: a {@code supersededBy} edge (resolved to the successor's code even when the
- * successor itself is unreadable) and a {@code relatedTo} edge between two readable records. A
- * stored {@code supersedes} triple, left over from before kogn-io/arknet#357, is not read: the schema
- * migration removed every one whose succession {@code supersededBy} records.</p>
+ * {@code arkarch:supersededBy} connects the superseded decision with its successor, but each is
+ * written on one side only. {@link DecisionRecord#linkedDecisions()} therefore merges both directions
+ * over the whole corpus: a {@code supersededBy} edge (resolved to the successor's code even when the
+ * successor itself is unreadable) and a {@code relatedTo} edge between two readable records. The
+ * successor's side has no property of its own; the parked {@code arkarch:supersedes} is not read.</p>
  *
  * <p>Like {@link KognioRdfModelSnapshots} this names no module of the decision context, only the
  * predicates it publishes ({@link ArkarchVocabulary}). The coupling is to the ontology, and no

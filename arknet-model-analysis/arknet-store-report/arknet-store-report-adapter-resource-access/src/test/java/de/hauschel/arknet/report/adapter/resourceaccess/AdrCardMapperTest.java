@@ -26,6 +26,7 @@ class AdrCardMapperTest {
     private static final String CONTEXT = ModelFields.ADR_CONTEXT;
     private static final String DECISION = ModelFields.ADR_DECISION;
     private static final String DATE = ModelFields.ADR_DECISION_DATE;
+    private static final String PARKED_SUPERSEDES = "https://w3id.org/arknet/architecture#supersedes";
     private static final String CONSEQUENCE = ModelFields.ADR_CONSEQUENCE;
     private static final String STATEMENT = ModelFields.CONSEQUENCE_STATEMENT;
     private static final String CONSEQUENCE_TYPE = ModelFields.CONSEQUENCE_TYPE;
@@ -68,12 +69,13 @@ class AdrCardMapperTest {
     }
 
     @Test
-    void relationsListTheOtherDecisionsByRunningNumberFromTheMergedStatements() {
+    void relationsListTheOtherDecisionsByRunningNumberAndSupersedesFromTheInverseField() {
         final RenderedResource adr = Rendered.resource("ADR-3", ADR, ARCH_PROPOSED, List.of(), List.of(
-                        Rendered.refs(ModelFields.SUPERSEDES, Rendered.ref("ADR-10", "b"),
-                                Rendered.ref("ADR-2", "a")),
-                        Rendered.refs(ModelFields.SUPERSEDED_BY, Rendered.ref("ADR-11", "c"))),
+                        Rendered.refs(ModelFields.SUPERSEDED_BY, Rendered.ref("ADR-11", "c")),
+                        Rendered.refs(PARKED_SUPERSEDES, Rendered.ref("ADR-7", "f"))),
                 Rendered.text(NAME, "n"), Rendered.text(CONTEXT, "c"), Rendered.text(DECISION, "d"),
+                Rendered.inverseRefs(ModelFields.SUPERSEDED_BY, Rendered.ref("ADR-10", "b"),
+                        Rendered.ref("ADR-2", "a")),
                 Rendered.refs(ModelFields.RELATED_TO, Rendered.ref("ADR-5", "e")));
 
         final List<Block> blocks = AdrCardMapper.card(adr, Glossary.empty()).blocks();
@@ -82,6 +84,7 @@ class AdrCardMapperTest {
                 "Superseded by", "Related to");
         assertThat(((Block.Refs) blocks.get(2)).refs()).containsExactly(Ref.of("ADR-2", Rendered.iri("ADR-2")),
                 Ref.of("ADR-10", Rendered.iri("ADR-10")));
+        assertThat(((Block.Refs) blocks.get(3)).refs()).containsExactly(Ref.of("ADR-11", Rendered.iri("ADR-11")));
     }
 
     @Test
