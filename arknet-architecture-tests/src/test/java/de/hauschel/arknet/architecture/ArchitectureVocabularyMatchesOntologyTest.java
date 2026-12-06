@@ -21,6 +21,7 @@ import org.eclipse.rdf4j.model.vocabulary.RDFS;
 import org.junit.jupiter.api.Test;
 
 import de.hauschel.arknet.persistence.ArkarchVocabulary;
+import de.hauschel.arknet.resource.domain.ArkresVocabulary;
 
 /**
  * Nails down that arknet's architecture-decision vocabulary has one meaning, not two.
@@ -194,7 +195,7 @@ class ArchitectureVocabularyMatchesOntologyTest {
     @Test
     void theOntologyNamesTheSuccessorSideOfSupersededByByAnInverseLabelNotByAnInverseProperty() {
         Set<String> inverseLabels = ontology.filter(iri(ArkarchVocabulary.SUPERSEDED_BY),
-                        iri("https://w3id.org/arknet/resource#inverseLabel"), null).objects().stream()
+                        iri(ArkresVocabulary.INVERSE_LABEL), null).objects().stream()
                 .map(label -> ((Literal) label).getLanguage().orElse(""))
                 .collect(Collectors.toSet());
 

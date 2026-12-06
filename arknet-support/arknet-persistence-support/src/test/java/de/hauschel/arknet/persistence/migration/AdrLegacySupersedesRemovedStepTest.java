@@ -26,7 +26,7 @@ import de.hauschel.arknet.persistence.SchemaMigrationStep;
 
 /**
  * The step as a transformation on a content graph in the state v0.13.0 left: a legacy
- * {@code A arkarch:supersedes B} goes in every case where B is a stored decision; where
+ * {@code A arkarch:supersedes B} goes in every case; where B is a stored decision and
  * {@code B arkarch:supersededBy A} does not yet record the same succession, the step adds it first and
  * lists the addition in the report. The IRIs are spelled out here, as the step spells out what it
  * changes.
@@ -108,7 +108,31 @@ class AdrLegacySupersedesRemovedStepTest {
     }
 
     @Test
-    void aLegacyEdgeToNoDecisionOfTheDatasetStaysAndIsListedByItsIri() {
+    void twoLegacyEdgesToOneDecisionGiveItTwoSuccessorsAndTheSecondNoteNamesTheFirst() {
+        // given - ADR-10 and ADR-12 both supersede ADR-9, which names no successor
+        IRI adr9 = decision("ADR-9");
+        IRI adr10 = decision("ADR-10");
+        IRI adr12 = decision("ADR-12");
+        content.add(adr10, supersedes, adr9);
+        content.add(adr12, supersedes, adr9);
+
+        // when
+        apply();
+
+        // then
+        assertThat(has(adr10, supersedes, adr9)).isFalse();
+        assertThat(has(adr12, supersedes, adr9)).isFalse();
+        assertThat(has(adr9, supersededBy, adr10)).isTrue();
+        assertThat(has(adr9, supersededBy, adr12)).isTrue();
+        assertThat(notes).containsExactly(
+                "ADR-10 supersedes ADR-9: added ADR-9 superseded by ADR-10",
+                "ADR-12 supersedes ADR-9: added ADR-9 superseded by ADR-12;"
+                        + " ADR-9 already names ADR-10 as its successor",
+                "removed 2 legacy supersedes edge(s)");
+    }
+
+    @Test
+    void aLegacyEdgeToNoDecisionOfTheDatasetGoesAndIsListedWithItsTarget() {
         // given - the target carries no arkarch:ADR type, or is no IRI at all
         IRI adr3 = decision("ADR-3");
         IRI missing = rdf.createIRI(DATA + "missing");
@@ -120,13 +144,13 @@ class AdrLegacySupersedesRemovedStepTest {
         apply();
 
         // then
-        assertThat(has(adr3, supersedes, missing)).isTrue();
-        assertThat(content.contains(rdf.createTriple(adr3, supersedes, code))).isTrue();
+        assertThat(content.stream(null, supersedes, null).toList()).isEmpty();
         assertThat(content.stream(null, supersededBy, null).toList()).isEmpty();
         assertThat(notes).containsExactly(
-                "ADR-3 supersedes " + code.ntriplesString() + ": kept, " + code.ntriplesString()
+                "ADR-3 supersedes " + code.ntriplesString() + ": removed, " + code.ntriplesString()
                         + " is no stored decision",
-                "ADR-3 supersedes <" + DATA + "missing>: kept, <" + DATA + "missing> is no stored decision");
+                "ADR-3 supersedes <" + DATA + "missing>: removed, <" + DATA + "missing> is no stored decision",
+                "removed 2 legacy supersedes edge(s)");
     }
 
     @Test

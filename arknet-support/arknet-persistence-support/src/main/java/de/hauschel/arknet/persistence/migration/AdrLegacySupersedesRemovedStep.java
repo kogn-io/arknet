@@ -23,13 +23,14 @@ import de.hauschel.arknet.persistence.SchemaMigrationStep;
  * Removes the legacy succession edge a v0.13.0 store may still carry: a stored
  * {@code A arkarch:supersedes B} becomes {@code B arkarch:supersededBy A}, the only form any write
  * records. Where B does not record that succession yet, the step adds it before removing the legacy
- * edge and lists the addition in the migration report; where B already names another successor, it
- * adds the edge all the same and says so in the report, and the final-state check of the migration
- * lists the resulting violation. The status of B stays as it is.
+ * edge and lists the addition in the migration report; where B already names another successor - an
+ * earlier {@code supersededBy}, or a second legacy edge pointing at B - it adds the edge all the same
+ * and says so in the report, and the final-state check of the migration lists the resulting violation.
+ * The status of B stays as it is.
  *
  * <p>A legacy edge whose target is no stored decision (no IRI typed {@code arkarch:ADR} in the content
- * graph) stays and is listed: adding a triple to a subject without a resource of its own would create
- * one.</p>
+ * graph) is removed without a counterpart and listed with its target: adding a triple to a subject
+ * without a resource of its own would create one. No legacy edge stays.</p>
  *
  * <p>The step names the properties it changes itself, never through {@code ArkarchVocabulary}. On
  * data without the legacy edge it does nothing.</p>
@@ -62,11 +63,9 @@ public final class AdrLegacySupersedesRemovedStep implements SchemaMigrationStep
             final String successor = code(content, edge.getSubject());
             final String superseded = code(content, edge.getObject());
             if (!(edge.getObject() instanceof IRI target) || !isDecision(content, target)) {
-                work.note(successor + " supersedes " + superseded + ": kept, " + superseded
+                work.note(successor + " supersedes " + superseded + ": removed, " + superseded
                         + " is no stored decision");
-                continue;
-            }
-            if (!content.contains(rdf.createTriple(target, supersededBy, edge.getSubject()))) {
+            } else if (!content.contains(rdf.createTriple(target, supersededBy, edge.getSubject()))) {
                 work.note(successor + " supersedes " + superseded + ": added " + superseded + " superseded by "
                         + successor + otherSuccessors(content, target, edge.getSubject()));
                 content.add(target, supersededBy, edge.getSubject());

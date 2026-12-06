@@ -474,8 +474,14 @@ at start by the steps added since, after the backup described below: step
 `0910-adr-legacy-supersedes-removed` turns each legacy `arkarch:supersedes` edge into
 the `arkarch:supersededBy` edge on the superseded decision, adding it where that
 decision does not record it yet, removes the legacy edge, and lists in the daemon log
-each `arkarch:supersededBy` edge it adds and each legacy edge it keeps because it points
-at no stored decision. A
+each `arkarch:supersededBy` edge it adds and each legacy edge that points at no stored
+decision, which it removes without a counterpart. A decision that ends up with two
+successors this way, or with a successor but without the status `Superseded`, is listed
+with its violation in the migration log, and no write to it passes until one `submit`
+document repairs it: an `Update` whose `arkres:set` names the right, accepted successor
+as its `arkarch:supersededBy`, which replaces both edges, and, unless the decision
+already carries it, the status `arkarch:Superseded`.
+A
 project from an earlier version, or a restored `project_export` dump of one, is left
 untouched and refused while the other projects of the store keep working: its tools
 answer that the dataset lacks retired migration steps, and

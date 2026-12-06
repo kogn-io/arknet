@@ -4,6 +4,7 @@
 package de.hauschel.arknet.mcp.dataset;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
 import java.nio.file.Path;
 import java.time.Clock;
@@ -33,6 +34,7 @@ import de.hauschel.arknet.persistence.ShaclWriteGate;
 import de.hauschel.arknet.persistence.VersionedWriteFunnel;
 import de.hauschel.arknet.resource.adapter.kogniordf.KognioRdfResourceRepositoryFactory;
 import de.hauschel.arknet.resource.application.port.in.SubmitResult;
+import de.hauschel.arknet.resource.domain.SubmitRejectedException;
 
 /**
  * The legacy succession edge in a store as v0.13.0 left it, migrated with the steps and the gate the
@@ -134,6 +136,35 @@ class AdrLegacySupersedesMigrationRealStoreTest {
         assertThat(edge(adr4, SUPERSEDES, adr3)).isFalse();
         assertThat(edge(adr1, SUPERSEDED_BY, adr2)).isTrue();
         assertThat(edge(adr3, SUPERSEDED_BY, adr4)).isTrue();
+    }
+
+    @Test
+    void aDecisionGivenTwoSuccessorsIsListedAndOneUpdateRepairsIt() {
+        // given - ADR-2 supersedes ADR-3 as well, besides ADR-4
+        try (DatasetHandle handle = lifecycle.acquire(DATASET)) {
+            handle.transactor().inTransaction(tx -> {
+                tx.update("INSERT DATA { GRAPH <" + ContentGraph.GRAPH_IRI + "> { <" + adr2 + "> <" + SUPERSEDES
+                        + "> <" + adr3 + "> } }");
+                return null;
+            });
+        }
+        SchemaMigrationReport report = migration().migrate(lifecycle, DATASET);
+        SubmitSeed seed = new SubmitSeed(lifecycle);
+
+        // when
+        Throwable otherWrite = catchThrowable(() -> seed.submit(PROJECT, """
+                [] a arkres:Update ; arkres:object <%s> ; arkres:set [ arknet:name "Plain files"@en ] .
+                """.formatted(adr3)));
+        seed.submit(PROJECT, """
+                [] a arkres:Update ; arkres:object <%s> ;
+                    arkres:set [ arkarch:status arkarch:Superseded ; arkarch:supersededBy <%s> ] .
+                """.formatted(adr3, adr2));
+
+        // then
+        assertThat(report.violations()).anyMatch(line -> line.startsWith("ADR-3 <" + adr3 + ">"));
+        assertThat(otherWrite).isInstanceOf(SubmitRejectedException.class);
+        assertThat(edge(adr3, SUPERSEDED_BY, adr2)).isTrue();
+        assertThat(edge(adr3, SUPERSEDED_BY, adr4)).isFalse();
     }
 
     @Test
