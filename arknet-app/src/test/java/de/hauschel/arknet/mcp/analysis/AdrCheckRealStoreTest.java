@@ -32,9 +32,10 @@ import de.hauschel.arknet.resource.adapter.kogniordf.KognioRdfResourceRepository
  *
  * <p>The fixture is written as raw triples on purpose, because it holds what no current write path
  * produces: an unrecognised status, a consequence position gap, a blank decision, the flat
- * consequence and alternative literals of the releases before kogn-io/arknet#357, a leftover
- * {@code supersedes} edge of those releases without its {@code supersededBy} counterpart (which the
- * check does not read as a link, so ADR-5 and ADR-6 name each other without an edge), a
+ * consequence and alternative literals of the releases before kogn-io/arknet#357, a triple of the
+ * parked {@code supersedes} of those releases without its {@code supersededBy} counterpart (which the
+ * schema migration turns into that counterpart; the check does not read it as a link, so ADR-5 and
+ * ADR-6 name each other without an edge), a
  * {@code relatedTo} edge written on one side only, a supersession pointing at an unreadable
  * successor, and fields in only one of two languages. The expected texts are the output of the
  * decision context's own check over the same fixture at the time it moved here (kogn-io/arknet#747),

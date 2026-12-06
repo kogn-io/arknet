@@ -29,6 +29,10 @@
 #         writes by default. Shapes check a resource after a write; these
 #         annotations say how a resource is built, how it moves and what a
 #         write may change compared to the state before it.
+#
+#  READING HINTS: one annotation on a property of an ontology rather than on
+#         a shape - the name under which a reading shows an edge from its
+#         target's side.
 ##############################################################################
 
 @prefix arkres:  <https://w3id.org/arknet/resource#> .
@@ -237,3 +241,12 @@ arkres:defaultValue a rdf:Property ;
 arkres:today a owl:NamedIndividual ;
     rdfs:label   "today"@en , "heute"@de ;
     rdfs:comment "As the value of a default: the day the engine applies the document, written as an xsd:date in the time zone of the server."@en , "Als Wert eines Standardwerts: der Tag, an dem die Engine das Dokument anwendet, geschrieben als xsd:date in der Zeitzone des Servers."@de .
+
+##############################################################################
+#  6. READING HINTS ON PROPERTIES
+##############################################################################
+
+arkres:inverseLabel a owl:AnnotationProperty ;
+    rdfs:range   rdf:langString ;
+    rdfs:label   "inverse label"@en , "inverses Label"@de ;
+    rdfs:comment "Set on an object property of an ontology: the name under which a reading shows, on the resource an edge of this property points at, the resources the edge comes from. A reading hint only; no write consults it, and nothing is stored in that direction."@en , "An einer Objekt-Property einer Ontologie gesetzt: der Name, unter dem eine Lesesicht an der Ressource, auf die eine Kante dieser Property zeigt, die Ressourcen zeigt, von denen die Kante ausgeht. Nur eine Leseangabe; kein Schreibpfad wertet sie aus, und in dieser Richtung wird nichts gespeichert."@de .

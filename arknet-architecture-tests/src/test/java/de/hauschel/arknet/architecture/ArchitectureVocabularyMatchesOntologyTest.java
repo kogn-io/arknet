@@ -12,6 +12,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import org.eclipse.rdf4j.model.IRI;
+import org.eclipse.rdf4j.model.Literal;
 import org.eclipse.rdf4j.model.Model;
 import org.eclipse.rdf4j.model.Resource;
 import org.eclipse.rdf4j.model.vocabulary.OWL;
@@ -20,6 +21,7 @@ import org.eclipse.rdf4j.model.vocabulary.RDFS;
 import org.junit.jupiter.api.Test;
 
 import de.hauschel.arknet.persistence.ArkarchVocabulary;
+import de.hauschel.arknet.resource.domain.ArkresVocabulary;
 
 /**
  * Nails down that arknet's architecture-decision vocabulary has one meaning, not two.
@@ -75,7 +77,6 @@ class ArchitectureVocabularyMatchesOntologyTest {
                 ArkarchVocabulary.ADR_CONTEXT,
                 ArkarchVocabulary.ADR_DECISION,
                 ArkarchVocabulary.DECISION_DATE,
-                ArkarchVocabulary.SUPERSEDES,
                 ArkarchVocabulary.SUPERSEDED_BY,
                 ArkarchVocabulary.RELATED_TO,
                 ArkarchVocabulary.ADDRESSES_REQUIREMENT,
@@ -185,17 +186,23 @@ class ArchitectureVocabularyMatchesOntologyTest {
     }
 
     /**
-     * {@code supersededBy} is declared the inverse of {@code supersedes}. Only {@code supersededBy}
-     * is stored (on the superseded decision); the generic read merges its incoming edges into the
-     * successor under {@code supersedes} through this very {@code owl:inverseOf} relationship. The
-     * declaration is what makes deriving one from the other a reading of the shipped vocabulary
-     * instead of an invention.
+     * {@code supersededBy} is the only stored form of a succession, and the newer decision's side has no
+     * property of its own: the ontology names that direction by an inverse label on
+     * {@code supersededBy}, in both languages, and declares no {@code owl:inverseOf}. With an inverse
+     * property the generic read would merge the edge into a field of that property, and the delete
+     * guard, which derives its edges from the ranges of the live properties, would follow it.
      */
     @Test
-    void theOntologyDeclaresSupersededByAsTheInverseOfSupersedes() {
-        assertTrue(ontology.contains(iri(ArkarchVocabulary.SUPERSEDED_BY), OWL.INVERSEOF,
-                iri(ArkarchVocabulary.SUPERSEDES)),
-                "arkarch:supersededBy must be owl:inverseOf arkarch:supersedes");
+    void theOntologyNamesTheSuccessorSideOfSupersededByByAnInverseLabelNotByAnInverseProperty() {
+        Set<String> inverseLabels = ontology.filter(iri(ArkarchVocabulary.SUPERSEDED_BY),
+                        iri(ArkresVocabulary.INVERSE_LABEL), null).objects().stream()
+                .map(label -> ((Literal) label).getLanguage().orElse(""))
+                .collect(Collectors.toSet());
+
+        assertEquals(Set.of("en", "de"), inverseLabels,
+                "arkarch:supersededBy must carry an arkres:inverseLabel in English and German");
+        assertTrue(ontology.filter(iri(ArkarchVocabulary.SUPERSEDED_BY), OWL.INVERSEOF, null).isEmpty(),
+                "arkarch:supersededBy must declare no owl:inverseOf");
     }
 
     /**

@@ -64,6 +64,12 @@ final class Rendered {
         return field(iri, references);
     }
 
+    /** The inverse field of {@code iri}: the resources whose {@code iri} edge points at the rendered one. */
+    static RenderedField inverseRefs(final String iri, final RenderedValue.Reference... references) {
+        return new RenderedField(iri, "^prefixed:" + iri.substring(iri.lastIndexOf('#') + 1), "inverse label",
+                List.of(references), true);
+    }
+
     static RenderedValue.Reference ref(final String handle, final String label) {
         return new RenderedValue.Reference(iri(handle), handle, label);
     }

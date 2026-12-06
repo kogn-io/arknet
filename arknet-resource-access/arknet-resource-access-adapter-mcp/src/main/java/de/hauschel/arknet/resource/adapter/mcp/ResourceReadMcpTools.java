@@ -23,8 +23,8 @@ import de.hauschel.arknet.resource.application.port.in.ResourceHistory;
  * by handle, {@code resource_history} the history of one (ADR-60).
  *
  * <p>Both render what the in-ports return and name no resource type: the fields, their order, the
- * owned children, the labels and the merged inverse and symmetric edges come from the shapes and
- * the ontology through {@link ReadResources} and {@link ResourceHistory}.</p>
+ * owned children, the labels, the inverse fields and the merged inverse and symmetric edges come from
+ * the shapes and the ontology through {@link ReadResources} and {@link ResourceHistory}.</p>
  *
  * <p>They write nothing.</p>
  */
@@ -69,7 +69,9 @@ public final class ResourceReadMcpTools {
                     + " created and last changed, its fields in the order describe lists them, the children"
                     + " it owns in their order with their own fields, every edge as the target's business"
                     + " code and label, statements outside the shapes, and the incoming edges grouped by"
-                    + " property with the code and label of the resource they come from. Inverse and"
+                    + " property with the code and label of the resource they come from. An incoming edge"
+                    + " whose property carries an inverse label in the ontology is a field of its own,"
+                    + " named ^ and the property, right after that property's own field; other inverse and"
                     + " symmetric edges the ontology declares are merged into one field. A multilingual"
                     + " field shows one value in the display language, marked [fallback: tag] when it is"
                     + " not in that language. A deleted resource - or a code it kept, like TERM-12 - answers"

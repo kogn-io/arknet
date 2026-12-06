@@ -126,9 +126,10 @@ final class AdrCardMapper {
         addRefs(blocks, "Affects contexts", Fields.referencesByIri(adr.fields(), ModelFields.AFFECTS_CONTEXT));
         final List<RenderedField> relations = Stream.concat(adr.fields().stream(), adr.otherStatements().stream())
                 .toList();
-        addRefs(blocks, "Supersedes", byRunningNumber(relations, ModelFields.SUPERSEDES));
-        addRefs(blocks, "Superseded by", byRunningNumber(relations, ModelFields.SUPERSEDED_BY));
-        addRefs(blocks, "Related to", byRunningNumber(relations, ModelFields.RELATED_TO));
+        addRefs(blocks, "Supersedes", byRunningNumber(Fields.inverseReferences(adr.fields(),
+                ModelFields.SUPERSEDED_BY)));
+        addRefs(blocks, "Superseded by", byRunningNumber(Fields.references(relations, ModelFields.SUPERSEDED_BY)));
+        addRefs(blocks, "Related to", byRunningNumber(Fields.references(relations, ModelFields.RELATED_TO)));
         UnmentionedTerms.addTo(blocks, linked, glossary, texts, "Uses terms", "not named in the text");
         return new ModelCard(adr.handle(), name, adr.iri(), badges, blocks);
     }
@@ -188,16 +189,15 @@ final class AdrCardMapper {
     }
 
     /**
-     * The decisions a relation names, by running number. {@code supersedes} is the inverse of the
-     * stored {@code supersededBy}, and {@code relatedTo} is symmetric: the engine merges the edges
-     * pointing at the record in, but outside the shaped fields, so both lists are read. The merged
-     * inverse carries the IRI of {@code supersedes}, as would a stored {@code supersedes} triple left
-     * over from before kogn-io/arknet#357; the read model does not tell them apart, and the schema
-     * migration removed every leftover whose succession {@code supersededBy} records.
+     * The decisions a relation names, once each, by running number. {@code relatedTo} is symmetric: the
+     * engine merges the edges pointing at the record into its field, and a record whose shapes lack the
+     * field keeps them among the further statements, so the card reads both lists for the forward
+     * relations. The decisions this one supersedes are the inverse field of {@code supersededBy}, the
+     * edges the superseded decisions carry; a stored triple of the parked {@code arkarch:supersedes} is
+     * no succession and is not read.
      */
-    private static List<RenderedValue.Reference> byRunningNumber(final List<RenderedField> relations,
-            final String iri) {
-        return Fields.references(relations, iri).stream()
+    private static List<RenderedValue.Reference> byRunningNumber(final List<RenderedValue.Reference> references) {
+        return references.stream()
                 .collect(Collectors.toMap(RenderedValue.Reference::iri, reference -> reference, (first, second) -> first,
                         LinkedHashMap::new))
                 .values().stream()

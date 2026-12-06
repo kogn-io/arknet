@@ -219,4 +219,19 @@ arkarch:adrAlternatives a owl:DatatypeProperty ;
     rdfs:label  "considered options"@en , "erwogene Alternativen"@de ;
     rdfs:comment "Erwogene, aber verworfene Optionen mit kurzer Begruendung (MADR: Considered Options), als einzelner Freitext. Die Schreibform vor kogn-io/arknet#357: kein Werkzeug schreibt dieses Praedikat mehr (siehe arkarch:consideredOption), aber ein Bestands-Record traegt es noch weiterhin lesend/bewahrend."@de .
 
+##############################################################################
+#  LEGACY SUCCESSION EDGE (parked with kogn-io/arknet#859)
+#  The newer decision's side of a succession, which arkarch:supersededBy on
+#  the superseded decision records alone. No tool writes it; migration step
+#  0910-adr-legacy-supersedes-removed turns a stored edge into the
+#  arkarch:supersededBy edge it states and removes it.
+##############################################################################
+
+arkarch:supersedes a owl:ObjectProperty ;
+    rdfs:domain arkarch:ADR ;
+    rdfs:range  arkarch:ADR ;
+    rdfs:label  "supersedes"@en , "loest ab"@de ;
+    rdfs:comment "The newer decision's side of a succession. Not written by any tool, which writes arkarch:supersededBy on the superseded decision instead; a read shows that edge on the newer decision under the inverse label of arkarch:supersededBy. The schema migration turns a stored triple from before kogn-io/arknet#357 into the arkarch:supersededBy edge it states and removes it."@en ,
+                 "Die Seite der neueren Entscheidung bei einer Abloesung. Wird von keinem Werkzeug geschrieben, das stattdessen arkarch:supersededBy an der abgeloesten Entscheidung setzt; eine Lesesicht zeigt diese Kante an der neueren Entscheidung unter dem inversen Label von arkarch:supersededBy. Ein gespeichertes Tripel aus der Zeit vor kogn-io/arknet#357 setzt die Schema-Migration in die arkarch:supersededBy-Kante um, die es aussagt, und entfernt es."@de .
+
 # END OF ARCHITECTURE ONTOLOGY (PARKED)

@@ -16,7 +16,8 @@ import de.hauschel.arknet.resource.application.port.in.RenderedResource;
 import de.hauschel.arknet.resource.application.port.in.RenderedValue;
 
 /**
- * Reads the values a card needs out of a rendered resource, by the IRI of the field.
+ * Reads the values a card needs out of a rendered resource, by the IRI of the field. A field of that IRI
+ * read backwards ({@link RenderedField#inverse()}) is read only through {@link #inverseReferences}.
  */
 final class Fields {
 
@@ -135,6 +136,19 @@ final class Fields {
                 .toList();
     }
 
+    /**
+     * The references of the inverse field of {@code iri}: the resources whose {@code iri} edge points at
+     * the rendered one, in the order they were rendered.
+     */
+    static List<RenderedValue.Reference> inverseReferences(final List<RenderedField> fields, final String iri) {
+        return fields.stream()
+                .filter(field -> field.inverse() && field.iri().equals(iri))
+                .flatMap(field -> field.values().stream())
+                .filter(RenderedValue.Reference.class::isInstance)
+                .map(RenderedValue.Reference.class::cast)
+                .toList();
+    }
+
     /** The references of {@code iri} ordered by the IRI of their target, as the model's edges are stored. */
     static List<RenderedValue.Reference> referencesByIri(final List<RenderedField> fields, final String iri) {
         return references(fields, iri).stream().sorted(Comparator.comparing(RenderedValue.Reference::iri)).toList();
@@ -169,9 +183,10 @@ final class Fields {
         return child.position().orElse(index + 1);
     }
 
+    /** The values of the forward field {@code iri}; an inverse field of the same property is not read. */
     private static List<RenderedValue> values(final List<RenderedField> fields, final String iri) {
         return fields.stream()
-                .filter(field -> field.iri().equals(iri))
+                .filter(field -> !field.inverse() && field.iri().equals(iri))
                 .flatMap(field -> field.values().stream())
                 .toList();
     }

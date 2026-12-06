@@ -37,6 +37,7 @@
 @prefix arkddd:  <https://w3id.org/arknet/ddd#> .
 @prefix arknet:  <https://w3id.org/arknet/core#> .
 @prefix arkreq:  <https://w3id.org/arknet/requirements#> .
+@prefix arkres:  <https://w3id.org/arknet/resource#> .
 @prefix owl:     <http://www.w3.org/2002/07/owl#> .
 @prefix rdf:     <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
 @prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .
@@ -180,20 +181,13 @@ arkarch:decisionDate a owl:DatatypeProperty ;
 
 # -- ADR relationships -------------------------------------------------------
 
-arkarch:supersedes a owl:ObjectProperty ;
-    rdfs:domain arkarch:ADR ;
-    rdfs:range  arkarch:ADR ;
-    rdfs:label  "supersedes"@en , "loest ab"@de ;
-    rdfs:comment "The newer decision's side of a succession, the inverse of arkarch:supersededBy. Not written by any tool, which writes arkarch:supersededBy on the superseded decision instead; a read shows the incoming arkarch:supersededBy edges on the successor under this name. A stored triple left over from before kogn-io/arknet#357 is removed by the schema migration wherever arkarch:supersededBy records the same succession."@en ,
-                 "Die Seite der neueren Entscheidung bei einer Abloesung, die Inverse von arkarch:supersededBy. Wird von keinem Werkzeug geschrieben, das stattdessen arkarch:supersededBy an der abgeloesten Entscheidung setzt; eine Lesesicht zeigt die eingehenden arkarch:supersededBy-Kanten am Nachfolger unter diesem Namen. Ein gespeichertes Tripel aus der Zeit vor kogn-io/arknet#357 entfernt die Schema-Migration, wo arkarch:supersededBy dieselbe Abloesung festhaelt."@de .
-
 arkarch:supersededBy a owl:ObjectProperty ;
     rdfs:domain arkarch:ADR ;
     rdfs:range  arkarch:ADR ;
-    owl:inverseOf arkarch:supersedes ;
     rdfs:label  "superseded by"@en , "abgeloest durch"@de ;
-    rdfs:comment "The newer decision that replaces this one. Inverse of supersedes. Written on the superseded decision itself, together with its status transitioning to Superseded, in one write (kogn-io/arknet#357)."@en ,
-                 "Die neuere Entscheidung, die diese ersetzt. Inverse von supersedes. Wird an der abgeloesten Entscheidung selbst gesetzt, zusammen mit ihrem Uebergang in den Status Superseded, in einem Schreibvorgang (kogn-io/arknet#357)."@de .
+    arkres:inverseLabel "supersedes"@en , "loest ab"@de ;
+    rdfs:comment "The newer decision that replaces this one. Written on the superseded decision itself, together with its status transitioning to Superseded, in one write (kogn-io/arknet#357). The only stored form of a succession: a read shows the edge on the newer decision as well, under the inverse label."@en ,
+                 "Die neuere Entscheidung, die diese ersetzt. Wird an der abgeloesten Entscheidung selbst gesetzt, zusammen mit ihrem Uebergang in den Status Superseded, in einem Schreibvorgang (kogn-io/arknet#357). Die einzige gespeicherte Form einer Abloesung: eine Lesesicht zeigt die Kante auch an der neueren Entscheidung, unter dem inversen Label."@de .
 
 arkarch:relatedTo a owl:ObjectProperty ;
     rdfs:domain arkarch:ADR ;

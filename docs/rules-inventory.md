@@ -248,6 +248,7 @@ Differences no package has fixed yet. They are not intended: each case flips whe
 | Write language resolution | a tool parameter: the former typed tools fell back to the project's default language; a document names its tags |
 | Placeholder for a requirement without criteria | read-side rendering; the shape requires a criterion |
 | `relatedTo` read in both directions | read-side merge of a symmetric property; written in one direction |
+| `supersededBy` read on the successor | read-side inverse field under the `arkres:inverseLabel` of `arkarch:supersededBy`; written on the superseded decision only |
 | `adr_check` findings | review hints over the corpus, not write rules |
 | No duplicate entries in a list (`Requirement`: used terms, constraints; `Term`: related terms; `Adr`: `requireNoDuplicates` over its four reference lists) | RDF set semantics: a graph holds a triple once, so a document cannot store the same edge twice |
 | `arkreq:dependsOn` (requirement -> requirement) | Declared in the ontology with `rdfs:range`, read by the model analysis, and written by no typed tool. Without a property shape it is no field, so `submit` rejects it as an unknown predicate; a stored edge still blocks deleting its target (`rdfs:range`). Shaping it would open a write path no typed tool had, not express a rule. |

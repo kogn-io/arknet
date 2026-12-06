@@ -174,23 +174,12 @@ public final class TraceabilityGraph {
     private static final String ADR_USES_TERM = ArkarchVocabulary.USES_TERM;
 
     /**
-     * {@code arkarch:supersededBy} - ADR -&gt; ADR, written on the <em>superseded</em> decision
-     * (kogn-io/arknet#357 moved the written edge here, off the superseding decision's old
-     * forward-only {@code arkarch:supersedes}). {@link #dependents(String)} therefore follows this
-     * one <em>forwards</em>, unlike every other predicate in {@link #DEPENDENT_EDGE_PREDICATES} -
-     * see {@link #FORWARD_DEPENDENT_EDGE_PREDICATES}.
+     * {@code arkarch:supersededBy} - ADR -&gt; ADR, written on the <em>superseded</em> decision, the
+     * only stored form of a succession (kogn-io/arknet#357). {@link #dependents(String)} therefore
+     * follows this one <em>forwards</em>, unlike every other predicate in
+     * {@link #DEPENDENT_EDGE_PREDICATES} - see {@link #FORWARD_DEPENDENT_EDGE_PREDICATES}.
      */
     private static final String SUPERSEDED_BY = ArkarchVocabulary.SUPERSEDED_BY;
-
-    /**
-     * {@code arkarch:supersedes} - never written; a stored triple is a leftover of the releases before
-     * kogn-io/arknet#357 that the schema migration kept because the superseded decision records no
-     * such successor. {@link #dependents(String)} still follows it backwards (in
-     * {@link #DEPENDENT_EDGE_PREDICATES}): the delete guard of {@code submit} derives its edges from
-     * the ontology, where the property is live with range {@code arkarch:ADR}, so it refuses to delete
-     * a decision such a leftover points at, and impact analysis has to name the same dependant.
-     */
-    private static final String SUPERSEDES = ArkarchVocabulary.SUPERSEDES;
 
     /** {@code arkarch:ADR} - the type of an architecture decision (issue #406). */
     private static final String ADR_TYPE = ArkarchVocabulary.ADR_TYPE;
@@ -293,13 +282,11 @@ public final class TraceabilityGraph {
      * decision that addresses it is affected; change a bounded context and the decision affecting it
      * is; change (or delete) a glossary term and the decision that uses it
      * ({@code arkarch:usesTerm}, kogn-io/arknet#393) is too - the same reasoning
-     * {@code arkreq:usesTerm} already earns a place in this set for. {@code arkarch:supersedes} is
-     * never written; a stored leftover the schema migration kept still blocks a delete, so it is
-     * followed backwards like every other guarded edge (see the constant).
-     * {@code arkarch:supersededBy}, the current write shape, is deliberately <strong>not</strong>
-     * in this backward-followed set: kogn-io/arknet#357 moved that edge onto the
-     * <em>superseded</em> decision, so "the successor is affected when the superseded decision
-     * changes" is now a <em>forward</em> traversal - see {@link #FORWARD_DEPENDENT_EDGE_PREDICATES}
+     * {@code arkreq:usesTerm} already earns a place in this set for.
+     * {@code arkarch:supersededBy}, the only stored form of a succession, is deliberately
+     * <strong>not</strong> in this backward-followed set: the edge sits on the <em>superseded</em>
+     * decision (kogn-io/arknet#357), so "the successor is affected when the superseded decision
+     * changes" is a <em>forward</em> traversal - see {@link #FORWARD_DEPENDENT_EDGE_PREDICATES}
      * and {@link #dependents(String)}. {@code arkarch:relatedTo} stays out on purpose: a symmetric
      * "see also" cross-link
      * would make every related decision reachable from every other one and turn an impact report
@@ -346,7 +333,7 @@ public final class TraceabilityGraph {
     private static final Set<String> DEPENDENT_EDGE_PREDICATES = Set.of(
             USES_TERM, PRIMARY_ROLE, SUPPORTING_ROLE, STEP_REALISES, MAIN_STEP, EXTENSION_STEP,
             UBIQUITOUS_LANGUAGE_TERM, DELIMITS_TERM, UPSTREAM, DOWNSTREAM, ADDRESSES_REQUIREMENT, AFFECTS_CONTEXT,
-            ADR_USES_TERM, CONSTRAINED_BY, SUPERSEDES, FILLED_BY,
+            ADR_USES_TERM, CONSTRAINED_BY, FILLED_BY,
             SCOPED_TO, SATISFIES, DEPENDS_ON, INCLUDES_USE_CASE, EXTENDS_USE_CASE);
 
     /**
@@ -1144,11 +1131,8 @@ public final class TraceabilityGraph {
      * Transitive "who references this" closure: every resource reachable by following
      * {@link #DEPENDENT_EDGE_PREDICATES} backwards, or {@link #FORWARD_DEPENDENT_EDGE_PREDICATES}
      * forwards, from {@code targetIri} - i.e. what is affected when {@code targetIri} changes.
-     * Superseding a decision affects its successor either way the edge happens to be typed
-     * (kogn-io/arknet#357): a live decision names its own {@code supersededBy}
-     * ({@link #FORWARD_DEPENDENT_EDGE_PREDICATES}), while a stored {@code arkarch:supersedes}
-     * leftover the schema migration kept is reached backwards, alongside every other
-     * {@link #DEPENDENT_EDGE_PREDICATES} member.
+     * Changing a superseded decision affects its successor, which the superseded decision names in its
+     * own {@code supersededBy} ({@link #FORWARD_DEPENDENT_EDGE_PREDICATES}).
      *
      * <p>{@code arkreq:Step} nodes are traversed <em>through</em> (the
      * {@code mainStep}/{@code extensionStep} hop needs them to reach the owning use case) but

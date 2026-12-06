@@ -149,8 +149,8 @@ class TraceabilityGraphAdrEdgesTest {
                 [] a arkres:Update ; arkres:object <%s> ; arkres:set [ arkarch:status arkarch:Deprecated ] .
                 """.formatted(adr1, adr2, adr3));
 
-        // ADR-4 legacy-supersedes ADR-3 (no write path produces it): a raw triple, the leftover the
-        // schema migration keeps because ADR-3 records no successor.
+        // ADR-4 legacy-supersedes ADR-3 (no write path produces it, the schema migration removes it): a
+        // raw triple of the parked property arkarch:supersedes.
         try (DatasetHandle handle = lifecycle.acquire(new DatasetId(PROJECT.value()))) {
             handle.transactor().inTransaction(tx -> {
                 tx.update("INSERT DATA { GRAPH <" + ADR_GRAPH + "> { <" + adr4
@@ -199,12 +199,12 @@ class TraceabilityGraphAdrEdgesTest {
     }
 
     /**
-     * A stored {@code arkarch:supersedes} leftover stays reachable backwards: the delete guard of
-     * {@code submit} blocks on it, so impact analysis names the same dependant.
+     * A stored {@code arkarch:supersedes} triple is no succession: the property is parked, the delete
+     * guard of {@code submit} derives no edge from it, and impact analysis follows none either.
      */
     @Test
-    void dependentsOfALegacySupersededAdrReachItsSuccessor() {
-        assertThat(graph.dependents(adr3)).containsExactly(adr4);
+    void aStoredParkedSupersedesTripleIsNotFollowed() {
+        assertThat(graph.dependents(adr3)).isEmpty();
     }
 
     /** The digest names decisions by their business code, never by their opaque IRI. */
