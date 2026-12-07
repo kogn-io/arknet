@@ -480,8 +480,10 @@ successors this way, or with a successor but without the status `Superseded`, is
 with its violation in the migration log, and no write to it passes until one `submit`
 document repairs it. The repair depends on the decision's status:
 - `Accepted`: an `Update` whose `arkres:set` names the right, accepted successor as its
-  `arkarch:supersededBy`, which replaces both edges, together with the status
-  `arkarch:Superseded`.
+  `arkarch:supersededBy`, which replaces every edge, together with the status
+  `arkarch:Superseded`. If that successor is not accepted yet, the same document
+  accepts it first, or an `Update` with `arkres:clear arkarch:supersededBy` removes the
+  edges and leaves the decision `Accepted`.
 - `Superseded`: an `Update` whose `arkres:set` names the right successor as its
   `arkarch:supersededBy`; without a status change, the successor's status is not checked.
 - `Proposed`, `Rejected` or `Deprecated`: these cannot move to `Superseded`, so an

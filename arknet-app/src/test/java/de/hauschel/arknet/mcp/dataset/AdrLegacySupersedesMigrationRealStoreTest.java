@@ -53,6 +53,8 @@ class AdrLegacySupersedesMigrationRealStoreTest {
     private static final String STEP = "0910-adr-legacy-supersedes-removed";
     private static final String SUPERSEDES = "https://w3id.org/arknet/architecture#supersedes";
     private static final String SUPERSEDED_BY = "https://w3id.org/arknet/architecture#supersededBy";
+    private static final String STATUS = "https://w3id.org/arknet/architecture#status";
+    private static final String DEPRECATED = "https://w3id.org/arknet/architecture#Deprecated";
     private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-12-05T10:00:00Z"), ZoneOffset.UTC);
 
     @TempDir
@@ -169,6 +171,48 @@ class AdrLegacySupersedesMigrationRealStoreTest {
     }
 
     @Test
+    void aSupersededDecisionGivenTwoSuccessorsIsRepointedToOneThatIsNotAccepted() {
+        // given - the still Proposed ADR-4 supersedes the Superseded ADR-1 as well, besides ADR-2
+        insertRaw("<" + adr4 + "> <" + SUPERSEDES + "> <" + adr1 + ">");
+        SchemaMigrationReport report = migration().migrate(lifecycle, DATASET);
+
+        // when - no status change, so the successor's status is not checked
+        new SubmitSeed(lifecycle).submit(PROJECT, """
+                [] a arkres:Update ; arkres:object <%s> ; arkres:set [ arkarch:supersededBy <%s> ] .
+                """.formatted(adr1, adr4));
+
+        // then
+        assertThat(report.violations()).anyMatch(line -> line.startsWith("ADR-1 <" + adr1 + ">"));
+        assertThat(edge(adr1, SUPERSEDED_BY, adr4)).isTrue();
+        assertThat(edge(adr1, SUPERSEDED_BY, adr2)).isFalse();
+    }
+
+    @Test
+    void aDeprecatedDecisionGivenASuccessorHasTheEdgeCleared() {
+        // given - ADR-3, which ADR-4 supersedes, is Deprecated, a status that cannot move to Superseded
+        try (DatasetHandle handle = lifecycle.acquire(DATASET)) {
+            handle.transactor().inTransaction(tx -> {
+                tx.update("DELETE { GRAPH <" + ContentGraph.GRAPH_IRI + "> { <" + adr3 + "> <" + STATUS
+                        + "> ?status } } INSERT { GRAPH <" + ContentGraph.GRAPH_IRI + "> { <" + adr3 + "> <"
+                        + STATUS + "> <" + DEPRECATED + "> } } WHERE { GRAPH <" + ContentGraph.GRAPH_IRI
+                        + "> { <" + adr3 + "> <" + STATUS + "> ?status } }");
+                return null;
+            });
+        }
+        SchemaMigrationReport report = migration().migrate(lifecycle, DATASET);
+
+        // when
+        new SubmitSeed(lifecycle).submit(PROJECT, """
+                [] a arkres:Update ; arkres:object <%s> ; arkres:clear arkarch:supersededBy .
+                """.formatted(adr3));
+
+        // then
+        assertThat(report.violations()).anyMatch(line -> line.startsWith("ADR-3 <" + adr3 + ">"));
+        assertThat(edge(adr3, SUPERSEDED_BY, adr4)).isFalse();
+        assertThat(edge(adr3, STATUS, DEPRECATED)).isTrue();
+    }
+
+    @Test
     void aSecondRunFindsNothingDue() {
         // given
         migration().migrate(lifecycle, DATASET);
@@ -178,6 +222,15 @@ class AdrLegacySupersedesMigrationRealStoreTest {
 
         // then
         assertThat(second.outcome()).isEqualTo(SchemaMigrationReport.Outcome.NOT_NEEDED);
+    }
+
+    private void insertRaw(final String triple) {
+        try (DatasetHandle handle = lifecycle.acquire(DATASET)) {
+            handle.transactor().inTransaction(tx -> {
+                tx.update("INSERT DATA { GRAPH <" + ContentGraph.GRAPH_IRI + "> { " + triple + " } }");
+                return null;
+            });
+        }
     }
 
     private boolean edge(final String subject, final String predicate, final String object) {
