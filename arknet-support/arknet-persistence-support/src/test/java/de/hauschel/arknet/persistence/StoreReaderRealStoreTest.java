@@ -11,7 +11,9 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.AfterEach;
@@ -19,6 +21,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import io.kogn.rdf.dataset.DatasetTx;
+import io.kogn.rdf.dataset.hosting.DatasetHandle;
 import io.kogn.rdf.dataset.hosting.DatasetId;
 import io.kogn.rdf.dataset.hosting.DatasetStoreConfig;
 import io.kogn.rdf.rdf4j.dataset.hosting.DatasetLifecycleRdf4j;
@@ -38,10 +42,11 @@ import de.hauschel.arknet.kernel.ProjectId;
 
 /**
  * The read methods of {@link StoreReader} ({@code readSnapshot}, {@code findByIdentifier},
- * {@code languageTagsByField}, and {@code literalContaining}, {@code history} and {@code publishState}
- * inside a transaction of {@code read}) against a real on-disk {@code NativeStore}, seed-free: the
- * fixtures are written through {@link VersionedWriteFunnel}. {@code draft} and the tombstone lookups
- * are not covered here; {@code findDeleted} is covered by {@code StoreReaderFindDeletedRealStoreTest}.
+ * {@code languageTagsByField} and {@code findDeletedByCode} by project, and {@code literalContaining},
+ * {@code history}, {@code publishState} and {@code findDeletedByCode} inside a transaction of {@code read}) against a
+ * real on-disk {@code NativeStore}, seed-free: the fixtures are written through
+ * {@link VersionedWriteFunnel}. {@code draft} is not covered here; {@code findDeleted} is covered by
+ * {@code StoreReaderFindDeletedRealStoreTest}.
  */
 class StoreReaderRealStoreTest {
 
@@ -232,6 +237,55 @@ class StoreReaderRealStoreTest {
         // when / then
         assertEquals(PublishState.NEVER_PUBLISHED, publishState(UNKNOWN));
         assertEquals(PublishState.NEVER_PUBLISHED, publishState("_:nobody"));
+    }
+
+    @Test
+    void findDeletedByCodeResolvesTheCodeADeletionRetainedToTheDeletedResourcesIri() {
+        // given
+        writeFixtures();
+        create(GONE, GONE_CODE, rdf.createGraph());
+        delete(GONE, GONE_CODE);
+
+        // when / then - by project and inside a read transaction alike
+        assertEquals(Optional.of(GONE), reader.findDeletedByCode(PROJECT, GONE_CODE));
+        assertEquals(Optional.of(GONE), findDeletedByCode(GONE_CODE));
+    }
+
+    @Test
+    void findDeletedByCodeResolvesACodeRetainedBeforeVersioningToTheIriItIsRecordedOn() {
+        // given - a code retained without a tombstone, as for a resource deleted before versioning
+        writeFixtures();
+        String holder = NS + "revision/old";
+        inWriteTransaction(tx -> VersionedWriteFunnel.retainCode(tx, holder, GONE_CODE));
+
+        // when / then
+        assertEquals(Optional.of(holder), reader.findDeletedByCode(PROJECT, GONE_CODE));
+        assertEquals(Optional.of(holder), findDeletedByCode(GONE_CODE));
+    }
+
+    @Test
+    void findDeletedByCodeOfALiveOrAnUnknownCodeIsEmpty() {
+        // given
+        writeFixtures();
+
+        // when / then - a live resource's code, an unknown one, and quote characters taken as plain text
+        assertTrue(reader.findDeletedByCode(PROJECT, FIRST_CODE).isEmpty());
+        assertTrue(reader.findDeletedByCode(PROJECT, "FR-999").isEmpty());
+        assertTrue(findDeletedByCode(FIRST_CODE).isEmpty());
+        assertTrue(findDeletedByCode("\" } ?s").isEmpty());
+    }
+
+    private Optional<String> findDeletedByCode(String code) {
+        return reader.read(PROJECT, tx -> reader.findDeletedByCode(tx, code));
+    }
+
+    private void inWriteTransaction(Consumer<DatasetTx> work) {
+        try (DatasetHandle handle = lifecycle.acquire(DATASET)) {
+            handle.transactor().inTransaction(tx -> {
+                work.accept(tx);
+                return null;
+            });
+        }
     }
 
     private List<Triple> literalContaining(String needle) {
