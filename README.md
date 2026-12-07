@@ -478,11 +478,18 @@ each `arkarch:supersededBy` edge it adds and each legacy edge that points at no 
 decision, which it removes without a counterpart. A decision that ends up with two
 successors this way, or with a successor but without the status `Superseded`, is listed
 with its violation in the migration log, and no write to it passes until one `submit`
-document repairs it: an `Update` whose `arkres:set` names the right, accepted successor
-as its `arkarch:supersededBy`, which replaces both edges, and, unless the decision
-already carries it, the status `arkarch:Superseded`.
-A
-project from an earlier version, or a restored `project_export` dump of one, is left
+document repairs it. The repair depends on the decision's status:
+- `Accepted`: an `Update` whose `arkres:set` names the right, accepted successor as its
+  `arkarch:supersededBy`, which replaces every edge, together with the status
+  `arkarch:Superseded`. If that successor is not accepted yet, the same document
+  accepts it first, or an `Update` with `arkres:clear arkarch:supersededBy` removes the
+  edges and leaves the decision `Accepted`.
+- `Superseded`: an `Update` whose `arkres:set` names the right successor as its
+  `arkarch:supersededBy`; without a status change, the successor's status is not checked.
+- `Proposed`, `Rejected` or `Deprecated`: these cannot move to `Superseded`, so an
+  `Update` with `arkres:clear arkarch:supersededBy` removes the edges instead.
+
+A project from an earlier version, or a restored `project_export` dump of one, is left
 untouched and refused while the other projects of the store keep working: its tools
 answer that the dataset lacks retired migration steps, and
 the daemon log names them under `schema migration`. To upgrade it, start the v0.13.0

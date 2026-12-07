@@ -1,6 +1,6 @@
 ##############################################################################
 #  arknet - Architecture Knowledge Net
-#  Architecture Ontology  :  Version 0.2.0
+#  Architecture Ontology  :  Version 0.3.0
 #
 #  Namespace  : https://w3id.org/arknet/architecture#
 #  License    : CC-BY-4.0
@@ -58,12 +58,12 @@
     owl:imports      <https://w3id.org/arknet/requirements> ;
     dcterms:title    "arknet Architecture Ontology"@en ;
     dcterms:description "Architecture Decision Records (ISO/IEC/IEEE 42010): context, decision, consequences, considered options, lifecycle status, and the links to requirements and the DDD layer."@en ;
-    dcterms:version  "0.2.0" ;
+    dcterms:version  "0.3.0" ;
     dcterms:created  "2026-07-11"^^xsd:date ;
     dcterms:rights   "CC-BY-4.0" ;
     vann:preferredNamespacePrefix "arkarch" ;
     vann:preferredNamespaceUri    "https://w3id.org/arknet/architecture#" ;
-    owl:versionInfo  "0.2.0" .
+    owl:versionInfo  "0.3.0" .
 
 
 ##############################################################################
