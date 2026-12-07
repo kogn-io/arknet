@@ -30,13 +30,16 @@ import de.hauschel.arknet.mcp.SubmitSeed;
 import de.hauschel.arknet.persistence.SchemaMigration;
 import de.hauschel.arknet.persistence.SchemaMigrationSteps;
 import de.hauschel.arknet.persistence.SchemaStateException;
+import de.hauschel.arknet.persistence.SchemaStateRefusingDatasetLifecycle;
 import de.hauschel.arknet.persistence.StorageFolderBackup;
 import de.hauschel.arknet.resource.adapter.kogniordf.KognioRdfResourceRepositoryFactory;
 
 /**
- * The order {@link StoreStartup} wires: the backup is taken before the migration changes the
- * dataset, and {@code SchemaStateRefusingDatasetLifecycle} is the outermost layer of the lifecycle
- * it returns. What each layer does is tested in its own module; here only their order.
+ * How {@link StoreStartup} puts the layers together: the migration runs with the backup handed in,
+ * so the backup holds the dataset as it was before the migration, and the lifecycle it returns is
+ * {@link SchemaStateRefusingDatasetLifecycle} itself, the outermost layer. That the backup comes
+ * before the first step is {@code SchemaMigration}'s own order; what each layer does is tested in
+ * its own module.
  */
 class StoreStartupTest {
 
@@ -95,6 +98,7 @@ class StoreStartupTest {
         opened = StoreStartup.open(storageDir, DisplayLocale.DEFAULT, "test", CLOCK);
 
         // then
+        assertThat(opened).isInstanceOf(SchemaStateRefusingDatasetLifecycle.class);
         assertThatThrownBy(() -> opened.acquire(FROM_A_LATER_VERSION).close())
                 .isInstanceOf(SchemaStateException.class)
                 .hasMessageContaining(LATER_STEP);
