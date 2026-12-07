@@ -59,8 +59,8 @@ import de.hauschel.arknet.kernel.ProjectId;
  * <p><strong>Three deliberate exceptions</strong> read outside a project's content graph:
  * {@link #history}, {@link #publishState} and {@link #findDeleted} read the library's history of
  * one resource - the publish entries, tombstones and the versions they name, never a draft;
- * {@link #findDeletedByCode}, and {@link #findDeleted} for a deletion before versioning, read the
- * retained codes; and {@link #languageTagsByField} reads the registry graph of the reserved system
+ * {@link #findDeletedByCode}, and {@link #findDeleted} and {@link #publishState} for a deletion
+ * before versioning, read the retained codes; and {@link #languageTagsByField} reads the registry graph of the reserved system
  * dataset when it is asked about a registry record.</p>
  */
 public final class StoreReader {

@@ -149,12 +149,11 @@ class StoreReaderTest {
 
     /**
      * Every write copies the resource into the library's published view and records a history
-     * entry. None of the read paths surfaces either: they read the content graph alone, so a
-     * resource is shown once, and no versioning vocabulary reaches a renderer - also after a
-     * second version.
+     * entry. The snapshot surfaces neither: it reads the content graph alone, so a resource is
+     * shown once, and no versioning vocabulary reaches a renderer - also after a second version.
      */
     @Test
-    void noReadPathSurfacesTheLibraryGraphs() {
+    void snapshotDoesNotSurfaceTheLibraryGraphs() {
         long versioningBefore = versioningStatementCount();
         int snapshotBefore = snapshotTriples().size();
 
