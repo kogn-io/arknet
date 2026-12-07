@@ -43,7 +43,8 @@ import de.hauschel.arknet.resource.adapter.kogniordf.KognioRdfResourceRepository
 /**
  * Tests of {@link StoreReader} against a store seeded through {@code submit}: identifier lookup,
  * free-text search, the snapshot's blank-node subjects, the library history and the language tags
- * per field - and that none of these reads surfaces the library's own graphs.
+ * per field - and that neither the snapshot nor the free-text search surfaces the library's own
+ * graphs.
  */
 class StoreReaderTest {
 
