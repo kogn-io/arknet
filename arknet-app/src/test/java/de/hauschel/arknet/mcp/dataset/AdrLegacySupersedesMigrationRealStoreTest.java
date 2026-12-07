@@ -151,9 +151,9 @@ class AdrLegacySupersedesMigrationRealStoreTest {
         SchemaMigrationReport report = migration().migrate(lifecycle, DATASET);
         SubmitSeed seed = new SubmitSeed(lifecycle);
 
-        // when
+        // when - a German name is a write an Accepted decision would otherwise take
         Throwable otherWrite = catchThrowable(() -> seed.submit(PROJECT, """
-                [] a arkres:Update ; arkres:object <%s> ; arkres:set [ arknet:name "Plain files"@en ] .
+                [] a arkres:Update ; arkres:object <%s> ; arkres:set [ arknet:name "Einfache Dateien"@de ] .
                 """.formatted(adr3)));
         seed.submit(PROJECT, """
                 [] a arkres:Update ; arkres:object <%s> ;
@@ -162,7 +162,8 @@ class AdrLegacySupersedesMigrationRealStoreTest {
 
         // then
         assertThat(report.violations()).anyMatch(line -> line.startsWith("ADR-3 <" + adr3 + ">"));
-        assertThat(otherWrite).isInstanceOf(SubmitRejectedException.class);
+        assertThat(otherWrite).isInstanceOf(SubmitRejectedException.class)
+                .hasMessageContaining("An arkarch:supersededBy edge must point at exactly one other ADR");
         assertThat(edge(adr3, SUPERSEDED_BY, adr2)).isTrue();
         assertThat(edge(adr3, SUPERSEDED_BY, adr4)).isFalse();
     }

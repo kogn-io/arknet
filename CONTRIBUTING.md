@@ -73,6 +73,9 @@ Things to raise in an issue first:
   written before would be rejected on its next write says what happens to such stored
   data: a migration step heals it, the rejection names the way out, or no stored data
   can have that form.
+- An ontology module's version (`owl:versionInfo` and `dcterms:version`) goes up when a
+  term is removed or renamed or a migration step belongs to the change; purely additive
+  terms do not bump it.
 - Build and test locally before pushing:
 
   ```bash
