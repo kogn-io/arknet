@@ -234,7 +234,7 @@ class BeforeAfterRulesRealStoreTest {
                 BINDINGS, DisplayLocale.DEFAULT);
         ResourceTypeDescription description = describer.describe("fx:Paper", "en");
         String paper = created(submit(description.example()));
-        String code = reader.outgoing(PROJECT, paper).stream()
+        String code = StoreReads.outgoing(reader, PROJECT, paper).stream()
                 .filter(triple -> triple.predicate().equals("http://purl.org/dc/terms/identifier"))
                 .map(triple -> ((RdfNode.Literal) triple.object()).lexicalForm()).findFirst().orElseThrow();
 
@@ -282,7 +282,7 @@ class BeforeAfterRulesRealStoreTest {
     }
 
     private Set<String> field(final String iri, final String property) {
-        return reader.outgoing(PROJECT, iri).stream()
+        return StoreReads.outgoing(reader, PROJECT, iri).stream()
                 .filter(triple -> triple.predicate().equals(property))
                 .map(triple -> switch (triple.object()) {
                     case RdfNode.Resource resource -> resource.iri();

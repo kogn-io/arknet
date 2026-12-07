@@ -224,6 +224,6 @@ class ActorRulesRealStoreTest {
         assertTrue(onCreate.getMessage().contains("sh:uniqueLang"), onCreate.getMessage());
         assertTrue(onUpdate.getMessage().contains("sh:uniqueLang"), onUpdate.getMessage());
         assertTrue(reader.findByIdentifier(PROJECT, "ROLE-2").isEmpty());
-        assertEquals(1, reader.history(PROJECT, role).size());
+        assertEquals(1, StoreReads.history(reader, PROJECT, role).size());
     }
 }

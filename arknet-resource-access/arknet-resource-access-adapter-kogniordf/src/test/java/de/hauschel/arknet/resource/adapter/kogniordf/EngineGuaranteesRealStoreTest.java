@@ -106,7 +106,7 @@ class EngineGuaranteesRealStoreTest {
 
         // then
         assertTrue(rejected.getMessage().contains("the store assigns the code"), rejected.getMessage());
-        assertEquals(1, reader.history(PROJECT, fr).size());
+        assertEquals(1, StoreReads.history(reader, PROJECT, fr).size());
         assertTrue(!reader.findByIdentifier(PROJECT, "FR-1").isEmpty());
     }
 
@@ -135,7 +135,7 @@ class EngineGuaranteesRealStoreTest {
 
         // then
         assertTrue(rejected.getMessage().contains("the type stays"), rejected.getMessage());
-        assertEquals(1, reader.history(PROJECT, fr).size());
+        assertEquals(1, StoreReads.history(reader, PROJECT, fr).size());
     }
 
     // --- IRIs: no resource and no owned child is a blank node ---------------------------------
@@ -254,7 +254,7 @@ class EngineGuaranteesRealStoreTest {
         // then
         assertTrue(rejected.getMessage().contains("http://purl.org/dc/terms/title of " + fr), rejected.getMessage());
         assertTrue(rejected.getMessage().contains("language tag"), rejected.getMessage());
-        assertEquals(1, reader.history(PROJECT, fr).size());
+        assertEquals(1, StoreReads.history(reader, PROJECT, fr).size());
     }
 
     @Test
@@ -292,7 +292,7 @@ class EngineGuaranteesRealStoreTest {
     }
 
     private List<String> values(final String iri, final String property) {
-        return reader.outgoing(PROJECT, iri).stream()
+        return StoreReads.outgoing(reader, PROJECT, iri).stream()
                 .filter(triple -> property.equals(triple.predicate()))
                 .map(Triple::object)
                 .map(EngineGuaranteesRealStoreTest::lexical)

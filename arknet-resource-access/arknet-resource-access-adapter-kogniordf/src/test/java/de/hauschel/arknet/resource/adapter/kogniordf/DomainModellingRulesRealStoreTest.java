@@ -152,7 +152,7 @@ class DomainModellingRulesRealStoreTest {
 
         // then
         assertMessage(rejected, rule);
-        assertEquals(1, reader.history(PROJECT, term).size());
+        assertEquals(1, StoreReads.history(reader, PROJECT, term).size());
     }
 
     @Test
@@ -173,7 +173,7 @@ class DomainModellingRulesRealStoreTest {
 
         // then
         assertMessage(rejected, "cycle");
-        assertEquals(1, reader.history(PROJECT, resource).size());
+        assertEquals(1, StoreReads.history(reader, PROJECT, resource).size());
     }
 
     /**
@@ -195,7 +195,7 @@ class DomainModellingRulesRealStoreTest {
 
         // then
         assertMessage(rejected, "in one direction only");
-        assertEquals(1, reader.history(PROJECT, order).size());
+        assertEquals(1, StoreReads.history(reader, PROJECT, order).size());
     }
 
     /**
@@ -218,8 +218,8 @@ class DomainModellingRulesRealStoreTest {
 
         // then
         assertMessage(rejected, "holds no");
-        assertEquals(1, reader.history(PROJECT, order).size());
-        assertTrue(reader.outgoing(PROJECT, basket).stream()
+        assertEquals(1, StoreReads.history(reader, PROJECT, order).size());
+        assertTrue(StoreReads.outgoing(reader, PROJECT, basket).stream()
                 .anyMatch(triple -> triple.predicate().equals(SKOS + "related")
                         && triple.object() instanceof RdfNode.Resource resource && resource.iri().equals(order)));
     }
@@ -244,7 +244,7 @@ class DomainModellingRulesRealStoreTest {
 
         // then
         assertMessage(rejected, "already holds");
-        assertEquals(1, reader.history(PROJECT, bc).size());
+        assertEquals(1, StoreReads.history(reader, PROJECT, bc).size());
     }
 
     static Stream<Arguments> boundedContextsBreakingAFieldRule() {
@@ -296,7 +296,7 @@ class DomainModellingRulesRealStoreTest {
 
         // then
         assertRejectedOn(rejected, DDD + "upstream");
-        assertEquals(1, reader.history(PROJECT, bc).size());
+        assertEquals(1, StoreReads.history(reader, PROJECT, bc).size());
     }
 
     /**

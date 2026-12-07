@@ -101,7 +101,7 @@ class SubmitOnStoredResourcesRealStoreTest {
 
     /** The IRIs or lexical forms of a stored resource's values under {@code predicate}. */
     private List<String> values(final String iri, final String predicate) {
-        return reader.outgoing(PROJECT, iri).stream().filter(triple -> triple.predicate().equals(predicate))
+        return StoreReads.outgoing(reader, PROJECT, iri).stream().filter(triple -> triple.predicate().equals(predicate))
                 .map(triple -> switch (triple.object()) {
                     case RdfNode.Resource resource -> resource.iri();
                     case RdfNode.Literal literal -> literal.lexicalForm();

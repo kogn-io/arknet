@@ -47,19 +47,23 @@ import de.hauschel.arknet.kernel.ProjectId;
  * stay free of backend types. This class depends solely on the technology-neutral kognio-rdf
  * ports, never on RDF4J.</p>
  *
- * <p><strong>Only the content graph is read.</strong> Every model resource of a project lives in
- * its one content graph, the draft view of the library versioning (ADR-61, ADR-63). Every other
- * graph of the dataset is machinery, not model, and stays invisible here: the published view and
- * the history the library keeps, the retained codes of deleted resources and the project's
- * self-description (listed in {@link InfrastructureGraphs}). Naming the content graph in every query is
- * what keeps a published copy of a resource from showing up twice.</p>
+ * <p><strong>Every model read names the content graph.</strong> Every model resource of a project
+ * lives in its one content graph, the draft view of the library versioning (ADR-61, ADR-63);
+ * {@link #readSnapshot}, {@link #findByIdentifier}, {@link #literalContaining} and {@link #draft}
+ * read it and nothing else. Every other graph of the dataset is machinery, not model: the
+ * published view and the history the library keeps, the retained codes of deleted resources and
+ * the project's self-description (listed in {@link InfrastructureGraphs}). Naming the content
+ * graph in every model query is what keeps a published copy of a resource from showing up
+ * twice.</p>
  *
- * <p><strong>{@link #history} is the one deliberate exception</strong>: it reads the library's
- * history of one resource - the publish entries and tombstones, never a draft.</p>
+ * <p><strong>Three deliberate exceptions</strong> read outside a project's content graph:
+ * {@link #history}, {@link #publishState} and {@link #findDeleted} read the library's history of
+ * one resource - the publish entries, tombstones and the versions they name, never a draft;
+ * {@link #findDeletedByCode}, and {@link #findDeleted} for a deletion before versioning, read the
+ * retained codes; and {@link #languageTagsByField} reads the registry graph of the reserved system
+ * dataset when it is asked about a registry record.</p>
  */
 public final class StoreReader {
-
-
 
     private final DatasetLifecycle lifecycle;
     private final ResourceVersioning versioning =
@@ -92,81 +96,9 @@ public final class StoreReader {
     }
 
     /**
-     * Reads the outgoing statements of a resource ({@code <iri> ?p ?o}, or, for a blank-node
-     * handle, every statement {@link #readSnapshot} grouped under that exact reference - see
-     * {@link #isBlankNodeReference(String)} for why a blank node cannot use the targeted query
-     * the IRI case below does).
-     *
-     * @param projectId the project to read
-     * @param iri         the subject IRI, or a blank-node reference as rendered by {@link #toNode}
-     * @return the outgoing statements
-     */
-    public List<Triple> outgoing(ProjectId projectId, String iri) {
-        Objects.requireNonNull(projectId, "projectId");
-        Objects.requireNonNull(iri, "iri");
-        if (isBlankNodeReference(iri)) {
-            return readSnapshot(projectId).resources().stream()
-                    .filter(resource -> resource.iri().equals(iri))
-                    .findFirst()
-                    .map(StoreResource::outgoing)
-                    .orElse(List.of());
-        }
-        String iriRef = SparqlTerms.iriRef(iri);
-        String query = "SELECT DISTINCT ?p ?o WHERE { "
-                + inContentGraph(iriRef + " ?p ?o") + " }";
-        try (DatasetHandle handle = acquire(projectId)) {
-            return handle.sparqlQuery().select(query)
-                    .map(row -> outgoingTriple(iri, row))
-                    .filter(Optional::isPresent)
-                    .map(Optional::get)
-                    .toList();
-        }
-    }
-
-    /**
-     * Reads the incoming statements of a resource ({@code ?s ?p <iri>}) - its neighbours. For a
-     * blank-node handle this instead filters {@link #readSnapshot}'s outgoing statements for the
-     * ones whose object is that exact reference - see {@link #isBlankNodeReference(String)}.
-     *
-     * @param projectId the project to read
-     * @param iri         the object IRI, or a blank-node reference as rendered by {@link #toNode}
-     * @return the incoming statements (their object is always {@code iri})
-     */
-    public List<Triple> incoming(ProjectId projectId, String iri) {
-        Objects.requireNonNull(projectId, "projectId");
-        Objects.requireNonNull(iri, "iri");
-        if (isBlankNodeReference(iri)) {
-            return readSnapshot(projectId).resources().stream()
-                    .flatMap(resource -> resource.outgoing().stream())
-                    .filter(triple -> triple.object() instanceof RdfNode.Resource resourceObject
-                            && resourceObject.iri().equals(iri))
-                    .toList();
-        }
-        String iriRef = SparqlTerms.iriRef(iri);
-        String query = "SELECT DISTINCT ?s ?p WHERE { "
-                + inContentGraph("?s ?p " + iriRef) + " }";
-        try (DatasetHandle handle = acquire(projectId)) {
-            return handle.sparqlQuery().select(query)
-                    .map(row -> incomingTriple(iri, row))
-                    .filter(Optional::isPresent)
-                    .map(Optional::get)
-                    .toList();
-        }
-    }
-
-    /**
      * {@code true} if {@code handle} is a blank-node reference ({@code "_:" + label}) rather than
-     * an absolute IRI - see {@link Triple#subject()}.
-     *
-     * <p>{@link #outgoing}/{@link #incoming} cannot address such a handle with a targeted
-     * {@code <iri> ?p ?o}-style query the way they do for an absolute IRI: per the SPARQL
-     * grammar, a blank-node label written into a query's graph pattern is a fresh, query-scoped
-     * variable, not a reference to the store's blank node carrying that same label - the query
-     * text simply cannot select "the blank node this label was rendered for". Filtering
-     * {@link #readSnapshot}'s already-correct result for the exact reference string instead
-     * relies on nothing more than the identity {@link #toNode} already renders consistently
-     * (regression-tested by {@code StoreReaderTest}), never on the query engine resolving a
-     * blank-node label back to a specific node.</p>
+     * an absolute IRI - see {@link Triple#subject()}. Only a subject's own IRI is versioned, so the
+     * history reads answer such a handle without asking the library.
      */
     private static boolean isBlankNodeReference(String handle) {
         return handle.startsWith("_:");
@@ -181,7 +113,7 @@ public final class StoreReader {
      * RDF-legal and does carry a {@code dcterms:identifier} like any other resource - so a match
      * is mapped through {@link #subjectReference} rather than filtered down to {@link IRI}
      * subjects only; a blank-node match comes back as the same {@code "_:" + reference} handle
-     * {@link #toNode}/{@link #outgoing}/{@link #incoming} already use for one (issue #299). Before
+     * {@link #toNode} already renders for one (issue #299). Before
      * this, such a subject was silently dropped: {@code DigestRenderer} still printed its
      * identifier as a drill-down handle, but resolving that handle here found nothing.
      *
@@ -240,32 +172,14 @@ public final class StoreReader {
      * io.kogn.rdf.dataset.SparqlQuery#select(String, Map)}'s pre-bound-variable overload, the
      * same discipline that overload's own Javadoc recommends for exactly this case.</p>
      *
-     * @param projectId the project to search
+     * <p>Runs over a given query endpoint, a transaction of {@link #read}.</p>
+     *
+     * @param query     the endpoint to ask, e.g. the read transaction
      * @param needle    the substring to search for; must not be blank (an empty needle would
      *                  match every literal in the project, which answers no question a caller
      *                  could have meant to ask)
      * @return every matching statement (subject, predicate, literal object), in no particular
      *         order
-     * @throws IllegalArgumentException if {@code needle} is blank
-     */
-    public List<Triple> literalContaining(ProjectId projectId, String needle) {
-        Objects.requireNonNull(projectId, "projectId");
-        Objects.requireNonNull(needle, "needle");
-        if (needle.isBlank()) {
-            throw new IllegalArgumentException("needle must not be blank");
-        }
-        try (DatasetHandle handle = acquire(projectId)) {
-            return literalContaining(handle.sparqlQuery(), needle);
-        }
-    }
-
-    /**
-     * {@link #literalContaining(ProjectId, String)} over a given query endpoint - a transaction of
-     * {@link #read}.
-     *
-     * @param query  the endpoint to ask, e.g. the read transaction
-     * @param needle the substring to search for; must not be blank
-     * @return every matching statement, in no particular order
      * @throws IllegalArgumentException if {@code needle} is blank
      */
     public List<Triple> literalContaining(SparqlQuery query, String needle) {
@@ -344,26 +258,6 @@ public final class StoreReader {
     }
 
     /**
-     * Reads a resource's history: the library's publish entries and tombstones for it, oldest
-     * first. Every write through the tools publishes, so only a resource written store-first has
-     * no entry, and an empty list is not an error; telling that apart from "no such resource" is the
-     * caller's job. A blank-node handle (see {@link #isBlankNodeReference(String)}) yields an empty
-     * list: only a subject's own IRI is versioned.
-     *
-     * @param projectId the project to read
-     * @param iri       the resource's IRI, exactly as {@link HandleResolver} resolves it
-     * @return the history entries, oldest first
-     */
-    public List<VersionEntry> history(ProjectId projectId, String iri) {
-        Objects.requireNonNull(projectId, "projectId");
-        Objects.requireNonNull(iri, "iri");
-        if (isBlankNodeReference(iri)) {
-            return List.of();
-        }
-        return read(projectId, tx -> history(tx, iri));
-    }
-
-    /**
      * Runs {@code work} in one read transaction of the project's dataset, so that every read it
      * makes through the transaction-scoped methods of this class ({@link #draft}, {@link
      * #history(DatasetTx, String)}, {@link #publishState(DatasetTx, String)}, {@link
@@ -399,10 +293,14 @@ public final class StoreReader {
     }
 
     /**
-     * {@link #history(ProjectId, String)} inside a transaction of {@link #read}.
+     * Reads a resource's history: the library's publish entries and tombstones for it, oldest
+     * first. Every write through the tools publishes, so only a resource written store-first has
+     * no entry, and an empty list is not an error; telling that apart from "no such resource" is the
+     * caller's job. A blank-node handle (see {@link #isBlankNodeReference(String)}) yields an empty
+     * list: only a subject's own IRI is versioned.
      *
-     * @param tx  the read transaction
-     * @param iri the resource's IRI; a blank-node reference yields an empty list
+     * @param tx  a read transaction from {@link #read}
+     * @param iri the resource's IRI, exactly as {@link HandleResolver} resolves it
      * @return the history entries, oldest first
      */
     public List<VersionEntry> history(DatasetTx tx, String iri) {
@@ -423,24 +321,8 @@ public final class StoreReader {
      * startup migration retained the code of a resource deleted before versioning reads
      * {@code DELETED} as well, see {@link #findDeleted}.
      *
-     * @param projectId the project to read
-     * @param iri       the resource's IRI, exactly as {@link HandleResolver} resolves it
-     * @return the publish state; {@code NEVER_PUBLISHED} for a blank-node handle
-     */
-    public PublishState publishState(ProjectId projectId, String iri) {
-        Objects.requireNonNull(projectId, "projectId");
-        Objects.requireNonNull(iri, "iri");
-        if (isBlankNodeReference(iri)) {
-            return PublishState.NEVER_PUBLISHED;
-        }
-        return read(projectId, tx -> publishState(tx, iri));
-    }
-
-    /**
-     * {@link #publishState(ProjectId, String)} inside a transaction of {@link #read}.
-     *
-     * @param tx  the read transaction
-     * @param iri the resource's IRI
+     * @param tx  a read transaction from {@link #read}
+     * @param iri the resource's IRI, exactly as {@link HandleResolver} resolves it
      * @return the publish state; {@code NEVER_PUBLISHED} for a blank-node handle
      */
     public PublishState publishState(DatasetTx tx, String iri) {
@@ -466,24 +348,8 @@ public final class StoreReader {
      * was never deleted, or recreated since, or never existed yields empty. A blank-node handle
      * yields empty.
      *
-     * @param projectId the project to read
-     * @param iri       the resource's IRI, exactly as {@link HandleResolver} resolves it
-     * @return the deleted resource, or empty if the resource is not currently deleted
-     */
-    public Optional<DeletedResource> findDeleted(ProjectId projectId, String iri) {
-        Objects.requireNonNull(projectId, "projectId");
-        Objects.requireNonNull(iri, "iri");
-        if (isBlankNodeReference(iri)) {
-            return Optional.empty();
-        }
-        return read(projectId, tx -> findDeleted(tx, iri));
-    }
-
-    /**
-     * {@link #findDeleted(ProjectId, String)} inside a transaction of {@link #read}.
-     *
-     * @param tx  the read transaction
-     * @param iri the resource's IRI; a blank-node reference yields empty
+     * @param tx  a read transaction from {@link #read}
+     * @param iri the resource's IRI, exactly as {@link HandleResolver} resolves it
      * @return the deleted resource, or empty if the resource is not currently deleted
      */
     public Optional<DeletedResource> findDeleted(DatasetTx tx, String iri) {
@@ -627,25 +493,6 @@ public final class StoreReader {
             return Optional.empty();
         }
         return Optional.of(new Triple(subjectRef, predicateIri.getIRIString(), toNode(object)));
-    }
-
-    private static Optional<Triple> outgoingTriple(String subject, BindingSet row) {
-        RDFTerm predicate = row.getValue("p").orElse(null);
-        RDFTerm object = row.getValue("o").orElse(null);
-        if (!(predicate instanceof IRI predicateIri) || object == null) {
-            return Optional.empty();
-        }
-        return Optional.of(new Triple(subject, predicateIri.getIRIString(), toNode(object)));
-    }
-
-    private static Optional<Triple> incomingTriple(String object, BindingSet row) {
-        RDFTerm subject = row.getValue("s").orElse(null);
-        RDFTerm predicate = row.getValue("p").orElse(null);
-        String subjectRef = subjectReference(subject);
-        if (subjectRef == null || !(predicate instanceof IRI predicateIri)) {
-            return Optional.empty();
-        }
-        return Optional.of(new Triple(subjectRef, predicateIri.getIRIString(), new RdfNode.Resource(object)));
     }
 
     /**

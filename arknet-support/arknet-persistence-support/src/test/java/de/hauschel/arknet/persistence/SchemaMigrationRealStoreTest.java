@@ -515,7 +515,8 @@ class SchemaMigrationRealStoreTest {
     }
 
     private List<VersionEntry> history(String subject) {
-        return new StoreReader(lifecycle).history(new ProjectId(PROJECT.value()), subject);
+        StoreReader reader = new StoreReader(lifecycle);
+        return reader.read(new ProjectId(PROJECT.value()), tx -> reader.history(tx, subject));
     }
 
     private Set<String> applied(DatasetId dataset) {

@@ -123,7 +123,7 @@ class SubmitRealStoreConcurrencyTest {
                 failure.getCause().getMessage());
         assertEquals(2, attempts.get(), "the lost commit runs the document once more");
         assertTrue(reader.findByIdentifier(SubmitRealStoreTest.PROJECT, "FR-1").isEmpty());
-        assertTrue(reader.outgoing(SubmitRealStoreTest.PROJECT, term).isEmpty());
+        assertTrue(StoreReads.outgoing(reader, SubmitRealStoreTest.PROJECT, term).isEmpty());
     }
 
     @Test
@@ -204,7 +204,7 @@ class SubmitRealStoreConcurrencyTest {
         assertTrue(failure.getCause().getMessage().contains("A ticket is closed only when a done ticket replaces it."),
                 failure.getCause().getMessage());
         assertEquals(2, attempts.get(), "the lost commit runs the document once more");
-        assertTrue(reader.outgoing(StatusTransitionsRealStoreTest.PROJECT, old).stream()
+        assertTrue(StoreReads.outgoing(reader, StatusTransitionsRealStoreTest.PROJECT, old).stream()
                 .anyMatch(triple -> triple.predicate().equals(StatusTransitionsRealStoreTest.FX + "state")
                         && triple.object().equals(new RdfNode.Resource(StatusTransitionsRealStoreTest.FX + "Done"))));
     }
@@ -245,7 +245,7 @@ class SubmitRealStoreConcurrencyTest {
         assertTrue(failure.getCause().getMessage().contains("https://w3id.org/arknet/resource#fieldGroup"),
                 failure.getCause().getMessage());
         assertEquals(2, attempts.get(), "the lost commit runs the document once more");
-        assertTrue(reader.outgoing(BeforeAfterRulesRealStoreTest.PROJECT, paper).stream()
+        assertTrue(StoreReads.outgoing(reader, BeforeAfterRulesRealStoreTest.PROJECT, paper).stream()
                 .anyMatch(triple -> triple.predicate().equals(BeforeAfterRulesRealStoreTest.FX + "title")
                         && triple.object() instanceof RdfNode.Literal literal
                         && literal.lexicalForm().equals("Title")));

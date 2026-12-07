@@ -193,7 +193,7 @@ class SubmitLostUpdateRealStoreConcurrencyTest {
 
         // then
         Set<String> relationships = new TreeSet<>();
-        for (Triple triple : race.reader().incoming(SubmitRealStoreTest.PROJECT, upstream)) {
+        for (Triple triple : StoreReads.incoming(race.reader(), SubmitRealStoreTest.PROJECT, upstream)) {
             if (triple.predicate().equals(ArkdddVocabulary.UPSTREAM)) {
                 relationships.add(triple.subject());
             }

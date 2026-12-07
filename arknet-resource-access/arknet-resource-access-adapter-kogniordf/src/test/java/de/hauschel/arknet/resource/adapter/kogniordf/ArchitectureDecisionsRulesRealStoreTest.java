@@ -668,7 +668,7 @@ class ArchitectureDecisionsRulesRealStoreTest {
     }
 
     private Set<String> field(final String iri, final String property) {
-        return reader.outgoing(PROJECT, iri).stream()
+        return StoreReads.outgoing(reader, PROJECT, iri).stream()
                 .filter(triple -> triple.predicate().equals(property))
                 .map(triple -> switch (triple.object()) {
                     case RdfNode.Resource resource -> resource.iri();

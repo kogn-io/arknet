@@ -236,7 +236,7 @@ class SubmitCreatorRealStoreTest {
     }
 
     private List<VersionEntry> history(final ProjectId project, final String iri) {
-        return reader.history(project, iri);
+        return StoreReads.history(reader, project, iri);
     }
 
     private static String term(final String label) {
