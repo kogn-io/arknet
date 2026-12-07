@@ -192,6 +192,6 @@ class EdgeAndRequiredFieldRulesRealStoreTest {
         // then
         assertTrue(rejected.getMessage().contains(expected), rule + ": " + rejected.getMessage());
         notCreated.forEach(code -> assertTrue(reader.findByIdentifier(PROJECT, code).isEmpty(), code));
-        assertEquals(1, reader.history(PROJECT, stored.get("<TERM>").replaceAll("[<>]", "")).size());
+        assertEquals(1, StoreReads.history(reader, PROJECT, stored.get("<TERM>").replaceAll("[<>]", "")).size());
     }
 }

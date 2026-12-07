@@ -37,12 +37,11 @@ import de.hauschel.arknet.kernel.DisplayLocale;
 import de.hauschel.arknet.kernel.ProjectId;
 
 /**
- * The project-scoped read methods of {@link StoreReader} ({@code readSnapshot}, {@code outgoing},
- * {@code incoming}, {@code findByIdentifier}, {@code literalContaining}, {@code languageTagsByField},
- * {@code history}, {@code publishState}) against a real on-disk {@code NativeStore}, seed-free: the
- * fixtures are written through {@link VersionedWriteFunnel}. {@code read}, {@code draft} and the
- * tombstone lookups are not covered here; {@code findDeleted} is covered by
- * {@code StoreReaderFindDeletedRealStoreTest}.
+ * The read methods of {@link StoreReader} ({@code readSnapshot}, {@code findByIdentifier},
+ * {@code languageTagsByField}, and {@code literalContaining}, {@code history} and {@code publishState}
+ * inside a transaction of {@code read}) against a real on-disk {@code NativeStore}, seed-free: the
+ * fixtures are written through {@link VersionedWriteFunnel}. {@code draft} and the tombstone lookups
+ * are not covered here; {@code findDeleted} is covered by {@code StoreReaderFindDeletedRealStoreTest}.
  */
 class StoreReaderRealStoreTest {
 
@@ -102,54 +101,6 @@ class StoreReaderRealStoreTest {
     }
 
     @Test
-    void outgoingReturnsTheStatementsOfExactlyThatSubject() {
-        // given
-        writeFixtures();
-
-        // when
-        List<Triple> outgoing = reader.outgoing(PROJECT, FIRST);
-
-        // then - identifier, two titles, the child edge and the reference; not the child's own text
-        assertEquals(5, outgoing.size(), outgoing::toString);
-        assertTrue(outgoing.stream().allMatch(t -> t.subject().equals(FIRST)), outgoing::toString);
-        assertTrue(outgoing.contains(new Triple(FIRST, related.getIRIString(), new RdfNode.Resource(SECOND))));
-    }
-
-    @Test
-    void outgoingOfAnUnknownIriAndOfAnUnknownBlankNodeHandleIsEmpty() {
-        // given
-        writeFixtures();
-
-        // when / then
-        assertTrue(reader.outgoing(PROJECT, UNKNOWN).isEmpty());
-        assertTrue(reader.outgoing(PROJECT, "_:nobody").isEmpty());
-    }
-
-    @Test
-    void incomingReturnsTheStatementsPointingAtTheIriAndTheirObjectIsAlwaysThatIri() {
-        // given
-        writeFixtures();
-
-        // when
-        List<Triple> incoming = reader.incoming(PROJECT, SECOND);
-
-        // then
-        assertEquals(List.of(new Triple(FIRST, related.getIRIString(), new RdfNode.Resource(SECOND))), incoming);
-    }
-
-    @Test
-    void incomingReachesAnOwnedChildAndIsEmptyForAnUnreferencedIriAndAnUnknownBlankNodeHandle() {
-        // given
-        writeFixtures();
-
-        // when / then
-        assertEquals(List.of(new Triple(FIRST, criterion.getIRIString(), new RdfNode.Resource(CHILD))),
-                reader.incoming(PROJECT, CHILD));
-        assertTrue(reader.incoming(PROJECT, FIRST).isEmpty());
-        assertTrue(reader.incoming(PROJECT, "_:nobody").isEmpty());
-    }
-
-    @Test
     void findByIdentifierResolvesTheBareCodeToTheSubjectIri() {
         // given
         writeFixtures();
@@ -185,7 +136,7 @@ class StoreReaderRealStoreTest {
         writeFixtures();
 
         // when
-        List<Triple> matches = reader.literalContaining(PROJECT, "WIDGET");
+        List<Triple> matches = literalContaining("WIDGET");
 
         // then - the english and the german literal, and the child's text
         assertEquals(3, matches.size(), matches::toString);
@@ -199,9 +150,9 @@ class StoreReaderRealStoreTest {
         writeFixtures();
 
         // when / then - quote and wildcard characters are not interpreted
-        assertTrue(reader.literalContaining(PROJECT, "\" } ?s").isEmpty());
-        assertTrue(reader.literalContaining(PROJECT, ".*").isEmpty());
-        assertTrue(reader.literalContaining(PROJECT, "no such text").isEmpty());
+        assertTrue(literalContaining("\" } ?s").isEmpty());
+        assertTrue(literalContaining(".*").isEmpty());
+        assertTrue(literalContaining("no such text").isEmpty());
     }
 
     @Test
@@ -210,7 +161,7 @@ class StoreReaderRealStoreTest {
         writeFixtures();
 
         // when / then
-        assertThrows(IllegalArgumentException.class, () -> reader.literalContaining(PROJECT, "  "));
+        assertThrows(IllegalArgumentException.class, () -> literalContaining("  "));
     }
 
     @Test
@@ -243,7 +194,7 @@ class StoreReaderRealStoreTest {
         delete(FIRST, FIRST_CODE);
 
         // when
-        List<VersionEntry> history = reader.history(PROJECT, FIRST);
+        List<VersionEntry> history = history(FIRST);
 
         // then
         assertEquals(List.of(false, false, true), history.stream().map(VersionEntry::tombstone).toList());
@@ -257,8 +208,8 @@ class StoreReaderRealStoreTest {
         writeFixtures();
 
         // when / then
-        assertTrue(reader.history(PROJECT, UNKNOWN).isEmpty());
-        assertTrue(reader.history(PROJECT, "_:nobody").isEmpty());
+        assertTrue(history(UNKNOWN).isEmpty());
+        assertTrue(history("_:nobody").isEmpty());
     }
 
     @Test
@@ -268,9 +219,9 @@ class StoreReaderRealStoreTest {
         create(GONE, GONE_CODE, rdf.createGraph());
 
         // when / then
-        assertEquals(PublishState.PUBLISHED_UNCHANGED, reader.publishState(PROJECT, GONE));
+        assertEquals(PublishState.PUBLISHED_UNCHANGED, publishState(GONE));
         delete(GONE, GONE_CODE);
-        assertEquals(PublishState.DELETED, reader.publishState(PROJECT, GONE));
+        assertEquals(PublishState.DELETED, publishState(GONE));
     }
 
     @Test
@@ -279,8 +230,20 @@ class StoreReaderRealStoreTest {
         writeFixtures();
 
         // when / then
-        assertEquals(PublishState.NEVER_PUBLISHED, reader.publishState(PROJECT, UNKNOWN));
-        assertEquals(PublishState.NEVER_PUBLISHED, reader.publishState(PROJECT, "_:nobody"));
+        assertEquals(PublishState.NEVER_PUBLISHED, publishState(UNKNOWN));
+        assertEquals(PublishState.NEVER_PUBLISHED, publishState("_:nobody"));
+    }
+
+    private List<Triple> literalContaining(String needle) {
+        return reader.read(PROJECT, tx -> reader.literalContaining(tx, needle));
+    }
+
+    private List<VersionEntry> history(String iri) {
+        return reader.read(PROJECT, tx -> reader.history(tx, iri));
+    }
+
+    private PublishState publishState(String iri) {
+        return reader.read(PROJECT, tx -> reader.publishState(tx, iri));
     }
 
     private void writeFixtures() {

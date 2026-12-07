@@ -27,13 +27,12 @@ the skill's generic methodology.
   `arknet-store-report`) -- a contract hole there distorts all six hexagons at once. Weight
   them above the individual BC modules.
 - `StoreReader` (`arknet-support/arknet-persistence-support/.../persistence/StoreReader.java`) is the single highest
-  priority file: all five generic tools (`store_overview`, `resource_get`, `trace_matrix`,
-  `orphan_check`, `impact_analysis`) and the HTML report read through the same
-  `readSnapshot`/`outgoing`/`incoming` snapshot. A filtering bug there (see #136, blank-node
-  subjects) distorts five tools simultaneously, not just one. `resource_history` (issue #251)
-  shares only the existence check (`outgoing`/`incoming`, for its "not found" case) with that
-  snapshot, not the snapshot itself: its history comes from `StoreReader#history`, the library
-  versioning's history of one resource - the graphs the content-graph snapshot never reads.
+  priority file: `store_overview`, the model analysis tools (`trace_matrix`, `orphan_check`,
+  `impact_analysis`, ...) and the HTML report read through the same `readSnapshot` snapshot. A
+  filtering bug there (see #136, blank-node subjects) distorts all of them at once, not just one.
+  `resource_get`/`resource_history` read one resource in a read transaction instead (`draft`,
+  `history`, `publishState`, `findDeleted`): the history comes from the library versioning's
+  history of one resource - the graphs the content-graph snapshot never reads.
 - `ArknetMcpConfiguration.java` (~1200 lines, the central wiring) doesn't deserve a craftsmanship
   deduction in this skill — that's `/clean-code-review`'s job. For Full Review the only thing
   that matters: is every project-scoped component's bean family (all except `arknet-project`,

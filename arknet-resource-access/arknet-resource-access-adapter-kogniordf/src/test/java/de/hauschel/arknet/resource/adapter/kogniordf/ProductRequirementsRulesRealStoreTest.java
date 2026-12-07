@@ -298,7 +298,7 @@ class ProductRequirementsRulesRealStoreTest {
     }
 
     private Set<String> valuesOf(final String resource, final String property) {
-        return reader.outgoing(SubmitRealStoreTest.PROJECT, resource).stream()
+        return StoreReads.outgoing(reader, SubmitRealStoreTest.PROJECT, resource).stream()
                 .filter(triple -> triple.predicate().equals(property))
                 .map(triple -> switch (triple.object()) {
                     case RdfNode.Resource node -> node.iri();
@@ -494,7 +494,7 @@ class ProductRequirementsRulesRealStoreTest {
     void aCriterionAddedWithTheTextOfAStoredUntaggedCriterionIsRejected() {
         // given: an untagged criterion text stored past the gate, as written before the tag was mandatory
         String fr = storedRequirement();
-        String criterion = reader.outgoing(SubmitRealStoreTest.PROJECT, fr).stream()
+        String criterion = StoreReads.outgoing(reader, SubmitRealStoreTest.PROJECT, fr).stream()
                 .filter(triple -> (REQ + "acceptanceCriterion").equals(triple.predicate()))
                 .map(triple -> ((RdfNode.Resource) triple.object()).iri())
                 .findFirst().orElseThrow();
@@ -514,7 +514,7 @@ class ProductRequirementsRulesRealStoreTest {
         // then
         assertTrue(rejected.getMessage().contains("must not carry the same arkreq:criterionText"),
                 rejected.getMessage());
-        assertEquals(1, reader.history(SubmitRealStoreTest.PROJECT, fr).size());
+        assertEquals(1, StoreReads.history(reader, SubmitRealStoreTest.PROJECT, fr).size());
     }
 
     @Test
@@ -682,7 +682,7 @@ class ProductRequirementsRulesRealStoreTest {
 
         // then
         assertTrue(rejected.getMessage().contains("exactly the set of requirements"), rejected.getMessage());
-        assertEquals(1, reader.history(SubmitRealStoreTest.PROJECT, uc).size());
+        assertEquals(1, StoreReads.history(reader, SubmitRealStoreTest.PROJECT, uc).size());
 
         // when - the step and the edge in one document
         assertDoesNotThrow(() -> submit.submit(SubmitRealStoreTest.PROJECT, PREFIXES + addStep
@@ -729,7 +729,7 @@ class ProductRequirementsRulesRealStoreTest {
 
         // then
         assertTrue(rejected.getMessage().contains("already holds"), rejected.getMessage());
-        assertEquals(1, reader.history(SubmitRealStoreTest.PROJECT, resource).size());
+        assertEquals(1, StoreReads.history(reader, SubmitRealStoreTest.PROJECT, resource).size());
     }
 
     static Stream<Arguments> constraintTextsTooShort() {

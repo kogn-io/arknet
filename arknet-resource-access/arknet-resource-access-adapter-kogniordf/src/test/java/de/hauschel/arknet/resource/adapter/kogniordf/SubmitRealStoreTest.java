@@ -236,7 +236,7 @@ class SubmitRealStoreTest {
 
         // then
         assertEquals(List.of(new SubmittedChange(SubmittedChange.Kind.DELETED, iri, code)), deleted.changes());
-        assertTrue(reader.outgoing(PROJECT, iri).isEmpty());
+        assertTrue(StoreReads.outgoing(reader, PROJECT, iri).isEmpty());
         assertTrue(history(iri).get(history(iri).size() - 1).tombstone());
     }
 
@@ -268,7 +268,7 @@ class SubmitRealStoreTest {
         submit.submit(PROJECT, PREFIXES + "[] a arkres:Delete ; arkres:object <" + relationship.iri() + "> .\n");
 
         // then
-        assertTrue(reader.outgoing(PROJECT, relationship.iri()).isEmpty());
+        assertTrue(StoreReads.outgoing(reader, PROJECT, relationship.iri()).isEmpty());
     }
 
     @Test
@@ -296,7 +296,7 @@ class SubmitRealStoreTest {
         assertEquals(before.get("Second one.@en"), after.get("Second one.@en"));
         assertEquals("1", single(fields(after.get("New first.@en")), ArknetVocabulary.POSITION));
         assertEquals("2", single(fields(after.get("Second one.@en")), ArknetVocabulary.POSITION));
-        assertTrue(reader.outgoing(PROJECT, before.get("First one.@en")).isEmpty());
+        assertTrue(StoreReads.outgoing(reader, PROJECT, before.get("First one.@en")).isEmpty());
         assertEquals(Set.of("Write it@en"), fields(fr).get(DCT + "title"));
         assertEquals(2, history(fr).size());
     }
@@ -758,7 +758,7 @@ class SubmitRealStoreTest {
 
     Map<String, Set<String>> fields(final String iri) {
         Map<String, Set<String>> fields = new TreeMap<>();
-        for (Triple triple : reader.outgoing(PROJECT, iri)) {
+        for (Triple triple : StoreReads.outgoing(reader, PROJECT, iri)) {
             fields.computeIfAbsent(triple.predicate(), key -> new TreeSet<>()).add(render(triple.object()));
         }
         return fields;
@@ -770,7 +770,7 @@ class SubmitRealStoreTest {
     }
 
     List<VersionEntry> history(final String iri) {
-        return reader.history(PROJECT, iri);
+        return StoreReads.history(reader, PROJECT, iri);
     }
 
     private static String single(final Map<String, Set<String>> fields, final String property) {

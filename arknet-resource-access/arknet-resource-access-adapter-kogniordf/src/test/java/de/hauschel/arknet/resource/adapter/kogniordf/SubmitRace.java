@@ -120,7 +120,7 @@ final class SubmitRace implements AutoCloseable {
      */
     Set<String> values(final String resource, final String field) {
         Set<String> values = new TreeSet<>();
-        for (Triple triple : reader.outgoing(SubmitRealStoreTest.PROJECT, resource)) {
+        for (Triple triple : StoreReads.outgoing(reader, SubmitRealStoreTest.PROJECT, resource)) {
             if (!triple.predicate().equals(field)) {
                 continue;
             }
