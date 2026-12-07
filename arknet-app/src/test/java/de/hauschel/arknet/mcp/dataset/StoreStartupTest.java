@@ -1,0 +1,140 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Fred Hauschel
+
+package de.hauschel.arknet.mcp.dataset;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Stream;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import io.kogn.rdf.dataset.hosting.DatasetHandle;
+import io.kogn.rdf.dataset.hosting.DatasetId;
+import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
+
+import de.hauschel.arknet.kernel.DisplayLocale;
+import de.hauschel.arknet.kernel.ProjectId;
+import de.hauschel.arknet.mcp.SubmitSeed;
+import de.hauschel.arknet.persistence.SchemaMigration;
+import de.hauschel.arknet.persistence.SchemaMigrationSteps;
+import de.hauschel.arknet.persistence.SchemaStateException;
+import de.hauschel.arknet.persistence.StorageFolderBackup;
+import de.hauschel.arknet.resource.adapter.kogniordf.KognioRdfResourceRepositoryFactory;
+
+/**
+ * The order {@link StoreStartup} wires: the backup is taken before the migration changes the
+ * dataset, and {@code SchemaStateRefusingDatasetLifecycle} is the outermost layer of the lifecycle
+ * it returns. What each layer does is tested in its own module; here only their order.
+ */
+class StoreStartupTest {
+
+    private static final ProjectId PROJECT = new ProjectId("store-startup-test");
+    private static final DatasetId DATASET = new DatasetId(PROJECT.value());
+    private static final DatasetId FROM_A_LATER_VERSION = new DatasetId("store-startup-later-version");
+    private static final String LATER_STEP = "9999-from-a-later-version";
+    private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-12-07T10:00:00Z"), ZoneOffset.UTC);
+
+    @TempDir
+    Path storageDir;
+
+    private final SchemaMigrationSteps steps = SchemaMigrationSteps.fromClasspath(getClass().getClassLoader());
+    private DatasetLifecycle opened;
+
+    @AfterEach
+    void tearDown() {
+        if (opened != null) {
+            opened.shutDownAll();
+        }
+    }
+
+    @Test
+    void theBackupHoldsTheDatasetAsItWasBeforeTheMigration() throws IOException {
+        // given
+        seedDatasetWithDueSteps();
+
+        // when
+        opened = StoreStartup.open(storageDir, DisplayLocale.DEFAULT, "test", CLOCK);
+
+        // then
+        assertThat(appliedSteps(opened, DATASET)).containsAll(steps.ids());
+        Path backup = onlyBackupOf(DATASET);
+        DatasetLifecycle copy = KognioRdfResourceRepositoryFactory.persistentLifecycle(backup);
+        try {
+            assertThat(appliedSteps(copy, DATASET)).isEqualTo(steps.retired()).doesNotContainAnyElementsOf(steps.ids());
+        } finally {
+            copy.shutDownAll();
+        }
+    }
+
+    @Test
+    void theSchemaStateGuardIsTheOutermostLayer() {
+        // given
+        DatasetLifecycle store = KognioRdfResourceRepositoryFactory.persistentLifecycle(storageDir);
+        try (DatasetHandle handle = store.acquire(FROM_A_LATER_VERSION)) {
+            handle.transactor().inTransaction(tx -> {
+                SchemaMigration.stamp(tx, List.of(LATER_STEP), CLOCK.instant());
+                return null;
+            });
+        } finally {
+            store.shutDownAll();
+        }
+
+        // when
+        opened = StoreStartup.open(storageDir, DisplayLocale.DEFAULT, "test", CLOCK);
+
+        // then
+        assertThatThrownBy(() -> opened.acquire(FROM_A_LATER_VERSION).close())
+                .isInstanceOf(SchemaStateException.class)
+                .hasMessageContaining(LATER_STEP);
+    }
+
+    /** A dataset with data that recorded every retired step and none of the steps that still run. */
+    private void seedDatasetWithDueSteps() {
+        assertThat(steps.ids()).as("a running step to be due").isNotEmpty();
+        DatasetLifecycle store = KognioRdfResourceRepositoryFactory.persistentLifecycle(storageDir);
+        try {
+            new SubmitSeed(store).submit(PROJECT, """
+                    [] a arkres:Create ; arkres:object _:adr .
+                    _:adr a arkarch:ADR ; arknet:name "Use an embedded triple store"@en ;
+                        arkarch:context "A single-user client must work without a server."@en ;
+                        arkarch:decision "Use kognio-rdf behind an out-port."@en .
+                    """);
+            try (DatasetHandle handle = store.acquire(DATASET)) {
+                handle.transactor().inTransaction(tx -> {
+                    SchemaMigration.stamp(tx, steps.retired(), CLOCK.instant());
+                    return null;
+                });
+            }
+        } finally {
+            store.shutDownAll();
+        }
+    }
+
+    private Path onlyBackupOf(final DatasetId id) throws IOException {
+        Path datasetBackups = storageDir.resolve(StorageFolderBackup.BACKUP_DIRECTORY)
+                .resolve(StorageFolderBackup.directoryName(id));
+        try (Stream<Path> backups = Files.list(datasetBackups)) {
+            List<Path> all = backups.toList();
+            assertThat(all).hasSize(1);
+            return all.getFirst();
+        }
+    }
+
+    private static Set<String> appliedSteps(final DatasetLifecycle lifecycle, final DatasetId id) {
+        try (DatasetHandle handle = lifecycle.acquire(id)) {
+            return SchemaMigration.appliedSteps(handle.sparqlQuery());
+        }
+    }
+}
