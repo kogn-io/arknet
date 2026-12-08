@@ -33,7 +33,7 @@ final class ActorCardMapper {
     /**
      * @param actors the rendered actors, in any order
      * @return the section, its cards ordered by business code; a resource
-     *         no card can be built of is left out, as the component cores skip it
+     *         no card can be built of is left out
      */
     static ModelSection section(final List<RenderedResource> actors) {
         final List<ModelCard> cards = Fields.readable(actors.stream()

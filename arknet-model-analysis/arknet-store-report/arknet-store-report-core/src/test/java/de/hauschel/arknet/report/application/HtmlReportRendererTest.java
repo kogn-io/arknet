@@ -85,7 +85,7 @@ class HtmlReportRendererTest {
      * running number is the tooltip, and the opaque identity stays in the raw triples. Split out
      * from {@link #rendersAUseCaseAsAFlowRatherThanAsItsTriples()} (issue #118): the role chip is
      * not part of the flow, it is a card-level reference like any other. Since ADR-37/
-     * kogn-io/arknet#405 Part C the chip is resolved through {@code ResolveRoles}, not
+     * kogn-io/arknet#405 Part C the chip is resolved as a role, not through
      * {@link Glossary} - the fixture types the target {@code arkact:Role}, not
      * {@code skos:Concept}, to match.
      */
@@ -128,7 +128,7 @@ class HtmlReportRendererTest {
     /**
      * Issue #297: since #266 every acceptance criterion is its own {@code
      * arkreq:AcceptanceCriterion} resource, already rendered as a bullet inside its requirement's
-     * card ({@link RequirementCards}). Without this suppression it also showed up as its own raw
+     * card ({@code RequirementCardMapper}). Without this suppression it also showed up as its own raw
      * card in "Other resources" - the exact "litters the report" problem the step suppression
      * above already solves for use-case steps, just for a resource every requirement carries by
      * domain invariant.
@@ -234,9 +234,8 @@ class HtmlReportRendererTest {
     /**
      * Issue #570: an {@code arkddd:ContextRelationship} is its own resource, referenced backwards
      * - its {@code arkddd:upstream}/{@code arkddd:downstream} edges point <em>at</em> the bounded
-     * contexts it connects, not the other way round ({@code BoundedContextDetail}'s javadoc
-     * explains why it cannot be a field on either one). Once both contexts are carded, {@link
-     * BoundedContextCards} already renders the relationship as a "Context map" chip on each side,
+     * contexts it connects, not the other way round, so it cannot be a field on either context.
+     * Once both contexts are carded, {@code BoundedContextCardMapper} already renders the relationship as a "Context map" chip on each side,
      * so it must not also show up as its own raw card in "Other resources" - the same
      * "litters the report" problem #297/#571 already fixed for acceptance criteria and ADR
      * consequences/considered options.
@@ -953,7 +952,7 @@ class HtmlReportRendererTest {
     /**
      * Issue #358: before this fix, every {@link Block.Bullets} list on one card shared a single
      * flat position table. Two lists on the same card both starting at position 1 - unrealistic
-     * for today's {@link RequirementCards}/{@link UseCaseCards} (each emits at most one), but
+     * for today's {@code RequirementCardMapper}/{@code UseCaseCardMapper} (each emits at most one), but
      * exactly what a card combining both shapes would produce - collided into "ambiguous, so no
      * switch for either item" rather than each list keeping its own variants. Keying the source
      * table by the block's own label (shared between the card builders and this renderer) keeps
@@ -1164,8 +1163,8 @@ class HtmlReportRendererTest {
      * A use case with two steps, one requirement, one role and two unclaimed resources. The role
      * is typed {@code arkact:Role} with a language-tagged {@code arknet:name} (ADR-37/
      * kogn-io/arknet#405 Part C) - not {@code skos:Concept}, which is what an actor/role reference
-     * resolved through {@link Glossary} used to require before {@link UseCaseCards} was fixed to
-     * resolve {@code primaryRole}/{@code supportingRole} through {@code ResolveRoles} instead.
+     * resolved through {@link Glossary} used to require before the use-case card was fixed to
+     * resolve {@code primaryRole}/{@code supportingRole} as roles instead.
      * {@code ID + "actor-1"} stays a plain, otherwise-unreferenced {@code skos:Concept} here too:
      * several independent {@link Span.TermLink}/{@link Span.CodeRef} rendering tests below reuse
      * it as an arbitrary linkable target and need a raw-section card to link to, unrelated to the

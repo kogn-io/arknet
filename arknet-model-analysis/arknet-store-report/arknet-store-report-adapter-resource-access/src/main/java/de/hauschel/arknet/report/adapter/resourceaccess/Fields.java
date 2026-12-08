@@ -38,7 +38,7 @@ final class Fields {
      * The first non-blank text of the field {@code iri}; a card cannot be built without it.
      *
      * @throws UnreadableResource if the field holds none, which leaves this one resource out of
-     *                            its section, as the component cores skip it
+     *                            its section
      */
     static String requiredText(final RenderedResource resource, final String iri) {
         return text(resource.fields(), iri).filter(value -> !value.isBlank())
@@ -80,8 +80,8 @@ final class Fields {
     }
 
     /**
-     * Whether {@code positions} run 1, 2, 3 ... without gap or duplicate - what the component cores
-     * require of the children of a resource before they read it.
+     * Whether {@code positions} run 1, 2, 3 ... without gap or duplicate - what a card requires of
+     * the children of a resource before it shows them.
      */
     static boolean consecutive(final List<Integer> positions) {
         for (int index = 0; index < positions.size(); index++) {
@@ -95,7 +95,7 @@ final class Fields {
     /**
      * A resource the store holds but no card can be built of - a store-first anomaly the write gate
      * rejects today (a missing mandatory field, a gap in the positions of its children). The section
-     * leaves out this one resource and keeps the others, as the component cores do.
+     * leaves out this one resource and keeps the others.
      */
     static final class UnreadableResource extends RuntimeException {
 
@@ -155,7 +155,7 @@ final class Fields {
     }
 
     /**
-     * The references of {@code iri} ordered by the running number of their target's code. The cores read
+     * The references of {@code iri} ordered by the running number of their target's code. The store holds
      * such an edge in no defined order; the order of the codes is the one a reader expects.
      */
     static List<RenderedValue.Reference> referencesByCode(final List<RenderedField> fields, final String iri) {
@@ -198,8 +198,7 @@ final class Fields {
     }
 
     /**
-     * The words of an individual's name as a card shows them: {@code MustHave} reads "Must have",
-     * the spelling the cores give the same value as {@code MUST_HAVE}.
+     * The words of an individual's name as a card shows them: {@code MustHave} reads "Must have".
      */
     static String humanise(final RenderedValue.Reference individual) {
         return humanise(localName(individual.iri()));

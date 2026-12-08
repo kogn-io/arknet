@@ -35,8 +35,7 @@ final class RequirementCardMapper {
 
     /**
      * Stands in for the acceptance criteria of a requirement that has none, or whose criteria
-     * positions have a gap or a duplicate - a record older than the mandatory criterion. The same
-     * text the requirements core reads such a record with.
+     * positions have a gap or a duplicate - a record older than the mandatory criterion.
      */
     static final String LEGACY_CRITERION_PLACEHOLDER = "(Altdatensatz - kein Akzeptanzkriterium hinterlegt)";
 
@@ -47,7 +46,7 @@ final class RequirementCardMapper {
      * @param requirements the rendered requirements, in any order
      * @param glossary     the project's glossary
      * @return the section, its cards ordered by business code; a resource
-     *         no card can be built of is left out, as the component cores skip it
+     *         no card can be built of is left out
      */
     static ModelSection section(final List<RenderedResource> requirements, final Glossary glossary) {
         final List<ModelCard> cards = Fields.readable(requirements.stream()

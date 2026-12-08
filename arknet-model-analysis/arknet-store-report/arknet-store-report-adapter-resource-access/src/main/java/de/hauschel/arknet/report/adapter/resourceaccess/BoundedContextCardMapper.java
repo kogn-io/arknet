@@ -41,7 +41,7 @@ final class BoundedContextCardMapper {
      * @param relationships every rendered context relationship of the project
      * @param glossary      the project's glossary
      * @return the section, its cards ordered by business code; a resource
-     *         no card can be built of is left out, as the component cores skip it
+     *         no card can be built of is left out
      */
     static ModelSection section(final List<RenderedResource> contexts,
             final List<RenderedResource> relationships, final Glossary glossary) {
