@@ -1,6 +1,6 @@
 # arknet-model-evaluation
 
-Einzige Komponente des Bounded Context "Modellanalyse" (BC-6 im Store, Maven-Parent `arknet-model-analysis`): `arknet-model-evaluation-core`, `arknet-model-evaluation-adapter-kogniordf`, `arknet-model-evaluation-adapter-mcp`.
+Auswertungs-Komponente des Bounded Context "Modellanalyse" (BC-6 im Store, Maven-Parent `arknet-model-analysis`): `arknet-model-evaluation-core`, `arknet-model-evaluation-adapter-kogniordf`, `arknet-model-evaluation-adapter-mcp`.
 Kein Vokabularmodul (ADR-57), kein `api`-Modul (ADR-58), keine Ausbaustufe `starter`/`bom`/`adapter-events` -- kein Ausloeser dafuer vorhanden.
 Hier stehen Entscheidungen und Leitregeln; Kantenlisten, Matching-Regeln und Render-Details stehen im Javadoc der genannten Klassen.
 
@@ -17,8 +17,8 @@ Der Preis ist eine Kopplung an die Ontologien, die kein Compiler sieht; darum st
 `DependencyRulesTest` in `arknet-architecture-tests` haelt die Grenzen:
 
 - Regel 13: keine Klasse unter `de.hauschel.arknet.analysis` nennt einen Typ eines anderen Kontexts (liest Bytecode, keine POMs).
-- Regel 14: dieser Kontext schreibt nie, nennt also keine Schreibhaelfte von arknet-persistence-support (`ShaclWriteGate`, `VersionedWriteFunnel`, `Slices`, `SparqlTerms`).
-- Regel 3: der Kern nennt nichts aus `io.kogn`. Er haengt als einziger Kern an arknet-persistence-support, weil das typunabhaengige Lesemodell (`Triple`, `RdfNode`, `StoreResource`, `StoreSnapshot`) die Gestalt der Published Language ist.
+- Regel 14: dieser Kontext schreibt nie, nennt also keine Schreibhaelfte von arknet-persistence-support (`ShaclWriteGate`, `VersionedWriteFunnel`, `Slices`, `SparqlTerms` und deren Ausnahmen).
+- Regel 3: der Kern nennt nichts aus `io.kogn`. Der Kern haengt an arknet-persistence-support, weil das typunabhaengige Lesemodell (`Triple`, `RdfNode`, `StoreResource`, `StoreSnapshot`) die Gestalt der Published Language ist.
 - Regel 8: die MCP-Adapter sehen aus `..application..` nur `..port.in..`; der Schnappschuss kommt ueber einen Out-Port herein.
 
 Die Services halten keinen Zustand: eine Auswertung, die zwischenspeichert, antwortete ueber ein Modell, das seither geschrieben wurde.
@@ -33,7 +33,7 @@ Er folgt benannten Kanten (`DEPENDENT_EDGE_PREDICATES`) statt jedem objekt-typis
 - `arkarch:relatedTo` bleibt draussen: symmetrisch, machte einen "siehe auch"-Cluster zu einem Klumpen. Gerichtete Kanten (`includesUseCase`/`extendsUseCase`) fallen nicht darunter.
 - `arkarch:supersededBy` wird vorwaerts gefolgt, als einzige Kante: sie steht auf dem abgeloesten Record, und "Vorgaenger aendert sich -> Nachfolger betroffen" braucht diese Richtung.
 - Ein `arkreq:Step` wird durchquert, aber nie gemeldet (aggregat-internes Value Object) und zaehlt bei `directOnly` nicht als eigene Tiefe; eine `arkddd:ContextRelationship` wird gemeldet, aber nicht zum anderen Kontext durchquert.
-- Handles loest `HandleResolver` hinter `ResourceHandleLookup` auf; anders als `resource_get` nimmt `impact_analysis` auch Blank-Node-Referenzen an.
+- Handles loest `HandleResolver` hinter `ResourceHandleLookup` auf; anders als `resource_get` nimmt `impact_analysis` auch Blank-Node-Referenzen an (Aufloesung durch Filtern des Schnappschusses, nie per SPARQL: Javadoc von `HandleResolver`).
 
 ## Erwaehnungsabgleich (`store_check ORPHAN`, `term_cooccurrence`)
 
@@ -41,7 +41,7 @@ Die Matching-Regeln leben genau einmal: in `LabelMentions` (Wortgrenzen, Bindest
 Der HTML-Report und `term_cooccurrence` nutzen dieselbe Engine; eine zweite Formulierung derselben Regel koennte still abdriften.
 Der Abgleich ist woertlich auf Wortgrenzen, kein Stamm-Abgleich: ein Treffer ist ein Lesehinweis fuer den Menschen, kein Fund, der zwingend eine Kante verlangt.
 Gemeldet wird eine Erwaehnung, die keine passende Kante deckt (`usesTerm`, `ubiquitousLanguageTerm`/`delimitsTerm`, `broader`/`related`, eigene Rolle eines Use Case).
-Schwache Erwaehnungen (`OrphanCheck.Result#weakMentions`: nur im Akzeptanzkriterium, oder im selben Satz wie ein Verweis auf eine Ressource, die die Kante traegt) werden herabgestuft, nicht unterdrueckt: sie stehen sichtbar, zaehlen aber nicht.
+Schwache Erwaehnungen (nur im Akzeptanzkriterium, oder jeder normative Treffer im selben Satz wie ein Verweis auf eine *andere* Ressource, die die Kante traegt; genaue Regel an `TraceabilityGraph#classifiedMentions`) werden herabgestuft, nicht unterdrueckt: sie stehen sichtbar, zaehlen aber nicht.
 `term_cooccurrence` und `role_usecase_matrix` liefern Rohdaten ohne Cluster-Bildung oder Grenzziehung; die bleibt dem Skill `bc-audit` im Plugin.
 
 ## `store_check`
@@ -53,10 +53,10 @@ Nur `ORPHAN` liest den `TraceabilityGraph` und bekommt eine `DisplayLocale`; die
 
 - `LANGUAGE` (`LanguageGapCheck`): eine strukturelle Regel ohne je-Kontext-Feldliste -- traegt ein Feld mindestens ein getaggtes Literal, fehlt jede gepflegte Sprache ohne Literal. Ohne Sprachsatz sagt die Ausgabe "not checked" und nennt `project_update languages`, weil ohne Zusage kein Sollzustand existiert.
 - `ROLE_TERM_DUPLICATE` (`RoleTermDuplicateCheck`): Rolle und Glossarbegriff mit demselben Namen; meldet nur, verbindet beim Schreiben nichts (die Aussage, die ADR-39 hielt, ohne die von ADR-37 vermiedene Kante).
-- `STEP_ACCEPTANCE` (`StepAcceptanceCheck`): Step --`realises`--> Requirement --`acceptanceCriterion`--> Kriterium; fehlende Kante und unbelegte Anforderung getrennt. Geprueft werden `mainStep`-Kanten; der Umfang folgt Kanten, weitet sich also von selbst, sobald Extension-Schritte `realises` tragen.
-- `ORPHAN` (`OrphanCheck`): nie referenzierte Requirements, Terme und Constraints plus die Erwaehnungslisten. Als Referenz eines Terms zaehlt nur die eingehende Kante.
+- `STEP_ACCEPTANCE` (`StepAcceptanceCheck`): Step --`realises`--> Requirement --`acceptanceCriterion`--> Kriterium; fehlende Kante und unbelegte Anforderung getrennt. Geprueft werden allein `mainStep`-Kanten, weil Extension-Schritte keine `realises`-Kante tragen; kaeme sie, muesste der Umfang hier ausdruecklich erweitert werden.
+- `ORPHAN` (`OrphanCheck`): Requirements, die kein Use Case per `satisfies` bindet oder per `realises` realisiert (eine ADR- oder `dependsOn`-Kante genuegt nicht), nie referenzierte Terme und Constraints, plus die Erwaehnungslisten. Als Referenz eines Terms zaehlt nur die eingehende Kante.
 
-`store_check` schreibt nichts. Der Alias `orphan_check` liefert dieselbe Antwort wie `store_check ORPHAN` plus Hinweiszeile und bleibt, solange Skills im Plugin ihn aufrufen.
+`store_check` schreibt nichts. Der Alias `orphan_check` liefert dieselbe Antwort wie `store_check ORPHAN` plus Hinweiszeile und darf erst entfernt werden, wenn kein Skill im Plugin ihn mehr aufruft.
 
 ## `adr_check`
 
