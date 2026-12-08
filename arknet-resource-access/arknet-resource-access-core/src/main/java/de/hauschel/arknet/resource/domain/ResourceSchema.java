@@ -1018,11 +1018,11 @@ public final class ResourceSchema {
      *
      * @param type   the resource type carrying the key; it holds for the type's subclasses as well
      * @param fields the fields of the key, sorted by IRI, none owning children
-     * @param anchor a field of the key whose shapes name a {@code sh:class}: every resource holding the
+     * @param lookupEdge a field of the key whose shapes name a {@code sh:class}: every resource holding the
      *               same values holds an edge over it to the same resource, so the engine finds the
      *               stored ones over the edges pointing at that resource
      */
-    public record UniqueKey(IRI type, List<IRI> fields, IRI anchor) {
+    public record UniqueKey(IRI type, List<IRI> fields, IRI lookupEdge) {
 
         /**
          * Copies the fields.
@@ -1030,7 +1030,7 @@ public final class ResourceSchema {
         public UniqueKey {
             Objects.requireNonNull(type, "type");
             fields = List.copyOf(fields);
-            Objects.requireNonNull(anchor, "anchor");
+            Objects.requireNonNull(lookupEdge, "lookupEdge");
         }
     }
 

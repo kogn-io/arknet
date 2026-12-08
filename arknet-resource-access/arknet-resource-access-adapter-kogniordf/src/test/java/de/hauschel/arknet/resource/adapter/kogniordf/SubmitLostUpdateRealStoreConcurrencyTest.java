@@ -177,9 +177,9 @@ class SubmitLostUpdateRealStoreConcurrencyTest {
 
     /**
      * The same context-relationship triple linked twice concurrently leaves one relationship: the
-     * racer read the edges pointing at the downstream context - the first edge of the key
-     * ({@code arkres:uniqueKey}) - to find a relationship with the same key before the winner committed, so it loses its commit, runs the
-     * document once more, sees the winner's relationship and is rejected naming it.
+     * racer pauses after it read the edges pointing at the downstream context - the lookup edge of
+     * the key ({@code arkres:uniqueKey}) - while the winner commits; the racer loses its commit, runs
+     * the document once more, sees the winner's relationship and is rejected naming it.
      */
     @Test
     void theSameTripleLinkedByTwoRacersLeavesOneRelationshipAndRejectsTheRacer() throws Exception {

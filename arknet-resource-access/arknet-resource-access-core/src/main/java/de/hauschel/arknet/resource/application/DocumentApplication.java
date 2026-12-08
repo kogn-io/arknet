@@ -117,7 +117,7 @@ import de.hauschel.arknet.resource.domain.SubmittedDocument.Update;
  * <p><strong>Unique keys.</strong> A resource the document creates, or one whose key fields it
  * changes, is rejected when another resource of the key's type holds the same values in every field
  * of a unique key ({@link ResourceSchema#uniqueKeys}) after the document: a stored one, found over the
- * edges pointing at the target of the key's anchor field ({@link ResourceBatch#pointingAt}), or one
+ * edges pointing at the target of the key's lookup edge ({@link ResourceBatch#pointingAt}), or one
  * the same document creates or changes. A resource the document deletes holds no key; one without a
  * value in a key field is not compared, and a stored duplicate blocks no write that leaves its key as
  * it is. An end-state shape cannot do this: the gate validates what is written and what it reaches,
@@ -923,13 +923,13 @@ final class DocumentApplication {
 
     /**
      * The resources that may hold the same key as {@code subject}: every other resource the document
-     * creates or changes, and every stored resource holding an edge over the key's anchor field to a
+     * creates or changes, and every stored resource holding an edge over the key's lookup edge to a
      * resource {@code subject} holds one to.
      */
     private Set<IRI> keyCandidates(final IRI subject, final UniqueKey key, final Map<IRI, Set<RDFTerm>> values) {
         Set<IRI> candidates = new LinkedHashSet<>(after.keySet());
-        values.get(key.anchor()).stream().filter(IRI.class::isInstance).map(IRI.class::cast)
-                .forEach(target -> batch.pointingAt(target).stream(null, key.anchor(), target)
+        values.get(key.lookupEdge()).stream().filter(IRI.class::isInstance).map(IRI.class::cast)
+                .forEach(target -> batch.pointingAt(target).stream(null, key.lookupEdge(), target)
                         .map(Triple::getSubject)
                         .filter(IRI.class::isInstance)
                         .map(IRI.class::cast)

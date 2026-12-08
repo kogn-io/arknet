@@ -48,7 +48,7 @@ class ResourceSchemaUniqueKeyTest {
     private final Graph ontology = RDF_FACTORY.createGraph();
 
     @Test
-    void aKeyIsReadWithItsFieldsSortedAndAnEdgeAsAnchorAndHoldsForSubclasses() {
+    void aKeyIsReadWithItsFieldsSortedAndALookupEdgeAndHoldsForSubclasses() {
         // given
         key(LINK, KIND, TO, FROM);
         ontology.add(SPECIAL_LINK, RDF_FACTORY.createIRI("http://www.w3.org/2000/01/rdf-schema#subClassOf"), LINK);
