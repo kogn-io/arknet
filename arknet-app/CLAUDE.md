@@ -14,7 +14,7 @@ Von den vier Modellkontexten zieht das Modul nur die Ontologie-Module, deren Res
 | Projekt-Registry (BC-5) | `project_*` | `arknet-project-registry/arknet-project/CLAUDE.md` |
 | Store-Lesepfad (`StoreReader`), Migration, Export-Metadaten | -- | `arknet-support/arknet-persistence-support/CLAUDE.md` |
 
-Alle Komponenten teilen `DatasetLifecycle`, `DisplayLocale`, `ResourceIdFactory` und `ProjectResolver` als je einen Bean.
+Die Modell-Komponenten teilen `DatasetLifecycle`, `DisplayLocale`, `ResourceIdFactory` und `ProjectResolver` als je einen Bean (zur Ausnahme project-Hexagon siehe unten).
 Die `ProjectId` wird pro Tool-Aufruf aufgeloest, nicht als Singleton injiziert, damit ein Prozess alle Projekte bedient.
 Alle Beans entstehen ohne Bedingung; eine Property, die `describe`/`submit` abschaltet, gibt es nicht.
 `ResourceAccessWiringTest` haelt die Werkzeugflaeche fest (jedes Werkzeug genau einmal); `ActorHeaderEndToEndTest` startet als einziger Test des Moduls die ganze Anwendung auf einem Port.
@@ -46,9 +46,10 @@ Die Ids bleiben stehen und ihre Nummern werden nie neu vergeben; spaetere Schrit
 
 EIN geteilter, langlebiger Daemon fuer alle Projekte der Maschine auf `127.0.0.1:47331` (Loopback-only, daher ohne Authentifizierung) statt eines stdio-Subprozesses pro Claude-Code-Session.
 Grund: mehrere Sessions/Worktrees desselben Projekts teilen einen Store und kollidierten als eigene Subprozesse am NativeStore-Verzeichnis-Lock.
-Die Loopback-Grenze ist durchgesetzt: `LoopbackHostSecurity` setzt auf dem MCP-Transport und dem Report-Controller eine Host-Allowlist (`127.0.0.1:*`/`localhost:*`) gegen DNS-Rebinding; Spring AIs Default `ServerTransportSecurityValidator.NOOP` prueft nichts.
+Die Loopback-Grenze ist durchgesetzt: `LoopbackHostSecurity` liefert den Validator mit Host-Allowlist (`127.0.0.1:*`/`localhost:*`) gegen DNS-Rebinding, den `AnchorHttpTransportConfiguration` auf den MCP-Transport setzt und `StoreReportController` selbst anwendet; Spring AIs Default `ServerTransportSecurityValidator.NOOP` prueft nichts.
 Ein HTTP-Eintrag in `.mcp.json` ist bei Claude Code rein passiv; Start, Betrieb und Neubau des Daemons (`scripts/rebuild-daemon.sh`) stehen im `README.md`.
-Der Daemon aktualisiert sich nach Merge oder Release nicht selbst; welchen Stand er faehrt, zeigt `serverInfo.version` (README, "Which build is running?").
+Der Daemon aktualisiert sich nach Merge oder Release nicht selbst; welchen Stand er faehrt, zeigt `serverInfo.version` (README, "Which build is running?"), ersatzweise die Tool-Zahl in `docker logs <container> | grep "Registered tools"`.
+Ein in einer laufenden Client-Session schon geladenes Tool-Schema kann nach dem Neubau veraltet sein: ein echter Tool-Aufruf zeigt das neue Verhalten sofort, `ToolSearch` erst nach erneutem Abruf.
 
 ## Anker
 
