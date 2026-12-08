@@ -42,8 +42,8 @@ import de.hauschel.arknet.persistence.ArkreqVocabulary;
  * <p><strong>Main-flow steps only.</strong> An extension step carries no {@code realises} concept
  * at tool and adapter level (kogn-io/arknet#317), although the ontology allows one, so reporting
  * every extension step as {@link Kind#NO_REQUIREMENT} would be noise about a known model gap
- * rather than a finding. Should #317 land, the scope widens by itself: nothing here lists the
- * steps, it follows {@code arkreq:mainStep}.</p>
+ * rather than a finding. Should extension steps gain a {@code realises} edge, the scope has to be
+ * widened here explicitly: the check follows {@code arkreq:mainStep} alone.</p>
  *
  * <p>A use case without its own business code ({@code dcterms:identifier}) is skipped rather than
  * addressed by a guessed handle - the same discipline {@link RoleTermDuplicateCheck} and
