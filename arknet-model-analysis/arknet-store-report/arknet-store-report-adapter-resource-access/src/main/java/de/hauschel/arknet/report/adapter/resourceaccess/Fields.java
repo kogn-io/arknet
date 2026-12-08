@@ -198,8 +198,7 @@ final class Fields {
     }
 
     /**
-     * The words of an individual's name as a card shows them: {@code MustHave} reads "Must have",
-     * the spelling the cores give the same value as {@code MUST_HAVE}.
+     * The words of an individual's name as a card shows them: {@code MustHave} reads "Must have".
      */
     static String humanise(final RenderedValue.Reference individual) {
         return humanise(localName(individual.iri()));

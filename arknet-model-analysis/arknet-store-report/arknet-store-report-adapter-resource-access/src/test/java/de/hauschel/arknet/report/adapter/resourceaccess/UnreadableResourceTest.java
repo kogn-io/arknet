@@ -26,8 +26,8 @@ import de.hauschel.arknet.resource.application.port.in.RenderedResource;
 import de.hauschel.arknet.resource.application.port.in.RenderedValue;
 
 /**
- * A resource the store holds but the component cores cannot read costs its own card, never the
- * section: the cores skip it or read it with a placeholder, and so does the mapper.
+ * A resource the store holds but the mapper cannot read costs its own card, never the section:
+ * the mapper skips it or reads it with a placeholder.
  */
 class UnreadableResourceTest {
 

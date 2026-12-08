@@ -66,7 +66,7 @@ import de.hauschel.arknet.report.domain.Span;
  * <em>not</em> suppressed - an orphan is exactly what this report should surface. Since issue
  * #297, {@code arkreq:AcceptanceCriterion} resources reached from a requirement's own
  * {@code arkreq:acceptanceCriterion} edge get the same treatment, for the same reason: every
- * requirement carries at least one, and {@code RequirementCards} already renders their text as
+ * requirement carries at least one, and {@code RequirementCardMapper} already renders their text as
  * bullets inside the requirement's own card.</p>
  */
 final class HtmlReportRenderer {
@@ -151,7 +151,7 @@ final class HtmlReportRenderer {
      * suppressions above it is reached backwards: from the relationship's own
      * {@code arkddd:upstream}/{@code arkddd:downstream} edge to a carded context, not from a
      * carded resource's own outgoing edge to it. Inlined into that context's "Context map" block
-     * ({@code BoundedContextCards}) instead of shown as a raw resource (issue #570, mirroring
+     * ({@code BoundedContextCardMapper}) instead of shown as a raw resource (issue #570, mirroring
      * {@link #ACCEPTANCE_CRITERION_TYPE}'s suppression).
      */
     private static final String CONTEXT_RELATIONSHIP_TYPE = ArkdddVocabulary.CONTEXT_RELATIONSHIP_TYPE;
