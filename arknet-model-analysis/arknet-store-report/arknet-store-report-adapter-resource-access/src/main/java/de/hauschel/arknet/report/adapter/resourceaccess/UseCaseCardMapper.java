@@ -36,8 +36,7 @@ final class UseCaseCardMapper {
 
     /**
      * The primary role a use case without one on record is shown with - a record older than the
-     * mandatory primary role. The identity the use-cases core reads such a record with; never a
-     * stored role.
+     * mandatory primary role; never a stored role.
      */
     static final String LEGACY_PRIMARY_ROLE = "https://w3id.org/arknet/legacy#no-primary-role";
 
@@ -48,7 +47,7 @@ final class UseCaseCardMapper {
      * @param useCases the rendered use cases, in any order
      * @param glossary the project's glossary
      * @return the section, its cards ordered by business code; a resource
-     *         no card can be built of is left out, as the component cores skip it
+     *         no card can be built of is left out
      */
     static ModelSection section(final List<RenderedResource> useCases, final Glossary glossary) {
         final List<ModelCard> cards = Fields.readable(useCases.stream()

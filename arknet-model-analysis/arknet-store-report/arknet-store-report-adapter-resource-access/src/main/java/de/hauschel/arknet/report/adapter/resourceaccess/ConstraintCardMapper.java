@@ -30,7 +30,7 @@ final class ConstraintCardMapper {
     /**
      * @param constraints the rendered constraints, in any order
      * @return the section, its cards ordered by business code; a resource
-     *         no card can be built of is left out, as the component cores skip it
+     *         no card can be built of is left out
      */
     static ModelSection section(final List<RenderedResource> constraints) {
         final List<ModelCard> cards = Fields.readable(constraints.stream()

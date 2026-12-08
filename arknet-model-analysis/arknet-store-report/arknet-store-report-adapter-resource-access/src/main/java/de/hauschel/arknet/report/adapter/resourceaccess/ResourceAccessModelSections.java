@@ -69,7 +69,7 @@ public final class ResourceAccessModelSections implements ModelSections {
 
     /**
      * The decisions are read in the project's default language whatever {@code displayLocale}
-     * says, as the decision core reads them.
+     * says.
      */
     @Override
     public ModelSection decisions(final ProjectId projectId, final String displayLocale, final Glossary glossary) {

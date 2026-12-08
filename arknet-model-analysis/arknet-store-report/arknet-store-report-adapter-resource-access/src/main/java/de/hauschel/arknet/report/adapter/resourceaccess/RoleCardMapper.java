@@ -32,7 +32,7 @@ final class RoleCardMapper {
     /**
      * @param roles the rendered roles, in any order
      * @return the section, its cards ordered by business code; a resource
-     *         no card can be built of is left out, as the component cores skip it
+     *         no card can be built of is left out
      */
     static ModelSection section(final List<RenderedResource> roles) {
         final List<ModelCard> cards = Fields.readable(roles.stream()

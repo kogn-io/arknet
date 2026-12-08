@@ -234,9 +234,8 @@ class HtmlReportRendererTest {
     /**
      * Issue #570: an {@code arkddd:ContextRelationship} is its own resource, referenced backwards
      * - its {@code arkddd:upstream}/{@code arkddd:downstream} edges point <em>at</em> the bounded
-     * contexts it connects, not the other way round (it is a resource of its own, not a field
-     * on either one). Once both contexts are carded, {@code
-     * BoundedContextCardMapper} already renders the relationship as a "Context map" chip on each side,
+     * contexts it connects, not the other way round, so it cannot be a field on either context.
+     * Once both contexts are carded, {@code BoundedContextCardMapper} already renders the relationship as a "Context map" chip on each side,
      * so it must not also show up as its own raw card in "Other resources" - the same
      * "litters the report" problem #297/#571 already fixed for acceptance criteria and ADR
      * consequences/considered options.

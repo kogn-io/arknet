@@ -30,7 +30,7 @@ final class GlossaryMapper {
 
     /**
      * @param terms every rendered term of the project, in any order; a term without a label or a
-     *              definition is left out, as the glossary core does not read it
+     *              definition is left out
      * @return what the report shows of the readable ones
      */
     static List<Glossary.Entry> entries(final List<RenderedResource> terms) {

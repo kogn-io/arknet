@@ -53,7 +53,7 @@ final class AdrCardMapper {
      * @param adrs     the rendered decision records, in any order
      * @param glossary the project's glossary
      * @return the section, its cards ordered by business code; a resource
-     *         no card can be built of is left out, as the component cores skip it
+     *         no card can be built of is left out
      */
     static ModelSection section(final List<RenderedResource> adrs, final Glossary glossary) {
         final Fields.Read<ModelCard> read = Fields.read(adrs.stream()
@@ -135,7 +135,7 @@ final class AdrCardMapper {
     }
 
     /**
-     * Leaves out a decision the ADR core cannot read either, beyond an unknown status or a missing
+     * Leaves out a decision no card can be built of, beyond an unknown status or a missing
      * text, which {@link #card} checks first: a gap in the positions of its consequences or options,
      * more than one chosen option, a relation to itself, or a status {@code Superseded} without
      * {@code supersededBy} (or the other way round). The reason names the first rule the record

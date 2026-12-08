@@ -42,7 +42,7 @@ class UnreadableResourceTest {
     }
 
     @Test
-    void aRequirementWithoutCriteriaShowsThePlaceholderTheCoreReadsItWith() {
+    void aRequirementWithoutCriteriaShowsTheLegacyPlaceholder() {
         final ModelCard card = RequirementCardMapper.card(
                 requirement("FR-1", Rendered.text(ModelFields.DESCRIPTION, "Does it.")), Glossary.empty());
 
@@ -79,12 +79,12 @@ class UnreadableResourceTest {
                 useCase("UC5", step(1, "Open."), Rendered.child(2), step(3, "Send.")),
                 useCase("UC6", step(1, "Open."), Rendered.child(2))), Glossary.empty());
 
-        // UC6: a step without text drops out of the flow, as the core's required join drops it
+        // UC6: a step without text drops out of the flow
         assertThat(section.cards()).extracting(ModelCard::code).containsExactly("UC1", "UC6");
     }
 
     @Test
-    void aUseCaseWithoutPrimaryRoleShowsTheIdentityTheCoreReadsItWith() {
+    void aUseCaseWithoutPrimaryRoleShowsTheLegacyRoleIdentity() {
         final RenderedResource useCase = Rendered.resource("UC1", ArkreqVocabulary.USE_CASE_TYPE,
                 Rendered.text(ModelFields.TITLE, "t"), Rendered.text(ModelFields.GOAL, "g"),
                 Rendered.children(ModelFields.MAIN_STEP, step(1, "Open.")),
