@@ -39,7 +39,7 @@ Sonst kollabierte jedes `project_rename`/`project_attach_anchor` eine mehrsprach
 Stattdessen der eigene In-Port `UpdateProject` (`project_update`): jedes Feld optional, `null` = unveraendert, ein Aufruf ohne Aenderung ist ein echtes No-op.
 Der Out-Port `ProjectRegistry#updateAttributes` ist ein gezielter Patch: `description` sprachscoped, `defaultLanguage` unbedingt, `maintainedLanguage` wholesale; er teilt den CAS-Token (`RevisionToken`, pro Ressource) mit `compareAndUpdate`.
 Die Retry-Schleife fuer `UpdateProject` liegt im Service wie die fuer `attach`/`rename` (`updateWithOptimisticRetry`), ist aber eine eigene: ein gezielter Patch ist keine `Project`-in/`Project`-out-Mutation.
-`project_add` schreibt `description`/`defaultLanguage` initial additiv mit (frische Identitaet, nichts zu bewahren); `project_adopt` nimmt sie bewusst nicht.
+`project_add` schreibt `description`/`defaultLanguage`/`maintainedLanguages` initial additiv mit (frische Identitaet, nichts zu bewahren); `project_adopt` nimmt sie bewusst nicht.
 
 ## Sprachsatz: Rueckfall und Zusage
 
@@ -51,8 +51,9 @@ Geprueft wird sie nur in `ProjectService` (`register`/`update`) gegen den hinter
 
 ## Anker-Parameter der Tools
 
-Jedes schreibende Tool nimmt den Anker auch als Parameter: `project_add`/`project_adopt` als `anchor` (+ `anchorType`) fuer den anzulegenden Anker, `project_attach_anchor`/`project_rename` als `callerAnchor` fuer das aufrufende Projekt -- eigener Name gegen Verwechslung, ohne Typ-Parameter, weil nachgeschlagen allein am Wert wird.
+Jedes schreibende Tool nimmt den Anker auch als Parameter: `project_add`/`project_adopt` als `anchor` (+ `anchorType`) fuer den anzulegenden Anker, `project_attach_anchor`/`project_rename`/`project_update` als `callerAnchor` fuer das aufrufende Projekt -- eigener Name gegen Verwechslung, ohne Typ-Parameter, weil nachgeschlagen allein am Wert wird.
 Fehlt jeder Anker, ist das ein Fehler, nie eine Annahme ueber ein Server-Arbeitsverzeichnis; die Meldung verweist je Aufrufstelle auf den passenden Parameter.
+Ausnahme `project_delete`: ein Aufruf ohne Anker hat kein eigenes Projekt zu schuetzen und wird nicht abgelehnt (siehe Loeschen).
 `project_list` und `project_export` ohne `projectOnly=true` arbeiten auf der ganzen Registry und werten keinen Anker aus (siehe `arknet-app/CLAUDE.md`, Abschnitt Anker).
 
 ## Adoption (`project_adopt`)
@@ -66,9 +67,10 @@ Welche Datasets existieren, beantwortet der schmale Out-Port `DatasetInventory` 
 
 Entfernt Registry-Eintrag samt Ankern und das Modell-Dataset (ADR-25).
 Adressiert ueber `project` (Id oder Label), nie ueber den Anker; Header und `projectAnchor` dienen nur dazu, das eigene Projekt abzulehnen (`OwnProjectDeletionException`).
+Darum traegt `project_delete`s `projectAnchor` eine eigene Beschreibung statt der geteilten aus `ToolParameterDescriptions`: er waehlt nie das Ziel.
 Ein mehrdeutiger Wert wird abgelehnt; die Id eines nicht registrierten, adoptierbaren Datasets loescht dieses direkt, ein registriertes Projekt gewinnt immer.
 Haelt das Dataset Modellressourcen oder Historien-Eintraege, braucht es `confirm=true` (gezaehlt ueber `ProjectDatasets`, denselben Content-Graph wie `StoreReader`).
-Reihenfolge unter `withProjectLock`: Wachen, Registry-Eintrag, Dataset -- ein Abbruch hinterlaesst hoechstens ein unregistriertes Dataset, nie ein registriertes Projekt ohne Modell.
+Mehrdeutigkeits- und Eigenprojekt-Wache laufen vor der Sperre; unter `withProjectLock` folgen Bestaetigungs-Wache, Registry-Eintrag, Dataset -- ein Abbruch hinterlaesst hoechstens ein unregistriertes Dataset, nie ein registriertes Projekt ohne Modell.
 `KognioRdfProjectDatasets` fragt vor Zaehlen und Loeschen erst `DatasetLifecycle#list`, denn `acquire` legt ein fehlendes Dataset an.
 **Bewusst offene Grenze:** Schreiber anderer Kontexte (`submit`) nehmen die Projekt-Sperre nicht; die Antwort nennt darum nur, was beim Zaehlen gefunden wurde. Eine kontextuebergreifende Sperre gehoert nicht in diesen Baustein.
 

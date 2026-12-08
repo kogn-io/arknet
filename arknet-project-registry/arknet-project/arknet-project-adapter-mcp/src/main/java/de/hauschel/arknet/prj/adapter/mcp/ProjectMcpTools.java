@@ -509,6 +509,8 @@ public final class ProjectMcpTools {
                     + "would be lost. Omitted or false: such a project is not deleted. One without "
                     + "either needs no confirmation.", required = false)
             final Boolean confirm,
+            // Deliberately not ToolParameterDescriptions' shared projectAnchor text: here the anchor
+            // never selects the target, it only shields the session's own project from deletion.
             @McpToolParam(description = "Optional: project anchor of the calling session. Not the "
                     + "project to delete - it only protects the project this session works in from "
                     + "being deleted. Omit unless your client cannot send the request header.",
