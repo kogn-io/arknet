@@ -40,6 +40,14 @@ import de.hauschel.arknet.resource.adapter.kogniordf.KognioRdfResourceRepository
  *
  * <p>The caller has to hold the {@link DaemonStorageLock} over the same storage root before it calls
  * {@link #open}: the migration and the backup run over the lifecycle without any other guard.</p>
+ *
+ * <p><strong>Why this lives in the composition root.</strong> The logic - migration, backup, guard -
+ * lives in arknet-persistence-support; this class only fixes how it is put together, which is wiring
+ * in the sense of ADR-70. It cannot move to arknet-persistence-support: it builds the persistent
+ * lifecycle and the gate through {@link KognioRdfResourceRepositoryFactory}, an adapter that itself
+ * depends on arknet-persistence-support (a Maven cycle), and pulling the RDF4J calls there would break
+ * that module's freedom from RDF4J (ArchUnit rule 1). Worth revisiting only once a second caller of
+ * the startup sequence appears, such as a CLI.</p>
  */
 public final class StoreStartup {
 
