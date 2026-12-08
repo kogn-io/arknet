@@ -26,9 +26,11 @@
 #         carries a status with its initial value, its transitions and the
 #         statuses a resource may be deleted in, which fields freeze outside
 #         some statuses or stay as created, and which values a transition
-#         writes by default. Shapes check a resource after a write; these
-#         annotations say how a resource is built, how it moves and what a
-#         write may change compared to the state before it.
+#         writes by default, and which fields no two resources of a type
+#         share. Shapes check a resource after a write; these annotations say
+#         how a resource is built, how it moves, what a write may change
+#         compared to the state before it and which other resources it must
+#         not duplicate.
 #
 #  READING HINTS: one annotation on a property of an ontology rather than on
 #         a shape - the name under which a reading shows an edge from its
@@ -243,7 +245,26 @@ arkres:today a owl:NamedIndividual ;
     rdfs:comment "As the value of a default: the day the engine applies the document, written as an xsd:date in the time zone of the server."@en , "Als Wert eines Standardwerts: der Tag, an dem die Engine das Dokument anwendet, geschrieben als xsd:date in der Zeitzone des Servers."@de .
 
 ##############################################################################
-#  6. READING HINTS ON PROPERTIES
+#  6. UNIQUENESS RULE DATA ON RESOURCE TYPES
+##############################################################################
+
+arkres:UniqueKey a owl:Class ;
+    rdfs:label   "Unique key"@en , "Eindeutigkeitsschluessel"@de ;
+    rdfs:comment "Fields of a resource type that no two of its resources hold the same values in: a document that creates a resource, or changes one of these fields of a resource, is rejected when another resource of the type holds the same values in every field of the key after the document - stored or written by the same document. A resource the document deletes holds none. A resource without a value in a field of the key is not compared, and stored duplicates block no write that leaves their key as it is. At least one field of a key is an edge whose shapes name a sh:class."@en , "Felder eines Ressourcentyps, in denen keine zwei seiner Ressourcen dieselben Werte tragen: ein Dokument, das eine Ressource anlegt oder eines dieser Felder einer Ressource aendert, wird abgelehnt, wenn nach dem Dokument eine andere Ressource des Typs in jedem Feld des Schluessels dieselben Werte traegt - gespeichert oder vom selben Dokument geschrieben. Eine Ressource, die das Dokument loescht, traegt keine. Eine Ressource ohne Wert in einem Feld des Schluessels wird nicht verglichen, und gespeicherte Dubletten blockieren keinen Schreibvorgang, der ihren Schluessel laesst, wie er ist. Mindestens ein Feld eines Schluessels ist eine Kante, deren Shapes ein sh:class nennen."@de .
+
+arkres:uniqueKey a owl:ObjectProperty ;
+    rdfs:domain  arkres:ResourceType ;
+    rdfs:range   arkres:UniqueKey ;
+    rdfs:label   "unique key"@en , "Eindeutigkeitsschluessel"@de ;
+    rdfs:comment "Set on a resource type: one unique key of the type, which holds for its subclasses as well."@en , "An einem Ressourcentyp gesetzt: ein Eindeutigkeitsschluessel des Typs, der auch fuer seine Unterklassen gilt."@de .
+
+arkres:keyField a rdf:Property ;
+    rdfs:domain  arkres:UniqueKey ;
+    rdfs:label   "key field"@en , "Schluesselfeld"@de ;
+    rdfs:comment "A field of a unique key, named by its property IRI; a field the shapes give the resource type that owns no children."@en , "Ein Feld eines Eindeutigkeitsschluessels, benannt mit der IRI seiner Property; ein Feld, das die Shapes dem Ressourcentyp geben und das keine Kinder besitzt."@de .
+
+##############################################################################
+#  7. READING HINTS ON PROPERTIES
 ##############################################################################
 
 arkres:inverseLabel a owl:AnnotationProperty ;

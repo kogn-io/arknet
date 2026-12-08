@@ -102,7 +102,8 @@ public final class DescribeService implements DescribeResourceType {
             ArkresVocabulary.DELETABLE_IN, ArkresVocabulary.FIELD_GROUP_CLASS, ArkresVocabulary.FIELD_GROUP,
             ArkresVocabulary.GROUP_FIELD, ArkresVocabulary.EDITABLE_IN, ArkresVocabulary.IMMUTABLE,
             ArkresVocabulary.DEFAULT_CLASS, ArkresVocabulary.DEFAULT, ArkresVocabulary.DEFAULT_FIELD,
-            ArkresVocabulary.DEFAULT_VALUE, ArkresVocabulary.TODAY);
+            ArkresVocabulary.DEFAULT_VALUE, ArkresVocabulary.TODAY, ArkresVocabulary.UNIQUE_KEY_CLASS,
+            ArkresVocabulary.UNIQUE_KEY, ArkresVocabulary.KEY_FIELD);
     private static final String EXAMPLE_TEXT = "Example text";
     private static final String EXAMPLE_STRING = "example";
     private static final String DEFAULT_LANGUAGE = "en";
@@ -173,14 +174,18 @@ public final class DescribeService implements DescribeResourceType {
         List<FieldDescription> fields = fields(iri, locale);
         Optional<StatusRules> status = status(iri, locale);
         List<String> rules = rules(iri, locale);
+        List<List<String>> uniqueKeys = schema.uniqueKeys(Set.of(iri)).stream()
+                .map(key -> key.fields().stream().map(field -> prefixes.abbreviate(field.getIRIString())).toList())
+                .toList();
         String example = example(iri, locale);
         List<ChangeExample> changeExamples = changeExamples(iri, fields, locale);
         String rendered = Stream.of(Stream.of(summary.name(), summary.comment(), example),
                 changeExamples.stream().map(ChangeExample::document), rules.stream(),
+                uniqueKeys.stream().flatMap(List::stream),
                 fields.stream().flatMap(DescribeService::names), status.stream().flatMap(DescribeService::names))
                 .flatMap(names -> names)
                 .collect(Collectors.joining("\n"));
-        return new ResourceTypeDescription(summary, fields, status, rules, example, changeExamples,
+        return new ResourceTypeDescription(summary, fields, status, rules, uniqueKeys, example, changeExamples,
                 prefixes.usedIn(rendered).declarations());
     }
 

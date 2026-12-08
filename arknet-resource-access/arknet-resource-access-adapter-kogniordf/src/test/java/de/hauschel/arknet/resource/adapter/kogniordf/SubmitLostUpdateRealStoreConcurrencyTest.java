@@ -8,10 +8,14 @@ import static de.hauschel.arknet.resource.adapter.kogniordf.Document.integer;
 import static de.hauschel.arknet.resource.adapter.kogniordf.Document.iri;
 import static de.hauschel.arknet.resource.adapter.kogniordf.Document.text;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Path;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.concurrent.ExecutionException;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -24,6 +28,7 @@ import de.hauschel.arknet.persistence.ArkactVocabulary;
 import de.hauschel.arknet.persistence.ArkreqVocabulary;
 import de.hauschel.arknet.persistence.Triple;
 import de.hauschel.arknet.resource.adapter.kogniordf.Document.Node;
+import de.hauschel.arknet.resource.domain.SubmitRejectedException;
 
 /**
  * Two updates of one resource through {@code submit}, the racer paused after it read the slice
@@ -171,34 +176,34 @@ class SubmitLostUpdateRealStoreConcurrencyTest {
     }
 
     /**
-     * Replaces a removed per-type case in which the same context-relationship triple linked twice
-     * concurrently left one relationship. Through
-     * {@code submit} the same triple is not limited to one relationship at all - finding F-bc-1
-     * (two relationships stand after the same triple is submitted twice, one write after the other).
-     * This case states the difference under a race: both racers commit and two relationships stand. It must flip when
-     * the gap is closed - then to "the racer is rejected, one relationship" - and it is the case
-     * that shows whether that closing also holds under a race, not only one write after the other.
-     * How the gap is closed is an open decision.
+     * The same context-relationship triple linked twice concurrently leaves one relationship: the
+     * racer read the edges pointing at the downstream context - the first edge of the key
+     * ({@code arkres:uniqueKey}) - to find a relationship with the same key before the winner committed, so it loses its commit, runs the
+     * document once more, sees the winner's relationship and is rejected naming it.
      */
     @Test
-    void theSameTripleLinkedByTwoRacersLeavesTwoRelationshipsFindingFbc1() throws Exception {
+    void theSameTripleLinkedByTwoRacersLeavesOneRelationshipAndRejectsTheRacer() throws Exception {
         // given
         String upstream = race.created(boundedContext("Ordering"));
         String downstream = race.created(boundedContext("Billing"));
 
         // when
-        SubmitRace.Outcome outcome = race.race(PausingBatch.Read.SLICE, upstream,
+        SubmitRace.Outcome outcome = race.race(PausingBatch.Read.EDGES, downstream,
                 relationship(upstream, downstream), relationship(upstream, downstream));
-        outcome.racerResult();
 
         // then
+        ExecutionException failure = assertThrows(ExecutionException.class, outcome::racerResult);
+        assertInstanceOf(SubmitRejectedException.class, failure.getCause());
+        String winner = outcome.winner().changes().get(0).iri();
+        assertTrue(failure.getCause().getMessage().contains(winner + " already holds the same"),
+                failure.getCause().getMessage());
         Set<String> relationships = new TreeSet<>();
         for (Triple triple : StoreReads.incoming(race.reader(), SubmitRealStoreTest.PROJECT, upstream)) {
             if (triple.predicate().equals(ArkdddVocabulary.UPSTREAM)) {
                 relationships.add(triple.subject());
             }
         }
-        assertEquals(2, relationships.size(), "F-bc-1: no shape limits a triple to one relationship");
+        assertEquals(Set.of(winner), relationships);
         assertEquals(2, outcome.runs(), "the lost commit runs the document once more");
     }
 

@@ -141,10 +141,12 @@ shapes:ContextRelationship-relationshipType
 ##############################################################################
 #  RULE DATA FOR GENERIC RESOURCE ACCESS (arkres:, arknet-resource.ttl)
 #  Not validated: says which classes are resource types, the prefix of their
-#  business codes, which edges own their children and how those are ordered.
+#  business codes, which edges own their children and how those are ordered,
+#  and which fields no two resources of a type share.
 ##############################################################################
 
 arkddd:BoundedContext     a arkres:ResourceType ; arkres:codePrefix "BC-" .
-arkddd:ContextRelationship a arkres:ResourceType .
+arkddd:ContextRelationship a arkres:ResourceType ;
+    arkres:uniqueKey [ arkres:keyField arkddd:upstream , arkddd:downstream , arkddd:relationshipType ] .
 
 # END OF SHAPES

@@ -33,7 +33,9 @@ import de.hauschel.arknet.kernel.DisplayLocale;
 import de.hauschel.arknet.kernel.UuidResourceIdFactory;
 import de.hauschel.arknet.persistence.RdfNode;
 import de.hauschel.arknet.persistence.StoreReader;
+import de.hauschel.arknet.persistence.Triple;
 import de.hauschel.arknet.resource.application.SubmitService;
+import de.hauschel.arknet.resource.application.port.in.SubmitResult;
 import de.hauschel.arknet.resource.domain.SubmitRejectedException;
 
 /**
@@ -297,6 +299,88 @@ class DomainModellingRulesRealStoreTest {
         // then
         assertRejectedOn(rejected, DDD + "upstream");
         assertEquals(1, StoreReads.history(reader, PROJECT, bc).size());
+    }
+
+    /**
+     * A context relationship is unique by upstream, downstream and relationship type
+     * ({@code arkres:uniqueKey} on {@code arkddd:ContextRelationship}): a second one with the same
+     * three is rejected naming the first, and the store keeps one.
+     */
+    @Test
+    void aSecondContextRelationshipWithTheSameUpstreamDownstreamAndTypeIsRejectedNamingTheFirst() {
+        // given
+        String upstream = storedContext("Ordering", "BC-1");
+        String downstream = storedContext("Billing", "BC-2");
+        String first = relationshipIri(submit.submit(PROJECT, relationship(upstream, downstream, "CustomerSupplier")));
+
+        // when
+        SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class,
+                () -> submit.submit(PROJECT, relationship(upstream, downstream, "CustomerSupplier")));
+
+        // then
+        assertMessage(rejected, first + " already holds the same " + DDD + "downstream, " + DDD
+                + "relationshipType, " + DDD + "upstream");
+        assertMessage(rejected, "https://w3id.org/arknet/resource#uniqueKey of " + DDD + "ContextRelationship");
+        assertEquals(List.of(first), relationshipsFrom(upstream));
+    }
+
+    @Test
+    void twoContextRelationshipsWithTheSameTripleInOneDocumentAreRejected() {
+        // given
+        String upstream = storedContext("Ordering", "BC-1");
+        String downstream = storedContext("Billing", "BC-2");
+        String create = "[] a arkres:Create ; arkres:object _:%1$s .\n_:%1$s a arkddd:ContextRelationship ;"
+                + " arkddd:upstream <" + upstream + "> ; arkddd:downstream <" + downstream + "> ;"
+                + " arkddd:relationshipType arkddd:Partnership .\n";
+
+        // when
+        SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class,
+                () -> submit.submit(PROJECT, PREFIXES + create.formatted("a") + create.formatted("b")));
+
+        // then
+        assertMessage(rejected, "https://w3id.org/arknet/resource#uniqueKey");
+        assertEquals(List.of(), relationshipsFrom(upstream));
+    }
+
+    @Test
+    void changingTheTypeOfARelationshipToTheTypeOfAnotherBetweenTheSameContextsIsRejected() {
+        // given
+        String upstream = storedContext("Ordering", "BC-1");
+        String downstream = storedContext("Billing", "BC-2");
+        String partnership = relationshipIri(submit.submit(PROJECT, relationship(upstream, downstream, "Partnership")));
+        String conformist = relationshipIri(submit.submit(PROJECT, relationship(upstream, downstream, "Conformist")));
+
+        // when
+        SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class, () -> submit.submit(PROJECT,
+                PREFIXES + "[] a arkres:Update ; arkres:object <" + conformist + "> ;"
+                        + " arkres:set [ arkddd:relationshipType arkddd:Partnership ] .\n"));
+
+        // then
+        assertMessage(rejected, conformist + " is not written: " + partnership + " already holds the same");
+        assertEquals(1, StoreReads.history(reader, PROJECT, conformist).size());
+    }
+
+    private String storedContext(final String name, final String code) {
+        return iriOf(submit.submit(PROJECT, PREFIXES + "[] a arkres:Create ; arkres:object _:bc .\n"
+                + "_:bc a arkddd:BoundedContext ; arknet:name \"" + name + "\"@en ;"
+                + " arkddd:domainVision \"Keeps " + name + " consistent.\"@en .\n"), code);
+    }
+
+    private static String relationship(final String upstream, final String downstream, final String type) {
+        return PREFIXES + "[] a arkres:Create ; arkres:object _:rel .\n_:rel a arkddd:ContextRelationship ;"
+                + " arkddd:upstream <" + upstream + "> ; arkddd:downstream <" + downstream + "> ;"
+                + " arkddd:relationshipType arkddd:" + type + " .\n";
+    }
+
+    private static String relationshipIri(final SubmitResult result) {
+        return result.changes().get(0).iri();
+    }
+
+    private List<String> relationshipsFrom(final String upstream) {
+        return StoreReads.incoming(reader, PROJECT, upstream).stream()
+                .filter(triple -> triple.predicate().equals(DDD + "upstream"))
+                .map(Triple::subject)
+                .toList();
     }
 
     /**

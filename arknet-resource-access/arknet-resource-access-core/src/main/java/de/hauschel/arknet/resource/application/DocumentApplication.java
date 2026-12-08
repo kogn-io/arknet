@@ -11,6 +11,7 @@ import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -47,6 +48,7 @@ import de.hauschel.arknet.resource.domain.ResourceSchema.FieldGroup;
 import de.hauschel.arknet.resource.domain.ResourceSchema.OwnedField;
 import de.hauschel.arknet.resource.domain.ResourceSchema.StatusField;
 import de.hauschel.arknet.resource.domain.ResourceSchema.Transition;
+import de.hauschel.arknet.resource.domain.ResourceSchema.UniqueKey;
 import de.hauschel.arknet.resource.domain.SubmitRejectedException;
 import de.hauschel.arknet.resource.domain.SubmittedDocument;
 import de.hauschel.arknet.resource.domain.SubmittedDocument.Activity;
@@ -112,6 +114,15 @@ import de.hauschel.arknet.resource.domain.SubmittedDocument.Update;
  * rule data's own write, not the document's. A type without such rule data is not touched by any of
  * this.</p>
  *
+ * <p><strong>Unique keys.</strong> A resource the document creates, or one whose key fields it
+ * changes, is rejected when another resource of the key's type holds the same values in every field
+ * of a unique key ({@link ResourceSchema#uniqueKeys}) after the document: a stored one, found over the
+ * edges pointing at the target of the key's anchor field ({@link ResourceBatch#pointingAt}), or one
+ * the same document creates or changes. A resource the document deletes holds no key; one without a
+ * value in a key field is not compared, and a stored duplicate blocks no write that leaves its key as
+ * it is. An end-state shape cannot do this: the gate validates what is written and what it reaches,
+ * and the stored resource a new one duplicates is reached by neither.</p>
+ *
  * <p><strong>Codes and children.</strong> A created resource of a type with a code prefix gets the
  * next free code of that prefix, counted over living resources and codes kept by deleted ones. An
  * owned child is the fragment {@code <resource>#<kind>-<id>} of its resource and keeps that name
@@ -139,6 +150,7 @@ final class DocumentApplication {
     private final Map<Set<IRI>, Set<IRI>> immutableByTypes = new HashMap<>();
     private final Map<String, Integer> nextNumber = new HashMap<>();
     private final Map<IRI, Transition> transitions = new LinkedHashMap<>();
+    private final Map<IRI, Graph> before = new HashMap<>();
     private final List<String> problems = new ArrayList<>();
 
     DocumentApplication(final SubmittedDocument document, final ResourceSchema schema, final ResourceBatch batch,
@@ -184,17 +196,19 @@ final class DocumentApplication {
                 deletedTypes.put(object, types);
                 return;
             }
-            Graph before = copy(current);
+            Graph stored = copy(current);
+            before.put(object, stored);
             Graph changed = changedSlice(object, current, activities);
             Optional<Transition> taken = status.flatMap(field -> checkTransition(object, field, statusBefore,
                     values(changed, object, field.property())));
-            rejectChangedImmutableFields(before, changed);
-            status.ifPresent(field -> rejectChangesOfFrozenGroups(object, field, statusBefore, before, changed));
+            rejectChangedImmutableFields(stored, changed);
+            status.ifPresent(field -> rejectChangesOfFrozenGroups(object, field, statusBefore, stored, changed));
             taken.ifPresent(transition -> writeDefaults(object, changed, transition, activities));
             after.put(object, changed);
             updated.add(object);
         });
         deletedTypes.forEach(this::rejectEdgesLeftPointingAt);
+        rejectDuplicateKeys();
         transitions.forEach(this::checkConditions);
         if (!problems.isEmpty()) {
             throw new SubmitRejectedException(String.join("; ", problems));
@@ -857,6 +871,87 @@ final class DocumentApplication {
         problems.add(subject.getIRIString() + " is not deleted: " + held + " in "
                 + field.property().getIRIString() + " is none of the statuses it may be deleted in ("
                 + ArkresVocabulary.DELETABLE_IN + "): " + sorted(field.deletable()));
+    }
+
+    /**
+     * Records a rejection for every resource the document creates, or whose key fields it changes,
+     * that holds the same values in every field of a unique key as another resource of the key's
+     * type after the document. A pair the document writes both of is reported once.
+     */
+    private void rejectDuplicateKeys() {
+        Set<Set<IRI>> reported = new HashSet<>();
+        after.forEach((subject, slice) -> {
+            for (UniqueKey key : schema.uniqueKeys(typesOf(slice, subject))) {
+                Map<IRI, Set<RDFTerm>> values = keyValues(slice, subject, key);
+                if (values.isEmpty() || before.containsKey(subject)
+                        && values.equals(keyValues(before.get(subject), subject, key))) {
+                    continue;
+                }
+                for (IRI other : keyCandidates(subject, key, values)) {
+                    ReadableGraph state = stateAfter(other);
+                    boolean sameType = typesOf(state, other).stream()
+                            .anyMatch(type -> schema.superclasses(type).contains(key.type()));
+                    if (sameType && values.equals(keyValues(state, other, key)) && reported.add(Set.of(subject, other))) {
+                        problems.add(written(subject) + " is not written: " + named(other, state)
+                                + " already holds the same " + key.fields().stream().map(IRI::getIRIString)
+                                        .collect(Collectors.joining(", "))
+                                + " (" + ArkresVocabulary.UNIQUE_KEY + " of " + key.type().getIRIString() + "): "
+                                + key.fields().stream().map(field -> sorted(values.get(field)).toString())
+                                        .collect(Collectors.joining(", "))
+                                + "; change or delete " + named(other, state) + " instead of writing a second one");
+                    }
+                }
+            }
+        });
+    }
+
+    /**
+     * The values of every field of {@code key}, empty if one of them holds none: such a resource is
+     * not compared.
+     */
+    private static Map<IRI, Set<RDFTerm>> keyValues(final ReadableGraph slice, final IRI subject, final UniqueKey key) {
+        Map<IRI, Set<RDFTerm>> values = new HashMap<>();
+        for (IRI field : key.fields()) {
+            Set<RDFTerm> held = values(slice, subject, field);
+            if (held.isEmpty()) {
+                return Map.of();
+            }
+            values.put(field, held);
+        }
+        return values;
+    }
+
+    /**
+     * The resources that may hold the same key as {@code subject}: every other resource the document
+     * creates or changes, and every stored resource holding an edge over the key's anchor field to a
+     * resource {@code subject} holds one to.
+     */
+    private Set<IRI> keyCandidates(final IRI subject, final UniqueKey key, final Map<IRI, Set<RDFTerm>> values) {
+        Set<IRI> candidates = new LinkedHashSet<>(after.keySet());
+        values.get(key.anchor()).stream().filter(IRI.class::isInstance).map(IRI.class::cast)
+                .forEach(target -> batch.pointingAt(target).stream(null, key.anchor(), target)
+                        .map(Triple::getSubject)
+                        .filter(IRI.class::isInstance)
+                        .map(IRI.class::cast)
+                        .filter(holder -> resourceOf(holder).equals(holder))
+                        .forEach(candidates::add));
+        candidates.remove(subject);
+        return candidates;
+    }
+
+    /** Names a resource the document writes: its code if it has one, and its IRI. */
+    private String written(final IRI subject) {
+        String code = codes.containsKey(subject) ? codes.get(subject) + " " : "";
+        String created = minted.containsValue(subject) ? " (created by this document)" : "";
+        return code + subject.getIRIString() + created;
+    }
+
+    /** Names another resource: its code if it has one, and its IRI. */
+    private String named(final IRI resource, final ReadableGraph state) {
+        if (after.containsKey(resource)) {
+            return written(resource);
+        }
+        return codeOf(state, resource).map(code -> code + " ").orElse("") + resource.getIRIString();
     }
 
     private static Set<RDFTerm> values(final ReadableGraph slice, final IRI subject, final IRI property) {

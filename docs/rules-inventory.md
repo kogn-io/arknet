@@ -21,8 +21,8 @@ How to read a row:
 
 - **Kind** is one of
   - `shape` -- an end-state shape; **Place** names it,
-  - `rule data` -- an `arkres:` rule datum on a property shape, applied by the `submit` engine;
-    **Place** names the shape carrying it,
+  - `rule data` -- an `arkres:` rule datum on a property shape or a resource type, applied by the
+    `submit` engine; **Place** names the shape or the type carrying it,
   - `engine` -- a guarantee of the `submit` engine itself, for a case no document can produce
     (codes, IRIs, types, child positions); no shape exists for it,
   - `exception` -- not enforced by `submit`, with the reason in section 6.
@@ -46,13 +46,13 @@ How to read a row:
 | Kind | Rules in sections 1-5 |
 |---|---|
 | `shape` | 60 |
-| `rule data` | 15 |
+| `rule data` | 16 |
 | `engine` | 33 |
 | `exception` | 1 |
-| **total** | **109** |
+| **total** | **110** |
 
 Section 6 holds 5 documented exceptions (the 1 row above and 4 without a row of their own),
-section 7 holds 12 intended differences and 1 open finding, section 8 holds 10 items that are no
+section 7 holds 13 intended differences and no open finding, section 8 holds 10 items that are no
 rule.
 
 ## 1. Product & Requirements (BC-1)
@@ -122,6 +122,7 @@ Shapes in `ul-shapes.ttl` and `arknet-shapes.ttl`; tests in `DomainModellingRule
 | A context relationship joins two different contexts | `ContextRelationship` constructor | `shape` | `shapes:ContextRelationship-upstream` (`sh:disjoint`) | `#aContextRelationshipFromAContextToItselfIsRejected` |
 | Upstream and downstream are bounded contexts, one each | `ContextRelationship` constructor | `shape` | `shapes:ContextRelationship-upstream`, `shapes:ContextRelationship-downstream` | `EdgeAndRequiredFieldRulesRealStoreTest` (relationship without upstream; relationship without downstream; relationship with two upstream contexts; relationship with two downstream contexts; relationship upstream of a term) |
 | The relationship type is one of eight | `RelationshipType` | `shape` | `shapes:ContextRelationship-relationshipType` | `EdgeAndRequiredFieldRulesRealStoreTest` (relationship of an unknown type) |
+| One context relationship per upstream, downstream and relationship type | the former link tool returned the existing relationship | `rule data` | `arkres:uniqueKey` on `arkddd:ContextRelationship` in `arknet-shapes.ttl`, keys `arkddd:upstream`, `arkddd:downstream`, `arkddd:relationshipType` | `#aSecondContextRelationshipWithTheSameUpstreamDownstreamAndTypeIsRejectedNamingTheFirst`, `#twoContextRelationshipsWithTheSameTripleInOneDocumentAreRejected`, `#changingTheTypeOfARelationshipToTheTypeOfAnotherBetweenTheSameContextsIsRejected`, `SubmitLostUpdateRealStoreConcurrencyTest#theSameTripleLinkedByTwoRacersLeavesOneRelationshipAndRejectsTheRacer`, `core:DocumentApplicationUniqueKeyTest` |
 | A context relationship is stored under an IRI | read path casts the subject to an IRI | `engine` | the store mints every resource IRI; no inline resource | section 5 (every resource is stored under its own IRI) |
 
 ## 3. Architecture & Decisions (BC-3)
@@ -229,15 +230,12 @@ without an id differs in the way the operation is composed, not in the graph or 
 | G-9a | Linking a term a requirement or use case already uses | idempotent | rejected (`already holds`) | `ProductRequirementsRulesRealStoreTest#linkingAnEdgeTheResourceAlreadyHoldsIsRejected` |
 | G-9b | Linking a constraint a requirement or use case already has | idempotent | rejected (`already holds`) | `ProductRequirementsRulesRealStoreTest#linkingAnEdgeTheResourceAlreadyHoldsIsRejected` |
 | G-9c | Linking a term already related the other way | idempotent (`linkRelated(A, B)` writes nothing when B points at A) | rejected (`ulshapes:Term-related-oneDirection`) | `DomainModellingRulesRealStoreTest#relatingATermToATermThatAlreadyPointsBackIsRejected` |
+| F-bc-1 | Linking the same context-relationship triple twice | idempotent (the existing relationship was returned) | rejected, naming the relationship that already holds the triple (`arkres:uniqueKey`); stored duplicates block no write that leaves their key as it is | `DomainModellingRulesRealStoreTest#aSecondContextRelationshipWithTheSameUpstreamDownstreamAndTypeIsRejectedNamingTheFirst`, `SubmitLostUpdateRealStoreConcurrencyTest#theSameTripleLinkedByTwoRacersLeavesOneRelationshipAndRejectsTheRacer` |
 | G-10 | Unlinking a related term | `unlinkRelated(A, B)` removes the edge from whichever term holds it | a document names the holder; `RemoveFrom` on the other term finds nothing to remove and is rejected (`holds no`) | `DomainModellingRulesRealStoreTest#unlinkingARelatedTermFromTheTermThatDoesNotHoldTheEdgeIsRejected` |
 
 ### Open findings
 
-Differences no package has fixed yet. They are not intended: each case flips when the gap closes.
-
-| Id | Finding | Pinned by |
-|---|---|---|
-| F-bc-1 | `submit` creates a second relationship when the same triple is linked twice, because no shape limits a triple to one relationship (the removed typed core used to return the existing one). Not closed: an end-state shape cannot see the stored relationship a new one duplicates, and how to close the gap is an open decision. The schema migration reported stored duplicates (step `0340`, retired since v0.13.0). | `SubmitLostUpdateRealStoreConcurrencyTest#theSameTripleLinkedByTwoRacersLeavesTwoRelationshipsFindingFbc1` |
+Differences no package has fixed yet. They are not intended: each case flips when the gap closes. None is open.
 
 ## 8. Not rule subjects
 
