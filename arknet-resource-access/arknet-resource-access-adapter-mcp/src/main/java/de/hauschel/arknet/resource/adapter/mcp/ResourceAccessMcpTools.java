@@ -197,6 +197,10 @@ public final class ResourceAccessMcpTools {
         out.append("\nFields:\n");
         description.fields().forEach(field -> field(out, field, ""));
         description.status().ifPresent(status -> status(out, status));
+        description.uniqueKeys().forEach(key -> out.append("\nUnique key: no two resources of this type hold the")
+                .append(" same values in ").append(String.join(", ", key))
+                .append("; submit rejects a create, or a change of one of these fields, that would write a second")
+                .append(" one, and names the resource that already holds them.\n"));
         if (!description.rules().isEmpty()) {
             out.append("\nRules across fields:\n");
             description.rules().forEach(rule -> out.append("- ").append(rule).append('\n'));

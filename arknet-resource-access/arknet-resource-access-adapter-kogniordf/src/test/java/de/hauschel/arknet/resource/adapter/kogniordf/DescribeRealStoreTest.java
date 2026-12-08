@@ -221,6 +221,13 @@ class DescribeRealStoreTest {
     }
 
     @Test
+    void aContextRelationshipIsDescribedWithItsUniqueKeyAndABoundedContextWithout() {
+        assertEquals(List.of(List.of("arkddd:downstream", "arkddd:relationshipType", "arkddd:upstream")),
+                DESCRIBER.describe("arkddd:ContextRelationship", "en").uniqueKeys());
+        assertEquals(List.of(), DESCRIBER.describe("arkddd:BoundedContext", "en").uniqueKeys());
+    }
+
+    @Test
     void anArchitectureDecisionShowsItsStatusTransitionsConditionsAndDefaults() {
         // when
         StatusRules status = DESCRIBER.describe("arkarch:ADR", "en").status().orElseThrow();

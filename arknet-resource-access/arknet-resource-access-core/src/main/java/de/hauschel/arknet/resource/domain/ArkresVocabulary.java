@@ -128,6 +128,15 @@ public final class ArkresVocabulary {
     /** {@code arkres:today} - stands for the day the document is applied, written as an {@code xsd:date}. */
     public static final String TODAY = NAMESPACE + "today";
 
+    /** {@code arkres:UniqueKey} - fields no two resources of a type hold the same values in. */
+    public static final String UNIQUE_KEY_CLASS = NAMESPACE + "UniqueKey";
+
+    /** {@code arkres:uniqueKey} - one unique key of a resource type, set on the class. */
+    public static final String UNIQUE_KEY = NAMESPACE + "uniqueKey";
+
+    /** {@code arkres:keyField} - a field of a unique key. */
+    public static final String KEY_FIELD = NAMESPACE + "keyField";
+
     /** {@code arkres:inverseLabel} - the name an edge is read under on the resource it points at. */
     public static final String INVERSE_LABEL = NAMESPACE + "inverseLabel";
 

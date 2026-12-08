@@ -6,6 +6,7 @@ package de.hauschel.arknet.resource.domain;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -88,6 +89,13 @@ import io.kogn.rdf.terms.vocab.VocabRdfs;
  * field, a property shape without {@code sh:path}, and two different label paths reaching one class
  * - on the class itself or across its superclasses - are defects of the rule data and fail
  * construction.</p>
+ *
+ * <p>A sixth kind sits on a resource type itself: {@code arkres:uniqueKey} names fields
+ * ({@code arkres:keyField}) no two resources of the type, or of its subclasses, hold the same values
+ * in ({@link UniqueKey}). A key on a class that is no resource type, a key without a field, a key
+ * field that is no IRI, that the shapes do not give the type or that owns its children, and a key
+ * without a field whose property shapes name a {@code sh:class} - the edge the engine finds the
+ * stored resources to compare over - fail construction.</p>
  */
 public final class ResourceSchema {
 
@@ -110,6 +118,7 @@ public final class ResourceSchema {
     private final Map<IRI, Optional<String>> codePrefixByType;
     private final Map<IRI, OwnedField> ownedFieldByProperty;
     private final Map<IRI, StatusField> statusFieldByClass;
+    private final Map<IRI, List<UniqueKey>> uniqueKeysByType = new HashMap<>();
     private final ReadableGraph shapes;
     private final ReadableGraph ontology;
 
@@ -194,7 +203,63 @@ public final class ResourceSchema {
         checkImmutableMarkers(shapes, owned.keySet(), schema.statusFieldByClass.values());
         schema.statusFieldByClass.forEach(schema::checkBeforeAfterRules);
         schema.checkLabelFields(owned.keySet());
+        schema.readUniqueKeys();
         return schema;
+    }
+
+    /**
+     * Reads every {@code arkres:uniqueKey}: on a resource type, with at least one field, each an IRI
+     * the shapes give the type and owning no children, and at least one of them an edge whose
+     * property shapes name a {@code sh:class}.
+     */
+    private void readUniqueKeys() {
+        IRI uniqueKey = RDF_FACTORY.createIRI(ArkresVocabulary.UNIQUE_KEY);
+        IRI keyField = RDF_FACTORY.createIRI(ArkresVocabulary.KEY_FIELD);
+        shapes.stream(null, uniqueKey, null).forEach(annotation -> {
+            if (!(annotation.getSubject() instanceof IRI type) || !codePrefixByType.containsKey(type)) {
+                throw new IllegalStateException(annotation.getSubject() + " carries " + ArkresVocabulary.UNIQUE_KEY
+                        + ", but it is no " + ArkresVocabulary.RESOURCE_TYPE);
+            }
+            if (!(annotation.getObject() instanceof BlankNodeOrIRI key)) {
+                throw new IllegalStateException(type + " names the unique key " + annotation.getObject()
+                        + "; a key is a node carrying " + ArkresVocabulary.KEY_FIELD);
+            }
+            List<RDFTerm> named = shapes.stream(key, keyField, null).map(Triple::getObject).toList();
+            if (named.isEmpty()) {
+                throw new IllegalStateException("a unique key of " + type + " names no "
+                        + ArkresVocabulary.KEY_FIELD);
+            }
+            Set<IRI> typeFields = fields(Set.of(type));
+            List<IRI> fields = named.stream().map(field -> {
+                if (!(field instanceof IRI property) || !typeFields.contains(property)) {
+                    throw new IllegalStateException("the unique key of " + type + " names " + field
+                            + ", which is no field the shapes give it");
+                }
+                if (ownedFieldByProperty.containsKey(property)) {
+                    throw new IllegalStateException("the unique key of " + type + " names " + property
+                            + ", which owns its children; a key compares values, not children");
+                }
+                return property;
+            }).sorted(Comparator.comparing(IRI::getIRIString)).toList();
+            List<IRI> edges = fields.stream().filter(field -> isClassEdge(type, field)).toList();
+            if (edges.isEmpty()) {
+                throw new IllegalStateException("the unique key of " + type + " names no edge whose shapes name a"
+                        + " sh:class; the engine finds the resources to compare over such an edge: " + fields);
+            }
+            uniqueKeysByType.computeIfAbsent(type, ignored -> new ArrayList<>())
+                    .add(new UniqueKey(type, fields, edges.get(0)));
+        });
+    }
+
+    /** Whether a property shape of {@code type} on {@code field} names a {@code sh:class}. */
+    private boolean isClassEdge(final IRI type, final IRI field) {
+        return nodeShapes(type).stream()
+                .flatMap(node -> shapes.stream(node, PROPERTY, null))
+                .map(Triple::getObject)
+                .filter(BlankNodeOrIRI.class::isInstance)
+                .map(BlankNodeOrIRI.class::cast)
+                .filter(property -> shapes.stream(property, PATH, field).findAny().isPresent())
+                .anyMatch(property -> shapes.stream(property, CLASS, null).findAny().isPresent());
     }
 
     /**
@@ -775,6 +840,21 @@ public final class ResourceSchema {
     }
 
     /**
+     * The unique keys of a node typed with {@code types}: those of each type and of its superclasses.
+     *
+     * @param types the {@code rdf:type} values of a node
+     * @return the keys, empty for a type without one
+     */
+    public List<UniqueKey> uniqueKeys(final Set<IRI> types) {
+        return types.stream()
+                .flatMap(type -> superclasses(type).stream())
+                .distinct()
+                .flatMap(type -> uniqueKeysByType.getOrDefault(type, List.of()).stream())
+                .distinct()
+                .toList();
+    }
+
+    /**
      * The owned field a property names.
      *
      * @param property a field's property
@@ -929,6 +1009,28 @@ public final class ResourceSchema {
          */
         public boolean editableIn(final RDFTerm status) {
             return editable.contains(status);
+        }
+    }
+
+    /**
+     * Fields no two resources of a type hold the same values in, after a document. Compared are the
+     * value sets of every field of the key; a resource without a value in one of them is not compared.
+     *
+     * @param type   the resource type carrying the key; it holds for the type's subclasses as well
+     * @param fields the fields of the key, sorted by IRI, none owning children
+     * @param lookupEdge a field of the key whose shapes name a {@code sh:class}: every resource holding the
+     *               same values holds an edge over it to the same resource, so the engine finds the
+     *               stored ones over the edges pointing at that resource
+     */
+    public record UniqueKey(IRI type, List<IRI> fields, IRI lookupEdge) {
+
+        /**
+         * Copies the fields.
+         */
+        public UniqueKey {
+            Objects.requireNonNull(type, "type");
+            fields = List.copyOf(fields);
+            Objects.requireNonNull(lookupEdge, "lookupEdge");
         }
     }
 

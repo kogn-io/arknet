@@ -21,6 +21,7 @@ nach `src/main/resources/` erst, wenn ein BC oder eine Komponente das Modul tats
 
 Die Shape-Dateien der Modellressourcen in den vier Kontext-Ontologiemodulen tragen neben den Shapes Regeldaten des generischen Ressourcenzugriffs im Namespace `arkres:` (`arknet-resource.ttl`): welche Klassen Ressourcentypen sind und mit welchem Praefix ihr fachlicher Code beginnt (an der Klasse), welche Felder ihre Kinder besitzen und nach welcher Property diese geordnet sind (an der Property-Shape).
 An der Property-Shape eines Statusfelds stehen ausserdem Anfangsstatus, Uebergaenge mit Bedingungen und Standardwerten, loeschbare Status und Feldgruppen, an jeder Property-Shape `arkres:immutable`; ein Statusfeld zeichnen `architecture-shapes.ttl` und `requirements-shapes.ttl` aus.
+An einem Ressourcentyp kann `arkres:uniqueKey` Felder nennen, in denen keine zwei seiner Ressourcen dieselben Werte tragen; einen tragen nur `arkddd:ContextRelationship` in `arknet-shapes.ttl`.
 SHACL wertet diese Tripel nicht aus; `arknet-resource-access` liest allein sie und nennt keinen Ressourcentyp im Code.
 Welche Regel als Shape, als Regeldatum, als Garantie der Engine oder als festgehaltene Ausnahme gilt, fuehrt `docs/rules-inventory.md`; `RulesInventoryNamesShippedShapesTest` haelt jede dort genannte Shape gegen die ausgelieferten Dateien fest.
 `project-shapes.ttl` (`arknet-project-registry-ontology`) traegt keine, weil die Projekt-Registry im System-Dataset liegt, das der generische Zugriff nicht schreibt.

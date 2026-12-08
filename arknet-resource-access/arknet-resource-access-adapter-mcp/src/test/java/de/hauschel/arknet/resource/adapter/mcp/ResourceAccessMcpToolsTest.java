@@ -78,7 +78,7 @@ class ResourceAccessMcpToolsTest {
         public ResourceTypeDescription describe(final String type, final String displayLocale) {
             requestedLocales.add(displayLocale);
             return new ResourceTypeDescription(TYPE, List.of(TITLE, KIND, PARTS), Optional.of(STATUS),
-                    List.of("Spans two fields."),
+                    List.of("Spans two fields."), List.of(List.of("m:from", "m:to")),
                     "@prefix m: <https://example.org/m#> .\n[] a arkres:Create .\n",
                     List.of(new ChangeExample("arkres:Delete", "[] a arkres:Delete ; arkres:object <T-1> .\n")),
                     "@prefix m: <https://example.org/m#> .\n@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .\n");
@@ -126,6 +126,8 @@ class ResourceAccessMcpToolsTest {
         assertTrue(answer.contains("its position in m:position"), answer);
         assertTrue(answer.contains("    - m:position (position): required, literal of xsd:integer, at most one value"),
                 answer);
+        assertTrue(answer.contains("\nUnique key: no two resources of this type hold the same values in m:from, m:to;"),
+                answer);
         assertTrue(answer.contains("Rules across fields:\n- Spans two fields."), answer);
         assertTrue(answer.contains("[] a arkres:Create .\n"), answer);
         assertTrue(answer.contains("Then arkres:Delete (runs after the documents above, after replacing "
@@ -166,7 +168,7 @@ class ResourceAccessMcpToolsTest {
 
             @Override
             public ResourceTypeDescription describe(final String type, final String displayLocale) {
-                return new ResourceTypeDescription(TYPE, List.of(TITLE), Optional.empty(), List.of(), "", List.of(),
+                return new ResourceTypeDescription(TYPE, List.of(TITLE), Optional.empty(), List.of(), List.of(), "", List.of(),
                         "");
             }
         }, (projectId, document, submitter) -> new SubmitResult(List.of()), projects);
@@ -176,6 +178,7 @@ class ResourceAccessMcpToolsTest {
 
         // then
         assertFalse(answer.contains("Status field"), answer);
+        assertFalse(answer.contains("Unique key"), answer);
     }
 
     @Test

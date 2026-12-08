@@ -15,6 +15,8 @@ import java.util.Optional;
  *                owned children are fields too
  * @param status  the status rules, empty for a type whose shapes mark no status field
  * @param rules   the messages of the rules that span several fields, in the display language
+ * @param uniqueKeys the unique keys of the type, each as the names of its fields: no two resources
+ *                of the type hold the same values in every field of one key; empty for a type without
  * @param example a Turtle document for {@link SubmitDocument} that creates one resource of this type,
  *                runnable as it stands against an empty project; it declares the prefixes it uses itself
  * @param changeExamples a document for each activity the type admits on an existing resource -
@@ -26,7 +28,7 @@ import java.util.Optional;
  *                type, field and value names, datatypes, choices, rule sentences and the example
  */
 public record ResourceTypeDescription(ResourceTypeSummary summary, List<FieldDescription> fields,
-        Optional<StatusRules> status, List<String> rules, String example, List<ChangeExample> changeExamples, String prefixDeclarations) {
+        Optional<StatusRules> status, List<String> rules, List<List<String>> uniqueKeys, String example, List<ChangeExample> changeExamples, String prefixDeclarations) {
 
     /**
      * Copies the lists.
@@ -35,6 +37,7 @@ public record ResourceTypeDescription(ResourceTypeSummary summary, List<FieldDes
      * @param fields  its fields
      * @param status  its status rules
      * @param rules   the rules spanning several fields
+     * @param uniqueKeys the unique keys, each as the names of its fields
      * @param example the runnable example
      * @param changeExamples the documents that change the resource of the example
      * @param prefixDeclarations the prefix declarations behind every name
@@ -44,6 +47,7 @@ public record ResourceTypeDescription(ResourceTypeSummary summary, List<FieldDes
         fields = List.copyOf(Objects.requireNonNull(fields, "fields"));
         Objects.requireNonNull(status, "status");
         rules = List.copyOf(Objects.requireNonNull(rules, "rules"));
+        uniqueKeys = Objects.requireNonNull(uniqueKeys, "uniqueKeys").stream().map(List::copyOf).toList();
         Objects.requireNonNull(example, "example");
         changeExamples = List.copyOf(Objects.requireNonNull(changeExamples, "changeExamples"));
         Objects.requireNonNull(prefixDeclarations, "prefixDeclarations");
