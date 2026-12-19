@@ -464,6 +464,7 @@ class DomainModellingRulesRealStoreTest {
 
         // then
         assertMessage(rejected, "https://w3id.org/arknet/resource#uniqueKey");
+        assertMessage(rejected, DDD + "downstream and " + DDD + "upstream swapped");
         assertEquals(List.of(), relationshipsFrom(upstream));
         assertEquals(List.of(), relationshipsFrom(downstream));
     }
