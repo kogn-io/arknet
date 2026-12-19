@@ -136,6 +136,83 @@ class DomainModellingRulesRealStoreTest {
                 + " skos:definition \"Kept.\"@en , \"Gehalten.\"@de .\n"));
     }
 
+    @Test
+    void aTermMapsToSeveralConceptsOfAnExternalVocabularyThatAreNoResourcesOfTheStore() {
+        // given
+        String term = iriOf(submit.submit(PROJECT, PREFIXES + "[] a arkres:Create ; arkres:object _:t .\n"
+                + "_:t a skos:Concept ; skos:prefLabel \"Order\"@en ; skos:definition \"A request to buy.\"@en ;"
+                + " skos:exactMatch <https://vocab.example.org/commerce#Order> ;"
+                + " skos:closeMatch <https://vocab.example.org/commerce#PurchaseOrder> .\n"), "TERM-1");
+
+        // when
+        assertDoesNotThrow(() -> submit.submit(PROJECT, PREFIXES + "[] a arkres:AddTo ; arkres:object <" + term
+                + "> ; arkres:field skos:closeMatch ; arkres:value <https://other.example.org/ns/Bestellung> .\n"));
+
+        // then
+        assertEquals(2, StoreReads.history(reader, PROJECT, term).size());
+        assertEquals(List.of("https://vocab.example.org/commerce#Order"), mappings(term, "exactMatch"));
+        assertEquals(List.of("https://other.example.org/ns/Bestellung", "https://vocab.example.org/commerce#PurchaseOrder"),
+                mappings(term, "closeMatch"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"exactMatch", "closeMatch"})
+    void aMappingToAResourceOfAnArknetStoreIsRejectedByCodeAndByFullIri(final String field) {
+        // given
+        String term = storedTerm("Order");
+
+        // when
+        SubmitRejectedException byCode = assertThrows(SubmitRejectedException.class, () -> submit.submit(PROJECT,
+                PREFIXES + "[] a arkres:Create ; arkres:object _:t .\n_:t a skos:Concept ;"
+                        + " skos:prefLabel \"Purchase\"@en ; skos:definition \"A request to buy.\"@en ; skos:" + field
+                        + " <TERM-1> .\n"));
+        SubmitRejectedException byIri = assertThrows(SubmitRejectedException.class, () -> submit.submit(PROJECT,
+                PREFIXES + "[] a arkres:Create ; arkres:object _:t .\n_:t a skos:Concept ;"
+                        + " skos:prefLabel \"Purchase\"@en ; skos:definition \"A request to buy.\"@en ; skos:" + field
+                        + " <https://w3id.org/arknet/id/0b6c1b70-4a39-4f0e-9d1a-5a7c3e1f2d11> .\n"));
+
+        // then
+        assertRejectedOn(byCode, SKOS + field);
+        assertRejectedOn(byIri, SKOS + field);
+        assertEquals(List.of(), reader.findByIdentifier(PROJECT, "TERM-2"));
+        assertEquals(1, StoreReads.history(reader, PROJECT, term).size());
+    }
+
+    @Test
+    void aMappingToAClassOfAnArknetOntologyIsAccepted() {
+        assertDoesNotThrow(() -> submit.submit(PROJECT, PREFIXES + "[] a arkres:Create ; arkres:object _:t .\n"
+                + "_:t a skos:Concept ; skos:prefLabel \"Bounded Context\"@en ; skos:definition \"A boundary.\"@en ;"
+                + " skos:exactMatch arkddd:BoundedContext .\n"));
+    }
+
+    private List<String> mappings(final String term, final String field) {
+        return StoreReads.outgoing(reader, PROJECT, term).stream()
+                .filter(triple -> triple.predicate().equals(SKOS + field))
+                .map(triple -> ((RdfNode.Resource) triple.object()).iri())
+                .sorted()
+                .toList();
+    }
+
+    static Stream<Arguments> mappingsThatAreNoIri() {
+        return Stream.of(Arguments.of("skos:exactMatch \"https://vocab.example.org/commerce#Order\"",
+                        SKOS + "exactMatch"),
+                Arguments.of("skos:closeMatch [ ]", SKOS + "closeMatch"));
+    }
+
+    @ParameterizedTest
+    @MethodSource("mappingsThatAreNoIri")
+    void aMappingToAnExternalVocabularyThatIsNoIriIsRejected(final String mapping, final String path) {
+        // when
+        SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class, () -> submit.submit(PROJECT,
+                PREFIXES + "[] a arkres:Create ; arkres:object _:t .\n_:t a skos:Concept ;"
+                        + " skos:prefLabel \"Order\"@en ; skos:definition \"A request to buy.\"@en ; " + mapping
+                        + " .\n"));
+
+        // then
+        assertRejectedOn(rejected, path);
+        assertEquals(List.of(), reader.findByIdentifier(PROJECT, "TERM-1"));
+    }
+
     static Stream<Arguments> selfReferences() {
         return Stream.of(Arguments.of("skos:broader", "its own broader term"),
                 Arguments.of("skos:related", "related to itself"));

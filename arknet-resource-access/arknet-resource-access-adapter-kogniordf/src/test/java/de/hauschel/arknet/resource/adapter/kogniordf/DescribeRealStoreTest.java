@@ -212,6 +212,23 @@ class DescribeRealStoreTest {
     }
 
     @Test
+    void aTermShowsItsMappingsToAnExternalVocabularyAsOptionalEdgesWithoutAClassAndWithAnExample() {
+        // when
+        Map<String, FieldDescription> fields = byName(DESCRIBER.describe("skos:Concept", "en"));
+
+        // then
+        for (String mapping : List.of("skos:exactMatch", "skos:closeMatch")) {
+            FieldDescription field = fields.get(mapping);
+            assertTrue(field != null, mapping + " in " + fields.keySet());
+            assertEquals(Kind.REFERENCE, field.kind(), mapping);
+            assertEquals(Presence.OPTIONAL, field.presence(), mapping);
+            assertEquals(Optional.empty(), field.maxCount(), mapping);
+            assertEquals(List.of(), field.valueTypes(), mapping);
+            assertTrue(field.rules().stream().anyMatch(rule -> rule.contains("<https://")), field.rules().toString());
+        }
+    }
+
+    @Test
     void theExampleOfARequirementWritesTheInitialStatusItsShapeRequires() {
         // when
         ResourceTypeDescription description = DESCRIBER.describe("arkreq:FunctionalRequirement", "en");
