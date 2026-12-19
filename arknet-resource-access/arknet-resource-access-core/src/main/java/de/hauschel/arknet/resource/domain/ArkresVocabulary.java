@@ -137,6 +137,21 @@ public final class ArkresVocabulary {
     /** {@code arkres:keyField} - a field of a unique key. */
     public static final String KEY_FIELD = NAMESPACE + "keyField";
 
+    /** {@code arkres:UnorderedPair} - two fields of a unique key compared in either order under a condition. */
+    public static final String UNORDERED_PAIR_CLASS = NAMESPACE + "UnorderedPair";
+
+    /** {@code arkres:unorderedPair} - the unordered pair of a unique key, set on the key. */
+    public static final String UNORDERED_PAIR = NAMESPACE + "unorderedPair";
+
+    /** {@code arkres:pairField} - one of the two fields of an unordered pair. */
+    public static final String PAIR_FIELD = NAMESPACE + "pairField";
+
+    /** {@code arkres:whenField} - the field of the key whose values decide whether the pair is unordered. */
+    public static final String WHEN_FIELD = NAMESPACE + "whenField";
+
+    /** {@code arkres:whenValue} - a value of the when field under which the pair is unordered. */
+    public static final String WHEN_VALUE = NAMESPACE + "whenValue";
+
     /** {@code arkres:inverseLabel} - the name an edge is read under on the resource it points at. */
     public static final String INVERSE_LABEL = NAMESPACE + "inverseLabel";
 

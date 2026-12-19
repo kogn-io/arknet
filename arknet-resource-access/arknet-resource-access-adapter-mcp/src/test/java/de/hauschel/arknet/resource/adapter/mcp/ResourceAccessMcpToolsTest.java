@@ -36,6 +36,7 @@ import de.hauschel.arknet.resource.application.port.in.StatusRules;
 import de.hauschel.arknet.resource.application.port.in.SubmitResult;
 import de.hauschel.arknet.resource.application.port.in.SubmittedChange;
 import de.hauschel.arknet.resource.application.port.in.Submitter;
+import de.hauschel.arknet.resource.application.port.in.UniqueKeyDescription;
 
 class ResourceAccessMcpToolsTest {
 
@@ -78,7 +79,10 @@ class ResourceAccessMcpToolsTest {
         public ResourceTypeDescription describe(final String type, final String displayLocale) {
             requestedLocales.add(displayLocale);
             return new ResourceTypeDescription(TYPE, List.of(TITLE, KIND, PARTS), Optional.of(STATUS),
-                    List.of("Spans two fields."), List.of(List.of("m:from", "m:to")),
+                    List.of("Spans two fields."), List.of(new UniqueKeyDescription(List.of("m:from", "m:to"),
+                            Optional.empty()), new UniqueKeyDescription(List.of("m:from", "m:kind", "m:to"),
+                            Optional.of(new UniqueKeyDescription.UnorderedPair(List.of("m:from", "m:to"), "m:kind",
+                                    List.of("m:Strong", "m:Weak"))))),
                     "@prefix m: <https://example.org/m#> .\n[] a arkres:Create .\n",
                     List.of(new ChangeExample("arkres:Delete", "[] a arkres:Delete ; arkres:object <T-1> .\n")),
                     "@prefix m: <https://example.org/m#> .\n@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .\n");
@@ -127,6 +131,13 @@ class ResourceAccessMcpToolsTest {
         assertTrue(answer.contains("    - m:position (position): required, literal of xsd:integer, at most one value"),
                 answer);
         assertTrue(answer.contains("\nUnique key: no two resources of this type hold the same values in m:from, m:to;"),
+                answer);
+        assertTrue(answer.contains("in m:from, m:to; submit rejects a create, or a change of one of these fields, that"
+                + " would write a second one, and names the resource that already holds them.\n"), answer);
+        assertTrue(answer.contains("in m:from, m:kind, m:to; submit rejects a create, or a change of one of these"
+                + " fields, that would write a second one, and names the resource that already holds them."
+                + " While m:kind holds only values among m:Strong, m:Weak, m:from and m:to are compared in either"
+                + " order: a resource holding the values of another with these two swapped holds the same key.\n"),
                 answer);
         assertTrue(answer.contains("Rules across fields:\n- Spans two fields."), answer);
         assertTrue(answer.contains("[] a arkres:Create .\n"), answer);

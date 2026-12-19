@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
@@ -16,16 +17,22 @@ import io.kogn.rdf.terms.BlankNode;
 import io.kogn.rdf.terms.Graph;
 import io.kogn.rdf.terms.IRI;
 import io.kogn.rdf.terms.RDF;
+import io.kogn.rdf.terms.RDFTerm;
 import io.kogn.rdf.terms.SimpleRdf;
 import io.kogn.rdf.terms.vocab.VocabRdf;
 
 import de.hauschel.arknet.resource.domain.ResourceSchema.UniqueKey;
+import de.hauschel.arknet.resource.domain.ResourceSchema.UnorderedPair;
 
 /**
  * Reading {@code arkres:uniqueKey} off a resource type, and the rule data that fails the schema
  * build: a key on a class that is no resource type, a key without a field, a key field the shapes do
  * not give the type or that owns its children, and a key without an edge to find the stored
- * resources to compare over.
+ * resources to compare over; and an unordered pair ({@code arkres:unorderedPair}) on a key, with the
+ * rule data that fails the build: a pair without exactly two pair fields, a pair field that is no key
+ * field or no edge naming a class, a when field that is missing, no key field or a pair field, a pair
+ * without a when value or with one the {@code sh:in} of the when field does not allow, and two pairs
+ * on one key.
  */
 class ResourceSchemaUniqueKeyTest {
 
@@ -43,6 +50,8 @@ class ResourceSchemaUniqueKeyTest {
     private static final IRI PARTS = vocab("parts");
     private static final IRI POSITION = vocab("position");
     private static final IRI PART = vocab("Part");
+    private static final IRI STRONG = vocab("Strong");
+    private static final IRI WEAK = vocab("Weak");
 
     private final Graph shapes = baseShapes();
     private final Graph ontology = RDF_FACTORY.createGraph();
@@ -113,12 +122,129 @@ class ResourceSchemaUniqueKeyTest {
         assertTrue(failure.getMessage().contains("names no edge whose shapes name a sh:class"), failure.getMessage());
     }
 
-    private void key(final IRI type, final IRI... fields) {
+    @Test
+    void anUnorderedPairIsReadWithItsPairFieldsSortedItsWhenFieldAndItsWhenValues() {
+        // given
+        BlankNode key = key(LINK, KIND, TO, FROM);
+        unorderedPair(key, List.of(TO, FROM), List.of(KIND), STRONG, WEAK);
+
+        // when
+        ResourceSchema schema = ResourceSchema.of(shapes, ontology);
+
+        // then
+        UnorderedPair pair = new UnorderedPair(List.of(FROM, TO), KIND, Set.<RDFTerm>of(STRONG, WEAK));
+        assertEquals(List.of(new UniqueKey(LINK, List.of(FROM, KIND, TO), FROM, Optional.of(pair))),
+                schema.uniqueKeys(Set.of(LINK)));
+    }
+
+    @Test
+    void anUnorderedPairWithOnePairFieldFailsTheBuild() {
+        BlankNode key = key(LINK, FROM, TO, KIND);
+        unorderedPair(key, List.of(FROM), List.of(KIND), STRONG);
+
+        assertBuildFails("names 1 " + ArkresVocabulary.PAIR_FIELD);
+    }
+
+    @Test
+    void anUnorderedPairNamingAPairFieldThatIsNoKeyFieldFailsTheBuild() {
+        BlankNode key = key(LINK, FROM, KIND);
+        unorderedPair(key, List.of(FROM, TO), List.of(KIND), STRONG);
+
+        assertBuildFails("names the pair field " + TO.getIRIString() + ", which is no "
+                + ArkresVocabulary.KEY_FIELD + " of the key");
+    }
+
+    @Test
+    void anUnorderedPairNamingAPairFieldThatIsNoClassEdgeFailsTheBuild() {
+        BlankNode key = key(LINK, FROM, TO, KIND);
+        unorderedPair(key, List.of(FROM, KIND), List.of(TO), STRONG);
+
+        assertBuildFails("names the pair field " + KIND.getIRIString() + ", which is no edge whose shapes name a"
+                + " sh:class");
+    }
+
+    @Test
+    void anUnorderedPairWithoutAWhenFieldFailsTheBuild() {
+        BlankNode key = key(LINK, FROM, TO, KIND);
+        unorderedPair(key, List.of(FROM, TO), List.of(), STRONG);
+
+        assertBuildFails("names 0 " + ArkresVocabulary.WHEN_FIELD);
+    }
+
+    @Test
+    void anUnorderedPairNamingAWhenFieldThatIsNoKeyFieldFailsTheBuild() {
+        BlankNode key = key(LINK, FROM, TO);
+        unorderedPair(key, List.of(FROM, TO), List.of(KIND), STRONG);
+
+        assertBuildFails("names the when field " + KIND.getIRIString() + ", which is no "
+                + ArkresVocabulary.KEY_FIELD + " of the key");
+    }
+
+    @Test
+    void anUnorderedPairWhoseWhenFieldIsAPairFieldFailsTheBuild() {
+        BlankNode key = key(LINK, FROM, TO, KIND);
+        unorderedPair(key, List.of(FROM, TO), List.of(TO), STRONG);
+
+        assertBuildFails("names the when field " + TO.getIRIString() + ", which is one of its pair fields");
+    }
+
+    @Test
+    void anUnorderedPairWithoutAWhenValueFailsTheBuild() {
+        BlankNode key = key(LINK, FROM, TO, KIND);
+        unorderedPair(key, List.of(FROM, TO), List.of(KIND));
+
+        assertBuildFails("names no " + ArkresVocabulary.WHEN_VALUE);
+    }
+
+    @Test
+    void anUnorderedPairWithAWhenValueTheShInOfTheWhenFieldDoesNotAllowFailsTheBuild() {
+        // given
+        BlankNode list = RDF_FACTORY.createBlankNode();
+        shapes.add(list, VocabRdf.FIRST, STRONG);
+        shapes.add(list, VocabRdf.REST, VocabRdf.NIL);
+        shapes.add(RDF_FACTORY.createIRI(SHAPES + "Link-kind"), shacl("in"), list);
+        BlankNode key = key(LINK, FROM, TO, KIND);
+        unorderedPair(key, List.of(FROM, TO), List.of(KIND), STRONG, WEAK);
+
+        // when / then
+        assertBuildFails("names the when value " + WEAK.getIRIString() + ", which the sh:in of "
+                + KIND.getIRIString() + " does not allow");
+    }
+
+    @Test
+    void twoUnorderedPairsOnOneKeyFailTheBuild() {
+        BlankNode key = key(LINK, FROM, TO, KIND);
+        unorderedPair(key, List.of(FROM, TO), List.of(KIND), STRONG);
+        unorderedPair(key, List.of(FROM, TO), List.of(KIND), WEAK);
+
+        assertBuildFails("carries 2 " + ArkresVocabulary.UNORDERED_PAIR);
+    }
+
+    private void assertBuildFails(final String message) {
+        IllegalStateException failure = assertThrows(IllegalStateException.class,
+                () -> ResourceSchema.of(shapes, ontology));
+
+        assertTrue(failure.getMessage().contains(message), failure.getMessage());
+    }
+
+    private void unorderedPair(final BlankNode key, final List<IRI> pairFields, final List<IRI> whenFields,
+            final IRI... whenValues) {
+        BlankNode pair = RDF_FACTORY.createBlankNode();
+        shapes.add(key, RDF_FACTORY.createIRI(ArkresVocabulary.UNORDERED_PAIR), pair);
+        pairFields.forEach(field -> shapes.add(pair, RDF_FACTORY.createIRI(ArkresVocabulary.PAIR_FIELD), field));
+        whenFields.forEach(field -> shapes.add(pair, RDF_FACTORY.createIRI(ArkresVocabulary.WHEN_FIELD), field));
+        for (IRI value : whenValues) {
+            shapes.add(pair, RDF_FACTORY.createIRI(ArkresVocabulary.WHEN_VALUE), value);
+        }
+    }
+
+    private BlankNode key(final IRI type, final IRI... fields) {
         BlankNode key = RDF_FACTORY.createBlankNode();
         shapes.add(type, RDF_FACTORY.createIRI(ArkresVocabulary.UNIQUE_KEY), key);
         for (IRI field : fields) {
             shapes.add(key, RDF_FACTORY.createIRI(ArkresVocabulary.KEY_FIELD), field);
         }
+        return key;
     }
 
     private static Graph baseShapes() {

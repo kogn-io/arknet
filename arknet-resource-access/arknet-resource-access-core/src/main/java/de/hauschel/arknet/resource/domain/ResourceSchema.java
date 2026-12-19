@@ -95,7 +95,12 @@ import io.kogn.rdf.terms.vocab.VocabRdfs;
  * in ({@link UniqueKey}). A key on a class that is no resource type, a key without a field, a key
  * field that is no IRI, that the shapes do not give the type or that owns its children, and a key
  * without a field whose property shapes name a {@code sh:class} - the edge the engine finds the
- * stored resources to compare over - fail construction.</p>
+ * stored resources to compare over - fail construction. A key may carry one
+ * {@code arkres:unorderedPair} ({@link UnorderedPair}): two of its fields compared in either order
+ * while a third holds only listed values; a pair without exactly two pair fields, a pair field that is
+ * no field of the key or no edge naming a {@code sh:class}, a when field that is missing, no field of
+ * the key or a pair field, a pair without a when value or with one the {@code sh:in} of the when field
+ * does not allow, and two pairs on one key fail construction as well.</p>
  */
 public final class ResourceSchema {
 
@@ -247,8 +252,84 @@ public final class ResourceSchema {
                         + " sh:class; the engine finds the resources to compare over such an edge: " + fields);
             }
             uniqueKeysByType.computeIfAbsent(type, ignored -> new ArrayList<>())
-                    .add(new UniqueKey(type, fields, edges.get(0)));
+                    .add(new UniqueKey(type, fields, edges.get(0), unorderedPair(type, key, fields)));
         });
+    }
+
+    /**
+     * Reads the {@code arkres:unorderedPair} of a unique key, if it carries one: exactly two pair
+     * fields, each a field of the key and an edge whose shapes name a {@code sh:class}; exactly one
+     * when field, a field of the key that is no pair field; and at least one when value, each one the
+     * {@code sh:in} of the when field allows if its shapes carry one.
+     */
+    private Optional<UnorderedPair> unorderedPair(final IRI type, final BlankNodeOrIRI key, final List<IRI> fields) {
+        List<RDFTerm> pairs = shapes.stream(key, RDF_FACTORY.createIRI(ArkresVocabulary.UNORDERED_PAIR), null)
+                .map(Triple::getObject).distinct().toList();
+        if (pairs.isEmpty()) {
+            return Optional.empty();
+        }
+        String owner = "the " + ArkresVocabulary.UNORDERED_PAIR + " of the unique key of " + type;
+        if (pairs.size() > 1) {
+            throw new IllegalStateException("the unique key of " + type + " carries " + pairs.size() + " "
+                    + ArkresVocabulary.UNORDERED_PAIR + "; a key carries at most one");
+        }
+        if (!(pairs.get(0) instanceof BlankNodeOrIRI pair)) {
+            throw new IllegalStateException(owner + " is " + pairs.get(0) + "; a pair is a node carrying "
+                    + ArkresVocabulary.PAIR_FIELD);
+        }
+        List<RDFTerm> pairFields = shapes.stream(pair, RDF_FACTORY.createIRI(ArkresVocabulary.PAIR_FIELD), null)
+                .map(Triple::getObject).distinct().toList();
+        if (pairFields.size() != 2) {
+            throw new IllegalStateException(owner + " names " + pairFields.size() + " "
+                    + ArkresVocabulary.PAIR_FIELD + "; an unordered pair names exactly two");
+        }
+        List<IRI> pairEdges = pairFields.stream().map(field -> {
+            if (!(field instanceof IRI property) || !fields.contains(property)) {
+                throw new IllegalStateException(owner + " names the pair field " + field + ", which is no "
+                        + ArkresVocabulary.KEY_FIELD + " of the key");
+            }
+            if (!isClassEdge(type, property)) {
+                throw new IllegalStateException(owner + " names the pair field " + property
+                        + ", which is no edge whose shapes name a sh:class");
+            }
+            return property;
+        }).sorted(Comparator.comparing(IRI::getIRIString)).toList();
+        List<RDFTerm> whenFields = shapes.stream(pair, RDF_FACTORY.createIRI(ArkresVocabulary.WHEN_FIELD), null)
+                .map(Triple::getObject).distinct().toList();
+        if (whenFields.size() != 1) {
+            throw new IllegalStateException(owner + " names " + whenFields.size() + " "
+                    + ArkresVocabulary.WHEN_FIELD + "; an unordered pair names exactly one");
+        }
+        if (!(whenFields.get(0) instanceof IRI whenField) || !fields.contains(whenField)) {
+            throw new IllegalStateException(owner + " names the when field " + whenFields.get(0) + ", which is no "
+                    + ArkresVocabulary.KEY_FIELD + " of the key");
+        }
+        if (pairEdges.contains(whenField)) {
+            throw new IllegalStateException(owner + " names the when field " + whenField
+                    + ", which is one of its pair fields");
+        }
+        Set<RDFTerm> whenValues = shapes.stream(pair, RDF_FACTORY.createIRI(ArkresVocabulary.WHEN_VALUE), null)
+                .map(Triple::getObject).collect(Collectors.toCollection(LinkedHashSet::new));
+        if (whenValues.isEmpty()) {
+            throw new IllegalStateException(owner + " names no " + ArkresVocabulary.WHEN_VALUE);
+        }
+        propertyShapes(type, whenField).forEach(shape -> allowedValues(shapes, shape).ifPresent(allowed ->
+                whenValues.stream().filter(value -> !allowed.contains(value)).findFirst().ifPresent(value -> {
+                    throw new IllegalStateException(owner + " names the when value " + value + ", which the sh:in of "
+                            + whenField + " does not allow: " + allowed);
+                })));
+        return Optional.of(new UnorderedPair(pairEdges, whenField, whenValues));
+    }
+
+    /** The property shapes of {@code type} whose path is {@code field}. */
+    private List<BlankNodeOrIRI> propertyShapes(final IRI type, final IRI field) {
+        return nodeShapes(type).stream()
+                .flatMap(node -> shapes.stream(node, PROPERTY, null))
+                .map(Triple::getObject)
+                .filter(BlankNodeOrIRI.class::isInstance)
+                .map(BlankNodeOrIRI.class::cast)
+                .filter(property -> shapes.stream(property, PATH, field).findAny().isPresent())
+                .toList();
     }
 
     /** Whether a property shape of {@code type} on {@code field} names a {@code sh:class}. */
@@ -1022,7 +1103,7 @@ public final class ResourceSchema {
      *               same values holds an edge over it to the same resource, so the engine finds the
      *               stored ones over the edges pointing at that resource
      */
-    public record UniqueKey(IRI type, List<IRI> fields, IRI lookupEdge) {
+    public record UniqueKey(IRI type, List<IRI> fields, IRI lookupEdge, Optional<UnorderedPair> unorderedPair) {
 
         /**
          * Copies the fields.
@@ -1031,6 +1112,77 @@ public final class ResourceSchema {
             Objects.requireNonNull(type, "type");
             fields = List.copyOf(fields);
             Objects.requireNonNull(lookupEdge, "lookupEdge");
+            Objects.requireNonNull(unorderedPair, "unorderedPair");
+        }
+
+        /**
+         * A key whose fields are all compared in their order.
+         *
+         * @param type       the resource type carrying the key
+         * @param fields     the fields of the key
+         * @param lookupEdge the edge the engine finds the stored resources to compare over
+         */
+        public UniqueKey(final IRI type, final List<IRI> fields, final IRI lookupEdge) {
+            this(type, fields, lookupEdge, Optional.empty());
+        }
+
+        /**
+         * The other field of the unordered pair, if {@code field} is one of its two.
+         *
+         * @param field a field of the key
+         * @return the partner field, empty for a field outside the pair or a key without one
+         */
+        public Optional<IRI> partnerOf(final IRI field) {
+            return unorderedPair.flatMap(pair -> pair.partnerOf(field));
+        }
+    }
+
+    /**
+     * Two fields of a unique key compared as an unordered pair while a third field of the key holds
+     * only listed values ({@code arkres:unorderedPair}): two resources both meeting that condition,
+     * equal in every other field of the key and equal crosswise in the two, hold the same key.
+     *
+     * @param fields     the two pair fields, sorted by IRI, each an edge whose shapes name a {@code sh:class}
+     * @param whenField  the key field whose values decide whether the pair is unordered
+     * @param whenValues the values under which it is; a resource whose when field holds values and only
+     *                   these meets the condition
+     */
+    public record UnorderedPair(List<IRI> fields, IRI whenField, Set<RDFTerm> whenValues) {
+
+        /**
+         * Copies the collections.
+         */
+        public UnorderedPair {
+            fields = List.copyOf(fields);
+            Objects.requireNonNull(whenField, "whenField");
+            whenValues = Set.copyOf(whenValues);
+        }
+
+        /**
+         * Whether the condition holds for the values a resource holds in the fields of the key.
+         *
+         * @param values the values per key field
+         * @return true if the when field holds values and only listed ones
+         */
+        public boolean holdsFor(final Map<IRI, Set<RDFTerm>> values) {
+            Set<RDFTerm> held = values.getOrDefault(whenField, Set.of());
+            return !held.isEmpty() && whenValues.containsAll(held);
+        }
+
+        /**
+         * The other pair field.
+         *
+         * @param field a field of the key
+         * @return the other of the two, empty for a field that is none of them
+         */
+        public Optional<IRI> partnerOf(final IRI field) {
+            if (fields.get(0).equals(field)) {
+                return Optional.of(fields.get(1));
+            }
+            if (fields.get(1).equals(field)) {
+                return Optional.of(fields.get(0));
+            }
+            return Optional.empty();
         }
     }
 

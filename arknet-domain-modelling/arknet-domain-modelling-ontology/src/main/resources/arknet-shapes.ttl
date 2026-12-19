@@ -147,6 +147,10 @@ shapes:ContextRelationship-relationshipType
 
 arkddd:BoundedContext     a arkres:ResourceType ; arkres:codePrefix "BC-" .
 arkddd:ContextRelationship a arkres:ResourceType ;
-    arkres:uniqueKey [ arkres:keyField arkddd:upstream , arkddd:downstream , arkddd:relationshipType ] .
+    arkres:uniqueKey [ arkres:keyField arkddd:upstream , arkddd:downstream , arkddd:relationshipType ;
+                       arkres:unorderedPair [ arkres:pairField arkddd:upstream , arkddd:downstream ;
+                                              arkres:whenField arkddd:relationshipType ;
+                                              arkres:whenValue arkddd:Partnership , arkddd:SharedKernel ,
+                                                               arkddd:SeparateWays ] ] .
 
 # END OF SHAPES

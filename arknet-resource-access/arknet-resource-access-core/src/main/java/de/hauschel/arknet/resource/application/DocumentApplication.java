@@ -49,6 +49,7 @@ import de.hauschel.arknet.resource.domain.ResourceSchema.OwnedField;
 import de.hauschel.arknet.resource.domain.ResourceSchema.StatusField;
 import de.hauschel.arknet.resource.domain.ResourceSchema.Transition;
 import de.hauschel.arknet.resource.domain.ResourceSchema.UniqueKey;
+import de.hauschel.arknet.resource.domain.ResourceSchema.UnorderedPair;
 import de.hauschel.arknet.resource.domain.SubmitRejectedException;
 import de.hauschel.arknet.resource.domain.SubmittedDocument;
 import de.hauschel.arknet.resource.domain.SubmittedDocument.Activity;
@@ -120,7 +121,10 @@ import de.hauschel.arknet.resource.domain.SubmittedDocument.Update;
  * edges pointing at the target of the key's lookup edge ({@link ResourceBatch#pointingAt}), or one
  * the same document creates or changes. A resource the document deletes holds no key; one without a
  * value in a key field is not compared, and a stored duplicate blocks no write that leaves its key as
- * it is. An end-state shape cannot do this: the gate validates what is written and what it reaches,
+ * it is. A key with an unordered pair ({@link ResourceSchema.UnorderedPair}) compares its two pair
+ * fields in either order while its when field holds only when values: such a resource holds the key
+ * of one holding its pair the other way round, found over the partner of the lookup edge as well, and
+ * swapping its pair leaves its key as it is. An end-state shape cannot do this: the gate validates what is written and what it reaches,
  * and the stored resource a new one duplicates is reached by neither.</p>
  *
  * <p><strong>Codes and children.</strong> A created resource of a type with a code prefix gets the
@@ -876,25 +880,33 @@ final class DocumentApplication {
     /**
      * Records a rejection for every resource the document creates, or whose key fields it changes,
      * that holds the same values in every field of a unique key as another resource of the key's
-     * type after the document. A pair the document writes both of is reported once.
+     * type after the document - in a key with an unordered pair, compared as {@link ComparedKey}. A
+     * pair the document writes both of is reported once.
      */
     private void rejectDuplicateKeys() {
         Set<Set<IRI>> reported = new HashSet<>();
         after.forEach((subject, slice) -> {
             for (UniqueKey key : schema.uniqueKeys(typesOf(slice, subject))) {
                 Map<IRI, Set<RDFTerm>> values = keyValues(slice, subject, key);
-                if (values.isEmpty() || before.containsKey(subject)
-                        && values.equals(keyValues(before.get(subject), subject, key))) {
+                if (values.isEmpty()) {
                     continue;
                 }
-                for (IRI other : keyCandidates(subject, key, values)) {
+                ComparedKey compared = ComparedKey.of(key, values);
+                if (before.containsKey(subject)
+                        && compared.equals(ComparedKey.of(key, keyValues(before.get(subject), subject, key)))) {
+                    continue;
+                }
+                for (IRI other : keyCandidates(subject, key, values, compared.unordered())) {
                     ReadableGraph state = stateAfter(other);
                     boolean sameType = typesOf(state, other).stream()
                             .anyMatch(type -> schema.superclasses(type).contains(key.type()));
-                    if (sameType && values.equals(keyValues(state, other, key)) && reported.add(Set.of(subject, other))) {
+                    Map<IRI, Set<RDFTerm>> otherValues = keyValues(state, other, key);
+                    if (sameType && !otherValues.isEmpty() && compared.equals(ComparedKey.of(key, otherValues))
+                            && reported.add(Set.of(subject, other))) {
                         problems.add(written(subject) + " is not written: " + named(other, state)
                                 + " already holds the same " + key.fields().stream().map(IRI::getIRIString)
                                         .collect(Collectors.joining(", "))
+                                + swapped(key, values, otherValues)
                                 + " (" + ArkresVocabulary.UNIQUE_KEY + " of " + key.type().getIRIString() + "): "
                                 + key.fields().stream().map(field -> sorted(values.get(field)).toString())
                                         .collect(Collectors.joining(", "))
@@ -903,6 +915,23 @@ final class DocumentApplication {
                 }
             }
         });
+    }
+
+    /**
+     * The part of a rejection that says why a resource holding other values in the pair fields holds
+     * the same key: the pair fields swapped, and the when field holding only when values. Empty for a
+     * resource holding the same values in every field.
+     */
+    private static String swapped(final UniqueKey key, final Map<IRI, Set<RDFTerm>> values,
+            final Map<IRI, Set<RDFTerm>> otherValues) {
+        if (values.equals(otherValues)) {
+            return "";
+        }
+        UnorderedPair pair = key.unorderedPair().orElseThrow();
+        return " with " + pair.fields().get(0).getIRIString() + " and " + pair.fields().get(1).getIRIString()
+                + " swapped, which count as the same in either order because " + pair.whenField().getIRIString()
+                + " holds " + sorted(values.get(pair.whenField())) + ", one of " + sorted(pair.whenValues()) + " ("
+                + ArkresVocabulary.UNORDERED_PAIR + ")";
     }
 
     /**
@@ -924,19 +953,53 @@ final class DocumentApplication {
     /**
      * The resources that may hold the same key as {@code subject}: every other resource the document
      * creates or changes, and every stored resource holding an edge over the key's lookup edge to a
-     * resource {@code subject} holds one to.
+     * resource {@code subject} holds one to. When the pair fields of {@code subject} are compared
+     * unordered and the lookup edge is one of them, a stored resource holding an edge over the other
+     * pair field to such a resource as well: it may hold the pair the other way round.
      */
-    private Set<IRI> keyCandidates(final IRI subject, final UniqueKey key, final Map<IRI, Set<RDFTerm>> values) {
+    private Set<IRI> keyCandidates(final IRI subject, final UniqueKey key, final Map<IRI, Set<RDFTerm>> values,
+            final boolean unordered) {
         Set<IRI> candidates = new LinkedHashSet<>(after.keySet());
+        List<IRI> edges = new ArrayList<>(List.of(key.lookupEdge()));
+        if (unordered) {
+            key.partnerOf(key.lookupEdge()).ifPresent(edges::add);
+        }
         values.get(key.lookupEdge()).stream().filter(IRI.class::isInstance).map(IRI.class::cast)
-                .forEach(target -> batch.pointingAt(target).stream(null, key.lookupEdge(), target)
-                        .map(Triple::getSubject)
-                        .filter(IRI.class::isInstance)
-                        .map(IRI.class::cast)
-                        .filter(holder -> resourceOf(holder).equals(holder))
-                        .forEach(candidates::add));
+                .forEach(target -> {
+                    ReadableGraph pointing = batch.pointingAt(target);
+                    edges.forEach(edge -> pointing.stream(null, edge, target)
+                            .map(Triple::getSubject)
+                            .filter(IRI.class::isInstance)
+                            .map(IRI.class::cast)
+                            .filter(holder -> resourceOf(holder).equals(holder))
+                            .forEach(candidates::add));
+                });
         candidates.remove(subject);
         return candidates;
+    }
+
+    /**
+     * The values of a unique key as two resources are compared: every field in its order, except that
+     * the two fields of an unordered pair become one unordered pair of value sets when the condition
+     * of the pair holds. Two resources hold the same key exactly when their compared keys are equal;
+     * swapping the pair fields of a resource meeting the condition leaves its compared key as it is.
+     *
+     * @param ordered   the values of the fields compared in their order
+     * @param unordered whether the pair fields are compared unordered
+     * @param pair      the value sets of the two pair fields, empty when they are compared in order
+     */
+    private record ComparedKey(Map<IRI, Set<RDFTerm>> ordered, boolean unordered, Set<Set<RDFTerm>> pair) {
+
+        static ComparedKey of(final UniqueKey key, final Map<IRI, Set<RDFTerm>> values) {
+            Optional<UnorderedPair> pair = key.unorderedPair().filter(unordered -> unordered.holdsFor(values));
+            if (pair.isEmpty()) {
+                return new ComparedKey(Map.copyOf(values), false, Set.of());
+            }
+            Map<IRI, Set<RDFTerm>> ordered = new HashMap<>(values);
+            pair.get().fields().forEach(ordered::remove);
+            return new ComparedKey(Map.copyOf(ordered), true, Set.copyOf(pair.get().fields().stream()
+                    .map(field -> values.getOrDefault(field, Set.of())).toList()));
+        }
     }
 
     /** Names a resource the document writes: its code if it has one, and its IRI. */

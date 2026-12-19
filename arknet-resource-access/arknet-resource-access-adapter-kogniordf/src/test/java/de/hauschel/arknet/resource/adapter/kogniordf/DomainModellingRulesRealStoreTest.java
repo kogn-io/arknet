@@ -360,6 +360,131 @@ class DomainModellingRulesRealStoreTest {
         assertEquals(1, StoreReads.history(reader, PROJECT, conformist).size());
     }
 
+    /**
+     * A Partnership, a Shared Kernel and Separate Ways relate two contexts without a direction
+     * ({@code arkres:unorderedPair} on the key): one that connects the contexts of a recorded one of
+     * the same type in reverse is the same relationship, rejected naming the recorded one.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"Partnership", "SharedKernel", "SeparateWays"})
+    void aSymmetricRelationshipInReverseOfARecordedOneOfTheSameTypeIsRejectedNamingIt(final String type) {
+        // given
+        String upstream = storedContext("Ordering", "BC-1");
+        String downstream = storedContext("Billing", "BC-2");
+        String first = relationshipIri(submit.submit(PROJECT, relationship(upstream, downstream, type)));
+
+        // when
+        SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class,
+                () -> submit.submit(PROJECT, relationship(downstream, upstream, type)));
+
+        // then
+        assertMessage(rejected, first + " already holds the same " + DDD + "downstream, " + DDD
+                + "relationshipType, " + DDD + "upstream with " + DDD + "downstream and " + DDD + "upstream swapped");
+        assertMessage(rejected, "because " + DDD + "relationshipType holds [" + DDD + type + "]");
+        assertEquals(List.of(first), relationshipsFrom(upstream));
+        assertEquals(List.of(), relationshipsFrom(downstream));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"CustomerSupplier", "Conformist", "AnticorruptionLayer", "OpenHostService",
+            "PublishedLanguage"})
+    void anAsymmetricRelationshipInReverseOfARecordedOneOfTheSameTypeIsAccepted(final String type) {
+        // given
+        String upstream = storedContext("Ordering", "BC-1");
+        String downstream = storedContext("Billing", "BC-2");
+        submit.submit(PROJECT, relationship(upstream, downstream, type));
+
+        // when
+        SubmitResult reverse = submit.submit(PROJECT, relationship(downstream, upstream, type));
+
+        // then
+        assertEquals(List.of(relationshipIri(reverse)), relationshipsFrom(downstream));
+    }
+
+    @Test
+    void theSameTwoContextsRelatedByDifferentTypesInEitherDirectionAreAccepted() {
+        // given
+        String upstream = storedContext("Ordering", "BC-1");
+        String downstream = storedContext("Billing", "BC-2");
+        submit.submit(PROJECT, relationship(upstream, downstream, "Partnership"));
+
+        // when / then
+        assertDoesNotThrow(() -> submit.submit(PROJECT, relationship(downstream, upstream, "SharedKernel")));
+        assertDoesNotThrow(() -> submit.submit(PROJECT, relationship(upstream, downstream, "SeparateWays")));
+    }
+
+    @Test
+    void changingTheUpstreamOfASharedKernelSoItMirrorsAnotherIsRejectedNamingIt() {
+        // given
+        String ordering = storedContext("Ordering", "BC-1");
+        String billing = storedContext("Billing", "BC-2");
+        String shipping = storedContext("Shipping", "BC-3");
+        String recorded = relationshipIri(submit.submit(PROJECT, relationship(ordering, billing, "SharedKernel")));
+        String changed = relationshipIri(submit.submit(PROJECT, relationship(shipping, ordering, "SharedKernel")));
+
+        // when
+        SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class, () -> submit.submit(PROJECT,
+                PREFIXES + "[] a arkres:Update ; arkres:object <" + changed + "> ;"
+                        + " arkres:set [ arkddd:upstream <" + billing + "> ] .\n"));
+
+        // then
+        assertMessage(rejected, changed + " is not written: " + recorded + " already holds the same");
+        assertEquals(1, StoreReads.history(reader, PROJECT, changed).size());
+    }
+
+    @Test
+    void changingAnAsymmetricTypeToASymmetricOneWhoseMirrorIsRecordedIsRejectedNamingIt() {
+        // given
+        String upstream = storedContext("Ordering", "BC-1");
+        String downstream = storedContext("Billing", "BC-2");
+        String partnership = relationshipIri(submit.submit(PROJECT, relationship(upstream, downstream, "Partnership")));
+        String conformist = relationshipIri(submit.submit(PROJECT, relationship(downstream, upstream, "Conformist")));
+
+        // when
+        SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class, () -> submit.submit(PROJECT,
+                PREFIXES + "[] a arkres:Update ; arkres:object <" + conformist + "> ;"
+                        + " arkres:set [ arkddd:relationshipType arkddd:Partnership ] .\n"));
+
+        // then
+        assertMessage(rejected, conformist + " is not written: " + partnership + " already holds the same");
+        assertEquals(1, StoreReads.history(reader, PROJECT, conformist).size());
+    }
+
+    @Test
+    void twoMirroredSeparateWaysInOneDocumentAreRejected() {
+        // given
+        String upstream = storedContext("Ordering", "BC-1");
+        String downstream = storedContext("Billing", "BC-2");
+        String create = "[] a arkres:Create ; arkres:object _:%1$s .\n_:%1$s a arkddd:ContextRelationship ;"
+                + " arkddd:upstream <%2$s> ; arkddd:downstream <%3$s> ; arkddd:relationshipType arkddd:SeparateWays .\n";
+
+        // when
+        SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class, () -> submit.submit(PROJECT,
+                PREFIXES + create.formatted("a", upstream, downstream) + create.formatted("b", downstream, upstream)));
+
+        // then
+        assertMessage(rejected, "https://w3id.org/arknet/resource#uniqueKey");
+        assertMessage(rejected, DDD + "downstream and " + DDD + "upstream swapped");
+        assertEquals(List.of(), relationshipsFrom(upstream));
+        assertEquals(List.of(), relationshipsFrom(downstream));
+    }
+
+    @Test
+    void swappingUpstreamAndDownstreamOfAPartnershipIsAccepted() {
+        // given
+        String upstream = storedContext("Ordering", "BC-1");
+        String downstream = storedContext("Billing", "BC-2");
+        String partnership = relationshipIri(submit.submit(PROJECT, relationship(upstream, downstream, "Partnership")));
+
+        // when
+        submit.submit(PROJECT, PREFIXES + "[] a arkres:Update ; arkres:object <" + partnership + "> ;"
+                + " arkres:set [ arkddd:upstream <" + downstream + "> ; arkddd:downstream <" + upstream + "> ] .\n");
+
+        // then
+        assertEquals(List.of(partnership), relationshipsFrom(downstream));
+        assertEquals(List.of(), relationshipsFrom(upstream));
+    }
+
     private String storedContext(final String name, final String code) {
         return iriOf(submit.submit(PROJECT, PREFIXES + "[] a arkres:Create ; arkres:object _:bc .\n"
                 + "_:bc a arkddd:BoundedContext ; arknet:name \"" + name + "\"@en ;"
