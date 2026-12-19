@@ -136,6 +136,42 @@ class DomainModellingRulesRealStoreTest {
                 + " skos:definition \"Kept.\"@en , \"Gehalten.\"@de .\n"));
     }
 
+    @Test
+    void aTermMapsToSeveralConceptsOfAnExternalVocabularyThatAreNoResourcesOfTheStore() {
+        // given
+        String term = iriOf(submit.submit(PROJECT, PREFIXES + "[] a arkres:Create ; arkres:object _:t .\n"
+                + "_:t a skos:Concept ; skos:prefLabel \"Order\"@en ; skos:definition \"A request to buy.\"@en ;"
+                + " skos:exactMatch <https://vocab.example.org/commerce#Order> ;"
+                + " skos:closeMatch <https://vocab.example.org/commerce#PurchaseOrder> .\n"), "TERM-1");
+
+        // when
+        assertDoesNotThrow(() -> submit.submit(PROJECT, PREFIXES + "[] a arkres:AddTo ; arkres:object <" + term
+                + "> ; arkres:field skos:closeMatch ; arkres:value <https://other.example.org/ns/Bestellung> .\n"));
+
+        // then
+        assertEquals(2, StoreReads.history(reader, PROJECT, term).size());
+    }
+
+    static Stream<Arguments> mappingsThatAreNoIri() {
+        return Stream.of(Arguments.of("skos:exactMatch \"https://vocab.example.org/commerce#Order\"",
+                        SKOS + "exactMatch"),
+                Arguments.of("skos:closeMatch [ ]", SKOS + "closeMatch"));
+    }
+
+    @ParameterizedTest
+    @MethodSource("mappingsThatAreNoIri")
+    void aMappingToAnExternalVocabularyThatIsNoIriIsRejected(final String mapping, final String path) {
+        // when
+        SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class, () -> submit.submit(PROJECT,
+                PREFIXES + "[] a arkres:Create ; arkres:object _:t .\n_:t a skos:Concept ;"
+                        + " skos:prefLabel \"Order\"@en ; skos:definition \"A request to buy.\"@en ; " + mapping
+                        + " .\n"));
+
+        // then
+        assertRejectedOn(rejected, path);
+        assertEquals(List.of(), reader.findByIdentifier(PROJECT, "TERM-1"));
+    }
+
     static Stream<Arguments> selfReferences() {
         return Stream.of(Arguments.of("skos:broader", "its own broader term"),
                 Arguments.of("skos:related", "related to itself"));

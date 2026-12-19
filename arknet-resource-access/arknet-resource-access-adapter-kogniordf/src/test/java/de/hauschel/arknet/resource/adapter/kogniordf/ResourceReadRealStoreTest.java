@@ -11,6 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
@@ -205,6 +206,32 @@ class ResourceReadRealStoreTest {
         // then
         assertEquals(1, adrs.size());
         assertEquals(1, hits);
+    }
+
+    @Test
+    void aTermShowsItsMappingsToAnExternalVocabularyAsFieldsWithTheExternalIri() {
+        // given
+        String skos = "http://www.w3.org/2004/02/skos/core#";
+        String exact = "https://vocab.example.org/commerce#Order";
+        String close = "https://vocab.example.org/commerce/PurchaseOrder";
+        submit.submit(SubmitRealStoreTest.PROJECT, "[] a arkres:Create ; arkres:object _:t .\n"
+                + "_:t a skos:Concept ; skos:prefLabel \"Order\"@en ; skos:definition \"A request to buy.\"@en ;"
+                + " skos:exactMatch <" + exact + "> ; skos:closeMatch <" + close + "> .\n");
+
+        // when
+        RenderedResource term = found("TERM-1");
+
+        // then
+        for (Map.Entry<String, String> mapping : Map.of(skos + "exactMatch", exact, skos + "closeMatch", close)
+                .entrySet()) {
+            RenderedValue.Reference target = assertInstanceOf(RenderedValue.Reference.class,
+                    values(term.fields(), mapping.getKey()).get(0));
+            assertEquals(mapping.getValue(), target.iri());
+            assertEquals(mapping.getValue(), target.handle());
+            assertEquals(mapping.getValue(), target.label());
+        }
+        assertTrue(term.otherStatements().stream().noneMatch(field -> field.iri().startsWith(skos)),
+                term.otherStatements().toString());
     }
 
     @Test
