@@ -207,6 +207,40 @@ class SubmitLostUpdateRealStoreConcurrencyTest {
         assertEquals(2, outcome.runs(), "the lost commit runs the document once more");
     }
 
+    /**
+     * The mirrored case of the race above: the racer links the two contexts of the winner's
+     * Partnership in reverse, which the key counts as the same relationship
+     * ({@code arkres:unorderedPair}). The racer pauses after it read the edges pointing at its own
+     * downstream context - the winner's upstream - while the winner commits; it loses its commit,
+     * runs once more, finds the winner's relationship over the partner edge and is rejected naming it.
+     */
+    @Test
+    void aPartnershipMirroredByTwoRacersLeavesOneRelationshipAndRejectsTheRacer() throws Exception {
+        // given
+        String upstream = race.created(boundedContext("Ordering"));
+        String downstream = race.created(boundedContext("Billing"));
+
+        // when
+        SubmitRace.Outcome outcome = race.race(PausingBatch.Read.EDGES, upstream,
+                relationship(downstream, upstream), relationship(upstream, downstream));
+
+        // then
+        ExecutionException failure = assertThrows(ExecutionException.class, outcome::racerResult);
+        assertInstanceOf(SubmitRejectedException.class, failure.getCause());
+        String winner = outcome.winner().changes().get(0).iri();
+        assertTrue(failure.getCause().getMessage().contains(winner + " already holds the same"),
+                failure.getCause().getMessage());
+        Set<String> relationships = new TreeSet<>();
+        for (Triple triple : StoreReads.incoming(race.reader(), SubmitRealStoreTest.PROJECT, upstream)) {
+            if (triple.predicate().equals(ArkdddVocabulary.UPSTREAM)
+                    || triple.predicate().equals(ArkdddVocabulary.DOWNSTREAM)) {
+                relationships.add(triple.subject());
+            }
+        }
+        assertEquals(Set.of(winner), relationships);
+        assertEquals(2, outcome.runs(), "the lost commit runs the document once more");
+    }
+
     private static Document actor(final String name) {
         return document().create(Node.typed(ArkactVocabulary.HUMAN_ACTOR_TYPE)
                 .with(ArknetVocabulary.NAME, text(name, EN)));

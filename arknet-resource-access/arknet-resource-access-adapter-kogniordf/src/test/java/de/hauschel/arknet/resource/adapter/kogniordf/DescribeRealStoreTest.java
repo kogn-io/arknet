@@ -42,6 +42,7 @@ import de.hauschel.arknet.resource.application.port.in.ResourceTypeDescription;
 import de.hauschel.arknet.resource.application.port.in.StatusRules;
 import de.hauschel.arknet.resource.application.port.in.SubmitResult;
 import de.hauschel.arknet.resource.application.port.in.SubmittedChange;
+import de.hauschel.arknet.resource.application.port.in.UniqueKeyDescription;
 import de.hauschel.arknet.resource.domain.SubmitRejectedException;
 
 /**
@@ -221,8 +222,12 @@ class DescribeRealStoreTest {
     }
 
     @Test
-    void aContextRelationshipIsDescribedWithItsUniqueKeyAndABoundedContextWithout() {
-        assertEquals(List.of(List.of("arkddd:downstream", "arkddd:relationshipType", "arkddd:upstream")),
+    void aContextRelationshipIsDescribedWithItsUniqueKeyAndItsUnorderedPairAndABoundedContextWithout() {
+        assertEquals(List.of(new UniqueKeyDescription(
+                List.of("arkddd:downstream", "arkddd:relationshipType", "arkddd:upstream"),
+                Optional.of(new UniqueKeyDescription.UnorderedPair(List.of("arkddd:downstream", "arkddd:upstream"),
+                        "arkddd:relationshipType",
+                        List.of("arkddd:Partnership", "arkddd:SeparateWays", "arkddd:SharedKernel"))))),
                 DESCRIBER.describe("arkddd:ContextRelationship", "en").uniqueKeys());
         assertEquals(List.of(), DESCRIBER.describe("arkddd:BoundedContext", "en").uniqueKeys());
     }

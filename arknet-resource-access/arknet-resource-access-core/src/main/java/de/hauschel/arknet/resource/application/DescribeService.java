@@ -42,10 +42,12 @@ import de.hauschel.arknet.resource.application.port.in.ResourceCatalog.Vocabular
 import de.hauschel.arknet.resource.application.port.in.ResourceTypeDescription;
 import de.hauschel.arknet.resource.application.port.in.ResourceTypeSummary;
 import de.hauschel.arknet.resource.application.port.in.StatusRules;
+import de.hauschel.arknet.resource.application.port.in.UniqueKeyDescription;
 import de.hauschel.arknet.resource.domain.ArkresVocabulary;
 import de.hauschel.arknet.resource.domain.PrefixBindings;
 import de.hauschel.arknet.resource.domain.ResourceSchema;
 import de.hauschel.arknet.resource.domain.ResourceSchema.OwnedField;
+import de.hauschel.arknet.resource.domain.ResourceSchema.UniqueKey;
 
 /**
  * Describes resource types from the shapes and the ontology alone (ADR-59, ADR-69).
@@ -103,7 +105,9 @@ public final class DescribeService implements DescribeResourceType {
             ArkresVocabulary.GROUP_FIELD, ArkresVocabulary.EDITABLE_IN, ArkresVocabulary.IMMUTABLE,
             ArkresVocabulary.DEFAULT_CLASS, ArkresVocabulary.DEFAULT, ArkresVocabulary.DEFAULT_FIELD,
             ArkresVocabulary.DEFAULT_VALUE, ArkresVocabulary.TODAY, ArkresVocabulary.UNIQUE_KEY_CLASS,
-            ArkresVocabulary.UNIQUE_KEY, ArkresVocabulary.KEY_FIELD);
+            ArkresVocabulary.UNIQUE_KEY, ArkresVocabulary.KEY_FIELD, ArkresVocabulary.UNORDERED_PAIR_CLASS,
+            ArkresVocabulary.UNORDERED_PAIR, ArkresVocabulary.PAIR_FIELD, ArkresVocabulary.WHEN_FIELD,
+            ArkresVocabulary.WHEN_VALUE);
     private static final String EXAMPLE_TEXT = "Example text";
     private static final String EXAMPLE_STRING = "example";
     private static final String DEFAULT_LANGUAGE = "en";
@@ -174,19 +178,37 @@ public final class DescribeService implements DescribeResourceType {
         List<FieldDescription> fields = fields(iri, locale);
         Optional<StatusRules> status = status(iri, locale);
         List<String> rules = rules(iri, locale);
-        List<List<String>> uniqueKeys = schema.uniqueKeys(Set.of(iri)).stream()
-                .map(key -> key.fields().stream().map(field -> prefixes.abbreviate(field.getIRIString())).toList())
+        List<UniqueKeyDescription> uniqueKeys = schema.uniqueKeys(Set.of(iri)).stream()
+                .map(this::uniqueKey)
                 .toList();
         String example = example(iri, locale);
         List<ChangeExample> changeExamples = changeExamples(iri, fields, locale);
         String rendered = Stream.of(Stream.of(summary.name(), summary.comment(), example),
                 changeExamples.stream().map(ChangeExample::document), rules.stream(),
-                uniqueKeys.stream().flatMap(List::stream),
+                uniqueKeys.stream().flatMap(DescribeService::names),
                 fields.stream().flatMap(DescribeService::names), status.stream().flatMap(DescribeService::names))
                 .flatMap(names -> names)
                 .collect(Collectors.joining("\n"));
         return new ResourceTypeDescription(summary, fields, status, rules, uniqueKeys, example, changeExamples,
                 prefixes.usedIn(rendered).declarations());
+    }
+
+    private UniqueKeyDescription uniqueKey(final UniqueKey key) {
+        return new UniqueKeyDescription(key.fields().stream().map(this::abbreviate).toList(),
+                key.unorderedPair().map(pair -> new UniqueKeyDescription.UnorderedPair(
+                        pair.fields().stream().map(this::abbreviate).toList(), abbreviate(pair.whenField()),
+                        pair.whenValues().stream().map(value -> value instanceof IRI named ? abbreviate(named)
+                                : value.toString()).sorted().toList())));
+    }
+
+    private String abbreviate(final IRI iri) {
+        return prefixes.abbreviate(iri.getIRIString());
+    }
+
+    private static Stream<String> names(final UniqueKeyDescription key) {
+        return Stream.concat(key.fields().stream(), key.unorderedPair().stream()
+                .flatMap(pair -> Stream.of(Stream.of(pair.whenField()), pair.pairFields().stream(),
+                        pair.whenValues().stream()).flatMap(names -> names)));
     }
 
     private static Stream<String> names(final StatusRules status) {

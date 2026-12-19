@@ -86,6 +86,11 @@ class ResourceVocabularyMatchesOntologyTest {
                 ArkresVocabulary.UNIQUE_KEY_CLASS,
                 ArkresVocabulary.UNIQUE_KEY,
                 ArkresVocabulary.KEY_FIELD,
+                ArkresVocabulary.UNORDERED_PAIR_CLASS,
+                ArkresVocabulary.UNORDERED_PAIR,
+                ArkresVocabulary.PAIR_FIELD,
+                ArkresVocabulary.WHEN_FIELD,
+                ArkresVocabulary.WHEN_VALUE,
                 ArkresVocabulary.INVERSE_LABEL), declared,
                 "arknet-resource.ttl and ArkresVocabulary must describe the same vocabulary");
     }

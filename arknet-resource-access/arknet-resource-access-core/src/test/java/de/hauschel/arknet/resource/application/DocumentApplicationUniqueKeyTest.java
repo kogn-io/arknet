@@ -32,9 +32,11 @@ import de.hauschel.arknet.resource.domain.SubmittedDocument;
 /**
  * The unique keys of the engine, driven by rule data alone: a resource the document creates, or whose
  * key fields it changes, is rejected when another resource of the key's type holds the same values
- * in every key field after the document - stored or written by the same document. Fixture shapes, no
- * namespace of a bounded context; the shipped key of the context relationship is pinned by
- * {@code DomainModellingRulesRealStoreTest}.
+ * in every key field after the document - stored or written by the same document. The fixture key
+ * compares {@code from} and {@code to} as an unordered pair while {@code kind} is {@code Strong}
+ * ({@code arkres:unorderedPair}): a link of that kind holds the key of a link from its target to its
+ * source as well, a {@code Weak} one does not. Fixture shapes, no namespace of a bounded context; the
+ * shipped key of the context relationship is pinned by {@code DomainModellingRulesRealStoreTest}.
  */
 class DocumentApplicationUniqueKeyTest {
 
@@ -189,6 +191,121 @@ class DocumentApplicationUniqueKeyTest {
     }
 
     @Test
+    void aCreateMirroringAStoredResourceWhoseKindMakesThePairUnorderedIsRejectedNamingIt() {
+        // given
+        IRI stored = storedLink("L-1", first, second, STRONG);
+        link(second, first, STRONG);
+
+        // when
+        SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class, this::apply);
+
+        // then
+        assertTrue(rejected.getMessage().contains("L-1 " + stored.getIRIString() + " already holds the same "
+                + FROM.getIRIString() + ", " + KIND.getIRIString() + ", " + TO.getIRIString()
+                + " with " + FROM.getIRIString() + " and " + TO.getIRIString() + " swapped, which count as the same"
+                + " in either order because " + KIND.getIRIString() + " holds " + List.of(STRONG)
+                + ", one of " + List.of(STRONG)), rejected.getMessage());
+        assertTrue(batch.created.isEmpty());
+    }
+
+    @Test
+    void aCreateMirroringAStoredResourceWhoseKindKeepsThePairOrderedIsAccepted() {
+        // given
+        storedLink("L-1", first, second, WEAK);
+        link(second, first, WEAK);
+
+        // when / then
+        assertDoesNotThrow(this::apply);
+        assertEquals(1, batch.created.size());
+    }
+
+    @Test
+    void aCreateMirroringAStoredResourceOfAnotherKindIsAccepted() {
+        // given
+        storedLink("L-1", first, second, STRONG);
+        link(second, first, WEAK);
+
+        // when / then
+        assertDoesNotThrow(this::apply);
+    }
+
+    @Test
+    void anUpdateChangingAPairFieldSoTheResourceMirrorsAnotherIsRejectedNamingIt() {
+        // given
+        storedLink("L-1", first, second, STRONG);
+        IRI changed = storedLink("L-2", second, third, STRONG);
+        BlankNode values = update(changed);
+        document.add(values, TO, first);
+
+        // when
+        SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class, this::apply);
+
+        // then
+        assertTrue(rejected.getMessage().startsWith("L-2 " + changed.getIRIString() + " is not written: L-1 "),
+                rejected.getMessage());
+        assertTrue(rejected.getMessage().contains(" swapped"), rejected.getMessage());
+        assertTrue(batch.updated.isEmpty());
+    }
+
+    @Test
+    void anUpdateChangingTheKindSoThePairTurnsUnorderedAndMirrorsAnotherIsRejected() {
+        // given
+        storedLink("L-1", first, second, STRONG);
+        IRI changed = storedLink("L-2", second, first, WEAK);
+        BlankNode values = update(changed);
+        document.add(values, KIND, STRONG);
+
+        // when
+        SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class, this::apply);
+
+        // then
+        assertTrue(rejected.getMessage().startsWith("L-2 " + changed.getIRIString() + " is not written: L-1 "),
+                rejected.getMessage());
+        assertTrue(batch.updated.isEmpty());
+    }
+
+    @Test
+    void twoCreatesMirroringEachOtherInOneDocumentAreRejectedOnce() {
+        // given
+        link(first, second, STRONG);
+        link(second, first, STRONG);
+
+        // when
+        SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class, this::apply);
+
+        // then
+        assertEquals(1, occurrences(rejected.getMessage(), " already holds the same "), rejected.getMessage());
+        assertTrue(batch.created.isEmpty());
+    }
+
+    @Test
+    void anUpdateLeavingTheKeyOfAStoredMirroredPairAsItIsIsAccepted() {
+        // given
+        storedLink("L-1", first, second, STRONG);
+        IRI mirror = storedLink("L-2", second, first, STRONG);
+        BlankNode values = update(mirror);
+        document.add(values, NOTE, RDF_FACTORY.createLiteral("kept apart on purpose"));
+
+        // when / then
+        assertDoesNotThrow(this::apply);
+        assertTrue(batch.updated.containsKey(mirror));
+    }
+
+    @Test
+    void swappingThePairOfAResourceWhoseKindMakesItUnorderedLeavesItsKeyAndIsAccepted() {
+        // given
+        storedLink("L-1", first, second, STRONG);
+        IRI mirror = storedLink("L-2", second, first, STRONG);
+        BlankNode values = update(mirror);
+        document.add(values, FROM, first);
+        document.add(values, TO, second);
+
+        // when / then
+        assertDoesNotThrow(this::apply);
+        assertTrue(batch.updated.containsKey(mirror));
+    }
+
+    @Test
     void aResourceWithoutAValueInAKeyFieldIsNotCompared() {
         // given
         IRI stored = storedLink("L-1", first, second, STRONG);
@@ -274,6 +391,12 @@ class DocumentApplicationUniqueKeyTest {
         for (IRI field : List.of(FROM, TO, KIND)) {
             shapes.add(key, arkres(ArkresVocabulary.KEY_FIELD), field);
         }
+        BlankNode pair = RDF_FACTORY.createBlankNode();
+        shapes.add(key, arkres(ArkresVocabulary.UNORDERED_PAIR), pair);
+        shapes.add(pair, arkres(ArkresVocabulary.PAIR_FIELD), FROM);
+        shapes.add(pair, arkres(ArkresVocabulary.PAIR_FIELD), TO);
+        shapes.add(pair, arkres(ArkresVocabulary.WHEN_FIELD), KIND);
+        shapes.add(pair, arkres(ArkresVocabulary.WHEN_VALUE), STRONG);
         IRI nodeShape = RDF_FACTORY.createIRI(SHAPES + "Node");
         shapes.add(nodeShape, shacl("targetClass"), NODE);
         for (IRI type : List.of(LINK, WIRE)) {
