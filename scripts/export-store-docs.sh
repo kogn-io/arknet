@@ -5,7 +5,7 @@
 #
 # GENERATED, never hand-edited, never a merge basis -- the store stays the
 # only source of truth. Run manually, on demand, after writing to arknet's
-# own store data (adr_*/req_*/uc_*/term_*/bc_*/constraint_*/actor_*).
+# own store data (any `submit`).
 #
 # Usage: scripts/export-store-docs.sh <trig-source-path> [project-anchor]
 #   <trig-source-path>  the path the arknet MCP tool `project_export`

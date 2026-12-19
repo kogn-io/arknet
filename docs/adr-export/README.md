@@ -10,8 +10,9 @@ daemon ([issue #415](https://github.com/kogn-io/arknet/issues/415)).
   decisions are written -- see [CONTRIBUTING.md](../../CONTRIBUTING.md). Never
   hand-edit these files, and never use them as a merge base -- a text merge on
   a `.trig` file can be syntactically valid and semantically wrong.
-- **`arknet.trig`** -- a full backup dump of this project's store (all six
-  bounded contexts, plus the provenance trail), produced by the `arknet` MCP
+- **`arknet.trig`** -- a full backup dump of this project's store (every model
+  resource with its version history, the retained business codes and the
+  record of applied schema migrations), produced by the `arknet` MCP
   tool `project_export` (`projectOnly=true`). Its `project-identity` graph is
   stripped before it lands here: that graph carries the local, machine-specific
   anchor value (e.g. a filesystem path) of whoever ran the export, which has
@@ -32,8 +33,10 @@ data loaded (see the root `README.md`).
 
 1. Call the `project_export` MCP tool with `projectOnly=true`; note the
    `.trig` path it reports.
-2. `scripts/export-store-docs.sh <that-path>` -- copies the filtered dump and
-   fetches the report into this directory.
+2. `scripts/export-store-docs.sh <that-path> [project-anchor]` -- copies the
+   filtered dump and fetches the report into this directory. The anchor
+   defaults to the checkout's root; pass the registered anchor when running
+   from a worktree.
 3. Review the diff (see below) and commit if it reflects real changes.
 
 Empirically the store's own graphs are byte-identical across repeated exports
