@@ -62,6 +62,13 @@ class ResourceAccessMcpToolsTest {
             List.of(), false, false, false, List.of(), Optional.of(new OwnedChildren("Part", "m:position",
                     List.of(POSITION))));
 
+    private static final FieldDescription MATCH = new FieldDescription("https://example.org/m#match", "m:match",
+            "Match", "", Kind.REFERENCE, Presence.OPTIONAL, Optional.empty(), Optional.empty(), List.of(), List.of(),
+            false, false, false, List.of(), Optional.empty());
+    private static final FieldDescription RELATED = new FieldDescription("https://example.org/m#related",
+            "m:related", "Related", "", Kind.REFERENCE, Presence.OPTIONAL, Optional.empty(), Optional.empty(),
+            List.of("m:Thing"), List.of(), false, false, false, List.of(), Optional.empty());
+
     private final List<String> requestedLocales = new ArrayList<>();
     private final List<String> resolvedAnchors = new ArrayList<>();
     private final List<String> submitted = new ArrayList<>();
@@ -78,7 +85,7 @@ class ResourceAccessMcpToolsTest {
         @Override
         public ResourceTypeDescription describe(final String type, final String displayLocale) {
             requestedLocales.add(displayLocale);
-            return new ResourceTypeDescription(TYPE, List.of(TITLE, KIND, PARTS), Optional.of(STATUS),
+            return new ResourceTypeDescription(TYPE, List.of(TITLE, KIND, PARTS, MATCH, RELATED), Optional.of(STATUS),
                     List.of("Spans two fields."), List.of(new UniqueKeyDescription(List.of("m:from", "m:to"),
                             Optional.empty()), new UniqueKeyDescription(List.of("m:from", "m:kind", "m:to"),
                             Optional.of(new UniqueKeyDescription.UnorderedPair(List.of("m:from", "m:to"), "m:kind",
@@ -166,6 +173,17 @@ class ResourceAccessMcpToolsTest {
                 + "Frozen outside m:Draft: m:title - each keeps its values and takes values only in a language"
                 + " none of these fields carries yet; an owned field keeps every child, takes new children after"
                 + " the last, and a kept child takes text only in a language new to it\n"), answer);
+    }
+
+    @Test
+    void describeNamesAnEdgeWithoutValueClassNeutrallyAndAnEdgeWithOneByItsClass() {
+        // when
+        String answer = tools.describe(null, "m:Thing", "en", null);
+
+        // then
+        assertTrue(answer.contains("- m:match (Match): optional, edge to an IRI, any number of values\n"), answer);
+        assertTrue(answer.contains("- m:related (Related): optional, edge to m:Thing, any number of values\n"), answer);
+        assertFalse(answer.contains("resource IRI"), answer);
     }
 
     @Test
