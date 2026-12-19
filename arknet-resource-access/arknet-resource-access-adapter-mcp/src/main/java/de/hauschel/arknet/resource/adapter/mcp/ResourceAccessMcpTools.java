@@ -293,7 +293,7 @@ public final class ResourceAccessMcpTools {
             case TEXT -> "text with a language tag";
             case VALUE -> "literal" + field.datatype().map(datatype -> " of " + datatype).orElse("");
             case CHOICE -> "one of " + String.join(", ", field.allowedValues());
-            case REFERENCE -> "edge to " + (field.valueTypes().isEmpty() ? "a resource IRI"
+            case REFERENCE -> "edge to " + (field.valueTypes().isEmpty() ? "an IRI"
                     : String.join(" or ", field.valueTypes()));
             case CHILDREN -> "owned children of " + String.join(", ", field.valueTypes());
         };
