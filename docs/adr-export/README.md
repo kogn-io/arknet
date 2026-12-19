@@ -24,7 +24,8 @@ daemon ([issue #415](https://github.com/kogn-io/arknet/issues/415)).
   this file years from now know which vocabulary it was written against.
 - **`report.html`** -- the same self-contained HTML report `store_overview`
   produces, fetched via the daemon's `GET /report` endpoint. Already free of
-  the `project-identity` graph on its own (`StoreReader.HIDDEN_GRAPHS`).
+  the `project-identity` graph on its own: every model read names the content
+  graph alone (see `InfrastructureGraphs`).
 
 ## Regenerating
 
