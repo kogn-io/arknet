@@ -150,6 +150,47 @@ class DomainModellingRulesRealStoreTest {
 
         // then
         assertEquals(2, StoreReads.history(reader, PROJECT, term).size());
+        assertEquals(List.of("https://vocab.example.org/commerce#Order"), mappings(term, "exactMatch"));
+        assertEquals(List.of("https://other.example.org/ns/Bestellung", "https://vocab.example.org/commerce#PurchaseOrder"),
+                mappings(term, "closeMatch"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"exactMatch", "closeMatch"})
+    void aMappingToAResourceOfAnArknetStoreIsRejectedByCodeAndByFullIri(final String field) {
+        // given
+        String term = storedTerm("Order");
+
+        // when
+        SubmitRejectedException byCode = assertThrows(SubmitRejectedException.class, () -> submit.submit(PROJECT,
+                PREFIXES + "[] a arkres:Create ; arkres:object _:t .\n_:t a skos:Concept ;"
+                        + " skos:prefLabel \"Purchase\"@en ; skos:definition \"A request to buy.\"@en ; skos:" + field
+                        + " <TERM-1> .\n"));
+        SubmitRejectedException byIri = assertThrows(SubmitRejectedException.class, () -> submit.submit(PROJECT,
+                PREFIXES + "[] a arkres:Create ; arkres:object _:t .\n_:t a skos:Concept ;"
+                        + " skos:prefLabel \"Purchase\"@en ; skos:definition \"A request to buy.\"@en ; skos:" + field
+                        + " <https://w3id.org/arknet/id/0b6c1b70-4a39-4f0e-9d1a-5a7c3e1f2d11> .\n"));
+
+        // then
+        assertRejectedOn(byCode, SKOS + field);
+        assertRejectedOn(byIri, SKOS + field);
+        assertEquals(List.of(), reader.findByIdentifier(PROJECT, "TERM-2"));
+        assertEquals(1, StoreReads.history(reader, PROJECT, term).size());
+    }
+
+    @Test
+    void aMappingToAClassOfAnArknetOntologyIsAccepted() {
+        assertDoesNotThrow(() -> submit.submit(PROJECT, PREFIXES + "[] a arkres:Create ; arkres:object _:t .\n"
+                + "_:t a skos:Concept ; skos:prefLabel \"Bounded Context\"@en ; skos:definition \"A boundary.\"@en ;"
+                + " skos:exactMatch arkddd:BoundedContext .\n"));
+    }
+
+    private List<String> mappings(final String term, final String field) {
+        return StoreReads.outgoing(reader, PROJECT, term).stream()
+                .filter(triple -> triple.predicate().equals(SKOS + field))
+                .map(triple -> ((RdfNode.Resource) triple.object()).iri())
+                .sorted()
+                .toList();
     }
 
     static Stream<Arguments> mappingsThatAreNoIri() {
