@@ -66,7 +66,7 @@ class TraceabilityRendererTest {
     private static final String ACTOR_A = ID + "actor-a";
     private static final String ACTOR_B = ID + "actor-b";
 
-    private final TraceabilityRenderer renderer = new TraceabilityRenderer(Prefixes.defaults());
+    private final TraceabilityRenderer renderer = new TraceabilityRenderer(TestPrefixes.domain());
     private static final ProjectId PROJECT = new ProjectId("sample-project");
 
     @Test

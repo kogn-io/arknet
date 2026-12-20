@@ -34,7 +34,7 @@ class DigestRendererTest {
     private static final String IDENTIFIER = "http://purl.org/dc/terms/identifier";
     private static final String ARKNET_NAME = "https://w3id.org/arknet/core#name";
 
-    private final DigestRenderer renderer = new DigestRenderer(Prefixes.defaults());
+    private final DigestRenderer renderer = new DigestRenderer(TestPrefixes.domain());
 
     @Test
     void rendersHeaderCountersPrefixLegendAndResourceLines() {

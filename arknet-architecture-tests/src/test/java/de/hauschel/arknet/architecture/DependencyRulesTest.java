@@ -67,7 +67,7 @@ import com.tngtech.archunit.lang.SimpleConditionEvent;
  * schema migration. Rule 16 is broken by naming a type of a bounded context in a
  * {@code de.hauschel.arknet.resource} class, rule 17 by naming a class of that package from any
  * bounded context, rule 18 by naming an RDF4J or Spring type in its core, rule 19 by calling
- * {@code Prefixes.defaults()} from one of its classes, rule 20 by naming a Spring type in a
+ * {@code StoreResource#label} from one of its classes, rule 20 by naming a Spring type in a
  * {@code de.hauschel.arknet.report} class outside its adapters, rule 21 by naming a
  * {@code de.hauschel.arknet.report} type in a {@code de.hauschel.arknet.analysis} class, rule 22 by naming a
  * type of {@code de.hauschel.arknet.resource} outside {@code application.port.in} in the store report's
@@ -492,7 +492,6 @@ class DependencyRulesTest {
                             + "the store technology, the framework and the transport stay in its "
                             + "adapters");
 
-    private static final String PREFIXES = "de.hauschel.arknet.persistence.Prefixes";
     private static final String STORE_RESOURCE = "de.hauschel.arknet.persistence.StoreResource";
     private static final String LABEL_MENTIONS = "de.hauschel.arknet.analysis.domain.LabelMentions";
     private static final String RESOURCE_ACCESS_IN_PORTS = "de.hauschel.arknet.resource.application.port.in.";
@@ -509,9 +508,9 @@ class DependencyRulesTest {
      * Rule 19 -- generic resource access takes no context knowledge from the persistence support.
      *
      * <p>{@code arknet-persistence-support} serves the typed adapters too and carries knowledge of
-     * the bounded contexts the component must not borrow: {@code Prefixes#defaults()} binds their
-     * namespaces, {@code StoreResource#label}, {@code #status} and {@code #priority} read fixed
-     * predicates of their vocabularies. {@code ResourceAccessNamesNoModelNamespaceTest} scans only the
+     * the bounded contexts the component must not borrow: {@code StoreResource#label}, {@code #status}
+     * and {@code #priority} read fixed predicates of their vocabularies. ({@code Prefixes} binds only
+     * the generic namespaces; the domain prefixes are registered by the application.) {@code ResourceAccessNamesNoModelNamespaceTest} scans only the
      * class files of the component's own modules and cannot see such a call. Label, status and handles
      * come from the shapes' rule data and the prefixes of the shipped files instead.</p>
      */
@@ -519,13 +518,12 @@ class DependencyRulesTest {
     static final ArchRule resource_access_takes_no_context_knowledge_from_the_persistence_support =
             noClasses()
                     .that().resideInAPackage("de.hauschel.arknet.resource..")
-                    .should().callMethod(PREFIXES, "defaults")
-                    .orShould().callMethod(STORE_RESOURCE, "label", "de.hauschel.arknet.kernel.DisplayLocale")
+                    .should().callMethod(STORE_RESOURCE, "label", "de.hauschel.arknet.kernel.DisplayLocale")
                     .orShould().callMethod(STORE_RESOURCE, "status")
                     .orShould().callMethod(STORE_RESOURCE, "priority")
                     .because("generic resource access reads label, status and handles from the shapes and "
-                            + "the shipped prefixes; the persistence support's defaults name the bounded "
-                            + "contexts (ADR-69)");
+                            + "the shipped prefixes; the persistence support's fixed predicates name the "
+                            + "bounded contexts (ADR-69)");
 
     /**
      * Rule 20 -- the core of the store report stays free of Spring, the tool adapter support and

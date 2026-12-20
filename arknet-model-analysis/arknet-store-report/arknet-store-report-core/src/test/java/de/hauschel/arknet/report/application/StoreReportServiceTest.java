@@ -47,7 +47,7 @@ class StoreReportServiceTest {
     private static final ProjectLabels NO_LABELS = projectId -> Optional.empty();
 
     private StoreReportService service(final FakeModelSections sections, final ProjectLabels labels) {
-        return new StoreReportService(snapshots, sections, labels, Prefixes.defaults(), DisplayLocale.DEFAULT);
+        return new StoreReportService(snapshots, sections, labels, TestPrefixes.domain(), DisplayLocale.DEFAULT);
     }
 
     @Test

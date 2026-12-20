@@ -58,7 +58,7 @@ class HtmlReportRendererTest {
     private static final String CRITERION_1 = ID + "criterion-1";
     private static final String REVISION = ID + "revision-1";
 
-    private final HtmlReportRenderer renderer = new HtmlReportRenderer(Prefixes.defaults());
+    private final HtmlReportRenderer renderer = new HtmlReportRenderer(TestPrefixes.domain());
 
     /**
      * The whole point of the exercise: a use case reads as a use case - goal, actor, numbered

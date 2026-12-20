@@ -19,6 +19,7 @@ import io.kogn.rdf.dataset.hosting.DatasetHandle;
 
 import de.hauschel.arknet.kernel.ProjectId;
 import de.hauschel.arknet.persistence.HandleResolver;
+import de.hauschel.arknet.mcp.DomainPrefixes;
 import de.hauschel.arknet.persistence.Prefixes;
 import de.hauschel.arknet.persistence.StoreReader;
 import de.hauschel.arknet.mcp.SubmitSeed;
@@ -71,7 +72,7 @@ class HandleResolverTest {
             });
         }
 
-        handleResolver = new HandleResolver(new StoreReader(lifecycle), Prefixes.defaults());
+        handleResolver = new HandleResolver(new StoreReader(lifecycle), Prefixes.generic().with(DomainPrefixes.bindings()));
     }
 
     @AfterEach

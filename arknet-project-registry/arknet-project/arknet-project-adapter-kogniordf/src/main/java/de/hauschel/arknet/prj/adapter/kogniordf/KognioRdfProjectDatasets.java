@@ -101,7 +101,7 @@ public final class KognioRdfProjectDatasets implements ProjectDatasets {
 
     private final DatasetLifecycle lifecycle;
     private final ExportMetadata exportMetadata;
-    private final Prefixes prefixes = Prefixes.defaults();
+    private final Prefixes prefixes;
     private final int deleteAttempts;
     private final Duration deletePause;
 
@@ -111,21 +111,25 @@ public final class KognioRdfProjectDatasets implements ProjectDatasets {
      *                       optional, because a dump that sometimes states its origin and sometimes
      *                       does not is worse than one that never does: the absence would read as a
      *                       fact about the exporting server rather than about the wiring
+     * @param prefixes       the bindings that shorten the type names of the model resource counts
      */
-    public KognioRdfProjectDatasets(final DatasetLifecycle lifecycle, final ExportMetadata exportMetadata) {
-        this(lifecycle, exportMetadata, DEFAULT_DELETE_ATTEMPTS, DEFAULT_DELETE_PAUSE);
+    public KognioRdfProjectDatasets(final DatasetLifecycle lifecycle, final ExportMetadata exportMetadata,
+            final Prefixes prefixes) {
+        this(lifecycle, exportMetadata, prefixes, DEFAULT_DELETE_ATTEMPTS, DEFAULT_DELETE_PAUSE);
     }
 
     /**
      * @param lifecycle      the shared dataset lifecycle every project dataset is acquired through
      * @param exportMetadata the envelope appended to every backup
+     * @param prefixes       the bindings that shorten the type names of the model resource counts
      * @param deleteAttempts how often {@link #delete} tries before reporting an open lease, at least 1
      * @param deletePause    the wait between two attempts
      */
     KognioRdfProjectDatasets(final DatasetLifecycle lifecycle, final ExportMetadata exportMetadata,
-            final int deleteAttempts, final Duration deletePause) {
+            final Prefixes prefixes, final int deleteAttempts, final Duration deletePause) {
         this.lifecycle = Objects.requireNonNull(lifecycle, "lifecycle");
         this.exportMetadata = Objects.requireNonNull(exportMetadata, "exportMetadata");
+        this.prefixes = Objects.requireNonNull(prefixes, "prefixes");
         if (deleteAttempts < 1) {
             throw new IllegalArgumentException("deleteAttempts must be at least 1");
         }

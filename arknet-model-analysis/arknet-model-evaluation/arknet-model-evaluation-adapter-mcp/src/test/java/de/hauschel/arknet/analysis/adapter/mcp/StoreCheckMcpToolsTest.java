@@ -98,7 +98,7 @@ class StoreCheckMcpToolsTest {
         };
         final ReadTraceabilityGraph graphs =
                 (projectId, locale) -> TraceabilityGraph.of(StoreSnapshot.of(List.of()), locale);
-        final StoreCheckMcpTools tools = new StoreCheckMcpTools(snapshots, graphs, Prefixes.defaults(),
+        final StoreCheckMcpTools tools = new StoreCheckMcpTools(snapshots, graphs, TestPrefixes.domain(),
                 anchor -> new ResolvedProject(new ProjectId("sample-project"), null, List.of()),
                 DisplayLocale.DEFAULT);
 
@@ -125,7 +125,7 @@ class StoreCheckMcpToolsTest {
         };
         final ReadTraceabilityGraph graphs =
                 (projectId, locale) -> TraceabilityGraph.of(StoreSnapshot.of(List.of()), locale);
-        final StoreCheckMcpTools tools = new StoreCheckMcpTools(snapshots, graphs, Prefixes.defaults(),
+        final StoreCheckMcpTools tools = new StoreCheckMcpTools(snapshots, graphs, TestPrefixes.domain(),
                 anchor -> new ResolvedProject(new ProjectId("sample-project"), null, List.of()),
                 DisplayLocale.DEFAULT);
 
@@ -148,7 +148,7 @@ class StoreCheckMcpToolsTest {
         };
         final ReadTraceabilityGraph graphs =
                 (projectId, locale) -> TraceabilityGraph.of(StoreSnapshot.of(List.of()), locale);
-        final StoreCheckMcpTools tools = new StoreCheckMcpTools(snapshots, graphs, Prefixes.defaults(),
+        final StoreCheckMcpTools tools = new StoreCheckMcpTools(snapshots, graphs, TestPrefixes.domain(),
                 anchor -> new ResolvedProject(new ProjectId("sample-project"), null, List.of()),
                 DisplayLocale.DEFAULT);
 
@@ -175,7 +175,7 @@ class StoreCheckMcpToolsTest {
                 literal(id + "term-9", "http://www.w3.org/2004/02/skos/core#prefLabel", "Kunde"),
                 literal(id + "term-9", "http://purl.org/dc/terms/identifier", "TERM-9")));
         final StoreCheckMcpTools tools = new StoreCheckMcpTools(projectId -> model,
-                (projectId, locale) -> TraceabilityGraph.of(model, locale), Prefixes.defaults(),
+                (projectId, locale) -> TraceabilityGraph.of(model, locale), TestPrefixes.domain(),
                 anchor -> new ResolvedProject(new ProjectId("sample-project"), null, List.of()),
                 DisplayLocale.DEFAULT);
 

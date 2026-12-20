@@ -42,6 +42,6 @@ final class ExportFixtures {
     }
 
     static KognioRdfProjectDatasets exporterOver(final DatasetLifecycle lifecycle) {
-        return new KognioRdfProjectDatasets(lifecycle, metadata());
+        return new KognioRdfProjectDatasets(lifecycle, metadata(), TestPrefixes.domain());
     }
 }

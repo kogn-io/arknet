@@ -277,8 +277,9 @@ public class ArknetMcpConfiguration {
      * every such lease is taken from.</p>
      */
     @Bean
-    ProjectDatasets projectDatasets(final DatasetLifecycle datasetLifecycle, final ExportMetadata exportMetadata) {
-        return new KognioRdfProjectDatasets(datasetLifecycle, exportMetadata);
+    ProjectDatasets projectDatasets(final DatasetLifecycle datasetLifecycle, final ExportMetadata exportMetadata,
+            final Prefixes prefixes) {
+        return new KognioRdfProjectDatasets(datasetLifecycle, exportMetadata, prefixes);
     }
 
     @Bean
@@ -312,11 +313,12 @@ public class ArknetMcpConfiguration {
 
     /**
      * The namespace prefixes every type-agnostic read renders IRIs with: the store report, the
-     * handle resolution of the analysis and the analysis tools share this one bean.
+     * handle resolution of the analysis and the analysis tools share this one bean: the generic
+     * bindings plus the namespaces of arknet's bounded contexts, registered here at composition.
      */
     @Bean
     Prefixes prefixes() {
-        return Prefixes.defaults();
+        return Prefixes.generic().with(DomainPrefixes.bindings());
     }
 
     @Bean
