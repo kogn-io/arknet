@@ -28,7 +28,7 @@ import de.hauschel.arknet.resource.domain.SubmitRejectedException;
 
 /**
  * The regression proof: the model contexts (requirements, glossary, use cases, actors and roles)
- * wired by {@link ArknetMcpConfiguration} must share the <em>single</em> {@link DatasetLifecycle}
+ * wired by {@link ComposedDaemon the daemon wiring} must share the <em>single</em> {@link DatasetLifecycle}
  * bean, so a use case can strictly resolve its requirement/role references against the very
  * resources an earlier document wrote, and the context's own read side sees them (ADR-37/
  * kogn-io/arknet#405 Part C - a use case's role reference used to be an actor reference resolved
@@ -55,8 +55,7 @@ class CrossBoundedContextStoreWiringTest {
     @TempDir
     Path storageDir;
 
-    private final ApplicationContextRunner contextRunner = new ApplicationContextRunner()
-            .withUserConfiguration(ArknetMcpConfiguration.class);
+    private final ApplicationContextRunner contextRunner = ComposedDaemon.contextRunner();
 
     @Test
     void wiresASingleSharedDatasetLifecycleAndTheResourceAccess() {

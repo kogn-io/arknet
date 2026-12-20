@@ -21,6 +21,7 @@ import org.springframework.ai.mcp.server.webmvc.transport.WebMvcStreamableServer
 import tools.jackson.databind.json.JsonMapper;
 
 import de.hauschel.arknet.mcpsupport.ProjectResolver;
+import de.hauschel.arknet.resourcestore.ResourceStoreAutoConfiguration;
 import de.hauschel.arknet.resource.adapter.mcp.ResourceAccessMcpTools;
 
 /**
@@ -57,10 +58,10 @@ import de.hauschel.arknet.resource.adapter.mcp.ResourceAccessMcpTools;
 class AnchorHttpTransportConfiguration {
 
     /**
-     * HTTP header the client carries its project anchor in. Paired with a {@code .mcp.json}
-     * {@code "headers": { "X-Arknet-Project-Anchor": "${PWD}" }} entry on the client side.
+     * HTTP header the client carries its project anchor in, as the resource store starter names it
+     * in the remedy of a call without an anchor ({@link ResourceStoreAutoConfiguration#ANCHOR_HEADER}).
      */
-    static final String ANCHOR_HEADER = "X-Arknet-Project-Anchor";
+    static final String ANCHOR_HEADER = ResourceStoreAutoConfiguration.ANCHOR_HEADER;
 
     /**
      * Overrides the auto-configured Streamable-HTTP transport provider with one that extracts the

@@ -24,7 +24,7 @@ import de.hauschel.arknet.report.adapter.web.StoreReportController;
 
 /**
  * {@code GET /report} and {@code GET /specification} through the {@link StoreReportController} bean of
- * {@link ArknetMcpConfiguration}: the controller the composition root wires answers a foreign
+ * {@link ComposedDaemon the daemon wiring}: the controller the composition root wires answers a foreign
  * {@code Host} with 421 and serves a loopback one. The controller takes its {@code Host}/{@code Origin}
  * check as a constructor argument, so its own tests run against a validator they build themselves;
  * only this test sees the one the root hands it, {@link LoopbackHostSecurity#hostValidator()}, and
@@ -42,8 +42,7 @@ class StoreReportControllerWiringTest {
     @TempDir
     Path workspace;
 
-    private final ApplicationContextRunner contextRunner = new ApplicationContextRunner()
-            .withUserConfiguration(ArknetMcpConfiguration.class);
+    private final ApplicationContextRunner contextRunner = ComposedDaemon.contextRunner();
 
     @Test
     void theWiredControllerRejectsAForeignHostOnBothPages() {

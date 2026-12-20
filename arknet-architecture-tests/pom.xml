@@ -157,6 +157,15 @@
             <scope>test</scope>
         </dependency>
 
+        <!-- Regeln 5, 17, 25: der Ressourcen-Store-Starter, das zweite Modul, das den
+             generischen Ressourcenzugriff nennen darf. -->
+        <dependency>
+            <groupId>de.hauschel.arknet</groupId>
+            <artifactId>arknet-resource-store-starter</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+
         <!-- Regel 5: die Composition Root (arknet-app), die laut eigenem Javadoc frei von
              direktem RDF4J bleibt, ohne dass ein Test das je geprueft haette (#185). -->
         <dependency>

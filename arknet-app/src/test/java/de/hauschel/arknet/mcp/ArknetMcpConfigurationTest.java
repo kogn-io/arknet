@@ -31,7 +31,7 @@ import de.hauschel.arknet.prj.domain.Project;
 import de.hauschel.arknet.prj.domain.UnconfirmedProjectDeletionException;
 
 /**
- * Verifies the composition root wiring in isolation: {@link ArknetMcpConfiguration}
+ * Verifies the composition root wiring in isolation: {@link ComposedDaemon the daemon wiring}
  * must assemble the project registry, the resolver and the tool beans from just the
  * {@code arknet.rdf.storage} property.
  *
@@ -50,8 +50,7 @@ class ArknetMcpConfigurationTest {
     @TempDir
     Path workspace;
 
-    private final ApplicationContextRunner contextRunner = new ApplicationContextRunner()
-            .withUserConfiguration(ArknetMcpConfiguration.class);
+    private final ApplicationContextRunner contextRunner = ComposedDaemon.contextRunner();
 
     /**
      * The project hexagon round-trips through the composition root: a registered

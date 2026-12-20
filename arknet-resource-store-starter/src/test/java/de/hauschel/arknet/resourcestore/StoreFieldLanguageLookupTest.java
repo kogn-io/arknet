@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Fred Hauschel
 
-package de.hauschel.arknet.mcp.store;
+package de.hauschel.arknet.resourcestore;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -11,9 +11,9 @@ import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 
-import de.hauschel.arknet.mcp.ArknetMcpConfiguration;
 import de.hauschel.arknet.persistence.StoreReader;
 import de.hauschel.arknet.prj.application.ProjectService;
 import de.hauschel.arknet.prj.domain.Anchor;
@@ -27,7 +27,7 @@ import de.hauschel.arknet.prj.domain.Project;
  * Every adapter test stubs the lookup, so if it read the wrong graph, {@code project_update} would
  * lose its stale-translation hint without any other test noticing.
  *
- * <p>Wires the registry through the composition root, so the project is written exactly the way
+ * <p>Wires the registry through the resource store starter, so the project is written exactly the way
  * {@code project_add} and {@code project_update} write it.</p>
  */
 class StoreFieldLanguageLookupTest {
@@ -38,7 +38,8 @@ class StoreFieldLanguageLookupTest {
     Path storageDir;
 
     private final ApplicationContextRunner contextRunner =
-            new ApplicationContextRunner().withUserConfiguration(ArknetMcpConfiguration.class);
+            new ApplicationContextRunner()
+                    .withConfiguration(AutoConfigurations.of(ResourceStoreAutoConfiguration.class));
 
     @Test
     void aRegistrationDescribedInGermanAndThenEnglishCarriesBothTagsOnItsDescription() {

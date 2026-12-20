@@ -139,7 +139,8 @@ Outside every Bounded Context:
 
 | Role in the schema                 | Module                          | Note |
 |------------------------------------|---------------------------------|------|
-| Application (composition root)     | arknet-app                      | Spring Boot daemon; wires the Components, including the store report of Model Analysis (ADR-70). `project_export` belongs to the Project Registry |
+| Starter (composition unit)         | arknet-resource-store-starter   | Auto-configuration that wires generic resource access and the Project Registry over one shared `DatasetLifecycle`, without any module of Model Analysis; not deployable, no application logic (decision proposed in #906). `project_export` belongs to the Project Registry |
+| Application (composition root)     | arknet-app                      | Spring Boot daemon; composes the resource store starter with Model Analysis and the store report, and adds the daemon concerns: storage lock, startup migration, version, domain prefixes, HTTP transport (ADR-70) |
 | Shared Kernel                      | arknet-shared-kernel            | ADR-56: ProjectId, ResourceId + factory, CodeCounter, LanguageTag, DisplayLocale, LocalizedLiteral. `DependencyRulesTest` rule 12 lists the admitted terms, so a new type in the package turns a test red |
 | Technical library                  | arknet-persistence-support      | Under the `arknet-support` aggregator. SHACL gate, the versioned write path VersionedWriteFunnel (draft, publish and tombstone over kognio-rdf rdf-versioning, one content graph per project dataset), vocabulary constants, ExportMetadata (the envelope of every `project_export` dump) and the type-independent read path over a project's dataset (StoreReader, the triple read model, Prefixes, HandleResolver) -- no model term, hence neither Shared Kernel nor vocabulary |
 | Technical library                  | arknet-mcp-support              | Under the `arknet-support` aggregator. Support of the driving MCP adapters and the composition root: ProjectResolver/ResolvedProject, StaleTranslationHint/FieldLanguageLookup, ToolParameterDescriptions, FileNameSanitizer. No core depends on it (rule 11) |
@@ -170,9 +171,13 @@ As built (from the POMs):
   Bounded Context; it reads their resource types at runtime from ontology and shapes, found
   through the `META-INF/arknet/ontology.index` of every ontology module on the classpath (ADR-69,
   consequence 8). Only its out-adapter's tests pull the five context ontology modules, at test
-  scope. Only the composition root may depend on it (`DependencyRulesTest`
-  rule 17), with one named exception: the store report's `-adapter-resource-access`,
-  which reads through its in-ports only (rule 22).
+  scope. Only the composition root and the resource store starter may depend on it
+  (`DependencyRulesTest` rule 17), with one named exception: the store report's
+  `-adapter-resource-access`, which reads through its in-ports only (rule 22).
+- `arknet-resource-store-starter` depends on the modules of `arknet-resource-access` and
+  `arknet-project`, on `arknet-shared-kernel`, `arknet-persistence-support` and
+  `arknet-mcp-support`, and on no module of Model Analysis (rule 25); `arknet-app` depends
+  on the starter instead of the modules it wires.
 
 Target (ADR-49): one mechanism for every edge, inside and across context boundaries.
 The core defines its own out-port for whatever it needs from a neighbour; the
@@ -190,9 +195,9 @@ a module of another; for the driving adapters this already holds.
 | `core` per Component, framework-free          | present                                              |
 | one adapter per technology per Component      | present (kogniordf, mcp; the store report adds resource-access and web) |
 | `<bc>-shared` once ownerless identities exist | built for Model Analysis (`arknet-model-analysis-shared`, the IRI constants both Components read); no other context has a shared vocabulary |
-| Application outside every Bounded Context     | present (arknet-app); it holds no evaluation and no tool of its own, only wiring |
+| Application outside every Bounded Context     | present (arknet-app); it holds no evaluation and no tool of its own, only wiring; the resource store is wired by `arknet-resource-store-starter` |
 | dependency rules as a checker                 | partial: ArchUnit carries that a driving adapter sees only in-ports and domain types, that no core reaches into `arknet-mcp-support`, that the Shared Kernel holds exactly the terms ADR-56 admits, and that Model Analysis names no module of the contexts it reads; generic resource access names no module of a context, only the composition root names it, and its core stays free of RDF4J and Spring, with a scan of the class files of every core package (generic resource access, persistence support, shared kernel, project registry, tool support) for any namespace of a model context |
-| extension stages (starter, bom, adapter-events) | no trigger met -- correctly absent                 |
+| extension stages (starter, bom, adapter-events) | one starter, `arknet-resource-store-starter`: its trigger is a second composition of the resource store without Model Analysis (decision proposed in #906); it is one starter for generic resource access and the Project Registry together, not one per Component. No other trigger met -- bom, adapter-events and per-Component starters correctly absent |
 
 ## 6. Cross-cutting concepts (pointers only)
 
