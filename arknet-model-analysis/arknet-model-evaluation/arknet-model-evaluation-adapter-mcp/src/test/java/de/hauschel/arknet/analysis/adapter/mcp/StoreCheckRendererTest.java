@@ -27,7 +27,7 @@ class StoreCheckRendererTest {
     private static final String SKOS = "http://www.w3.org/2004/02/skos/core#";
     private static final String ID = "https://w3id.org/arknet/id/";
 
-    private final StoreCheckRenderer renderer = new StoreCheckRenderer(Prefixes.defaults());
+    private final StoreCheckRenderer renderer = new StoreCheckRenderer(TestPrefixes.domain());
 
     /**
      * The distinction the whole issue turns on: with no declared set there is no target state, so

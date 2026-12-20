@@ -4,7 +4,9 @@
 package de.hauschel.arknet.persistence;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
@@ -14,7 +16,35 @@ import org.junit.jupiter.api.Test;
  */
 class PrefixesTest {
 
-    private final Prefixes prefixes = Prefixes.defaults();
+    private final Prefixes prefixes = Prefixes.generic().with(List.of(
+            new Prefixes.Prefix("req", Prefixes.MODEL_INSTANCE_BASE + "requirement/"),
+            new Prefixes.Prefix("arkreq", "https://w3id.org/arknet/requirements#"),
+            new Prefixes.Prefix("arkddd", "https://w3id.org/arknet/ddd#"),
+            new Prefixes.Prefix("arkprj", ArkprjVocabulary.NAMESPACE)));
+
+    @Test
+    void genericBindsNoDomainPrefix() {
+        assertThat(Prefixes.generic().bindings()).extracting(Prefixes.Prefix::prefix)
+                .containsExactlyInAnyOrder("skos", "dcterms", "rdf", "rdfs", "xsd");
+        assertThat(Prefixes.generic().toCurie("https://w3id.org/arknet/ddd#BoundedContext"))
+                .isEqualTo("https://w3id.org/arknet/ddd#BoundedContext");
+    }
+
+    @Test
+    void withAddsBindingsAndLeavesTheOriginalUnchanged() {
+        final Prefixes generic = Prefixes.generic();
+        final Prefixes extended = generic.with(List.of(new Prefixes.Prefix("ex", "https://example.org/")));
+
+        assertThat(extended.toCurie("https://example.org/a")).isEqualTo("ex:a");
+        assertThat(generic.toCurie("https://example.org/a")).isEqualTo("https://example.org/a");
+    }
+
+    @Test
+    void withRejectsAnAlreadyBoundPrefix() {
+        assertThatThrownBy(() -> Prefixes.generic().with(List.of(new Prefixes.Prefix("skos", "https://example.org/"))))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("skos");
+    }
 
     @Test
     void expandsCurieToInstanceIri() {

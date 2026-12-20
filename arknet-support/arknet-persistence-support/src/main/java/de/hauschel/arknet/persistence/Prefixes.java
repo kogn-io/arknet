@@ -3,6 +3,7 @@
 
 package de.hauschel.arknet.persistence;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -15,8 +16,8 @@ import java.util.Optional;
  * store report can shorten IRIs for display ({@link #toCurie(String)}) and expand a handle
  * an agent typed ({@link #toIri(String)}) - e.g. {@code req:FR-1} <-> {@code
  * https://w3id.org/arknet/model/requirement/FR-1} - without knowing anything about
- * requirements or glossary terms. The bindings cover arknet's instance namespaces and the
- * standard vocabularies actually used by the bounded contexts.</p>
+ * requirements or glossary terms. It starts from the generic bindings ({@link #generic()}); the
+ * bindings of arknet's own namespaces are registered by the application that composes it.</p>
  *
  * <p>Resolution rules for {@link #toIri(String)}:</p>
  * <ul>
@@ -66,36 +67,44 @@ public final class Prefixes {
     }
 
     /**
-     * The default arknet bindings: instance namespaces (requirement, term, actor) plus the
-     * standard vocabularies the bounded contexts write (arkreq, arkact, arkarch, arkddd, arkprj,
-     * arknet core, skos, dcterms, rdf, rdfs, xsd).
+     * The generic bindings every RDF consumer shares: skos, dcterms, rdf, rdfs, xsd. No binding names
+     * a bounded context or an ontology module of arknet; those are contributed by whoever composes
+     * the application through {@link #with(List)}.
      *
      * <p>No binding for the library versioning's vocabulary: {@code StoreReader} reads the
      * content graph alone, so none of its terms ever reaches a renderer or the prefix legend - a
-     * binding for something unreachable is a promise the read path does not keep. The same holds
-     * for {@code arkres}, {@code arkprov} and {@code prov}: {@code arkres} is the language of submit
-     * documents and of the resource-type declarations shipped with the ontologies, no write puts an
-     * {@code arkprov} term into a dataset, and an actor is a {@code prov:Agent} only through its
-     * class's superclass in the ontology, never by a stored type.</p>
+     * binding for something unreachable is a promise the read path does not keep.</p>
      *
-     * @return the default resolver
+     * @return a resolver over the generic bindings only
      */
-    public static Prefixes defaults() {
+    public static Prefixes generic() {
         return new Prefixes(List.of(
-                new Prefix("req", MODEL_INSTANCE_BASE + "requirement/"),
-                new Prefix("term", MODEL_INSTANCE_BASE + "term/"),
-                new Prefix("act", MODEL_INSTANCE_BASE + "actor/"),
-                new Prefix("arknet", "https://w3id.org/arknet/core#"),
-                new Prefix("arkreq", "https://w3id.org/arknet/requirements#"),
-                new Prefix("arkact", "https://w3id.org/arknet/actor#"),
-                new Prefix("arkarch", "https://w3id.org/arknet/architecture#"),
-                new Prefix("arkddd", "https://w3id.org/arknet/ddd#"),
-                new Prefix("arkprj", ArkprjVocabulary.NAMESPACE),
                 new Prefix("skos", "http://www.w3.org/2004/02/skos/core#"),
                 new Prefix("dcterms", "http://purl.org/dc/terms/"),
                 new Prefix("rdf", "http://www.w3.org/1999/02/22-rdf-syntax-ns#"),
                 new Prefix("rdfs", "http://www.w3.org/2000/01/rdf-schema#"),
                 new Prefix("xsd", "http://www.w3.org/2001/XMLSchema#")));
+    }
+
+    /**
+     * Returns a resolver holding this one's bindings plus the given ones; this resolver is left
+     * unchanged. A binding whose prefix is already bound is rejected, so two contributors cannot
+     * silently shadow each other.
+     *
+     * @param additional the bindings to add (must not be {@code null})
+     * @return the extended resolver
+     * @throws IllegalArgumentException if an added prefix is already bound
+     */
+    public Prefixes with(List<Prefix> additional) {
+        Objects.requireNonNull(additional, "additional");
+        List<Prefix> merged = new ArrayList<>(bindings);
+        for (Prefix added : additional) {
+            if (merged.stream().anyMatch(b -> b.prefix().equals(added.prefix()))) {
+                throw new IllegalArgumentException("prefix already bound: " + added.prefix());
+            }
+            merged.add(added);
+        }
+        return new Prefixes(merged);
     }
 
     /** @return the bindings, longest namespace first (so the most specific one shortens). */

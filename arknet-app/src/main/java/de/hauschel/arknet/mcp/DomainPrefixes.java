@@ -1,0 +1,49 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Fred Hauschel
+
+package de.hauschel.arknet.mcp;
+
+import java.util.List;
+
+import de.hauschel.arknet.persistence.ArkprjVocabulary;
+import de.hauschel.arknet.persistence.Prefixes;
+import de.hauschel.arknet.persistence.Prefixes.Prefix;
+
+/**
+ * The namespace bindings of arknet's own ontology modules and instance namespaces, registered on
+ * top of {@link Prefixes#generic()} when the application is composed.
+ *
+ * <p>The persistence support knows only the generic prefixes; which domain prefixes exist is a
+ * composition decision and lives here, in the one module that sees all bounded contexts.</p>
+ *
+ * <p>Deliberately not bound: the library versioning's vocabulary, because {@code StoreReader} reads
+ * the content graph alone, so none of its terms ever reaches a renderer or the prefix legend - a
+ * binding for something unreachable is a promise the read path does not keep. The same holds for
+ * {@code arkres}, {@code arkprov} and {@code prov}: {@code arkres} is the language of submit
+ * documents and of the resource-type declarations shipped with the ontologies, no write puts an
+ * {@code arkprov} term into a dataset, and an actor is a {@code prov:Agent} only through its
+ * class's superclass in the ontology, never by a stored type.</p>
+ */
+public final class DomainPrefixes {
+
+    private DomainPrefixes() {
+    }
+
+    /**
+     * @return the arknet core and bounded-context vocabulary bindings, plus the legacy instance
+     *         namespaces under {@link Prefixes#MODEL_INSTANCE_BASE} that stored data and typed
+     *         handles ({@code req:FR-1}) still use
+     */
+    public static List<Prefix> bindings() {
+        return List.of(
+                new Prefix("req", Prefixes.MODEL_INSTANCE_BASE + "requirement/"),
+                new Prefix("term", Prefixes.MODEL_INSTANCE_BASE + "term/"),
+                new Prefix("act", Prefixes.MODEL_INSTANCE_BASE + "actor/"),
+                new Prefix("arknet", "https://w3id.org/arknet/core#"),
+                new Prefix("arkreq", "https://w3id.org/arknet/requirements#"),
+                new Prefix("arkact", "https://w3id.org/arknet/actor#"),
+                new Prefix("arkarch", "https://w3id.org/arknet/architecture#"),
+                new Prefix("arkddd", "https://w3id.org/arknet/ddd#"),
+                new Prefix("arkprj", ArkprjVocabulary.NAMESPACE));
+    }
+}
