@@ -63,11 +63,22 @@ public final class StoreStartup {
      */
     public static DatasetLifecycle open(final Path storageDir, final DisplayLocale displayLocale,
             final String serverVersion, final Clock clock) {
+        return open(storageDir, displayLocale, serverVersion, clock,
+                SchemaMigrationSteps.fromClasspath(StoreStartup.class.getClassLoader()));
+    }
+
+    /**
+     * The same sequence over explicit steps, so a test can make a step due while every step a
+     * release carried is retired.
+     *
+     * @param steps the steps that run and the retired ids the guard knows
+     */
+    static DatasetLifecycle open(final Path storageDir, final DisplayLocale displayLocale,
+            final String serverVersion, final Clock clock, final SchemaMigrationSteps steps) {
         final LockConflictReportingDatasetLifecycle store = new LockConflictReportingDatasetLifecycle(
                 KognioRdfResourceRepositoryFactory.persistentLifecycle(storageDir), storageDir,
                 KognioRdfResourceRepositoryFactory.DEFAULT_LOCK_CONFLICT);
         final MigrationBackup backup = new StorageFolderBackup(store.storageDir(), serverVersion);
-        final SchemaMigrationSteps steps = SchemaMigrationSteps.fromClasspath(StoreStartup.class.getClassLoader());
         final ShaclWriteGate currentRules = KognioRdfResourceRepositoryFactory.gate(displayLocale);
         final VersionedWriteFunnel migrationFunnel = new VersionedWriteFunnel(store, currentRules,
                 ContentGraph.GRAPH_IRI, VersionedWriteFunnel.DEFAULT_WRITE_CONFLICT);

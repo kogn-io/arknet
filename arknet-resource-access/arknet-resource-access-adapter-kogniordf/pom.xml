@@ -91,6 +91,14 @@
             <version>${project.version}</version>
             <scope>test</scope>
         </dependency>
+        <!-- The concurrency tests build their submit documents from the IRI constants of the model
+             contexts, which live with model analysis; test scope only, never named in main code. -->
+        <dependency>
+            <groupId>de.hauschel.arknet</groupId>
+            <artifactId>arknet-model-analysis-shared</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>

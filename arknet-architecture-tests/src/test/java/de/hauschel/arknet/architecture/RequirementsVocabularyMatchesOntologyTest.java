@@ -21,7 +21,7 @@ import org.eclipse.rdf4j.model.Statement;
 import org.eclipse.rdf4j.model.Value;
 import org.junit.jupiter.api.Test;
 
-import de.hauschel.arknet.persistence.ArkreqVocabulary;
+import de.hauschel.arknet.modelanalysis.ArkreqVocabulary;
 
 /**
  * Holds {@link ArkreqVocabulary} against the shipped requirements ontology in both directions, the
@@ -43,7 +43,7 @@ import de.hauschel.arknet.persistence.ArkreqVocabulary;
  */
 class RequirementsVocabularyMatchesOntologyTest {
 
-    private static final String ARKREQ_NAMESPACE = "https://w3id.org/arknet/requirements#";
+    private static final String ARKREQ_NAMESPACE = ArkreqVocabulary.NAMESPACE;
 
     /**
      * {@code arkreq:} terms the ontology declares and {@link ArkreqVocabulary} does not name, with the
@@ -128,6 +128,8 @@ class RequirementsVocabularyMatchesOntologyTest {
         return Arrays.stream(ArkreqVocabulary.class.getDeclaredFields())
                 .filter(field -> Modifier.isPublic(field.getModifiers()) && Modifier.isStatic(field.getModifiers())
                         && field.getType() == String.class)
+                // the namespace is the prefix of every term, not a term of its own
+                .filter(field -> !"NAMESPACE".equals(field.getName()))
                 .map(RequirementsVocabularyMatchesOntologyTest::read)
                 .collect(Collectors.toCollection(TreeSet::new));
     }

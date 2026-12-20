@@ -37,9 +37,9 @@ Reihenfolge beim Start, zusammengesteckt in `mcp/dataset/StoreStartup`:
 Sperre und Lifecycle lesen den Storage-Root aus derselben Konstante `ArknetMcpConfiguration.STORAGE_DIR`.
 Migration, Sicherung und Waechter selbst: `arknet-support/arknet-persistence-support/CLAUDE.md`.
 
-Die Schritte bis v0.13.0 sind stillgelegt: das `migration.index` dieses Moduls fuehrt ihre Ids als `<id> retired`, ihr Code liegt nur unter dem Tag v0.13.0.
-Ein Dataset mit Daten, dem einer davon fehlt, weist der Waechter ab (`NEEDS_EARLIER_VERSION`); es wird erst mit v0.13.0 hochgezogen.
-Die Ids bleiben stehen und ihre Nummern werden nie neu vergeben; spaetere Schritte nennt der Index per `<id> java <klasse>`, ihr Code liegt ausserhalb des Composition Root.
+Alle Schritte bis v0.15.0 sind stillgelegt: das `migration.index` dieses Moduls fuehrt ihre Ids als `<id> retired`; der Code der Schritte bis `0900` liegt nur unter dem Tag v0.13.0, der von `0910` unter v0.15.0.
+Ein Dataset mit Daten, dem einer davon fehlt, weist der Waechter ab (`NEEDS_EARLIER_VERSION`); es wird erst mit v0.15.0 hochgezogen (vor v0.13.0 zuerst mit v0.13.0).
+Die Ids bleiben stehen und ihre Nummern werden nie neu vergeben; ein spaeterer Schritt steht im Index als `<id> java <klasse>`, sein Code liegt ausserhalb des Composition Root.
 `SchemaMigrationStepIdsTest` nagelt beide Listen fest.
 
 ## Betriebsmodell

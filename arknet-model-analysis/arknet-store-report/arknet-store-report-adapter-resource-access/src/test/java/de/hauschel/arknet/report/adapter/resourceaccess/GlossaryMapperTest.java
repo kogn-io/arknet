@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 
 import de.hauschel.arknet.kernel.ResourceId;
 import de.hauschel.arknet.report.domain.Glossary;
-import de.hauschel.arknet.persistence.ArkreqVocabulary;
+import de.hauschel.arknet.modelanalysis.ArkreqVocabulary;
 import de.hauschel.arknet.report.domain.Span;
 import de.hauschel.arknet.resource.application.port.in.RenderedResource;
 

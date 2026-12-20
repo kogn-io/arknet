@@ -20,7 +20,7 @@ import org.eclipse.rdf4j.model.vocabulary.RDF;
 import org.eclipse.rdf4j.model.vocabulary.RDFS;
 import org.junit.jupiter.api.Test;
 
-import de.hauschel.arknet.persistence.ArkarchVocabulary;
+import de.hauschel.arknet.modelanalysis.ArkarchVocabulary;
 import de.hauschel.arknet.resource.domain.ArkresVocabulary;
 
 /**
@@ -55,8 +55,7 @@ class ArchitectureVocabularyMatchesOntologyTest {
     private static final String PARKED_ONTOLOGY_RESOURCE = "/parked/arknet-architecture_parked.ttl";
 
     /** Derived, never re-typed: a typo here would defeat the point of the comparison. */
-    private static final String ARKARCH_NAMESPACE =
-            ArkarchVocabulary.ADR_TYPE.substring(0, ArkarchVocabulary.ADR_TYPE.indexOf('#') + 1);
+    private static final String ARKARCH_NAMESPACE = ArkarchVocabulary.NAMESPACE;
 
     private final Model ontology = parse(ONTOLOGY_RESOURCE, ArchitectureVocabularyMatchesOntologyTest.class);
 

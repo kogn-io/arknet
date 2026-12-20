@@ -132,13 +132,14 @@ class DependencyRulesTest {
 
     /**
      * The bounded contexts with Java code, by the package abbreviation of each of their components
-     * (see CLAUDE.md); model analysis has two, {@code analysis} and {@code report}. The four model
-     * contexts carry no component of their own, only an ontology module. Rule 11 binds this set to
-     * the hexagon interiors: its {@code ..adapter..} exclusion turns the context packages into the
-     * cores.
+     * (see CLAUDE.md); model analysis has two, {@code analysis} and {@code report}, plus its
+     * vocabulary module {@code modelanalysis}. The four model contexts carry no component of their
+     * own, only an ontology module. Rule 11 binds this set to the hexagon interiors: its
+     * {@code ..adapter..} exclusion turns the context packages into the cores.
      */
     private static final String[] BOUNDED_CONTEXT_PACKAGES = {
             "de.hauschel.arknet.prj..",
+            "de.hauschel.arknet.modelanalysis..",
             "de.hauschel.arknet.analysis..",
             "de.hauschel.arknet.report.."
     };
@@ -153,8 +154,9 @@ class DependencyRulesTest {
             "de.hauschel.arknet.prj.."
     };
 
-    /** The components of model analysis: the evaluation and the store report. */
+    /** The modules of model analysis: its vocabulary module, the evaluation and the store report. */
     private static final String[] MODEL_ANALYSIS_PACKAGES = {
+            "de.hauschel.arknet.modelanalysis..",
             "de.hauschel.arknet.analysis..",
             "de.hauschel.arknet.report.."
     };
@@ -378,8 +380,7 @@ class DependencyRulesTest {
      * {@code arknet-persistence-support}.
      *
      * <p>Model analysis is the only bounded context whose cores depend on that module: its subject
-     * is the published language itself, so it speaks the type-independent read model and the
-     * {@code Ark*Vocabulary} constants. The module carries more than that, and the same dependency
+     * is the published language itself, so it speaks the type-independent read model. The module carries more than that, and the same dependency
      * hands a read-only context the SHACL write gate, the write funnel and the SPARQL term
      * serialisation. Rule 3 does not catch it -- these are not {@code io.kogn} or RDF4J types --
      * so the gap is the exact counterpart of what rule 11 closes for
@@ -426,7 +427,8 @@ class DependencyRulesTest {
      *
      * <p>The component reads every resource type at runtime from the ontology and the shapes and
      * belongs to no bounded context. The moment one of its classes names a type of a context or
-     * one of the {@code Ark*Vocabulary} classes that mirror a context's namespace, it has started
+     * one of the {@code Ark*Vocabulary} classes of model analysis that mirror a context's namespace
+     * (a type in {@code BOUNDED_CONTEXT_PACKAGES} already), it has started
      * to know a resource type in code -- the construction ADR-69 rules out. Its own vocabulary is
      * {@code ArkresVocabulary} in its core, which this rule does not touch.</p>
      *
@@ -434,15 +436,14 @@ class DependencyRulesTest {
      * a literal leaves no dependency in the bytecode. The same holds for the {@code Ark*Vocabulary}
      * classes, whose members are compile-time {@code String} constants: javac inlines a use such
      * as {@code ArkreqVocabulary.REQUIREMENT}, so this rule catches only a non-constant use of
-     * such a class. {@code ResourceAccessNamesNoModelNamespaceTest} closes both gaps by scanning
-     * the class files themselves.</p>
+     * such a class. {@code CoreNamesNoModelNamespaceTest} closes both gaps by scanning the class
+     * files themselves.</p>
      */
     @ArchTest
     static final ArchRule resource_access_names_no_module_of_a_bounded_context =
             noClasses()
                     .that().resideInAPackage("de.hauschel.arknet.resource..")
-                    .should().dependOnClassesThat(resideInAnyPackage(BOUNDED_CONTEXT_PACKAGES)
-                            .or(aVocabularyMirrorOfABoundedContext()))
+                    .should().dependOnClassesThat().resideInAnyPackage(BOUNDED_CONTEXT_PACKAGES)
                     .because("generic resource access reads every resource type at runtime from "
                             + "the ontology and the shapes; a type of a bounded context in its code "
                             + "is a resource type it knows at build time (ADR-69)");
@@ -507,11 +508,12 @@ class DependencyRulesTest {
     /**
      * Rule 19 -- generic resource access takes no context knowledge from the persistence support.
      *
-     * <p>{@code arknet-persistence-support} serves the typed adapters too and carries knowledge of
-     * the bounded contexts the component must not borrow: {@code StoreResource#label}, {@code #status}
-     * and {@code #priority} read fixed predicates of their vocabularies. ({@code Prefixes} binds only
-     * the generic namespaces; the domain prefixes are registered by the application.) {@code ResourceAccessNamesNoModelNamespaceTest} scans only the
-     * class files of the component's own modules and cannot see such a call. Label, status and handles
+     * <p>{@code arknet-persistence-support} serves the model analysis too and carries a heuristic the
+     * component must not borrow: {@code StoreResource#label} reads fixed label predicates, among them
+     * {@code arknet:name}, which the persistence support may name and generic resource access may
+     * not. ({@code Prefixes} binds only the generic namespaces; the domain prefixes are registered by
+     * the application.) {@code CoreNamesNoModelNamespaceTest} scans the class files of the
+     * component's own modules for a namespace and cannot see such a call. Label, status and handles
      * come from the shapes' rule data and the prefixes of the shipped files instead.</p>
      */
     @ArchTest
@@ -519,11 +521,9 @@ class DependencyRulesTest {
             noClasses()
                     .that().resideInAPackage("de.hauschel.arknet.resource..")
                     .should().callMethod(STORE_RESOURCE, "label", "de.hauschel.arknet.kernel.DisplayLocale")
-                    .orShould().callMethod(STORE_RESOURCE, "status")
-                    .orShould().callMethod(STORE_RESOURCE, "priority")
                     .because("generic resource access reads label, status and handles from the shapes and "
-                            + "the shipped prefixes; the persistence support's fixed predicates name the "
-                            + "bounded contexts (ADR-69)");
+                            + "the shipped prefixes, not from the persistence support's fixed label "
+                            + "predicates (ADR-69)");
 
     /**
      * Rule 20 -- the core of the store report stays free of Spring, the tool adapter support and
@@ -624,21 +624,6 @@ class DependencyRulesTest {
                     .should().dependOnClassesThat().resideInAPackage("org.springframework.web..")
                     .because("HTTP is served by the store report's web adapter and configured by the "
                             + "composition root, nowhere else");
-
-    /**
-     * The {@code Ark*Vocabulary} classes of {@code arknet-persistence-support}: each mirrors the
-     * namespace of a bounded context as string constants.
-     */
-    private static DescribedPredicate<JavaClass> aVocabularyMirrorOfABoundedContext() {
-        return new DescribedPredicate<>("an Ark*Vocabulary class of arknet-persistence-support") {
-            @Override
-            public boolean test(final JavaClass input) {
-                final String name = topLevelSimpleName(input);
-                return "de.hauschel.arknet.persistence".equals(input.getPackageName())
-                        && name.startsWith("Ark") && name.endsWith("Vocabulary");
-            }
-        };
-    }
 
     /** One of the {@code RESOURCE_ACCESS_READ_TYPES} of generic resource access, or a class nested in it. */
     private static DescribedPredicate<JavaClass> aReadTypeOfResourceAccess() {

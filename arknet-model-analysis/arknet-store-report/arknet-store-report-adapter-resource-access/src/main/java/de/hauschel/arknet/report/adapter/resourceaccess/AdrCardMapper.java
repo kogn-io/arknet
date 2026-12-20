@@ -16,7 +16,7 @@ import de.hauschel.arknet.kernel.ResourceId;
 import de.hauschel.arknet.report.domain.BusinessCodes;
 import de.hauschel.arknet.report.domain.Glossary;
 import de.hauschel.arknet.report.domain.UnmentionedTerms;
-import de.hauschel.arknet.persistence.ArkarchVocabulary;
+import de.hauschel.arknet.modelanalysis.ArkarchVocabulary;
 import de.hauschel.arknet.report.domain.Badge;
 import de.hauschel.arknet.report.domain.Block;
 import de.hauschel.arknet.report.domain.BulletItem;

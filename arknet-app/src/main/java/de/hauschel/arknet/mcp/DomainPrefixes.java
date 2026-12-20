@@ -5,6 +5,11 @@ package de.hauschel.arknet.mcp;
 
 import java.util.List;
 
+import de.hauschel.arknet.modelanalysis.ArkactVocabulary;
+import de.hauschel.arknet.modelanalysis.ArkarchVocabulary;
+import de.hauschel.arknet.modelanalysis.ArkdddVocabulary;
+import de.hauschel.arknet.modelanalysis.ArkreqVocabulary;
+import de.hauschel.arknet.persistence.ArknetVocabulary;
 import de.hauschel.arknet.persistence.ArkprjVocabulary;
 import de.hauschel.arknet.persistence.Prefixes;
 import de.hauschel.arknet.persistence.Prefixes.Prefix;
@@ -39,11 +44,11 @@ public final class DomainPrefixes {
                 new Prefix("req", Prefixes.MODEL_INSTANCE_BASE + "requirement/"),
                 new Prefix("term", Prefixes.MODEL_INSTANCE_BASE + "term/"),
                 new Prefix("act", Prefixes.MODEL_INSTANCE_BASE + "actor/"),
-                new Prefix("arknet", "https://w3id.org/arknet/core#"),
-                new Prefix("arkreq", "https://w3id.org/arknet/requirements#"),
-                new Prefix("arkact", "https://w3id.org/arknet/actor#"),
-                new Prefix("arkarch", "https://w3id.org/arknet/architecture#"),
-                new Prefix("arkddd", "https://w3id.org/arknet/ddd#"),
+                new Prefix("arknet", ArknetVocabulary.NAMESPACE),
+                new Prefix("arkreq", ArkreqVocabulary.NAMESPACE),
+                new Prefix("arkact", ArkactVocabulary.NAMESPACE),
+                new Prefix("arkarch", ArkarchVocabulary.NAMESPACE),
+                new Prefix("arkddd", ArkdddVocabulary.NAMESPACE),
                 new Prefix("arkprj", ArkprjVocabulary.NAMESPACE));
     }
 }

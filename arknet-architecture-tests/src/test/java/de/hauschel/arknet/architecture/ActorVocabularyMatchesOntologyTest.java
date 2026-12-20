@@ -19,7 +19,7 @@ import org.eclipse.rdf4j.model.vocabulary.RDF;
 import org.eclipse.rdf4j.model.vocabulary.RDFS;
 import org.junit.jupiter.api.Test;
 
-import de.hauschel.arknet.persistence.ArkactVocabulary;
+import de.hauschel.arknet.modelanalysis.ArkactVocabulary;
 
 /**
  * Nails down that arknet's actor vocabulary has one meaning, not two.
@@ -51,8 +51,7 @@ class ActorVocabularyMatchesOntologyTest {
     private static final String ONTOLOGY_RESOURCE = "/arknet-actor.ttl";
 
     /** Derived, never re-typed: a typo here would defeat the point of the comparison. */
-    private static final String ARKPROC_NAMESPACE =
-            ArkactVocabulary.ACTOR_TYPE.substring(0, ArkactVocabulary.ACTOR_TYPE.indexOf('#') + 1);
+    private static final String ARKPROC_NAMESPACE = ArkactVocabulary.NAMESPACE;
 
     private final Model ontology = parse(ONTOLOGY_RESOURCE, ActorVocabularyMatchesOntologyTest.class);
 

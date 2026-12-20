@@ -20,7 +20,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-import de.hauschel.arknet.persistence.ArkreqVocabulary;
+import de.hauschel.arknet.modelanalysis.ArkreqVocabulary;
 import de.hauschel.arknet.resource.adapter.kogniordf.Document.Node;
 import de.hauschel.arknet.resource.domain.SubmitRejectedException;
 

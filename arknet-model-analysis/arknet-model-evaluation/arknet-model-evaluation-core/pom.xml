@@ -20,13 +20,17 @@
         </dependency>
         <!-- Unlike every other core, this one names the persistence support module: its subject
              is the published language itself. The type-agnostic read model (Triple, RdfNode,
-             StoreResource, StoreSnapshot) is what a snapshot of that language looks like, and the
-             Ark*Vocabulary constants are the predicates it is published under - the same single
-             source the out-adapters write them from. Nothing of kognio-rdf is used here; the
+             StoreResource, StoreSnapshot) is what a snapshot of that language looks like. Nothing of kognio-rdf is used here; the
              architecture rules pin that (arknet-architecture-tests, rule 3). -->
         <dependency>
             <groupId>de.hauschel.arknet</groupId>
             <artifactId>arknet-persistence-support</artifactId>
+        </dependency>
+        <!-- The vocabulary module of model analysis: the IRIs the published language of the
+             model contexts is read under. -->
+        <dependency>
+            <groupId>de.hauschel.arknet</groupId>
+            <artifactId>arknet-model-analysis-shared</artifactId>
         </dependency>
         <dependency>
             <groupId>org.junit.jupiter</groupId>

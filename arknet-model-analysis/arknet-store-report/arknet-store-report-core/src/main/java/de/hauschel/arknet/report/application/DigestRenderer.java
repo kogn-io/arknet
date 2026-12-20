@@ -15,6 +15,7 @@ import java.util.Set;
 
 import de.hauschel.arknet.kernel.DisplayLocale;
 import de.hauschel.arknet.kernel.ProjectId;
+import de.hauschel.arknet.modelanalysis.ArkreqVocabulary;
 import de.hauschel.arknet.persistence.Prefixes;
 import de.hauschel.arknet.persistence.RdfNode;
 import de.hauschel.arknet.persistence.StoreResource;
@@ -203,8 +204,8 @@ final class DigestRenderer {
             line.append(" [").append(types).append(']');
         }
         resource.label(displayLocale).ifPresent(label -> line.append(" \"").append(label).append('"'));
-        resource.status().ifPresent(status -> line.append(' ').append(status));
-        resource.priority().ifPresent(priority -> line.append(' ').append(priority));
+        resource.objectLocalName(ArkreqVocabulary.STATUS).ifPresent(status -> line.append(' ').append(status));
+        resource.objectLocalName(ArkreqVocabulary.PRIORITY).ifPresent(priority -> line.append(' ').append(priority));
         if (handle.startsWith(BLANK_NODE_PREFIX)) {
             line.append("  (blank node written past the tools: no handle resource_get reads)");
             return line.toString();

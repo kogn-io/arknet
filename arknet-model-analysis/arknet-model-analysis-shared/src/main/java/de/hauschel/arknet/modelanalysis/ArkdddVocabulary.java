@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Fred Hauschel
 
-package de.hauschel.arknet.persistence;
+package de.hauschel.arknet.modelanalysis;
 
 /**
  * The absolute IRIs of the {@code arkddd:} strategic-DDD vocabulary as Java {@code String}
@@ -16,11 +16,10 @@ package de.hauschel.arknet.persistence;
  * {@code submit} in {@code arknet-resource-access}, which reads its rules from the shapes and names
  * none of these constants.
  *
- * <p>Same rationale as {@link ArkreqVocabulary}: these are RDF serialization constants, the
- * literal IRI form of ontology predicates, classes and individuals. Being plain {@code String}s they
- * leave this module's RDF4J-freedom untouched.</p>
+ * <p>Same rationale as {@link ArkreqVocabulary}: the literal IRI form of the ontology predicates,
+ * classes and individuals the domain-modelling context publishes, as model analysis reads them.</p>
  *
- * <p><strong>Scope: the whole active module.</strong> Like {@link ArkprjVocabulary} and
+ * <p><strong>Scope: the whole active module.</strong> Like {@code ArkprjVocabulary} and
  * {@link ArkarchVocabulary}, this class mirrors the whole active {@code arknet-ddd.ttl} module
  * (BoundedContext plus the strategic classification of its subdomain, plus the ContextRelationship
  * mapping layer), held against that ontology by a bidirectional architecture test
@@ -32,7 +31,8 @@ package de.hauschel.arknet.persistence;
  */
 public final class ArkdddVocabulary {
 
-    private static final String NAMESPACE = "https://w3id.org/arknet/ddd#";
+    /** The namespace itself - the prefix every term below is built on, not a term of its own. */
+    public static final String NAMESPACE = "https://w3id.org/arknet/ddd#";
 
     // ------------------------------------------------------------------
     // Subdomain classification

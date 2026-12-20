@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 
 import de.hauschel.arknet.kernel.ResourceId;
 import de.hauschel.arknet.report.domain.Glossary;
-import de.hauschel.arknet.persistence.ArkdddVocabulary;
+import de.hauschel.arknet.modelanalysis.ArkdddVocabulary;
 import de.hauschel.arknet.report.domain.Badge;
 import de.hauschel.arknet.report.domain.Block;
 import de.hauschel.arknet.report.domain.ModelCard;

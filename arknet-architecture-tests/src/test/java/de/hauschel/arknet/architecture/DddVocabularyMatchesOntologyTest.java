@@ -19,7 +19,7 @@ import org.eclipse.rdf4j.model.vocabulary.RDF;
 import org.eclipse.rdf4j.model.vocabulary.RDFS;
 import org.junit.jupiter.api.Test;
 
-import de.hauschel.arknet.persistence.ArkdddVocabulary;
+import de.hauschel.arknet.modelanalysis.ArkdddVocabulary;
 
 /**
  * Nails down that arknet's strategic-DDD vocabulary has one meaning, not two.
@@ -50,8 +50,7 @@ class DddVocabularyMatchesOntologyTest {
     private static final String ONTOLOGY_RESOURCE = "/arknet-ddd.ttl";
 
     /** Derived, never re-typed: a typo here would defeat the point of the comparison. */
-    private static final String ARKDDD_NAMESPACE =
-            ArkdddVocabulary.BOUNDED_CONTEXT_TYPE.substring(0, ArkdddVocabulary.BOUNDED_CONTEXT_TYPE.indexOf('#') + 1);
+    private static final String ARKDDD_NAMESPACE = ArkdddVocabulary.NAMESPACE;
 
     private final Model ontology = parse(ONTOLOGY_RESOURCE, DddVocabularyMatchesOntologyTest.class);
 

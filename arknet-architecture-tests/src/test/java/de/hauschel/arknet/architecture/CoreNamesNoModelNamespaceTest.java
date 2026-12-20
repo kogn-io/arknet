@@ -1,0 +1,203 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Fred Hauschel
+
+package de.hauschel.arknet.architecture;
+
+import static de.hauschel.arknet.architecture.support.OntologyFixtures.parse;
+import static de.hauschel.arknet.architecture.support.OntologyFixtures.shippedOntologyResources;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
+import java.util.stream.Collectors;
+
+import org.eclipse.rdf4j.model.Namespace;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+
+import com.tngtech.archunit.core.domain.JavaClass;
+import com.tngtech.archunit.core.domain.JavaClasses;
+import com.tngtech.archunit.core.importer.ClassFileImporter;
+import com.tngtech.archunit.core.importer.ImportOption;
+
+import de.hauschel.arknet.modelanalysis.ArkreqVocabulary;
+import de.hauschel.arknet.persistence.ArknetVocabulary;
+import de.hauschel.arknet.persistence.ArkprjVocabulary;
+import de.hauschel.arknet.resource.domain.ArkresVocabulary;
+
+/**
+ * Nails down where ArchUnit cannot see it that the generic core names no IRI from the namespace of
+ * a model context: generic resource access (ADR-69), the persistence support, the shared kernel,
+ * the project registry and the tool adapter support.
+ *
+ * <p><strong>Why a scan of the class files.</strong> {@code DependencyRulesTest} rule 16 sees
+ * types. An IRI is a string; written down as a literal, or as a constant of another class that
+ * the compiler inlines, it leaves no dependency in the bytecode -- only an entry in the constant
+ * pool of the class that uses it. This test reads that constant pool: the class file bytes of
+ * every production class under each core package, searched for each namespace forbidden there.
+ * Constant-pool strings are stored in modified UTF-8, which is byte-identical to ASCII for every
+ * IRI arknet publishes.</p>
+ *
+ * <p><strong>Why the forbidden list is derived, not kept.</strong> The namespaces come from the
+ * prefix declarations of every ontology and shapes file the ontology modules ship. A new namespace
+ * is forbidden in every core package the moment a shipped file binds a prefix to it; a hand-kept
+ * list of forbidden namespaces would be the forgotten line this test exists to catch. What is kept
+ * by hand is the opposite, short list: the namespaces a core package may name because they are its
+ * own. Generic resource access may name {@code arkres:} alone -- not even {@code arknet:}, since it
+ * reads every field from the shapes. The rest of the core may name {@code arknet:} (the utility
+ * vocabulary every context shares, {@link ArknetVocabulary}), {@code arkres:} and the project
+ * registry's {@code arkprj:} ({@link ArkprjVocabulary}), the registry being part of the core.</p>
+ *
+ * <p><strong>What stays open.</strong> An IRI assembled at runtime from fragments (a namespace
+ * split across two literals) does not appear in one piece and passes. That is deliberate
+ * evasion rather than an accident, and it is a matter for review.</p>
+ */
+class CoreNamesNoModelNamespaceTest {
+
+    private static final String ARKNET_BASE = "https://w3id.org/arknet/";
+
+    private static final String ARKNET_NAMESPACE = ArknetVocabulary.NAMESPACE;
+
+    private static final Set<String> CORE_OWN_NAMESPACES = Set.of(
+            ARKNET_NAMESPACE, ArkresVocabulary.NAMESPACE, ArkprjVocabulary.NAMESPACE);
+
+    /** Each core package with the namespaces of the arknet base it may name, its own. */
+    private static final Map<String, Set<String>> OWN_NAMESPACES = Map.of(
+            "de.hauschel.arknet.resource", Set.of(ArkresVocabulary.NAMESPACE),
+            "de.hauschel.arknet.persistence", CORE_OWN_NAMESPACES,
+            "de.hauschel.arknet.kernel", CORE_OWN_NAMESPACES,
+            "de.hauschel.arknet.prj", CORE_OWN_NAMESPACES,
+            "de.hauschel.arknet.mcpsupport", CORE_OWN_NAMESPACES);
+
+    private static final Set<String> SHIPPED_NAMESPACES = shippedNamespaces();
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "de.hauschel.arknet.resource",
+            "de.hauschel.arknet.persistence",
+            "de.hauschel.arknet.kernel",
+            "de.hauschel.arknet.prj",
+            "de.hauschel.arknet.mcpsupport"})
+    void noClassOfTheCorePackageNamesANamespaceOfTheModel(final String corePackage) {
+        final JavaClasses classes = productionClassesOf(corePackage);
+        assertFalse(classes.isEmpty(), "no production class seen under " + corePackage);
+        final Set<String> forbidden = forbiddenIn(corePackage);
+
+        final TreeMap<String, Set<String>> violations = new TreeMap<>();
+        for (final JavaClass javaClass : classes) {
+            final Set<String> named = namespacesNamedIn(classFileOf(javaClass), forbidden);
+            if (!named.isEmpty()) {
+                violations.put(javaClass.getName(), named);
+            }
+        }
+
+        assertTrue(violations.isEmpty(),
+                corePackage + " names a namespace of a model context in its code; the core reads the "
+                        + "model at runtime from the ontology and the shapes, and the vocabularies of "
+                        + "the model contexts live with model analysis. Found: " + violations);
+    }
+
+    /** Every module of generic resource access is on the classpath, or its scan proves nothing. */
+    @Test
+    void theScanSeesAClassOfEveryModuleOfGenericResourceAccess() {
+        final Set<String> packages = productionClassesOf("de.hauschel.arknet.resource").stream()
+                .map(JavaClass::getPackageName)
+                .collect(Collectors.toSet());
+
+        assertTrue(packages.stream().anyMatch(p -> !p.contains(".adapter")),
+                "no class of arknet-resource-access-core seen: " + packages);
+        assertTrue(packages.contains("de.hauschel.arknet.resource.adapter.kogniordf"),
+                "no class of arknet-resource-access-adapter-kogniordf seen: " + packages);
+        assertTrue(packages.contains("de.hauschel.arknet.resource.adapter.mcp"),
+                "no class of arknet-resource-access-adapter-mcp seen: " + packages);
+    }
+
+    /**
+     * The derived lists reach the model contexts, keep {@code arknet:} out of generic resource
+     * access, and leave each package its own namespaces. Without this a broken derivation -- an
+     * empty list -- would turn the scan green for any class.
+     */
+    @Test
+    void theForbiddenNamespacesAreThoseOfTheModelAndNotThePackagesOwn() {
+        final Set<String> resource = forbiddenIn("de.hauschel.arknet.resource");
+        assertTrue(resource.contains(ARKNET_NAMESPACE),
+                "arknet: must be forbidden in generic resource access: " + resource);
+        assertTrue(resource.contains(ArkreqVocabulary.NAMESPACE),
+                "arkreq: must be forbidden in generic resource access: " + resource);
+        assertTrue(resource.contains(ARKNET_BASE + "architecture#"),
+                "arkarch: must be forbidden in generic resource access: " + resource);
+        assertFalse(resource.contains(ArkresVocabulary.NAMESPACE),
+                "arkres: is the component's own vocabulary: " + resource);
+
+        final Set<String> persistence = forbiddenIn("de.hauschel.arknet.persistence");
+        for (final String context : Set.of("requirements#", "ddd#", "architecture#", "actor#")) {
+            assertTrue(persistence.contains(ARKNET_BASE + context),
+                    context + " must be forbidden in the persistence support: " + persistence);
+        }
+        assertFalse(persistence.contains(ARKNET_NAMESPACE),
+                "arknet: is shared utility vocabulary of the core: " + persistence);
+        assertFalse(persistence.contains(ArkprjVocabulary.NAMESPACE),
+                "arkprj: is the project registry's own vocabulary: " + persistence);
+    }
+
+    /** The scan bites: an IRI of a context in a constant pool is found, one of arkres: is not. */
+    @Test
+    void theScanFindsAModelIriAndPassesAnArkresIri() {
+        final Set<String> forbidden = forbiddenIn("de.hauschel.arknet.resource");
+        final byte[] modelIri = ("constant pool " + ArkreqVocabulary.FUNCTIONAL_REQUIREMENT_TYPE)
+                .getBytes(StandardCharsets.ISO_8859_1);
+        final byte[] ownIri = ("constant pool " + ArkresVocabulary.CREATE)
+                .getBytes(StandardCharsets.ISO_8859_1);
+
+        assertEquals(Set.of(ArkreqVocabulary.NAMESPACE), namespacesNamedIn(modelIri, forbidden));
+        assertEquals(Set.of(), namespacesNamedIn(ownIri, forbidden));
+    }
+
+    private static JavaClasses productionClassesOf(final String corePackage) {
+        return new ClassFileImporter()
+                .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
+                .importPackages(corePackage);
+    }
+
+    private static Set<String> forbiddenIn(final String corePackage) {
+        final Set<String> own = OWN_NAMESPACES.get(corePackage);
+        return SHIPPED_NAMESPACES.stream()
+                .filter(namespace -> !own.contains(namespace))
+                .collect(Collectors.toCollection(TreeSet::new));
+    }
+
+    private static Set<String> namespacesNamedIn(final byte[] classFile, final Set<String> forbidden) {
+        final String constants = new String(classFile, StandardCharsets.ISO_8859_1);
+        return forbidden.stream()
+                .filter(constants::contains)
+                .collect(Collectors.toCollection(TreeSet::new));
+    }
+
+    private static byte[] classFileOf(final JavaClass javaClass) {
+        try (InputStream in = javaClass.getSource().orElseThrow().getUri().toURL().openStream()) {
+            return in.readAllBytes();
+        } catch (IOException e) {
+            throw new UncheckedIOException("cannot read the class file of " + javaClass.getName(), e);
+        }
+    }
+
+    private static Set<String> shippedNamespaces() {
+        final Set<String> namespaces = new TreeSet<>();
+        for (final String resource : shippedOntologyResources()) {
+            parse(resource, CoreNamesNoModelNamespaceTest.class).getNamespaces().stream()
+                    .map(Namespace::getName)
+                    .filter(name -> name.startsWith(ARKNET_BASE))
+                    .forEach(namespaces::add);
+        }
+        return namespaces;
+    }
+}

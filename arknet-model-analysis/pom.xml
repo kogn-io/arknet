@@ -12,10 +12,21 @@
 
     <artifactId>arknet-model-analysis</artifactId>
     <packaging>pom</packaging>
-    <description>Model Analysis bounded context (BC-6): aggregates its two components, arknet-model-evaluation and arknet-store-report</description>
+    <description>Model Analysis bounded context (BC-6): aggregates its vocabulary module arknet-model-analysis-shared and its two components, arknet-model-evaluation and arknet-store-report</description>
 
     <modules>
+        <module>arknet-model-analysis-shared</module>
         <module>arknet-model-evaluation</module>
         <module>arknet-store-report</module>
     </modules>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>de.hauschel.arknet</groupId>
+                <artifactId>arknet-model-analysis-shared</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
 </project>

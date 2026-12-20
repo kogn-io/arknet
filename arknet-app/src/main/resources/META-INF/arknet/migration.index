@@ -1,9 +1,9 @@
 # Schema migration steps of arknet-app (format: SchemaMigrationSteps). An id that reached a release is frozen.
-# Every step up to v0.13.0 is retired: the code of these steps lives at tag v0.13.0. A dataset that holds data
-# but lacks one of them is refused (NEEDS_EARLIER_VERSION) and has to be upgraded through v0.13.0 first; a
-# dataset without data gets them recorded. The ids stay listed so a dataset that ran them is not refused as
-# carrying unknown steps, and their numbers are never handed out again.
-# The steps since v0.13.0 run; their code lives outside the composition root, this index only names them.
+# Every step up to v0.15.0 is retired: the code of the steps up to 0900 lives at tag v0.13.0, that of 0910 at
+# tag v0.15.0. A dataset that holds data but lacks one of them is refused (NEEDS_EARLIER_VERSION) and has to be
+# upgraded through v0.15.0 first; a dataset without data gets them recorded. The ids stay listed so a dataset
+# that ran them is not refused as carrying unknown steps, and their numbers are never handed out again.
+# A step added later runs; its code lives outside the composition root, this index only names it.
 0000-legacy-layout retired
 0110-adr-supersedes-direction retired
 0120-adr-proposed-date retired
@@ -29,4 +29,4 @@
 0420-use-case-literal-edges-dropped retired
 0510-subdomain-flat retired
 0900-vocabulary-renames retired
-0910-adr-legacy-supersedes-removed java de.hauschel.arknet.persistence.migration.AdrLegacySupersedesRemovedStep
+0910-adr-legacy-supersedes-removed retired

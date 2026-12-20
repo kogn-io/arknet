@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Fred Hauschel
 
-package de.hauschel.arknet.persistence;
+package de.hauschel.arknet.modelanalysis;
 
 /**
  * The absolute IRIs of the {@code arkreq:} object properties that carry cross-resource edges in
@@ -13,23 +13,26 @@ package de.hauschel.arknet.persistence;
  * {@code arknet-model-evaluation-core} ({@code de.hauschel.arknet.analysis.domain.TraceabilityGraph}
  * and the store checks), the store report and the architecture tests.
  *
- * <p><strong>Why here, and why this is technology, not domain vocabulary.</strong> These are RDF
- * serialization constants: the literal IRI form of ontology predicates and classes. Putting them in
- * the kernel would leak RDF serialization into the cores that consume it. They belong with the other
- * RDF-serialization support in this module (alongside {@link SparqlTerms}, which serializes arbitrary
- * IRIs). Being plain {@code String}s, they keep this module RDF4J-free.</p>
+ * <p><strong>Why here.</strong> These are the predicates and classes the requirements context
+ * publishes its language under, as model analysis reads it: the literal IRI form of ontology terms,
+ * plain {@code String}s without any RDF library. They live in the vocabulary module of model
+ * analysis, the one bounded context whose two components both read the published language of every
+ * other, and not in the persistence support: the generic core (resource access, persistence, the
+ * shared kernel, the project registry, the tool support) names no namespace of a model context, which
+ * {@code CoreNamesNoModelNamespaceTest} in {@code arknet-architecture-tests} enforces.</p>
  *
  * <p>Naming each IRI once here keeps a rename in the ontology from compiling green while a reader
  * silently stops finding the edge or classifying the resource (emptier traversals, more false
  * "orphans"): a rename touches one Java constant (plus the {@code .ttl}).</p>
  *
- * <p>Scope is deliberately narrow: only the predicates and type IRIs a read path of another module
- * or an {@code arknet-architecture-tests} check traverses, reads or tests live here. Predicates no
- * such reader needs ({@code arkreq:status}, {@code arkreq:priority}, ...) are not named.</p>
+ * <p>Scope is deliberately narrow: only the predicates and type IRIs a read path or an
+ * {@code arknet-architecture-tests} check traverses, reads or tests live here; the requirements
+ * vocabulary test lists every {@code arkreq:} term without a constant, with its reason.</p>
  */
 public final class ArkreqVocabulary {
 
-    private static final String NAMESPACE = "https://w3id.org/arknet/requirements#";
+    /** The namespace itself - the prefix every term below is built on, not a term of its own. */
+    public static final String NAMESPACE = "https://w3id.org/arknet/requirements#";
     private static final String SKOS_NAMESPACE = "http://www.w3.org/2004/02/skos/core#";
     private static final String OSLC_RM_NAMESPACE = "http://open-services.net/ns/rm#";
     private static final String DCTERMS_NAMESPACE = "http://purl.org/dc/terms/";

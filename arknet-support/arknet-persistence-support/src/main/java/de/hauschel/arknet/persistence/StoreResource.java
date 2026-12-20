@@ -12,14 +12,12 @@ import de.hauschel.arknet.kernel.LocalizedLiteral;
 
 /**
  * A single subject (an IRI, or a blank-node reference - see {@link Triple#subject()}) together
- * with its outgoing statements, plus a few generic display helpers (rdf:type, label, status,
- * priority). {@link #label(DisplayLocale)} recognises well-known predicates common across the
- * arknet bounded contexts (dcterms:title, skos:prefLabel, rdfs:label, arknet:name) and never
- * depends on a specific one.
- * {@link #status()}/{@link #priority()} are a deliberate, bounded exception: they hardcode the
- * requirements-BC's {@code arkreq:status}/{@code arkreq:priority} predicates rather than a
- * structural (e.g. SHACL-driven) mechanism - a resource without them, or a future BC's analogous
- * field under a different namespace, still renders, just without that hint/pill.
+ * with its outgoing statements, plus a few generic display helpers (rdf:type, label, identifier,
+ * the local name of an object IRI). {@link #label(DisplayLocale)} recognises well-known predicates
+ * common across the arknet bounded contexts (dcterms:title, skos:prefLabel, rdfs:label, arknet:name)
+ * and never depends on a specific one. No helper names a predicate of a model context: a reader
+ * that wants one, such as a requirement's status, passes its predicate to
+ * {@link #objectLocalName(String)}.
  *
  * @param iri      the subject IRI, or a blank-node reference
  * @param outgoing all statements whose subject is {@link #iri}
@@ -33,8 +31,6 @@ public record StoreResource(String iri, List<Triple> outgoing) {
             "http://www.w3.org/2004/02/skos/core#prefLabel",
             "http://www.w3.org/2000/01/rdf-schema#label",
             ArknetVocabulary.NAME);
-    private static final String STATUS_PREDICATE = ArkreqVocabulary.STATUS;
-    private static final String PRIORITY_PREDICATE = ArkreqVocabulary.PRIORITY;
     private static final String IDENTIFIER_PREDICATE = "http://purl.org/dc/terms/identifier";
 
     public StoreResource {
@@ -79,14 +75,13 @@ public record StoreResource(String iri, List<Triple> outgoing) {
         return Optional.empty();
     }
 
-    /** @return the local name of the {@code arkreq:status} object IRI, if present. */
-    public Optional<String> status() {
-        return firstObjectIri(STATUS_PREDICATE).map(StoreResource::localName);
-    }
-
-    /** @return the local name of the {@code arkreq:priority} object IRI, if present. */
-    public Optional<String> priority() {
-        return firstObjectIri(PRIORITY_PREDICATE).map(StoreResource::localName);
+    /**
+     * @param predicate the absolute IRI of the predicate to read
+     * @return the local name of the first object IRI this resource carries for {@code predicate},
+     *         if any; a literal object is skipped
+     */
+    public Optional<String> objectLocalName(String predicate) {
+        return firstObjectIri(predicate).map(StoreResource::localName);
     }
 
     /**
