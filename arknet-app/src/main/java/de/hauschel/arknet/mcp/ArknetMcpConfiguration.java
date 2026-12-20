@@ -157,8 +157,9 @@ public class ArknetMcpConfiguration {
      * process holding the same store open - becomes a message naming the cause and its remedy),
      * runs the startup migration with its backup and returns the schema-checked lifecycle; this
      * composition root stays free of any direct RDF4J dependency. Every migration step up to
-     * v0.13.0 is retired (its code lives at tag v0.13.0): a dataset that holds data but lacks one
-     * of them is refused and has to be upgraded through v0.13.0 first. This bean depends on
+     * v0.15.0 is retired (the code of the steps up to 0900 lives at tag v0.13.0, that of 0910 at
+     * v0.15.0): a dataset that holds data but lacks one of them is refused and has to be upgraded
+     * through v0.15.0 first. This bean depends on
      * {@link #daemonStorageLock}, so the migration runs exclusively over the storage root.</p>
      *
      * <p>{@code destroyMethod = "close"} (issue #140): the returned lifecycle closes every dataset

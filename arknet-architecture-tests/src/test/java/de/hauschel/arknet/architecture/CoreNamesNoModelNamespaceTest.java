@@ -121,6 +121,21 @@ class CoreNamesNoModelNamespaceTest {
                 "no class of arknet-resource-access-adapter-mcp seen: " + packages);
     }
 
+    /** Every module of the project registry is on the classpath, or its scan proves nothing. */
+    @Test
+    void theScanSeesAClassOfEveryModuleOfTheProjectRegistry() {
+        final Set<String> packages = productionClassesOf("de.hauschel.arknet.prj").stream()
+                .map(JavaClass::getPackageName)
+                .collect(Collectors.toSet());
+
+        assertTrue(packages.stream().anyMatch(p -> !p.contains(".adapter")),
+                "no class of arknet-project-core seen: " + packages);
+        assertTrue(packages.contains("de.hauschel.arknet.prj.adapter.kogniordf"),
+                "no class of arknet-project-adapter-kogniordf seen: " + packages);
+        assertTrue(packages.contains("de.hauschel.arknet.prj.adapter.mcp"),
+                "no class of arknet-project-adapter-mcp seen: " + packages);
+    }
+
     /**
      * The derived lists reach the model contexts, keep {@code arknet:} out of generic resource
      * access, and leave each package its own namespaces. Without this a broken derivation -- an

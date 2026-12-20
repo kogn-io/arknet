@@ -68,10 +68,9 @@ import de.hauschel.arknet.modelanalysis.ArkreqVocabulary;
  *
  * <p>Unlike {@code StoreReader}/{@code Prefixes}, this class is deliberately <em>not</em>
  * domain-agnostic - it knows the {@code arkreq:}/{@code arkddd:}/{@code arkarch:}/{@code skos:}
- * predicate and type IRIs it traverses. That is a bounded exception in the same spirit as {@code
- * StoreResource#status()}/{@code #priority()}: a fully generic "follow every
- * object-typed predicate" traversal would report noise indistinguishable from the specific
- * edges traceability cares about.</p>
+ * predicate and type IRIs it traverses, read from the {@code Ark*Vocabulary} constants of
+ * model analysis: a fully generic "follow every object-typed predicate" traversal would report
+ * noise indistinguishable from the specific edges traceability cares about.</p>
  */
 public final class TraceabilityGraph {
 
