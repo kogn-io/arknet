@@ -78,8 +78,7 @@ class ResourceAccessWiringTest {
     @TempDir
     Path workspace;
 
-    private final ApplicationContextRunner contextRunner = new ApplicationContextRunner()
-            .withUserConfiguration(ArknetMcpConfiguration.class);
+    private final ApplicationContextRunner contextRunner = ComposedDaemon.contextRunner();
 
     @Test
     void offersDescribeSubmitTheGenericReadToolsAndNoTypeSpecificTool() {

@@ -17,7 +17,7 @@ Package `de.hauschel.arknet.report`; Modulverzeichnis == artifactId.
 - `arknet-store-report-adapter-mcp` (`report.adapter.mcp`, treibend): `StoreReportTools` mit dem Tool `store_overview` (Anker-Aufloesung ueber `AnchorContext`, Schreiben beider Dateien).
 - `arknet-store-report-adapter-web` (`report.adapter.web`, treibend): `StoreReportController` mit `GET /report` und `GET /specification`.
 
-Verdrahtet werden alle fuenf Module im Composition Root (`ArknetMcpConfiguration`): `ProjectLabels` als Lambda ueber `FindProject` des Projekt-Registers -- der Bericht nennt kein Modul dieses Nachbarkontexts --, der Host-Validator des Controllers aus `LoopbackHostSecurity`.
+Verdrahtet werden alle fuenf Module im Composition Root (`ModelAnalysisConfiguration`): `ProjectLabels` als Lambda ueber `FindProject` des Projekt-Registers -- der Bericht nennt kein Modul dieses Nachbarkontexts --, der Host-Validator des Controllers aus `LoopbackHostSecurity`.
 
 ## Grenzen
 

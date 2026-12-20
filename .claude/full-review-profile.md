@@ -33,7 +33,7 @@ the skill's generic methodology.
   `resource_get`/`resource_history` read one resource in a read transaction instead (`draft`,
   `history`, `publishState`, `findDeleted`): the history comes from the library versioning's
   history of one resource - the graphs the content-graph snapshot never reads.
-- `ArknetMcpConfiguration.java` (~1200 lines, the central wiring) doesn't deserve a craftsmanship
+- The wiring classes (`ResourceStoreAutoConfiguration` in arknet-resource-store-starter, `ModelAnalysisConfiguration` and `ArknetMcpConfiguration` in arknet-app) don't deserve a craftsmanship
   deduction in this skill — that's `/clean-code-review`'s job. For Full Review the only thing
   that matters: is every project-scoped component's bean family (all except `arknet-project`,
   which resolves the raw anchor itself) actually wired per-call rather than as
@@ -91,7 +91,7 @@ The traps below name modules, classes and tools of the six typed model component
   accepting it -- don't take a comment's word for it.
 - **Anchor/Project routing is the one recurring hot spot.** `ProjectId`,
   `ProjectResolver`, `UnresolvedProjectAnchorException` (mcp-support) plus `RegisteredAnchorProjectResolver`
-  (`arknet-app`) together implement "no default, no fallback, registry lookup only". Any future
+  (`arknet-resource-store-starter`) together implement "no default, no fallback, registry lookup only". Any future
   change touching project routing should be re-checked against that invariant specifically: no
   default anchor, and no migration of legacy opaque ids onto it.
   **Extension found (2026-08-01, issue #149):** the "no call without an anchor" wording is

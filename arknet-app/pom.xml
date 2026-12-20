@@ -11,7 +11,7 @@
     </parent>
 
     <artifactId>arknet-app</artifactId>
-    <description>Composition root: Spring Boot MCP server (Streamable HTTP, loopback) that bundles generic resource access (describe/submit, resource_get/resource_list/text_search), the project registry, model analysis and the store report behind a shared DatasetLifecycle</description>
+    <description>Composition root: Spring Boot MCP server (Streamable HTTP, loopback) that composes the resource store starter (generic resource access and the project registry) with model analysis and the store report behind a shared DatasetLifecycle</description>
 
     <!-- Lokale Versions-Anhebungen fuer diese (einzige) Spring-Boot-Anwendung. Die rdf4j-BOM
          wird im arknet-parent zuerst importiert und zieht ueber ihren rdf4j-Parent veraltete
@@ -66,17 +66,14 @@
             <version>${project.version}</version>
         </dependency>
 
-        <!-- Project-Hexagon: fifth hexagonal BC, gleiche Verdrahtung wie die uebrigen
-             (In-Adapter mit @McpTool-Beans + Out-Adapter Repository) ueber den geteilten
-             DatasetLifecycle. Registered project identity. -->
+        <!-- Ressourcen-Store (ausserhalb jedes Bounded Context): Auto-Configuration fuer den
+             generischen Ressourcenzugriff (describe/submit und die Lese-Tools) und die
+             Projekt-Registry (project_*) ueber einen geteilten DatasetLifecycle. Zieht deren Kern-
+             und Adapter-Module transitiv; diese Anwendung ersetzt nur Defaults (Speicher-Lock und
+             Migration, Domaenen-Praefixe, Export-Metadaten). -->
         <dependency>
             <groupId>de.hauschel.arknet</groupId>
-            <artifactId>arknet-project-adapter-mcp</artifactId>
-            <version>${project.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>de.hauschel.arknet</groupId>
-            <artifactId>arknet-project-adapter-kogniordf</artifactId>
+            <artifactId>arknet-resource-store-starter</artifactId>
             <version>${project.version}</version>
         </dependency>
 
@@ -122,35 +119,23 @@
             <version>${project.version}</version>
         </dependency>
 
-        <!-- Generischer Ressourcenzugriff (ADR-69, ausserhalb jedes Bounded Context): describe und
-             submit ueber die Ressourcen aller Kontexte. In-Adapter mit @McpTool-Beans + Out-Adapter
-             ueber den geteilten DatasetLifecycle; der einzige Schreibweg des Modells. -->
-        <dependency>
-            <groupId>de.hauschel.arknet</groupId>
-            <artifactId>arknet-resource-access-adapter-mcp</artifactId>
-            <version>${project.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>de.hauschel.arknet</groupId>
-            <artifactId>arknet-resource-access-adapter-kogniordf</artifactId>
-            <version>${project.version}</version>
-        </dependency>
-
-        <!-- Persistence-Support: RDF4J-freie Technik-Bausteine. Der generische Store-Lesepfad
-             nutzt SparqlTerms (IRIREF-Serialisierung), der Traceability-Lesepfad zusaetzlich
-             ArkreqVocabulary (die geteilten arkreq:-Praedikat-IRIs, gemeinsame Quelle mit den
-             Out-Adaptern). Bislang nur transitiv ueber die *-adapter-kogniordf gezogen; hier
-             explizit deklariert, weil arknet-app direkt dagegen compiliert. -->
+        <!-- Persistence-Support: RDF4J-freie Technik-Bausteine. arknet-app nutzt daraus den
+             generischen Store-Lesepfad (StoreReader, HandleResolver, Prefixes), die Startup-Migration
+             (SchemaMigration samt Sicherung und Schema-Waechter), die Export-Metadaten und die
+             Vokabulare ArknetVocabulary/ArkprjVocabulary fuer DomainPrefixes; die Vokabulare der
+             Modellkontexte (ArkreqVocabulary u. a.) kommen aus arknet-model-analysis-shared. Kommt
+             auch transitiv ueber den Ressourcen-Store-Starter; hier explizit deklariert, weil
+             arknet-app direkt dagegen compiliert. -->
         <dependency>
             <groupId>de.hauschel.arknet</groupId>
             <artifactId>arknet-persistence-support</artifactId>
             <version>${project.version}</version>
         </dependency>
 
-        <!-- Support der Werkzeugadapter: der ProjectResolver-Port, den dieses Modul gegen die
-             Projekt-Registry implementiert, der FieldLanguageLookup hinter dem Uebersetzungs-
-             Signal, die Antwortformen der schreibenden Tools und die geteilten Parameter-Texte.
-             Kein *-core haengt daran, also auch nicht transitiv zu bekommen (ADR-56). -->
+        <!-- Support der Werkzeugadapter: der ProjectResolver-Port, den die Modellanalyse-Tools
+             hier verdrahtet bekommen, und die Anker-Weitergabe des HTTP-Transports. Kein *-core
+             haengt daran (ADR-56); hier explizit deklariert, weil arknet-app direkt dagegen
+             compiliert. -->
         <dependency>
             <groupId>de.hauschel.arknet</groupId>
             <artifactId>arknet-mcp-support</artifactId>

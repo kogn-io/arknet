@@ -73,7 +73,8 @@ import com.tngtech.archunit.lang.SimpleConditionEvent;
  * type of {@code de.hauschel.arknet.resource} outside {@code application.port.in} in the store report's
  * resource-access adapter, rule 23 by naming a type of {@code de.hauschel.arknet.analysis} other than
  * {@code LabelMentions} in a {@code de.hauschel.arknet.report} class, rule 24 by naming a type of
- * {@code org.springframework.web} in a {@code de.hauschel.arknet.report} class outside its web adapter.
+ * {@code org.springframework.web} in a {@code de.hauschel.arknet.report} class outside its web adapter,
+ * rule 25 by naming a type of model analysis in a {@code de.hauschel.arknet.resourcestore} class.
  * Rule 12 is the one
  * rule that does not need the exercise: it turns red on any class in the kernel package whose
  * name is not on its list, which is the whole of what it claims.</p>
@@ -243,9 +244,9 @@ class DependencyRulesTest {
                             + "RDF is an out-adapter concern");
 
     /**
-     * Rule 5 -- the composition root stays free of direct RDF4J, mirroring the claim its own
-     * Javadoc already makes ({@code ArknetMcpConfiguration}, {@code StoreReader},
-     * {@code TraceabilityGraph}; #185).
+     * Rule 5 -- the composition root and the resource store starter stay free of direct RDF4J,
+     * mirroring the claim their own Javadoc already makes ({@code ArknetMcpConfiguration},
+     * {@code StoreReader}, {@code TraceabilityGraph}; #185).
      *
      * <p>Unlike rules 3 and 4, this does not ban {@code io.kogn} wholesale: the composition
      * root wires the generic store-read path and builds the dataset lifecycle over the
@@ -256,9 +257,10 @@ class DependencyRulesTest {
     @ArchTest
     static final ArchRule composition_root_stays_free_of_rdf4j =
             noClasses()
-                    .that().resideInAPackage("de.hauschel.arknet.mcp..")
+                    .that().resideInAnyPackage("de.hauschel.arknet.mcp..", "de.hauschel.arknet.resourcestore..")
                     .should().dependOnClassesThat().resideInAnyPackage(RDF4J_PACKAGES)
-                    .because("arknet-app (package de.hauschel.arknet.mcp) wires the out-adapters "
+                    .because("arknet-app (package de.hauschel.arknet.mcp) and the resource store starter "
+                            + "(package de.hauschel.arknet.resourcestore) wire the out-adapters "
                             + "but does not itself reach for RDF4J-backed types; its generic "
                             + "read path uses only the technology-neutral kognio-rdf ports");
 
@@ -449,13 +451,16 @@ class DependencyRulesTest {
                             + "is a resource type it knows at build time (ADR-69)");
 
     /**
-     * Rule 17 -- only the composition root names generic resource access, with one named exception:
-     * the store report's resource-access adapter.
+     * Rule 17 -- only the composition root and the resource store starter name generic resource
+     * access, with one named exception: the store report's resource-access adapter.
      *
      * <p>The component writes the resources of every bounded context; a context that depended on
      * it would reach its neighbours' resources through it, past every boundary the module cut
-     * draws. The composition root wires it like every other component (ADR-70), and no bounded
-     * context has a reason to name it - except to read: the store report shows every resource type
+     * draws. The composition root wires it like every other component (ADR-70); the resource store
+     * starter ({@code de.hauschel.arknet.resourcestore}) is the second composition unit outside every
+     * bounded context that may wire it, following the decision proposed in #906 - a starter that
+     * wires generic resource access together with the project registry for any application, and
+     * that rule 25 keeps off model analysis. No bounded context has a reason to name it - except to read: the store report shows every resource type
      * as cards, and generic resource access is the one read path that renders a resource of any
      * type from the ontology and the shapes. Its out-adapter
      * {@code de.hauschel.arknet.report.adapter.resourceaccess} reads through the engine's read types;
@@ -465,9 +470,11 @@ class DependencyRulesTest {
     static final ArchRule only_the_composition_root_names_resource_access =
             noClasses()
                     .that().resideOutsideOfPackages("de.hauschel.arknet.resource..",
-                            "de.hauschel.arknet.mcp..", "de.hauschel.arknet.report.adapter.resourceaccess..")
+                            "de.hauschel.arknet.mcp..", "de.hauschel.arknet.resourcestore..",
+                            "de.hauschel.arknet.report.adapter.resourceaccess..")
                     .should().dependOnClassesThat().resideInAPackage("de.hauschel.arknet.resource..")
-                    .because("generic resource access is wired by the composition root and called "
+                    .because("generic resource access is wired by the composition root or the resource "
+                            + "store starter and called "
                             + "through its own tools, never by a bounded context; the store report "
                             + "reads through it from one out-adapter, which rule 22 holds to its read types");
 
@@ -624,6 +631,22 @@ class DependencyRulesTest {
                     .should().dependOnClassesThat().resideInAPackage("org.springframework.web..")
                     .because("HTTP is served by the store report's web adapter and configured by the "
                             + "composition root, nowhere else");
+
+    /**
+     * Rule 25 -- the resource store starter names no module of model analysis.
+     *
+     * <p>The starter exists so that an application can boot a working resource store without model
+     * analysis on its classpath (the decision proposed in #906). Its own test proves that for the
+     * Maven dependencies; this rule keeps a single import from creeping back, which would make the
+     * starter's classpath carry model analysis again without any build error.</p>
+     */
+    @ArchTest
+    static final ArchRule resource_store_starter_names_no_module_of_model_analysis =
+            noClasses()
+                    .that().resideInAPackage("de.hauschel.arknet.resourcestore..")
+                    .should().dependOnClassesThat().resideInAnyPackage(MODEL_ANALYSIS_PACKAGES)
+                    .because("the resource store starter boots without model analysis; model analysis "
+                            + "is wired by the composition root");
 
     /** One of the {@code RESOURCE_ACCESS_READ_TYPES} of generic resource access, or a class nested in it. */
     private static DescribedPredicate<JavaClass> aReadTypeOfResourceAccess() {

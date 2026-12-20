@@ -16,7 +16,7 @@ import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
 
 import de.hauschel.arknet.analysis.adapter.mcp.TraceabilityMcpTools;
 import de.hauschel.arknet.kernel.ProjectId;
-import de.hauschel.arknet.mcp.ArknetMcpConfiguration;
+import de.hauschel.arknet.mcp.ComposedDaemon;
 import de.hauschel.arknet.mcp.SeededResources;
 import de.hauschel.arknet.mcp.SubmitSeed;
 import de.hauschel.arknet.prj.application.ProjectService;
@@ -26,7 +26,7 @@ import de.hauschel.arknet.prj.domain.AnchorType;
 /**
  * End-to-end tests of the five traceability tools against a real kognio-rdf store
  * shared by all model contexts - proving {@link TraceabilityMcpTools} is wired into
- * {@link ArknetMcpConfiguration} and actually reads what {@code submit} wrote. Seeds data through
+ * {@link ComposedDaemon the daemon wiring} and actually reads what {@code submit} wrote. Seeds data through
  * {@link SubmitSeed} over the context's own {@link DatasetLifecycle} bean (the same store {@link
  * de.hauschel.arknet.mcp.CrossBoundedContextStoreWiringTest} pins as shared), never via raw triples
  * except where a test needs a shape the write path refuses.
@@ -48,8 +48,7 @@ class TraceabilityMcpToolsTest {
     @TempDir
     Path storageDir;
 
-    private final ApplicationContextRunner contextRunner = new ApplicationContextRunner()
-            .withUserConfiguration(ArknetMcpConfiguration.class);
+    private final ApplicationContextRunner contextRunner = ComposedDaemon.contextRunner();
 
     /**
      * {@code storageDir} is only injected after field initializers run, so the storage property is
@@ -75,7 +74,7 @@ class TraceabilityMcpToolsTest {
      * Same as {@link #registerProject}, but with a configured project default language - needed
      * to reproduce issue #274: a project whose default language differs from the daemon's
      * process-wide {@code DisplayLocale} bean (english unless configured, see
-     * {@code ArknetMcpConfiguration#displayLocale}).
+     * {@code ResourceStoreAutoConfiguration#displayLocale}).
      */
     private static ProjectId registerProject(
             final org.springframework.context.ApplicationContext context, final String defaultLanguage) {

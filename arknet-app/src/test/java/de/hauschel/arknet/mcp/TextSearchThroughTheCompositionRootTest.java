@@ -17,7 +17,7 @@ import de.hauschel.arknet.mcp.ResourceReadThroughTheCompositionRootTest.Store;
 
 /**
  * {@code text_search} over data written through {@code submit} and over data written past it, through the
- * beans of {@link ArknetMcpConfiguration}: takes over the end-to-end cases of the search tool from
+ * beans of {@link ComposedDaemon the daemon wiring}: takes over the end-to-end cases of the search tool from
  * the time it lived in the composition root.
  */
 class TextSearchThroughTheCompositionRootTest {
@@ -31,8 +31,7 @@ class TextSearchThroughTheCompositionRootTest {
     @TempDir
     Path workspace;
 
-    private final ApplicationContextRunner contextRunner = new ApplicationContextRunner()
-            .withUserConfiguration(ArknetMcpConfiguration.class);
+    private final ApplicationContextRunner contextRunner = ComposedDaemon.contextRunner();
 
     @Test
     void hitsOnTitleAndRationaleAreGroupedUnderTheSameResource() {

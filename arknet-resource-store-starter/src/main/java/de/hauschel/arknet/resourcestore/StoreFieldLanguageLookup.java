@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Fred Hauschel
 
-package de.hauschel.arknet.mcp.store;
+package de.hauschel.arknet.resourcestore;
 
 import java.util.Map;
 import java.util.Objects;
@@ -14,15 +14,15 @@ import de.hauschel.arknet.mcpsupport.FieldLanguageLookup;
 import de.hauschel.arknet.persistence.StoreReader;
 
 /**
- * The composition root's {@link FieldLanguageLookup}: answers "which languages does this field
+ * The resource store's {@link FieldLanguageLookup}: answers "which languages does this field
  * already carry" out of the same generic store read path that backs {@code store_overview} and
  * {@code store_check}, for every bounded context alike (kogn-io/arknet#474).
  *
  * <p>The mapping this class exists for is the one no other layer may make: a {@link ProjectId}
  * names the project's own dataset, while a <em>project registry record</em> lives in the reserved
  * system dataset, which {@link ProjectId} cannot express. Both are dataset ids to
- * {@link StoreReader}; deciding which one a question means is composition-root work, exactly like
- * {@link de.hauschel.arknet.mcp.RegisteredAnchorProjectResolver}'s routing.</p>
+ * {@link StoreReader}; deciding which one a question means is wiring work outside every bounded
+ * context, exactly like {@link RegisteredAnchorProjectResolver}'s routing.</p>
  */
 public final class StoreFieldLanguageLookup implements FieldLanguageLookup {
 

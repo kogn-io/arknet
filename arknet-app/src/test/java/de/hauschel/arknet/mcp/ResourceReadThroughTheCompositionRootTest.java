@@ -39,7 +39,7 @@ import de.hauschel.arknet.resource.application.port.in.SubmittedChange;
 
 /**
  * {@code resource_get}, {@code resource_history}, {@code resource_list} and {@code text_search} over
- * data written through {@code submit} and over data written past it, through the beans of {@link ArknetMcpConfiguration}:
+ * data written through {@code submit} and over data written past it, through the beans of {@link ComposedDaemon the daemon wiring}:
  * what {@code store_overview}'s drill-down, an agent
  * checking context relationships and an earlier store layout rely on.
  *
@@ -65,8 +65,7 @@ class ResourceReadThroughTheCompositionRootTest {
     @TempDir
     Path workspace;
 
-    private final ApplicationContextRunner contextRunner = new ApplicationContextRunner()
-            .withUserConfiguration(ArknetMcpConfiguration.class);
+    private final ApplicationContextRunner contextRunner = ComposedDaemon.contextRunner();
 
     @Test
     void aTypedRequirementReadsWithStatusCriteriaInOrderTermLabelAndTimes() {

@@ -92,6 +92,10 @@
         <!-- Component outside every bounded context: generic resource access (ADR-69). -->
         <module>arknet-resource-access</module>
 
+        <!-- Resource store starter outside every bounded context: wires generic resource access
+             and the project registry for any application (decision proposed in #906). -->
+        <module>arknet-resource-store-starter</module>
+
         <!-- Application, Shared Kernel, Ontology. -->
         <module>arknet-app</module>
         <module>arknet-shared-kernel</module>

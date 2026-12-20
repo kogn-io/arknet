@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Fred Hauschel
 
-package de.hauschel.arknet.mcp;
+package de.hauschel.arknet.resourcestore;
 
 import java.util.Objects;
 
@@ -15,7 +15,7 @@ import de.hauschel.arknet.prj.domain.Project;
 import de.hauschel.arknet.prj.domain.UnknownAnchorException;
 
 /**
- * The composition root's {@link ProjectResolver}: answers every tool call's routing question by
+ * The resource store's {@link ProjectResolver}: answers every tool call's routing question by
  * looking the caller's anchor up in the project registry.
  *
  * <p><strong>Nothing is computed from the anchor.</strong> It arrives opaque, is matched whole
@@ -23,7 +23,8 @@ import de.hauschel.arknet.prj.domain.UnknownAnchorException;
  * derived from the caller's directory would map two identically named directories in different
  * places onto one dataset; a lookup cannot.</p>
  *
- * <p><strong>Where the bounded contexts meet.</strong> This is a composition-root class wiring the
+ * <p><strong>Where the bounded contexts meet.</strong> This is a wiring class of the resource store
+ * starter, outside every bounded context, adapting the
  * neutral {@link ProjectResolver} port onto the project component's {@link ResolveProject} in-port
  * - the same in-adapter-as-gateway role the Borrowed In-Port pattern grants, here for routing
  * rather than for display. The other components (resource access, model analysis and its store
@@ -37,7 +38,7 @@ import de.hauschel.arknet.prj.domain.UnknownAnchorException;
  * project registered or adopted a moment ago must resolve on the very next call, or the remedy the
  * error message just named would appear not to work.</p>
  */
-final class RegisteredAnchorProjectResolver implements ProjectResolver {
+public final class RegisteredAnchorProjectResolver implements ProjectResolver {
 
     /**
      * Remedy for a call that carried no anchor at all. Names both entry points, because the caller
@@ -47,7 +48,7 @@ final class RegisteredAnchorProjectResolver implements ProjectResolver {
     static final String NO_ANCHOR_MESSAGE =
             "This call carries no project anchor, so the project it belongs to cannot be "
                     + "determined. There is no default project and no fallback to a server-side "
-                    + "working directory. Either send the '" + AnchorHttpTransportConfiguration.ANCHOR_HEADER
+                    + "working directory. Either send the '" + ResourceStoreAutoConfiguration.ANCHOR_HEADER
                     + "' header, or pass the tool's optional 'projectAnchor' parameter with an anchor "
                     + "already registered for your project. Use project_list to see the registered "
                     + "projects, project_add to register a new one, or project_adopt to claim a "
@@ -58,7 +59,7 @@ final class RegisteredAnchorProjectResolver implements ProjectResolver {
     /**
      * @param projects the project component's driving port that resolves an anchor to its project
      */
-    RegisteredAnchorProjectResolver(final ResolveProject projects) {
+    public RegisteredAnchorProjectResolver(final ResolveProject projects) {
         this.projects = Objects.requireNonNull(projects, "projects");
     }
 
