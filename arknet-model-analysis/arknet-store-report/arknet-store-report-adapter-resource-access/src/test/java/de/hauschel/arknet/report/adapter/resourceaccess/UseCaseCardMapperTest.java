@@ -10,7 +10,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import de.hauschel.arknet.report.domain.Glossary;
-import de.hauschel.arknet.persistence.ArkreqVocabulary;
+import de.hauschel.arknet.modelanalysis.ArkreqVocabulary;
 import de.hauschel.arknet.report.domain.Block;
 import de.hauschel.arknet.report.domain.ModelCard;
 import de.hauschel.arknet.report.domain.Ref;

@@ -11,10 +11,10 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import de.hauschel.arknet.report.domain.Glossary;
-import de.hauschel.arknet.persistence.ArkarchVocabulary;
-import de.hauschel.arknet.persistence.ArkdddVocabulary;
-import de.hauschel.arknet.persistence.ArkactVocabulary;
-import de.hauschel.arknet.persistence.ArkreqVocabulary;
+import de.hauschel.arknet.modelanalysis.ArkarchVocabulary;
+import de.hauschel.arknet.modelanalysis.ArkdddVocabulary;
+import de.hauschel.arknet.modelanalysis.ArkactVocabulary;
+import de.hauschel.arknet.modelanalysis.ArkreqVocabulary;
 import de.hauschel.arknet.report.domain.Block;
 import de.hauschel.arknet.report.domain.CardLabels;
 import de.hauschel.arknet.report.domain.FlowStep;

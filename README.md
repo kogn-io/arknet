@@ -469,16 +469,26 @@ runnable example -- not by text-editing a `.ttl`. SHACL validation applies unifo
 the store's write gate: an invalid write is rejected and nothing is persisted.
 
 **Upgrading:** this version opens a project only if its dataset ran all
-schema migration steps up to v0.13.0. A store last run on v0.13.0 is brought forward
-at start by the steps added since, after the backup described below: step
-`0910-adr-legacy-supersedes-removed` turns each legacy `arkarch:supersedes` edge into
-the `arkarch:supersededBy` edge on the superseded decision, adding it where that
-decision does not record it yet, removes the legacy edge, and lists in the daemon log
-each `arkarch:supersededBy` edge it adds and each legacy edge that points at no stored
-decision, which it removes without a counterpart. A decision that ends up with two
-successors this way, or with a successor but without the status `Superseded`, is listed
-with its violation in the migration log, and no write to it passes until one `submit`
-document repairs it. The repair depends on the decision's status:
+schema migration steps up to v0.15.0; it carries no step of its own that runs at start.
+A project from an earlier version, or a restored `project_export` dump of one, is left
+untouched and refused while the other projects of the store keep working: its tools
+answer that the dataset lacks retired migration steps, and the daemon log names them
+under `schema migration`. To upgrade a store last run on v0.13.0 or v0.14.0, start the
+v0.15.0 image once on the same storage directory, which migrates every project, then
+start this version. A store last run on an earlier version goes through the v0.13.0
+image first, then v0.15.0; in that v0.13.0 run, a project a later version already
+migrated shows up as an error in the log, because it records a step v0.13.0 does not
+know, and the other projects migrate.
+
+In the v0.15.0 run, step `0910-adr-legacy-supersedes-removed` turns each legacy
+`arkarch:supersedes` edge into the `arkarch:supersededBy` edge on the superseded
+decision, adding it where that decision does not record it yet, removes the legacy
+edge, and lists in the daemon log each `arkarch:supersededBy` edge it adds and each
+legacy edge that points at no stored decision, which it removes without a counterpart.
+A decision that ends up with two successors this way, or with a successor but without
+the status `Superseded`, is listed with its violation in the migration log, and no write
+to it passes until one `submit` document repairs it. The repair depends on the
+decision's status:
 - `Accepted`: an `Update` whose `arkres:set` names the right, accepted successor as its
   `arkarch:supersededBy`, which replaces every edge, together with the status
   `arkarch:Superseded`. If that successor is not accepted yet, the same document
@@ -489,18 +499,11 @@ document repairs it. The repair depends on the decision's status:
 - `Proposed`, `Rejected` or `Deprecated`: these cannot move to `Superseded`, so an
   `Update` with `arkres:clear arkarch:supersededBy` removes the edges instead.
 
-A project from an earlier version, or a restored `project_export` dump of one, is left
-untouched and refused while the other projects of the store keep working: its tools
-answer that the dataset lacks retired migration steps, and
-the daemon log names them under `schema migration`. To upgrade it, start the v0.13.0
-image once on the same storage directory, which migrates every project, then start
-this version. In that v0.13.0 run, a project this version already migrated shows up
-as an error in the log, because it records a step v0.13.0 does not know; the other
-projects migrate. Once a store ran on 0.13.0 or later, do not start 0.12.0 or an
-earlier image on it again: it does not know the renamed vocabulary IRIs and would
-read the data wrongly. Once this version migrated a project, v0.13.0 refuses it as
-well, for the same unknown step. The way back to an older image is the backup this
-version takes before it migrates a project, described below.
+Once a store ran on 0.13.0 or later, do not start 0.12.0 or an earlier image on it
+again: it does not know the renamed vocabulary IRIs and would read the data wrongly.
+Once v0.14.0 or later migrated a project, v0.13.0 refuses it as well, for the unknown
+step `0910-adr-legacy-supersedes-removed`. The way back to an older image is the backup
+a daemon takes before it migrates a project, described below.
 
 Before it changes a project, the daemon backs it up: a byte-exact copy of the
 project's directory in `.arknet-backups/` inside the storage directory
@@ -536,7 +539,7 @@ truth anymore.
 | `arknet-project-registry` | Context parent of the Bounded Context "Project Registry" (`packaging=pom`, aggregation only): holds the ontology module `arknet-project-registry-ontology` and the one component `arknet-project` below; no vocabulary module (ADR-57) |
 | `arknet-project-registry-ontology` | Ontology module of the Bounded Context "Project Registry" (.ttl resources only, no Java): `arknet-project.ttl` and `project-shapes.ttl`, listed in `META-INF/arknet/ontology.index` |
 | `arknet-project` | Component of the Bounded Context "Project Registry" (core + kognio-rdf out-adapter + MCP/Spring AI in-adapter): the project registry, mapping a client's opaque anchor to the project whose dataset holds its data, and the operations on a project's dataset as a whole (`project_delete`, `project_adopt`, the backup `project_export`); unlike the other contexts it is not itself project-scoped |
-| `arknet-model-analysis` | Context parent of the Bounded Context "Model Analysis" (`packaging=pom`, aggregation only): holds the two components `arknet-model-evaluation` and `arknet-store-report` below; no vocabulary module (ADR-57) |
+| `arknet-model-analysis` | Context parent of the Bounded Context "Model Analysis" (`packaging=pom`, aggregation only): holds the vocabulary module `arknet-model-analysis-shared` (the IRI constants of the published language of the model contexts, read by both components) and the two components `arknet-model-evaluation` and `arknet-store-report` below |
 | `arknet-model-evaluation` | Component of the Bounded Context "Model Analysis" (core + kognio-rdf out-adapter + MCP/Spring AI in-adapter): a read-only evaluation of the model across every other context -- traceability matrix, impact analysis, role/use-case matrix, term co-occurrence, and the `store_check` checks (language gaps, role/term name duplicates, step-acceptance coverage, orphans) and `adr_check` over the decision records. Owns no resource of its own and never writes |
 | `arknet-store-report` | Second component of the Bounded Context "Model Analysis" (core + resource-access and kognio-rdf out-adapters + MCP and web in-adapters): `store_overview` (text digest plus the HTML report and the specification as files) and `GET /report`, `GET /specification`; reads its cards through the in-ports of generic resource access and the digest from a store snapshot. Owns no resource and never writes |
 | `arknet-resource-access` | Component outside every Bounded Context (ADR-69; core + kognio-rdf out-adapter + MCP in-adapter, Maven parent directly under the root): generic access to the resources of every context. It reads each resource type at runtime from the ontology and the shapes and names no namespace of a context in its code; its own vocabulary is `arkres:` |
@@ -544,7 +547,7 @@ truth anymore.
 | `arknet-shared-kernel` | DDD shared kernel: domain building blocks shared by several BCs (`ProjectId`, opaque `ResourceId`/`ResourceIdFactory`, `DisplayLocale`/`LocalizedLiteral`) |
 | `arknet-ontology` | OWL ontologies and SHACL shapes outside every bounded context (.ttl resources only, no Java): the core vocabulary, `arkres:`, provenance, listed in `META-INF/arknet/ontology.index` |
 | `arknet-support` | Aggregator (`packaging=pom`, no code) grouping `arknet-mcp-support`, `arknet-persistence-support` and `arknet-persistence-test-support`, none of which carries a bounded-context model |
-| `arknet-persistence-support` | Technical support for the kognio-rdf adapters, write and read alike: the shared SHACL write gate (validate-before-commit), the shared write funnel, the `Ark*Vocabulary` predicate/type-IRI constants, `ExportMetadata` (the envelope appended to every `project_export` dump), and the type-independent read path (`StoreReader` and its read model) that `arknet-app`'s generic tools and `arknet-model-evaluation`'s evaluations both read |
+| `arknet-persistence-support` | Technical support for the kognio-rdf adapters, write and read alike: the shared SHACL write gate (validate-before-commit), the shared write funnel, the IRI constants of the core vocabularies (`arknet:`, `arkprj:`), `ExportMetadata` (the envelope appended to every `project_export` dump), and the type-independent read path (`StoreReader` and its read model) that `arknet-app`'s generic tools and `arknet-model-evaluation`'s evaluations both read |
 | `arknet-mcp-support` | Technical support for the driving MCP adapters and the composition root: project-anchor resolution (`ProjectResolver`/`ResolvedProject`), the stale-translation hint and field-language lookup behind `project_update`, the shared MCP parameter descriptions, and `FileNameSanitizer` for the file names `project_export` and `store_overview` write -- consumed by every `*-adapter-mcp` module and `arknet-app` |
 | `arknet-persistence-test-support` | Test-side counterpart to `arknet-persistence-support`: shared `DatasetLifecycle`/`DatasetHandle`/`DatasetTx` decorators that pin a deterministic write interleaving for real-store concurrency tests, consumed at test scope by the tests of `arknet-persistence-support` |
 | `arknet-architecture-tests` | ArchUnit rules for the dependency invariants the module cut cannot enforce (only `src/test`, no production code) |

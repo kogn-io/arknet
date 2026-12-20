@@ -13,7 +13,7 @@ import org.eclipse.rdf4j.model.vocabulary.RDF;
 import org.eclipse.rdf4j.model.vocabulary.RDFS;
 import org.junit.jupiter.api.Test;
 
-import de.hauschel.arknet.persistence.ArkreqVocabulary;
+import de.hauschel.arknet.modelanalysis.ArkreqVocabulary;
 
 /**
  * Nails {@link ArkreqVocabulary#CONSTRAINT_STATEMENT} to the property the requirements ontology

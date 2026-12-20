@@ -48,6 +48,8 @@ class CoreVocabularyMatchesOntologyTest {
         return Arrays.stream(ArknetVocabulary.class.getDeclaredFields())
                 .filter(field -> Modifier.isPublic(field.getModifiers()) && Modifier.isStatic(field.getModifiers())
                         && field.getType() == String.class)
+                // the namespace is the prefix of every term, not a term of its own
+                .filter(field -> !"NAMESPACE".equals(field.getName()))
                 .map(CoreVocabularyMatchesOntologyTest::read)
                 .collect(Collectors.toCollection(TreeSet::new));
     }

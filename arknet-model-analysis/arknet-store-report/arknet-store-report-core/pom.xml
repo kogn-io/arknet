@@ -20,13 +20,19 @@
         </dependency>
         <!-- Like arknet-model-evaluation-core, this core names the persistence support module: the
              report shows the published language itself. The type-agnostic read model (Triple,
-             RdfNode, StoreResource, StoreSnapshot), the shipped prefixes and the Ark*Vocabulary
-             constants are what the renderers draw the raw view and the digest from. Nothing of
+             RdfNode, StoreResource, StoreSnapshot) and the shipped prefixes are what the renderers
+             draw the raw view and the digest from. Nothing of
              kognio-rdf is used here; the architecture rules pin that (arknet-architecture-tests,
              rule 3). -->
         <dependency>
             <groupId>de.hauschel.arknet</groupId>
             <artifactId>arknet-persistence-support</artifactId>
+        </dependency>
+        <!-- The vocabulary module of model analysis: the IRIs the published language of the
+             model contexts is read under. -->
+        <dependency>
+            <groupId>de.hauschel.arknet</groupId>
+            <artifactId>arknet-model-analysis-shared</artifactId>
         </dependency>
 
         <!-- The one type of the evaluation's core the report uses: LabelMentions, the matcher that

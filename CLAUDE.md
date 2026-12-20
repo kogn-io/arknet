@@ -77,7 +77,7 @@ gehoeren (Bausteinsicht), steht in `docs/building-block-view.md`.
   - `arknet-architecture-decisions` (BC-3): ADR (`arkarch:`)
   - `arknet-actor` (BC-4): Actor, Role (`arkact:`)
   - `arknet-project-registry` (BC-5): Komponente `arknet-project` -- Projekt-Registry (`project_*`), Anker, System-Dataset (`arkprj:`)
-  - `arknet-model-analysis` (BC-6, rein lesend): `arknet-model-evaluation` (Auswertungen, `store_check`, `adr_check`) und `arknet-store-report` (`store_overview`, `/report`, `/specification`)
+  - `arknet-model-analysis` (BC-6, rein lesend): Vokabularmodul `arknet-model-analysis-shared` (die IRI-Konstanten der Modellkontexte), `arknet-model-evaluation` (Auswertungen, `store_check`, `adr_check`) und `arknet-store-report` (`store_overview`, `/report`, `/specification`)
 - `arknet-resource-access`: generischer Ressourcenzugriff ausserhalb jedes BC (ADR-69) -- `describe`/`submit` als einziger Schreibweg, `resource_get`/`resource_list`/`resource_history`/`text_search` als Lesepfad
 - `arknet-app`: MCP-Daemon und Composition Root
 - `arknet-shared-kernel`: Shared Kernel (ADR-56), zugelassene Liste als ArchUnit-Regel

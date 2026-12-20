@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Fred Hauschel
 
-package de.hauschel.arknet.persistence;
+package de.hauschel.arknet.modelanalysis;
 
 /**
  * The absolute IRIs of the {@code arkarch:} architecture-decision vocabulary as Java
@@ -12,11 +12,10 @@ package de.hauschel.arknet.persistence;
  * {@code supersededBy} forwards for {@code impact_analysis}), the
  * decision-record reader of {@code adr_check}, the store report and the architecture tests.
  *
- * <p>Same rationale as {@link ArkreqVocabulary} and {@link ArkdddVocabulary}: these are RDF
- * serialization constants, the literal IRI form of ontology predicates, classes and individuals.
- * Being plain {@code String}s they leave this module's RDF4J-freedom untouched.</p>
+ * <p>Same rationale as {@link ArkreqVocabulary}: the literal IRI form of the ontology predicates,
+ * classes and individuals the decisions context publishes, as model analysis reads them.</p>
  *
- * <p><strong>Scope: the whole active module.</strong> Like {@link ArkprjVocabulary} and
+ * <p><strong>Scope: the whole active module.</strong> Like {@code ArkprjVocabulary} and
  * {@link ArkdddVocabulary}, this class mirrors its whole ontology module and is held against it by
  * a bidirectional architecture test ({@code arknet-architecture-tests}). The active
  * {@code arknet-architecture.ttl} is ADR-only (the remaining ISO-42010 concepts stay parked), so
@@ -38,7 +37,8 @@ package de.hauschel.arknet.persistence;
  */
 public final class ArkarchVocabulary {
 
-    private static final String NAMESPACE = "https://w3id.org/arknet/architecture#";
+    /** The namespace itself - the prefix every term below is built on, not a term of its own. */
+    public static final String NAMESPACE = "https://w3id.org/arknet/architecture#";
 
     /** {@code arkarch:ADR} - the type of an architecture decision record. */
     public static final String ADR_TYPE = NAMESPACE + "ADR";

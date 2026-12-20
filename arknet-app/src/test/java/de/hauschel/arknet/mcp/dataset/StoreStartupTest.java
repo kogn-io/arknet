@@ -13,6 +13,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Stream;
 
@@ -27,6 +28,7 @@ import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
 import de.hauschel.arknet.kernel.DisplayLocale;
 import de.hauschel.arknet.kernel.ProjectId;
 import de.hauschel.arknet.mcp.SubmitSeed;
+import de.hauschel.arknet.persistence.MappingTableStep;
 import de.hauschel.arknet.persistence.SchemaMigration;
 import de.hauschel.arknet.persistence.SchemaMigrationSteps;
 import de.hauschel.arknet.persistence.SchemaStateException;
@@ -52,7 +54,14 @@ class StoreStartupTest {
     @TempDir
     Path storageDir;
 
-    private final SchemaMigrationSteps steps = SchemaMigrationSteps.fromClasspath(getClass().getClassLoader());
+    /**
+     * The retired ids of the classpath plus one fixture step: no step of a release runs any more, so
+     * the test brings its own due step - a rename of a predicate no dataset holds, due all the same.
+     */
+    private final SchemaMigrationSteps steps = SchemaMigrationSteps.of(
+            List.of(new MappingTableStep("9000-fixture-due-step",
+                    Map.of("https://example.org/fixture-old#p", "https://example.org/fixture#p"))),
+            SchemaMigrationSteps.fromClasspath(getClass().getClassLoader()).retired());
     private DatasetLifecycle opened;
 
     @AfterEach
@@ -68,7 +77,7 @@ class StoreStartupTest {
         seedDatasetWithDueSteps();
 
         // when
-        opened = StoreStartup.open(storageDir, DisplayLocale.DEFAULT, "test", CLOCK);
+        opened = StoreStartup.open(storageDir, DisplayLocale.DEFAULT, "test", CLOCK, steps);
 
         // then
         assertThat(appliedSteps(opened, DATASET)).containsAll(steps.ids());

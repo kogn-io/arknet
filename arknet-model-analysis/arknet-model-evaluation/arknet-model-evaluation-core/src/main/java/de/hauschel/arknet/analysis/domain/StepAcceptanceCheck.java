@@ -16,7 +16,7 @@ import de.hauschel.arknet.persistence.StoreResource;
 import de.hauschel.arknet.persistence.StoreSnapshot;
 import de.hauschel.arknet.persistence.Triple;
 import de.hauschel.arknet.persistence.ArknetVocabulary;
-import de.hauschel.arknet.persistence.ArkreqVocabulary;
+import de.hauschel.arknet.modelanalysis.ArkreqVocabulary;
 
 /**
  * Finds the main-flow steps of a use case that no acceptance criterion stands behind

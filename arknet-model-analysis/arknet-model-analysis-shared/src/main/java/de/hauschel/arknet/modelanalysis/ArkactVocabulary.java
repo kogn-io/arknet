@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Fred Hauschel
 
-package de.hauschel.arknet.persistence;
+package de.hauschel.arknet.modelanalysis;
 
 /**
  * The absolute IRIs of the {@code arkact:} actor vocabulary as Java {@code String} constants - the
@@ -10,18 +10,18 @@ package de.hauschel.arknet.persistence;
  * the store report and the architecture tests that hold the Actor taxonomy against the shipped
  * ontology ({@code ActorVocabularyMatchesOntologyTest}).
  *
- * <p>Same rationale as {@link ArkdddVocabulary}: these are RDF serialization constants, the
- * literal IRI form of ontology classes and properties. Being plain {@code String}s they leave this
- * module's RDF4J-freedom untouched.</p>
+ * <p>Same rationale as {@link ArkreqVocabulary}: the literal IRI form of the ontology classes and
+ * properties the actor context publishes, as model analysis reads them.</p>
  *
  * <p><strong>Scope: the whole active module.</strong> This class mirrors the whole active
  * {@code arknet-actor.ttl} module (the Actor taxonomy plus the Role resource and its occupancy
- * edge), like {@link ArkprjVocabulary}, {@link ArkarchVocabulary} and {@link ArkdddVocabulary} -
+ * edge), like {@code ArkprjVocabulary}, {@link ArkarchVocabulary} and {@link ArkdddVocabulary} -
  * held against that ontology by a bidirectional architecture test ({@code arknet-architecture-tests}).</p>
  */
 public final class ArkactVocabulary {
 
-    private static final String NAMESPACE = "https://w3id.org/arknet/actor#";
+    /** The namespace itself - the prefix every term below is built on, not a term of its own. */
+    public static final String NAMESPACE = "https://w3id.org/arknet/actor#";
 
     /**
      * {@code arkact:Actor} - someone or something that can act on the system under description,

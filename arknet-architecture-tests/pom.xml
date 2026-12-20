@@ -60,6 +60,15 @@
             <scope>test</scope>
         </dependency>
 
+        <!-- Das Vokabularmodul der Modellanalyse: die Ark*Vocabulary-Konstanten, die die
+             Vokabular-Abgleiche und CoreNamesNoModelNamespaceTest lesen. -->
+        <dependency>
+            <groupId>de.hauschel.arknet</groupId>
+            <artifactId>arknet-model-analysis-shared</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+
         <!-- Regel 13 (und 3/11 fuer den Kern): die drei Module der Model-Evaluation-Komponente.
              Ohne sie sieht ArchUnit keine Klasse in de.hauschel.arknet.analysis, und Regel 13
              faellt leer aus - was ArchUnit als Fehler meldet, nicht als gruenen Lauf. -->
@@ -117,7 +126,7 @@
             <scope>test</scope>
         </dependency>
 
-        <!-- Rules 16 to 18 and ResourceAccessNamesNoModelNamespaceTest: all three modules of the
+        <!-- Rules 16 to 18 and CoreNamesNoModelNamespaceTest: all three modules of the
              component for generic resource access (ADR-69). Without them ArchUnit sees no class
              in de.hauschel.arknet.resource, and the rules fail on an empty that() clause. -->
         <dependency>

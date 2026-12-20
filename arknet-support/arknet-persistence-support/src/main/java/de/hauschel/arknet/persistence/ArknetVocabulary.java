@@ -14,7 +14,8 @@ package de.hauschel.arknet.persistence;
  */
 public final class ArknetVocabulary {
 
-    private static final String NAMESPACE = "https://w3id.org/arknet/core#";
+    /** The namespace itself - the prefix every term below is built on, not a term of its own. */
+    public static final String NAMESPACE = "https://w3id.org/arknet/core#";
 
     /**
      * {@code arknet:position} - the 1-based, gap-free place of a child resource in its parent's list:

@@ -1,7 +1,7 @@
 # arknet-model-evaluation
 
 Auswertungs-Komponente des Bounded Context "Modellanalyse" (BC-6 im Store, Maven-Parent `arknet-model-analysis`): `arknet-model-evaluation-core`, `arknet-model-evaluation-adapter-kogniordf`, `arknet-model-evaluation-adapter-mcp`.
-Kein Vokabularmodul (ADR-57), kein `api`-Modul (ADR-58), keine Ausbaustufe `starter`/`bom`/`adapter-events` -- kein Ausloeser dafuer vorhanden.
+Die IRIs der gelesenen Published Language kommen aus dem Vokabularmodul des Kontexts (`arknet-model-analysis-shared`); kein `api`-Modul (ADR-58), keine Ausbaustufe `starter`/`bom`/`adapter-events` -- kein Ausloeser dafuer vorhanden.
 Hier stehen Entscheidungen und Leitregeln; Kantenlisten, Matching-Regeln und Render-Details stehen im Javadoc der genannten Klassen.
 
 Der Kontext besitzt keine Ressource des Architekturmodells und schreibt nie (ADR-54).
@@ -11,7 +11,7 @@ Seine Sprache sind Orphan, Impact, Trace, Coverage, Kookkurrenz und Sprachluecke
 ## Wie gelesen wird
 
 Ueber die Published Language jedes anderen Kontexts, nie ueber eines seiner Module (ADR-49, ADR-54).
-Der Out-Adapter erfuellt die Out-Ports aus dem geteilten, typunabhaengigen Store-Lesepfad (`StoreReader`, `HandleResolver` in arknet-persistence-support), ohne RDF4J und ohne `RepositoryFactory`; Praedikat- und Typ-IRIs kommen aus den `Ark*Vocabulary`-Konstanten, gegen die `arknet-architecture-tests` die Ontologien abgleichen -- nie aus lokalen String-Kopien, die einen Rename gruen kompilieren liessen.
+Der Out-Adapter erfuellt die Out-Ports aus dem geteilten, typunabhaengigen Store-Lesepfad (`StoreReader`, `HandleResolver` in arknet-persistence-support), ohne RDF4J und ohne `RepositoryFactory`; Praedikat- und Typ-IRIs kommen aus den `Ark*Vocabulary`-Konstanten von `arknet-model-analysis-shared` (ueber den Kern), gegen die `arknet-architecture-tests` die Ontologien abgleichen -- nie aus lokalen String-Kopien, die einen Rename gruen kompilieren liessen.
 Der Preis ist eine Kopplung an die Ontologien, die kein Compiler sieht; darum steht je Kontext eine `PUBLISHED_LANGUAGE`-Kante in der Kontextkarte.
 
 `DependencyRulesTest` in `arknet-architecture-tests` haelt die Grenzen:

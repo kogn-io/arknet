@@ -29,7 +29,7 @@ nothing the store already holds (glossary, records, context map).
 - **Application**: the only deployable unit, outside every Bounded Context, holding the
   composition root, which wires the Components and carries no application logic (ADR-70).
 - **Vocabulary** `<bc>-shared`: typed identities and ownerless value objects of one
-  Bounded Context, no behaviour (ADR-57).
+  Bounded Context, no behaviour; built once two Components of the context share it.
 - **Shared Kernel**: the model terms every context carries -- project identity,
   resource identity, business-code assignment, language (ADR-56).
 
@@ -87,13 +87,15 @@ published language) and generic resource access. The resource types of Product &
 Requirements, Domain Modelling, Architecture & Decisions and Actor have no Component of
 their own: their resources are written through `submit` and read through the generic read
 tools, and each of these contexts holds its ontology module. Every Bounded Context is a Maven
-parent above its modules -- module schema, no record behind it. No Bounded Context carries a
-`<bc>-shared` vocabulary module (ADR-57).
+parent above its modules -- module schema, no record behind it. Model Analysis carries a
+`<bc>-shared` vocabulary module, `arknet-model-analysis-shared`: the IRI constants of the
+published language of the model contexts, which both of its Components read.
 
 `arknet-product-requirements`, `arknet-domain-modelling`, `arknet-architecture-decisions` and
 `arknet-actor` are the Maven parents of their ontology module alone; `arknet-project-registry`
 is the Maven parent of its ontology module and of `arknet-project`; `arknet-model-analysis` is
-the Maven parent of its two Components, `arknet-model-evaluation` and `arknet-store-report`.
+the Maven parent of its vocabulary module and of its two Components, `arknet-model-evaluation`
+and `arknet-store-report`.
 
 `arknet-store-report`'s core holds the presentation model, the section order and the three renderers; its `-adapter-resource-access` serves the out-port `ModelSections` through the in-port `ListResources` of generic resource access and maps each rendered resource type onto cards, its `-adapter-kogniordf` serves `StoreSnapshots` out of the shared store read path, and its driving `-adapter-mcp` (`store_overview`) and `-adapter-web` (`/report`, `/specification`) call the in-port `RenderStoreReport`.
 
@@ -128,6 +130,7 @@ The three technical-library modules (`arknet-persistence-support`,
 | Actor                            | (ontology module, no Component)       | arknet-actor-ontology                       |
 | Project Registry                | arknet-project (Maven parent: `arknet-project-registry`) | -core, -adapter-kogniordf, -adapter-mcp (the project tools and the backup `project_export`) |
 | Project Registry                | (ontology module)                     | arknet-project-registry-ontology            |
+| Model Analysis                   | (vocabulary module)                   | arknet-model-analysis-shared                |
 | Model Analysis                   | arknet-model-evaluation (Maven parent: `arknet-model-analysis`) | -core, -adapter-kogniordf, -adapter-mcp |
 | Model Analysis                   | arknet-store-report (Maven parent: `arknet-model-analysis`) | -core, -adapter-resource-access, -adapter-kogniordf, -adapter-mcp, -adapter-web |
 | (none, ADR-69)                   | arknet-resource-access (Maven parent: itself, directly under the root) | -core, -adapter-kogniordf, -adapter-mcp |
@@ -151,8 +154,9 @@ As built (from the POMs):
 - Every `-core` depends only on `arknet-shared-kernel`. No core depends on a neighbouring core. One
   exception, #560: `arknet-model-evaluation-core` additionally names
   `arknet-persistence-support`, because its subject is the published language itself --
-  the type-independent read model and the `Ark*Vocabulary` constants are what a snapshot
-  of that language is made of. It uses nothing of kognio-rdf (`DependencyRulesTest`
+  the type-independent read model is what a snapshot of that language is made of; the
+  `Ark*Vocabulary` constants it reads that language under come from its context's
+  vocabulary module `arknet-model-analysis-shared`. It uses nothing of kognio-rdf (`DependencyRulesTest`
   rule 3) and nothing of the module's write half (rule 14). `arknet-store-report-core`
   names it for the same reason (the raw view and the digest render a store snapshot),
   under the same two rules and rule 20 (no Spring, no tool support, no generic resource
@@ -185,9 +189,9 @@ a module of another; for the driving adapters this already holds.
 | `api` per Component                           | not required: extension stage, no foreign in-port caller in arknet (ADR-58) |
 | `core` per Component, framework-free          | present                                              |
 | one adapter per technology per Component      | present (kogniordf, mcp; the store report adds resource-access and web) |
-| `<bc>-shared` once ownerless identities exist | not built: no context has ownerless identities (ADR-57) |
+| `<bc>-shared` once ownerless identities exist | built for Model Analysis (`arknet-model-analysis-shared`, the IRI constants both Components read); no other context has a shared vocabulary |
 | Application outside every Bounded Context     | present (arknet-app); it holds no evaluation and no tool of its own, only wiring |
-| dependency rules as a checker                 | partial: ArchUnit carries that a driving adapter sees only in-ports and domain types, that no core reaches into `arknet-mcp-support`, that the Shared Kernel holds exactly the terms ADR-56 admits, and that Model Analysis names no module of the contexts it reads; generic resource access names no module of a context, only the composition root names it, and its core stays free of RDF4J and Spring, with a scan of its class files for any namespace of the model |
+| dependency rules as a checker                 | partial: ArchUnit carries that a driving adapter sees only in-ports and domain types, that no core reaches into `arknet-mcp-support`, that the Shared Kernel holds exactly the terms ADR-56 admits, and that Model Analysis names no module of the contexts it reads; generic resource access names no module of a context, only the composition root names it, and its core stays free of RDF4J and Spring, with a scan of the class files of every core package (generic resource access, persistence support, shared kernel, project registry, tool support) for any namespace of a model context |
 | extension stages (starter, bom, adapter-events) | no trigger met -- correctly absent                 |
 
 ## 6. Cross-cutting concepts (pointers only)

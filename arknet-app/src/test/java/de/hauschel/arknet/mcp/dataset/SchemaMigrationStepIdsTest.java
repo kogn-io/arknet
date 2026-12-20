@@ -18,12 +18,12 @@ import de.hauschel.arknet.persistence.SchemaMigrationSteps;
  * would turn red, and a new dataset would be stamped without it. A step added later extends this
  * list; an id of a released step never leaves it.
  *
- * <p>Every step up to v0.13.0 is retired, its code kept only at that tag. A retired id that went
- * missing from the index would turn every dataset that recorded it into one carrying an unknown
- * step, which the daemon refuses - so the retired ids are pinned just as tightly as the running
- * ones.</p>
+ * <p>Every step up to v0.15.0 is retired: the steps up to v0.13.0 keep their code only at that tag,
+ * {@code 0910-adr-legacy-supersedes-removed} at v0.15.0. A retired id that went missing from the
+ * index would turn every dataset that recorded it into one carrying an unknown step, which the
+ * daemon refuses - so the retired ids are pinned just as tightly as the running ones.</p>
  *
- * <p>The steps since v0.13.0 run, in the order of their ids.</p>
+ * <p>No step runs today; a step added later runs, in the order of its id.</p>
  */
 class SchemaMigrationStepIdsTest {
 
@@ -52,13 +52,13 @@ class SchemaMigrationStepIdsTest {
             "0410-use-case-primary-role-report",
             "0420-use-case-literal-edges-dropped",
             "0510-subdomain-flat",
-            "0900-vocabulary-renames");
-
-    private static final List<String> RUNNING_IDS = List.of(
+            "0900-vocabulary-renames",
             "0910-adr-legacy-supersedes-removed");
 
+    private static final List<String> RUNNING_IDS = List.of();
+
     @Test
-    void theDaemonRunsExactlyTheStepsSinceV0130() {
+    void theDaemonRunsNoStepOfAReleaseUpToV0150() {
         // when
         List<String> found = SchemaMigrationSteps.fromClasspath(SchemaMigrationStepIdsTest.class.getClassLoader())
                 .ids();

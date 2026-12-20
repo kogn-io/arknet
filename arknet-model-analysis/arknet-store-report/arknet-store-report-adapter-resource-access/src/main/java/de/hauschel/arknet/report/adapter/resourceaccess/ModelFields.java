@@ -3,11 +3,11 @@
 
 package de.hauschel.arknet.report.adapter.resourceaccess;
 
-import de.hauschel.arknet.persistence.ArkarchVocabulary;
-import de.hauschel.arknet.persistence.ArkdddVocabulary;
+import de.hauschel.arknet.modelanalysis.ArkarchVocabulary;
+import de.hauschel.arknet.modelanalysis.ArkdddVocabulary;
 import de.hauschel.arknet.persistence.ArknetVocabulary;
-import de.hauschel.arknet.persistence.ArkactVocabulary;
-import de.hauschel.arknet.persistence.ArkreqVocabulary;
+import de.hauschel.arknet.modelanalysis.ArkactVocabulary;
+import de.hauschel.arknet.modelanalysis.ArkreqVocabulary;
 
 /**
  * The fields and classes of the architecture model the mappers read - the one place where the
