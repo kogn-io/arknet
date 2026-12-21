@@ -215,10 +215,11 @@ running on the old image (kogn-io/arknet#545); the flag forces the replacement.
 working tree has uncommitted changes); without it a local build reports `dev`.
 Recreating the container briefly interrupts every session using the daemon.
 
-Compose names the project after the checkout's directory unless told otherwise.
-Run from a git worktree or a checkout under another directory name, a plain `docker compose up`
-therefore starts a second project, which fails on the published port while the old daemon keeps
-running.
+`docker-compose.yml` pins the Compose project name to `arknet` (top-level `name:`), so a plain
+`docker compose up` targets the project `arknet` from any checkout, including worktrees.
+A daemon running under another project name (started with `-p` or before that pin) is not
+replaced by a plain `up`: it starts a second project, which fails on the published port while the
+old daemon keeps running.
 The script avoids this: it passes the project name of the container currently running the
 `arknet-app` service on port 47331 (`arknet` when none runs; `COMPOSE_PROJECT_NAME` wins when
 set), so it replaces that daemon from any checkout.
