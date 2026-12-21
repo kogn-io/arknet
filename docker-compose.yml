@@ -5,8 +5,7 @@
 # Use --force-recreate when rebuilding: the rebuild alone was observed to leave
 # the old container running on the old image (#545); the flag forces the
 # replacement. scripts/rebuild-daemon.sh runs this command against the Compose
-# project of the running daemon (the project name is otherwise the checkout's
-# directory name) and also sets ARKNET_VERSION (full HEAD sha + "-local",
+# project of the running daemon and also sets ARKNET_VERSION (full HEAD sha + "-local",
 # "-dirty" for uncommitted changes); without it the build reports "dev".
 #
 # This encodes the two non-obvious flags so you don't have to remember them:
@@ -49,6 +48,11 @@
 # PUID/PGID below only if you want to force a specific uid:gid regardless of
 # what currently owns the store (e.g. provisioning a fresh volume ahead of
 # first use).
+# Fixed Compose project name: without it the project would be named after the
+# checkout's directory, so a renamed or moved checkout would start a second
+# daemon instead of replacing the running one.
+name: arknet
+
 x-report-host-dir: &report-host-dir "${HOME}/.arknet/report"
 x-export-host-dir: &export-host-dir "${HOME}/.arknet/export"
 
