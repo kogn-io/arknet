@@ -6,10 +6,11 @@
 #   * replace the running container -- the rebuild alone was observed to leave
 #     the old container running on the old image (#545); --force-recreate
 #     forces the replacement;
-#   * hit the running daemon's Compose project -- Compose derives the project
-#     name from the checkout's directory name, so from a worktree or a checkout
-#     under another name a plain `up` would start a second project that fails
-#     on the published port while the old daemon keeps running. The script
+#   * hit the running daemon's Compose project -- docker-compose.yml pins the
+#     project name to "arknet", but a daemon running under another project
+#     name (started with -p or before that pin) would not be replaced by a
+#     plain `up`: it would start a second project that fails on the published
+#     port while the old daemon keeps running. The script
 #     passes the project name of the container currently running the
 #     arknet-app service on port 47331, falling back to "arknet" when none runs;
 #     COMPOSE_PROJECT_NAME, when set, wins;
