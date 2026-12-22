@@ -9,7 +9,7 @@ import de.hauschel.arknet.modelanalysis.ArkactVocabulary;
 import de.hauschel.arknet.modelanalysis.ArkarchVocabulary;
 import de.hauschel.arknet.modelanalysis.ArkdddVocabulary;
 import de.hauschel.arknet.modelanalysis.ArkreqVocabulary;
-import de.hauschel.arknet.persistence.ArknetVocabulary;
+import de.hauschel.arknet.modelanalysis.ArknetVocabulary;
 import de.hauschel.arknet.persistence.Prefixes;
 import de.hauschel.arknet.persistence.Prefixes.Prefix;
 
@@ -21,9 +21,9 @@ final class TestPrefixes {
 
     static Prefixes domain() {
         return Prefixes.generic().with(List.of(
-                new Prefix("req", Prefixes.MODEL_INSTANCE_BASE + "requirement/"),
-                new Prefix("term", Prefixes.MODEL_INSTANCE_BASE + "term/"),
-                new Prefix("act", Prefixes.MODEL_INSTANCE_BASE + "actor/"),
+                new Prefix("req", "https://w3id.org/arknet/model/requirement/"),
+                new Prefix("term", "https://w3id.org/arknet/model/term/"),
+                new Prefix("act", "https://w3id.org/arknet/model/actor/"),
                 new Prefix("arknet", ArknetVocabulary.NAMESPACE),
                 new Prefix("arkreq", ArkreqVocabulary.NAMESPACE),
                 new Prefix("arkact", ArkactVocabulary.NAMESPACE),

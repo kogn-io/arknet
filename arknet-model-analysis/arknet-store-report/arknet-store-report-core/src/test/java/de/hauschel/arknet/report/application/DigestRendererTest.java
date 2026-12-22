@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 
 import de.hauschel.arknet.kernel.DisplayLocale;
 import de.hauschel.arknet.kernel.ProjectId;
+import de.hauschel.arknet.persistence.LabelPredicates;
 import de.hauschel.arknet.persistence.HandleResolver;
 import de.hauschel.arknet.persistence.Prefixes;
 import de.hauschel.arknet.persistence.RdfNode;
@@ -33,6 +34,9 @@ class DigestRendererTest {
     private static final String TITLE = "http://purl.org/dc/terms/title";
     private static final String IDENTIFIER = "http://purl.org/dc/terms/identifier";
     private static final String ARKNET_NAME = "https://w3id.org/arknet/core#name";
+
+    /** The label predicates as the application registers them. */
+    private static final LabelPredicates WITH_ARKNET_NAME = LabelPredicates.generic().with(List.of(ARKNET_NAME));
 
     private final DigestRenderer renderer = new DigestRenderer(TestPrefixes.domain());
 
@@ -144,8 +148,8 @@ class DigestRendererTest {
 
     /**
      * Issue #600: {@code arknet:name} is the predicate an Actor, Role, BoundedContext or ADR
-     * carries its display name under - before this, none of the three recognised label
-     * predicates matched, so all four showed up nameless in the digest.
+     * carries its display name under; registered as a label predicate, it names all four in the
+     * digest.
      */
     @Test
     void rendersTheArknetNamePredicateAsALabel() {
@@ -153,7 +157,7 @@ class DigestRendererTest {
         StoreSnapshot snapshot = StoreSnapshot.of(List.of(
                 iri(actorIri, RDF_TYPE, "https://w3id.org/arknet/actor#Actor"),
                 lit(actorIri, ARKNET_NAME, "Product Owner"),
-                lit(actorIri, IDENTIFIER, "ACTOR-1")));
+                lit(actorIri, IDENTIFIER, "ACTOR-1")), WITH_ARKNET_NAME);
 
         String digest = renderer.render(new ProjectId("sample-project"), Optional.empty(), Optional.empty(),
                 snapshot, DisplayLocale.DEFAULT);
@@ -178,7 +182,7 @@ class DigestRendererTest {
                 iri(option, RDF_TYPE, "https://w3id.org/arknet/architecture#ConsideredOption"),
                 lit(option, ARKNET_NAME, "Files"),
                 iri(orphan, RDF_TYPE, "https://w3id.org/arknet/architecture#ConsideredOption"),
-                lit(orphan, ARKNET_NAME, "Stray")));
+                lit(orphan, ARKNET_NAME, "Stray")), WITH_ARKNET_NAME);
 
         String digest = renderer.render(new ProjectId("sample-project"), Optional.empty(), Optional.empty(),
                 snapshot, DisplayLocale.DEFAULT);

@@ -9,8 +9,8 @@ import de.hauschel.arknet.modelanalysis.ArkactVocabulary;
 import de.hauschel.arknet.modelanalysis.ArkarchVocabulary;
 import de.hauschel.arknet.modelanalysis.ArkdddVocabulary;
 import de.hauschel.arknet.modelanalysis.ArkreqVocabulary;
-import de.hauschel.arknet.persistence.ArknetVocabulary;
-import de.hauschel.arknet.persistence.ArkprjVocabulary;
+import de.hauschel.arknet.modelanalysis.ArknetVocabulary;
+import de.hauschel.arknet.prj.adapter.kogniordf.ArkprjVocabulary;
 import de.hauschel.arknet.persistence.Prefixes;
 import de.hauschel.arknet.persistence.Prefixes.Prefix;
 
@@ -31,19 +31,22 @@ import de.hauschel.arknet.persistence.Prefixes.Prefix;
  */
 public final class DomainPrefixes {
 
+    /** Base of the legacy instance namespaces; no resource is minted under it any more. */
+    private static final String LEGACY_INSTANCE_BASE = "https://w3id.org/arknet/model/";
+
     private DomainPrefixes() {
     }
 
     /**
      * @return the arknet core and bounded-context vocabulary bindings, plus the legacy instance
-     *         namespaces under {@link Prefixes#MODEL_INSTANCE_BASE} that stored data and typed
+     *         namespaces that stored data and typed
      *         handles ({@code req:FR-1}) still use
      */
     public static List<Prefix> bindings() {
         return List.of(
-                new Prefix("req", Prefixes.MODEL_INSTANCE_BASE + "requirement/"),
-                new Prefix("term", Prefixes.MODEL_INSTANCE_BASE + "term/"),
-                new Prefix("act", Prefixes.MODEL_INSTANCE_BASE + "actor/"),
+                new Prefix("req", LEGACY_INSTANCE_BASE + "requirement/"),
+                new Prefix("term", LEGACY_INSTANCE_BASE + "term/"),
+                new Prefix("act", LEGACY_INSTANCE_BASE + "actor/"),
                 new Prefix("arknet", ArknetVocabulary.NAMESPACE),
                 new Prefix("arkreq", ArkreqVocabulary.NAMESPACE),
                 new Prefix("arkact", ArkactVocabulary.NAMESPACE),

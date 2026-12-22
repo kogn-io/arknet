@@ -28,7 +28,7 @@ import de.hauschel.arknet.kernel.DisplayLocale;
 import de.hauschel.arknet.kernel.LocalizedLiteral;
 import de.hauschel.arknet.kernel.ProjectId;
 import de.hauschel.arknet.modelanalysis.ArkarchVocabulary;
-import de.hauschel.arknet.persistence.ArknetVocabulary;
+import de.hauschel.arknet.modelanalysis.ArknetVocabulary;
 import de.hauschel.arknet.persistence.RdfNode;
 import de.hauschel.arknet.persistence.StoreReader;
 import de.hauschel.arknet.persistence.StoreResource;

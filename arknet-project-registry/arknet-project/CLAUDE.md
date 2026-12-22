@@ -22,7 +22,9 @@ Ein Projekt steht als Registry-Eintrag im System-Dataset (`REGISTRY_GRAPH`, `Kog
 Reihenfolge in `ProjectService` ist bindend: erst Registry (dort kollidieren Anker und Label), dann Selbstbeschreibung; ohne Zwei-Phasen-Commit heilt sich Drift, weil `describe` nach jedem erfolgreichen Registry-Write idempotent neu schreibt.
 `ProjectService#withProjectLock` haelt Registry-Write und `describe` je `ProjectId` atomar zusammen, damit ein verspaeteter `describe` keine frischere Selbstbeschreibung ueberschreibt; verschiedene Projekte laufen parallel.
 Die Selbstbeschreibung traegt nur Identitaet (Anker, Label), nie `description`/`defaultLanguage`/`maintainedLanguage`: die Registry ist deren einzige Quelle.
-Der generische Lesepfad blendet sie aus (`InfrastructureGraphs` in arknet-persistence-support), sonst eroeffnete jeder Store-Report mit dem Routing-Datensatz.
+Der generische Lesepfad liest allein den Content-Graph und sieht sie darum nicht, sonst eroeffnete jeder Store-Report mit dem Routing-Datensatz.
+Die Startup-Migration kennt die Registry nicht; `KognioRdfProjectRepositoryFactory` liefert ihr, was sie braucht: `infrastructureGraphs()` (der `IDENTITY_GRAPH` ist kein Modell, ein Dataset mit nichts anderem gilt als leer), `defaultLanguages()` (aus dem `REGISTRY_GRAPH`, am Subjekt der Selbstbeschreibung) und `names()` (aus der Selbstbeschreibung).
+Die IRIs stehen in `ArkprjVocabulary` im Out-Adapter, beidseitig gegen `arknet-project.ttl` abgeglichen (`ProjectVocabularyMatchesOntologyTest`); `DESCRIPTION` ist das wiederverwendete `dcterms:description`.
 
 ## Anker-Identitaet
 

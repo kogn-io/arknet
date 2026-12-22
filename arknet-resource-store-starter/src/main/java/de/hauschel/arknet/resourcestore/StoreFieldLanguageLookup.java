@@ -11,6 +11,7 @@ import io.kogn.rdf.dataset.hosting.DatasetId;
 
 import de.hauschel.arknet.kernel.ProjectId;
 import de.hauschel.arknet.mcpsupport.FieldLanguageLookup;
+import de.hauschel.arknet.persistence.ContentGraph;
 import de.hauschel.arknet.persistence.StoreReader;
 
 /**
@@ -20,9 +21,9 @@ import de.hauschel.arknet.persistence.StoreReader;
  *
  * <p>The mapping this class exists for is the one no other layer may make: a {@link ProjectId}
  * names the project's own dataset, while a <em>project registry record</em> lives in the reserved
- * system dataset, which {@link ProjectId} cannot express. Both are dataset ids to
- * {@link StoreReader}; deciding which one a question means is wiring work outside every bounded
- * context, exactly like {@link RegisteredAnchorProjectResolver}'s routing.</p>
+ * system dataset, which {@link ProjectId} cannot express. To {@link StoreReader} each is
+ * a dataset id and a graph; deciding which ones a question means is wiring work outside every
+ * bounded context, exactly like {@link RegisteredAnchorProjectResolver}'s routing.</p>
  */
 public final class StoreFieldLanguageLookup implements FieldLanguageLookup {
 
@@ -30,24 +31,28 @@ public final class StoreFieldLanguageLookup implements FieldLanguageLookup {
     private static final DatasetId SYSTEM_DATASET = new DatasetId(ProjectId.RESERVED_SYSTEM_DATASET);
 
     private final StoreReader reader;
+    private final String registryGraph;
 
     /**
      * @param reader the generic store read path (must not be {@code null})
+     * @param registryGraph the absolute IRI of the graph the registry records lie in, inside the
+     *                      reserved system dataset (must not be {@code null})
      */
-    public StoreFieldLanguageLookup(final StoreReader reader) {
+    public StoreFieldLanguageLookup(final StoreReader reader, final String registryGraph) {
         this.reader = Objects.requireNonNull(reader, "reader");
+        this.registryGraph = Objects.requireNonNull(registryGraph, "registryGraph");
     }
 
     @Override
     public Map<String, Set<String>> ofResource(final ProjectId projectId, final String code) {
         Objects.requireNonNull(projectId, "projectId");
         Objects.requireNonNull(code, "code");
-        return reader.languageTagsByField(new DatasetId(projectId.value()), code);
+        return reader.languageTagsByField(new DatasetId(projectId.value()), ContentGraph.GRAPH_IRI, code);
     }
 
     @Override
     public Map<String, Set<String>> ofProjectRegistration(final String projectLabel) {
         Objects.requireNonNull(projectLabel, "projectLabel");
-        return reader.languageTagsByField(SYSTEM_DATASET, projectLabel);
+        return reader.languageTagsByField(SYSTEM_DATASET, registryGraph, projectLabel);
     }
 }

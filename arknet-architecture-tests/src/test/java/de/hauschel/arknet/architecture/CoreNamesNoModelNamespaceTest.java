@@ -30,8 +30,8 @@ import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
 
 import de.hauschel.arknet.modelanalysis.ArkreqVocabulary;
-import de.hauschel.arknet.persistence.ArknetVocabulary;
-import de.hauschel.arknet.persistence.ArkprjVocabulary;
+import de.hauschel.arknet.modelanalysis.ArknetVocabulary;
+import de.hauschel.arknet.prj.adapter.kogniordf.ArkprjVocabulary;
 import de.hauschel.arknet.resource.domain.ArkresVocabulary;
 
 /**

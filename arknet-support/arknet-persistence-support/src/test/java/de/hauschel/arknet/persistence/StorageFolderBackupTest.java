@@ -15,6 +15,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -107,24 +108,19 @@ class StorageFolderBackupTest {
     }
 
     @Test
-    void theNoteNamesTheProjectAsItsOwnDatasetRecordsIt() throws IOException {
-        DatasetLifecycle lifecycle = lifecycle(storageRoot);
-        MigrationBackup.Copy copy;
-        try {
-            try (DatasetHandle handle = lifecycle.acquire(PROJECT)) {
-                handle.transactor().inTransaction(tx -> {
-                    tx.update("INSERT DATA { GRAPH <" + ArkprjVocabulary.IDENTITY_GRAPH + "> { <urn:project> a <"
-                            + ArkprjVocabulary.PROJECT_TYPE + "> ; <http://purl.org/dc/terms/identifier> \"Shop\" } }");
-                    return null;
-                });
-            }
-            copy = backup().backUp(lifecycle, PROJECT, STEPS);
-        } finally {
-            lifecycle.shutDownAll();
-        }
+    void theNoteNamesTheProjectAsTheLookupTellsIt() throws IOException {
+        String note = noteWith((lifecycle, id) -> Optional.of("Shop of " + id.value()));
 
-        String note = Files.readString(copy.directory().resolve(StorageFolderBackup.NOTE_FILE));
-        assertTrue(note.contains("project name: Shop"), note);
+        assertTrue(note.contains("project name: Shop of " + PROJECT.value() + "\n"), note);
+    }
+
+    @Test
+    void aFailingNameLookupDoesNotKeepTheBackupFromBeingTaken() throws IOException {
+        String note = noteWith((lifecycle, id) -> {
+            throw new IllegalStateException("unreadable");
+        });
+
+        assertTrue(note.contains("project name: (not recorded in the dataset)"), note);
     }
 
     @Test
@@ -205,8 +201,20 @@ class StorageFolderBackupTest {
         assertFalse(Files.exists(interrupted.getParent()));
     }
 
+    private String noteWith(DatasetNameLookup names) throws IOException {
+        DatasetLifecycle lifecycle = lifecycle(storageRoot);
+        try {
+            write(lifecycle, "<urn:s> <urn:p> \"o\"");
+            MigrationBackup.Copy copy = new StorageFolderBackup(storageRoot, "9.9.9", names, CLOCK)
+                    .backUp(lifecycle, PROJECT, STEPS);
+            return Files.readString(copy.directory().resolve(StorageFolderBackup.NOTE_FILE));
+        } finally {
+            lifecycle.shutDownAll();
+        }
+    }
+
     private StorageFolderBackup backup() {
-        return new StorageFolderBackup(storageRoot, "9.9.9", CLOCK);
+        return new StorageFolderBackup(storageRoot, "9.9.9", (lifecycle, id) -> Optional.empty(), CLOCK);
     }
 
     private static DatasetLifecycle lifecycle(Path root) {

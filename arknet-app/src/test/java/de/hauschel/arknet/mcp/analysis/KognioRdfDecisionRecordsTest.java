@@ -30,6 +30,8 @@ import de.hauschel.arknet.analysis.domain.DecisionCorpus;
 import de.hauschel.arknet.analysis.domain.DecisionRecord;
 import de.hauschel.arknet.kernel.DisplayLocale;
 import de.hauschel.arknet.kernel.ProjectId;
+import de.hauschel.arknet.mcp.DomainLabelPredicates;
+import de.hauschel.arknet.persistence.LabelPredicates;
 import de.hauschel.arknet.persistence.StoreReader;
 import de.hauschel.arknet.resource.adapter.kogniordf.KognioRdfResourceRepositoryFactory;
 
@@ -115,7 +117,8 @@ class KognioRdfDecisionRecordsTest {
 
     @Test
     void countsTheUnreadableRecordsAsSkipped() {
-        DecisionCorpus corpus = new KognioRdfDecisionRecords(new StoreReader(lifecycle)).read(PROJECT, LOCALE);
+        DecisionCorpus corpus = new KognioRdfDecisionRecords(new StoreReader(lifecycle,
+                    LabelPredicates.generic().with(DomainLabelPredicates.iris()))).read(PROJECT, LOCALE);
 
         assertThat(corpus.records()).extracting(DecisionRecord::code)
                 .containsExactlyInAnyOrder("ADR-1", "ADR-2", "ADR-3", "ADR-4");
@@ -138,7 +141,8 @@ class KognioRdfDecisionRecordsTest {
     }
 
     private Map<String, DecisionRecord> read() {
-        return new KognioRdfDecisionRecords(new StoreReader(lifecycle)).read(PROJECT, LOCALE).records().stream()
+        return new KognioRdfDecisionRecords(new StoreReader(lifecycle,
+                    LabelPredicates.generic().with(DomainLabelPredicates.iris()))).read(PROJECT, LOCALE).records().stream()
                 .collect(Collectors.toMap(DecisionRecord::code, Function.identity()));
     }
 

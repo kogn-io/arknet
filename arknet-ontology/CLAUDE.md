@@ -6,6 +6,7 @@ Live sind `arknet-core.ttl` (generisches Utility-Vokabular `arknet:`, auf dem di
 
 Die Ontologie und die Shapes von Produkt & Anforderungen, Domain Modelling, Architektur & Entscheidungen, Akteur und Projekt-Registry liefert je ein Ontologiemodul unter dem Kontext-Parent: `arknet-product-requirements-ontology`, `arknet-domain-modelling-ontology`, `arknet-architecture-decisions-ontology`, `arknet-actor-ontology`, `arknet-project-registry-ontology`.
 Jedes Ontologiemodul, dieses eingeschlossen, nennt seine live Dateien in `META-INF/arknet/ontology.index`, eine je Zeile mit absolutem Classpath-Namen; `parked/` steht nie im Index.
+Die Marke `outside-generic-access` hinter einem Namen haelt eine Datei aus dem generischen Ressourcenzugriff heraus: `arknet-provenance.ttl` (kein Gate schliesst darueber) und die beiden Dateien der Projekt-Registry (sie beschreiben das System-Dataset, das er nie schreibt).
 `arknet-resource-access` findet die Dateien der Kontexte allein ueber diese Indizes, `arknet-architecture-tests` leitet daraus jeden Ontologie-Abgleich ab, `OntologyIndexListsEveryShippedFileTest` haelt jeden Index gegen den Inhalt seines Moduls fest.
 Die Classpath-Namen sind ueber alle Ontologiemodule eindeutig und Vertrag: `arknet-resource-access` findet die Dateien zur Laufzeit ueber den Index, Tests laden sie per Namen.
 Die Regeln dieser Datei gelten fuer alle Ontologiemodule.

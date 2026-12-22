@@ -24,12 +24,9 @@ import java.util.Objects;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Stream;
 
-import io.kogn.rdf.dataset.hosting.DatasetHandle;
 import io.kogn.rdf.dataset.hosting.DatasetId;
 import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
 import io.kogn.rdf.dataset.hosting.DatasetShutdownOutcome;
-import io.kogn.rdf.terms.Literal;
-import io.kogn.rdf.terms.vocab.VocabDct;
 
 /**
  * Backs a project dataset up as a byte-exact copy of its directory under the storage root.
@@ -72,25 +69,29 @@ public final class StorageFolderBackup implements MigrationBackup {
 
     private final Path storageRoot;
     private final String daemonVersion;
+    private final DatasetNameLookup names;
     private final Clock clock;
 
     /**
      * @param storageRoot   the storage root the datasets lie in
      * @param daemonVersion the version of the daemon taking the backup, recorded in the note
+     * @param names         tells the project name recorded in the note
      * @param clock         the clock the backup time is read from
      */
-    public StorageFolderBackup(Path storageRoot, String daemonVersion, Clock clock) {
+    public StorageFolderBackup(Path storageRoot, String daemonVersion, DatasetNameLookup names, Clock clock) {
         this.storageRoot = Objects.requireNonNull(storageRoot, "storageRoot").toAbsolutePath().normalize();
         this.daemonVersion = Objects.requireNonNull(daemonVersion, "daemonVersion");
+        this.names = Objects.requireNonNull(names, "names");
         this.clock = Objects.requireNonNull(clock, "clock");
     }
 
     /**
      * @param storageRoot   the storage root the datasets lie in
      * @param daemonVersion the version of the daemon taking the backup, recorded in the note
+     * @param names         tells the project name recorded in the note
      */
-    public StorageFolderBackup(Path storageRoot, String daemonVersion) {
-        this(storageRoot, daemonVersion, Clock.systemUTC());
+    public StorageFolderBackup(Path storageRoot, String daemonVersion, DatasetNameLookup names) {
+        this(storageRoot, daemonVersion, names, Clock.systemUTC());
     }
 
     /**
@@ -208,21 +209,10 @@ public final class StorageFolderBackup implements MigrationBackup {
                 + "arknet never deletes this backup; delete it by hand once it is no longer needed.\n";
     }
 
-    /**
-     * The project's name as its own dataset records it, read before the dataset is shut down; the
-     * registry in the system dataset is not consulted, the copy carries the same self-description.
-     */
-    private static String projectName(DatasetLifecycle lifecycle, DatasetId id) {
-        String query = "SELECT ?name WHERE { GRAPH <" + ArkprjVocabulary.IDENTITY_GRAPH + "> { ?project a <"
-                + ArkprjVocabulary.PROJECT_TYPE + "> ; <" + VocabDct.IDENTIFIER.getIRIString() + "> ?name } }";
-        try (DatasetHandle handle = lifecycle.acquire(id)) {
-            return handle.sparqlQuery().select(query)
-                    .map(row -> row.getValue("name").orElseThrow())
-                    .filter(Literal.class::isInstance)
-                    .map(name -> ((Literal) name).getLexicalForm())
-                    .sorted()
-                    .findFirst()
-                    .orElse(UNNAMED);
+    /** The project's name, looked up before the dataset is shut down. */
+    private String projectName(DatasetLifecycle lifecycle, DatasetId id) {
+        try {
+            return names.name(lifecycle, id).orElse(UNNAMED);
         } catch (RuntimeException e) {
             // the name only labels the backup; a failed lookup must not keep the copy from being taken
             return UNNAMED;

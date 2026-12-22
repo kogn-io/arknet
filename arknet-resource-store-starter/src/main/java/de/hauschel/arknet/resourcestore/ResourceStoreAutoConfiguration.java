@@ -23,6 +23,7 @@ import de.hauschel.arknet.kernel.UuidResourceIdFactory;
 import de.hauschel.arknet.mcpsupport.ProjectResolver;
 import de.hauschel.arknet.mcpsupport.StaleTranslationHint;
 import de.hauschel.arknet.persistence.ExportMetadata;
+import de.hauschel.arknet.persistence.LabelPredicates;
 import de.hauschel.arknet.persistence.Prefixes;
 import de.hauschel.arknet.persistence.StoreReader;
 import de.hauschel.arknet.prj.adapter.kogniordf.KognioRdfDatasetInventory;
@@ -83,9 +84,10 @@ import de.hauschel.arknet.resource.application.port.out.ResourceRepository;
  * different projects come to share one dataset, while it looks like a safety net.</p>
  *
  * <p><strong>Defaults an application replaces.</strong> {@link #datasetLifecycle},
- * {@link #prefixes} and {@link #exportMetadata} step back when the application declares its own
- * bean of that type: arknet's daemon opens the store behind a storage lock and its schema
- * migration, registers the namespaces of its bounded contexts and stamps its own build into every
+ * {@link #prefixes}, {@link #labelPredicates} and {@link #exportMetadata} step back when
+ * the application declares its own bean of that type: arknet's daemon opens the store behind a
+ * storage lock and its schema migration, registers the namespaces of its bounded contexts and their
+ * label predicate, and stamps its own build into every
  * export.</p>
  */
 @AutoConfiguration
@@ -168,9 +170,20 @@ public class ResourceStoreAutoConfiguration {
         return Prefixes.generic();
     }
 
+    /**
+     * The predicates a type-agnostic read takes a resource's label from: the generic ones only. An
+     * application whose vocabularies name resources by a predicate of their own registers it by
+     * declaring its own bean.
+     */
     @Bean
-    StoreReader storeReader(final DatasetLifecycle datasetLifecycle) {
-        return new StoreReader(datasetLifecycle);
+    @ConditionalOnMissingBean
+    LabelPredicates labelPredicates() {
+        return LabelPredicates.generic();
+    }
+
+    @Bean
+    StoreReader storeReader(final DatasetLifecycle datasetLifecycle, final LabelPredicates labelPredicates) {
+        return new StoreReader(datasetLifecycle, labelPredicates);
     }
 
     /**
@@ -186,7 +199,8 @@ public class ResourceStoreAutoConfiguration {
      */
     @Bean
     StaleTranslationHint staleTranslationHint(final StoreReader storeReader) {
-        return new StaleTranslationHint(new StoreFieldLanguageLookup(storeReader));
+        return new StaleTranslationHint(new StoreFieldLanguageLookup(storeReader,
+                KognioRdfProjectRepositoryFactory.registryGraph()));
     }
 
     /**

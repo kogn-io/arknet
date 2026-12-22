@@ -41,7 +41,7 @@ Rollen (`primaryRole`/`supportingRole` eines Use Case, `filledBy` einer Rolle) u
 
 ## Digest
 
-Ein Digest-Eintrag zeigt ein Label nur, wenn `StoreResource#label` es unter einem von vier generischen Praedikaten findet (`dcterms:title`, `skos:prefLabel`, `rdfs:label`, seit Issue #600 auch `arknet:name` -- das Praedikat, unter dem Actor/Role/BoundedContext/ADR ihren Namen tragen).
+Ein Digest-Eintrag zeigt ein Label nur, wenn `StoreResource#label` es unter einem der registrierten Label-Praedikate findet (`LabelPredicates`: `dcterms:title`, `skos:prefLabel`, `rdfs:label`, dazu von der App `arknet:name` -- das Praedikat, unter dem Actor/Role/BoundedContext/ADR ihren Namen tragen).
 Eine Ressource ohne eines dieser vier Praedikate UND ohne `dcterms:identifier` -- ein `arkreq:Step`, ein `arkreq:AcceptanceCriterion`, jedes aggregat-interne Value Object ohne eigenen Lese-Einstieg -- erscheint seit Issue #600 nicht mehr als eigene Zeile, sondern zaehlt in eine Sammelzeile je `rdf:type`; die Regel ist rein strukturell (Label da? Identifier da?) und kennt keinen Typnamen.
 Der Drill-down-Handle -- nicht-mehrdeutiger `dcterms:identifier`, sonst volle IRI, nie ein Praefixname -- ist einer, den `resource_get` liest: `ResourceHandles` (arknet-store-report-core) haelt die Regel fuer `DigestRenderer`. Ein Blank-Node-Subjekt bekommt im Digest keinen Drill-down, weil `resource_get` keinen Blank Node als Handle annimmt.
 Ein benanntes Kind (IRI mit `#`, etwa eine ConsideredOption eines ADR) ist ebenfalls kein eigener Handle: seine Digest-Zeile zeigt auf die Ressource, die es haelt, denn `resource_get` liest das Kind ueber sie.

@@ -5,7 +5,7 @@ package de.hauschel.arknet.report.adapter.resourceaccess;
 
 import de.hauschel.arknet.modelanalysis.ArkarchVocabulary;
 import de.hauschel.arknet.modelanalysis.ArkdddVocabulary;
-import de.hauschel.arknet.persistence.ArknetVocabulary;
+import de.hauschel.arknet.modelanalysis.ArknetVocabulary;
 import de.hauschel.arknet.modelanalysis.ArkactVocabulary;
 import de.hauschel.arknet.modelanalysis.ArkreqVocabulary;
 

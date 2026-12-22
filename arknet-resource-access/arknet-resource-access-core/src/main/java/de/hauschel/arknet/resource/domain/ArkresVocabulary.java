@@ -13,7 +13,7 @@ package de.hauschel.arknet.resource.domain;
  * component; {@code arknet-architecture-tests} holds that.</p>
  *
  * <p>The constants live in the core rather than next to the {@code Ark*Vocabulary} classes of
- * {@code arknet-persistence-support}: those mirror the namespaces of the bounded contexts, this
+ * {@code arknet-model-analysis-shared}: those mirror the namespaces of the bounded contexts, this
  * one is the language of the component itself. The ontology side is
  * {@code arknet-ontology/src/main/resources/arknet-resource.ttl};
  * {@code ResourceVocabularyMatchesOntologyTest} keeps the two in step.</p>

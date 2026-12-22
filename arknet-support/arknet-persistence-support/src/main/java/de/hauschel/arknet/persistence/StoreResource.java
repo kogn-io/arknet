@@ -13,29 +13,35 @@ import de.hauschel.arknet.kernel.LocalizedLiteral;
 /**
  * A single subject (an IRI, or a blank-node reference - see {@link Triple#subject()}) together
  * with its outgoing statements, plus a few generic display helpers (rdf:type, label, identifier,
- * the local name of an object IRI). {@link #label(DisplayLocale)} recognises well-known predicates
- * common across the arknet bounded contexts (dcterms:title, skos:prefLabel, rdfs:label, arknet:name)
- * and never depends on a specific one. No helper names a predicate of a model context: a reader
+ * the local name of an object IRI). {@link #label(DisplayLocale)} reads the
+ * {@link LabelPredicates} the resource was built with. No helper names a predicate of a model context: a reader
  * that wants one, such as a requirement's status, passes its predicate to
  * {@link #objectLocalName(String)}.
  *
  * @param iri      the subject IRI, or a blank-node reference
  * @param outgoing all statements whose subject is {@link #iri}
+ * @param labelPredicates the predicates {@link #label(DisplayLocale)} reads
  */
-public record StoreResource(String iri, List<Triple> outgoing) {
+public record StoreResource(String iri, List<Triple> outgoing, LabelPredicates labelPredicates) {
 
     static final String RDF_TYPE = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type";
 
-    private static final List<String> LABEL_PREDICATES = List.of(
-            "http://purl.org/dc/terms/title",
-            "http://www.w3.org/2004/02/skos/core#prefLabel",
-            "http://www.w3.org/2000/01/rdf-schema#label",
-            ArknetVocabulary.NAME);
     private static final String IDENTIFIER_PREDICATE = "http://purl.org/dc/terms/identifier";
 
     public StoreResource {
         Objects.requireNonNull(iri, "iri");
         outgoing = List.copyOf(outgoing);
+        Objects.requireNonNull(labelPredicates, "labelPredicates");
+    }
+
+    /**
+     * A resource labelled by the {@linkplain LabelPredicates#generic() generic} predicates only.
+     *
+     * @param iri      the subject IRI, or a blank-node reference
+     * @param outgoing all statements whose subject is {@code iri}
+     */
+    public StoreResource(String iri, List<Triple> outgoing) {
+        this(iri, outgoing, LabelPredicates.generic());
     }
 
     /**
@@ -56,8 +62,8 @@ public record StoreResource(String iri, List<Triple> outgoing) {
     }
 
     /**
-     * The label among dcterms:title / skos:prefLabel / rdfs:label / arknet:name, in that
-     * priority order - the first of the four predicates that carries any literal at all wins,
+     * The label among {@link #labelPredicates()}, in their priority order - the first predicate
+     * that carries any literal at all wins,
      * and {@code locale} then picks which one of that predicate's (possibly language-tagged)
      * literals to show, via its documented fallback chain. Never disagrees with itself between
      * calls for the same {@code locale}: {@link DisplayLocale#select} is deterministic.
@@ -66,7 +72,7 @@ public record StoreResource(String iri, List<Triple> outgoing) {
      */
     public Optional<String> label(DisplayLocale locale) {
         Objects.requireNonNull(locale, "locale");
-        for (String predicate : LABEL_PREDICATES) {
+        for (String predicate : labelPredicates.iris()) {
             List<LocalizedLiteral> candidates = literalsOf(predicate);
             if (!candidates.isEmpty()) {
                 return locale.select(candidates).map(LocalizedLiteral::value);

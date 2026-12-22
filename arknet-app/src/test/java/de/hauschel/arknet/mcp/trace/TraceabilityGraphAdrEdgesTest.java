@@ -19,8 +19,10 @@ import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
 import de.hauschel.arknet.analysis.domain.TraceabilityGraph;
 import de.hauschel.arknet.kernel.DisplayLocale;
 import de.hauschel.arknet.kernel.ProjectId;
+import de.hauschel.arknet.mcp.DomainLabelPredicates;
 import de.hauschel.arknet.mcp.SeededResources;
 import de.hauschel.arknet.mcp.SubmitSeed;
+import de.hauschel.arknet.persistence.LabelPredicates;
 import de.hauschel.arknet.persistence.StoreReader;
 import de.hauschel.arknet.persistence.StoreSnapshot;
 import de.hauschel.arknet.resource.adapter.kogniordf.KognioRdfResourceRepositoryFactory;
@@ -159,7 +161,8 @@ class TraceabilityGraphAdrEdgesTest {
             });
         }
 
-        StoreSnapshot snapshot = new StoreReader(lifecycle).readSnapshot(PROJECT);
+        StoreSnapshot snapshot = new StoreReader(lifecycle,
+                    LabelPredicates.generic().with(DomainLabelPredicates.iris())).readSnapshot(PROJECT);
         graph = TraceabilityGraph.of(snapshot, DisplayLocale.DEFAULT);
     }
 

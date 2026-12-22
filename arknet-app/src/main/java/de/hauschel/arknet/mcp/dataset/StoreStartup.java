@@ -5,6 +5,7 @@ package de.hauschel.arknet.mcp.dataset;
 
 import java.nio.file.Path;
 import java.time.Clock;
+import java.util.Set;
 
 import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
 
@@ -17,6 +18,7 @@ import de.hauschel.arknet.persistence.SchemaStateRefusingDatasetLifecycle;
 import de.hauschel.arknet.persistence.ShaclWriteGate;
 import de.hauschel.arknet.persistence.StorageFolderBackup;
 import de.hauschel.arknet.persistence.VersionedWriteFunnel;
+import de.hauschel.arknet.prj.adapter.kogniordf.KognioRdfProjectRepositoryFactory;
 import de.hauschel.arknet.resource.adapter.kogniordf.KognioRdfResourceRepositoryFactory;
 
 /**
@@ -37,6 +39,10 @@ import de.hauschel.arknet.resource.adapter.kogniordf.KognioRdfResourceRepository
  * are not this daemon's, in either direction - among them a dataset still in the earlier layout
  * because its migration failed.</li>
  * </ol>
+ *
+ * <p>Migration, backup and guard know no project registry: its store adapter tells the default
+ * language, the project name and the graph of the self-description
+ * ({@link KognioRdfProjectRepositoryFactory}).</p>
  *
  * <p>The caller has to hold the {@link DaemonStorageLock} over the same storage root before it calls
  * {@link #open}: the migration and the backup run over the lifecycle without any other guard.</p>
@@ -78,11 +84,14 @@ public final class StoreStartup {
         final LockConflictReportingDatasetLifecycle store = new LockConflictReportingDatasetLifecycle(
                 KognioRdfResourceRepositoryFactory.persistentLifecycle(storageDir), storageDir,
                 KognioRdfResourceRepositoryFactory.DEFAULT_LOCK_CONFLICT);
-        final MigrationBackup backup = new StorageFolderBackup(store.storageDir(), serverVersion);
+        final Set<String> registryGraphs = KognioRdfProjectRepositoryFactory.infrastructureGraphs();
+        final MigrationBackup backup = new StorageFolderBackup(store.storageDir(), serverVersion,
+                KognioRdfProjectRepositoryFactory.names());
         final ShaclWriteGate currentRules = KognioRdfResourceRepositoryFactory.gate(displayLocale);
         final VersionedWriteFunnel migrationFunnel = new VersionedWriteFunnel(store, currentRules,
                 ContentGraph.GRAPH_IRI, VersionedWriteFunnel.DEFAULT_WRITE_CONFLICT);
-        new SchemaMigration(steps, migrationFunnel, currentRules, backup, clock).migrateAll(store);
-        return new SchemaStateRefusingDatasetLifecycle(store, steps, serverVersion, clock);
+        new SchemaMigration(steps, migrationFunnel, currentRules, backup,
+                KognioRdfProjectRepositoryFactory.defaultLanguages(), registryGraphs, clock).migrateAll(store);
+        return new SchemaStateRefusingDatasetLifecycle(store, steps, serverVersion, registryGraphs, clock);
     }
 }

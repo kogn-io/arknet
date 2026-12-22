@@ -101,7 +101,7 @@ public final class OntologyFixtures {
 
     /**
      * Every ontology module on the classpath, keyed by the location of its index, with the files the
-     * index names.
+     * index names; a mark behind a name is no part of it.
      *
      * @return the indexed files per index location, in a stable order
      */
@@ -114,6 +114,7 @@ public final class OntologyFixtures {
                     modules.put(index, reader.lines()
                             .map(String::strip)
                             .filter(line -> !line.isEmpty() && !line.startsWith("#"))
+                            .map(line -> line.split("\\s+", 2)[0])
                             .collect(Collectors.toCollection(TreeSet::new)));
                 }
             }

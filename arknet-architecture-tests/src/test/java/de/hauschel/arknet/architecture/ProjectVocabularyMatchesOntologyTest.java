@@ -19,7 +19,7 @@ import org.eclipse.rdf4j.model.vocabulary.RDF;
 import org.eclipse.rdf4j.model.vocabulary.RDFS;
 import org.junit.jupiter.api.Test;
 
-import de.hauschel.arknet.persistence.ArkprjVocabulary;
+import de.hauschel.arknet.prj.adapter.kogniordf.ArkprjVocabulary;
 
 /**
  * Nails down that arknet's project vocabulary has one meaning, not two.

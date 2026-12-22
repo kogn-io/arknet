@@ -175,7 +175,7 @@ class StoreReaderRealStoreTest {
         writeFixtures();
 
         // when
-        Map<String, Set<String>> tags = reader.languageTagsByField(DATASET, FIRST_CODE);
+        Map<String, Set<String>> tags = reader.languageTagsByField(DATASET, ContentGraph.GRAPH_IRI, FIRST_CODE);
 
         // then - title in two languages; the child's text pooled under "criterion"; untagged fields absent
         assertEquals(Map.of("title", Set.of("en", "de"), "criterion", Set.of("en")), tags);
@@ -187,8 +187,8 @@ class StoreReaderRealStoreTest {
         writeFixtures();
 
         // when / then
-        assertTrue(reader.languageTagsByField(DATASET, "FR-999").isEmpty());
-        assertTrue(reader.languageTagsByField(DATASET, SECOND_CODE).isEmpty());
+        assertTrue(reader.languageTagsByField(DATASET, ContentGraph.GRAPH_IRI, "FR-999").isEmpty());
+        assertTrue(reader.languageTagsByField(DATASET, ContentGraph.GRAPH_IRI, SECOND_CODE).isEmpty());
     }
 
     @Test

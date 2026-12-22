@@ -13,10 +13,11 @@ Klassendetails stehen im Javadoc von `ResourceStoreAutoConfiguration`.
 
 ## Defaults, die eine Anwendung ersetzt
 
-Drei Beans treten per `@ConditionalOnMissingBean` zurueck, sobald die Anwendung einen eigenen Bean desselben Typs erklaert:
+Vier Beans treten per `@ConditionalOnMissingBean` zurueck, sobald die Anwendung einen eigenen Bean desselben Typs erklaert:
 
 - `DatasetLifecycle`: der Default ist der blanke persistente Store unter `arknet.rdf.storage`, ohne Speicher-Sperre, Schema-Migration und Schema-Waechter; diese drei bringt arknet-app (`StoreStartup`).
 - `Prefixes`: der Default sind nur die generischen Bindungen; die Namespaces der Bounded Contexts registriert die Anwendung.
+- `LabelPredicates`: der Default sind nur die generischen Praedikate; ein Label-Praedikat des eigenen Vokabulars registriert die Anwendung.
 - `ExportMetadata`: der Default nennt Version `unknown`, keine Build-Zeit und keine Ontologie-Versionen.
 
 `RegisteredAnchorProjectResolver` (der `ProjectResolver` ueber `ResolveProject`) und `StoreFieldLanguageLookup` (der `FieldLanguageLookup` hinter dem Uebersetzungs-Signal) liegen hier, weil nur Verdrahtung ausserhalb jedes BC Ressourcenzugriff und Projekt-Registry zusammen nennen darf.

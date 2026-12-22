@@ -34,6 +34,10 @@ import de.hauschel.arknet.persistence.SchemaMigrationSteps;
 import de.hauschel.arknet.persistence.SchemaStateException;
 import de.hauschel.arknet.persistence.SchemaStateRefusingDatasetLifecycle;
 import de.hauschel.arknet.persistence.StorageFolderBackup;
+import de.hauschel.arknet.prj.adapter.kogniordf.KognioRdfProjectRepositoryFactory;
+import de.hauschel.arknet.prj.domain.Anchor;
+import de.hauschel.arknet.prj.domain.AnchorType;
+import de.hauschel.arknet.prj.domain.Project;
 import de.hauschel.arknet.resource.adapter.kogniordf.KognioRdfResourceRepositoryFactory;
 
 /**
@@ -111,6 +115,54 @@ class StoreStartupTest {
         assertThatThrownBy(() -> opened.acquire(FROM_A_LATER_VERSION).close())
                 .isInstanceOf(SchemaStateException.class)
                 .hasMessageContaining(LATER_STEP);
+    }
+
+    /**
+     * A project that was only registered holds its self-description and nothing else. Both the
+     * migration and the guard have to know that graph as machinery: read as data, the dataset would
+     * lack every retired step and be refused.
+     */
+    @Test
+    void aProjectHoldingOnlyItsSelfDescriptionIsStampedAndHandedOut() {
+        // given
+        DatasetLifecycle store = KognioRdfResourceRepositoryFactory.persistentLifecycle(storageDir);
+        try {
+            describeProject(store);
+        } finally {
+            store.shutDownAll();
+        }
+
+        // when
+        opened = StoreStartup.open(storageDir, DisplayLocale.DEFAULT, "test", CLOCK, steps);
+
+        // then
+        assertThat(appliedSteps(opened, DATASET)).containsAll(steps.retired()).containsAll(steps.ids());
+        assertThat(storageDir.resolve(StorageFolderBackup.BACKUP_DIRECTORY)).doesNotExist();
+    }
+
+    @Test
+    void theBackupNoteNamesTheProject() throws IOException {
+        // given
+        seedDatasetWithDueSteps();
+        DatasetLifecycle store = KognioRdfResourceRepositoryFactory.persistentLifecycle(storageDir);
+        try {
+            describeProject(store);
+        } finally {
+            store.shutDownAll();
+        }
+
+        // when
+        opened = StoreStartup.open(storageDir, DisplayLocale.DEFAULT, "test", CLOCK, steps);
+
+        // then
+        assertThat(onlyBackupOf(DATASET).resolve(StorageFolderBackup.NOTE_FILE)).content()
+                .contains("project name: Startup project\n");
+    }
+
+    /** Writes the project's self-description the way registering a project does. */
+    private static void describeProject(final DatasetLifecycle store) {
+        KognioRdfProjectRepositoryFactory.selfDescriptionOver(store, DisplayLocale.DEFAULT).describe(new Project(PROJECT,
+                "Startup project", List.of(new Anchor("/tmp/startup-project", AnchorType.PATH))));
     }
 
     /** A dataset with data that recorded every retired step and none of the steps that still run. */

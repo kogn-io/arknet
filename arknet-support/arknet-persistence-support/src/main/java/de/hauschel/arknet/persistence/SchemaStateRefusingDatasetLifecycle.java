@@ -37,6 +37,7 @@ public final class SchemaStateRefusingDatasetLifecycle implements DatasetLifecyc
     private final DatasetLifecycle delegate;
     private final SchemaMigrationSteps steps;
     private final String daemonVersion;
+    private final Set<String> foreignInfrastructureGraphs;
     private final Clock clock;
     private final Set<DatasetId> verified = ConcurrentHashMap.newKeySet();
 
@@ -44,13 +45,17 @@ public final class SchemaStateRefusingDatasetLifecycle implements DatasetLifecyc
      * @param delegate      the lifecycle every call is forwarded to
      * @param steps         the steps this daemon knows
      * @param daemonVersion the daemon version a refusal names
+     * @param foreignInfrastructureGraphs the absolute IRIs of the graphs other components keep in a
+     *                      project dataset that are no model - the same as {@link SchemaMigration} gets
      * @param clock         the clock a recorded step is stamped from
      */
     public SchemaStateRefusingDatasetLifecycle(DatasetLifecycle delegate, SchemaMigrationSteps steps,
-            String daemonVersion, Clock clock) {
+            String daemonVersion, Set<String> foreignInfrastructureGraphs, Clock clock) {
         this.delegate = Objects.requireNonNull(delegate, "delegate");
         this.steps = Objects.requireNonNull(steps, "steps");
         this.daemonVersion = Objects.requireNonNull(daemonVersion, "daemonVersion");
+        this.foreignInfrastructureGraphs = Set.copyOf(
+                Objects.requireNonNull(foreignInfrastructureGraphs, "foreignInfrastructureGraphs"));
         this.clock = Objects.requireNonNull(clock, "clock");
     }
 
@@ -83,7 +88,7 @@ public final class SchemaStateRefusingDatasetLifecycle implements DatasetLifecyc
             return "it records migration steps this daemon does not know: " + String.join(", ", unknown)
                     + ". A later arknet version wrote it; run that version or a later one for this project.";
         }
-        boolean holdsData = SchemaMigration.holdsData(handle.sparqlQuery());
+        boolean holdsData = SchemaMigration.holdsData(handle.sparqlQuery(), foreignInfrastructureGraphs);
         Set<String> retiredMissing = steps.missingRetired(applied);
         if (holdsData && !retiredMissing.isEmpty()) {
             return "it lacks the migration steps " + String.join(", ", retiredMissing) + ", which this daemon no"
