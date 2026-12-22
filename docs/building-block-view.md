@@ -62,17 +62,18 @@ recorded as Published Language:
   Modelling upstream of Architecture & Decisions. They are as built: generic resource
   access resolves a neighbour's business code (`dcterms:identifier`) in the project's one content
   graph (ADR-63), with the neighbour's ontology and shapes as schema.
-- Five into Model Analysis, one from every other context. They are as built since #560:
-  `KognioRdfModelSnapshots` reads one snapshot of every context's published language per
-  call and the component names no module of any of them (`DependencyRulesTest` rule 13). `store_check` still takes the
-  maintained languages from `ResolvedProject`, not from the registry's graph.
-- Four from the Project Registry to the model contexts Product & Requirements, Domain
-  Modelling, Architecture & Decisions and Actor. Here the code differs from the record:
-  no context reads the registry's graph. The project identity and the language commitments
-  travel as a value, `ResolvedProject` in `arknet-mcp-support`, which the resource store
-  starter fills by calling the registry's `ResolveProject` in-port. The tool adapters of
-  generic resource access and Model Analysis take that value; the four model contexts have
-  no Component of their own that could.
+- Four into Model Analysis, from Product & Requirements, Domain Modelling, Architecture &
+  Decisions and Actor. They are as built since #560: `KognioRdfModelSnapshots` reads one
+  snapshot of the project's content graph per call, which holds the published language of
+  these four, and the component names no module of any of them (`DependencyRulesTest`
+  rule 13).
+- Five from the Project Registry, one to every other context. Here the code differs from
+  the record: no context reads the registry's graph. The project identity and the language
+  commitments travel as a value, `ResolvedProject` in `arknet-mcp-support`, which the
+  resource store starter fills by calling the registry's `ResolveProject` in-port. The
+  driving adapters of generic resource access and Model Analysis take that value
+  (`store_check` reads the maintained languages from it); the other four contexts have no
+  Component of their own that could.
 
 Not recorded: the Shared Kernel of every context (ADR-56). The store records a
 relationship only between two contexts, so it has no place for a kernel all of them share.
