@@ -2,8 +2,7 @@
 
 This document describes arknet's own structure in the vocabulary of its module
 schema: Bounded Context > Component > Maven module. It is transitional: arknet's
-metamodel does not yet hold this view itself (kogn-io/arknet#77, milestone 0.12.0).
-Once it does, this file goes away.
+metamodel does not hold this view itself. Once it does, this file goes away.
 
 Decisions do **not** live here; they are records in the arknet store (`resource_get ADR-n`,
 rendered in `docs/adr-export/`), and so is their status. This file states the shape
@@ -55,26 +54,29 @@ target cut (ADR-46); three supporting contexts (BC-4..6) sit outside it, each re
 on a record of its own -- ADR-10 states that its list of model contexts is not a closed
 catalogue and that a later context gets its own decision.
 
-Context map as recorded in the store, against the code:
+Context map as recorded in the store, against the code. All thirteen relationships are
+recorded as Published Language:
 
-- `PUBLISHED_LANGUAGE`, nine relationships: Domain Modelling and Actor upstream of
+- Four among the core contexts and Actor: Domain Modelling and Actor upstream of
   Product & Requirements (term codes, role codes); Product & Requirements and Domain
-  Modelling upstream of Architecture & Decisions; every other context upstream of
-  Model Analysis. The four edges among the core contexts and Actor are as built: generic resource
+  Modelling upstream of Architecture & Decisions. They are as built: generic resource
   access resolves a neighbour's business code (`dcterms:identifier`) in the project's one content
-  graph (ADR-63), with the neighbour's ontology and shapes as schema. The five
-  into Model Analysis are as built since #560: `KognioRdfModelSnapshots` reads one
-  snapshot of every context's published language per call and the component names no
-  module of any of them (`DependencyRulesTest` rule 13). `store_check` still takes the
-  maintained languages from `ResolvedProject`, not from the registry's graph.
-- `CONFORMIST`, four relationships: the project registry upstream of the four model
-  contexts. As built, no context reads the registry's graph. The contexts take
-  `ProjectId` and the language commitments as they are, through the Shared Kernel
-  (`ResolvedProject`), and the composition root fills that value by calling the
-  registry's `ResolveProject` in-port. Whether this becomes a Published Language
-  edge once the resolver has moved (#561) is open.
-- Not recorded: the Shared Kernel of every context (ADR-56). The store records a
-  shared kernel only pairwise, so that statement waits for #77.
+  graph (ADR-63), with the neighbour's ontology and shapes as schema.
+- Four into Model Analysis, from Product & Requirements, Domain Modelling, Architecture &
+  Decisions and Actor. They are as built since #560: `KognioRdfModelSnapshots` reads one
+  snapshot of the project's content graph per call, which holds the published language of
+  these four, and the component names no module of any of them (`DependencyRulesTest`
+  rule 13).
+- Five from the Project Registry, one to every other context. Here the code differs from
+  the record: no context reads the registry's graph. The project identity and the language
+  commitments travel as a value, `ResolvedProject` in `arknet-mcp-support`, which the
+  resource store starter fills by calling the registry's `ResolveProject` in-port. The
+  driving adapters of generic resource access and Model Analysis take that value
+  (`store_check` reads the maintained languages from it); the other four contexts have no
+  Component of their own that could.
+
+Not recorded: the Shared Kernel of every context (ADR-56). The store records a
+relationship only between two contexts, so it has no place for a kernel all of them share.
 
 ## 3. Building blocks
 
@@ -139,7 +141,7 @@ Outside every Bounded Context:
 
 | Role in the schema                 | Module                          | Note |
 |------------------------------------|---------------------------------|------|
-| Starter (composition unit)         | arknet-resource-store-starter   | Auto-configuration that wires generic resource access and the Project Registry over one shared `DatasetLifecycle`, without any module of Model Analysis; not deployable, no application logic (decision proposed in #906). `project_export` belongs to the Project Registry |
+| Starter (composition unit)         | arknet-resource-store-starter   | Auto-configuration that wires generic resource access and the Project Registry over one shared `DatasetLifecycle`, without any module of Model Analysis; not deployable, no application logic (ADR-70); no record behind the module itself. `project_export` belongs to the Project Registry |
 | Application (composition root)     | arknet-app                      | Spring Boot daemon; composes the resource store starter with Model Analysis and the store report, and adds the daemon concerns: storage lock, startup migration, version, domain prefixes, HTTP transport (ADR-70) |
 | Shared Kernel                      | arknet-shared-kernel            | ADR-56: ProjectId, ResourceId + factory, CodeCounter, LanguageTag, DisplayLocale, LocalizedLiteral. `DependencyRulesTest` rule 12 lists the admitted terms, so a new type in the package turns a test red |
 | Technical library                  | arknet-persistence-support      | Under the `arknet-support` aggregator. SHACL gate, the versioned write path VersionedWriteFunnel (draft, publish and tombstone over kognio-rdf rdf-versioning, one content graph per project dataset), vocabulary constants, ExportMetadata (the envelope of every `project_export` dump) and the type-independent read path over a project's dataset (StoreReader, the triple read model, Prefixes, HandleResolver) -- no model term, hence neither Shared Kernel nor vocabulary |
@@ -197,7 +199,7 @@ a module of another; for the driving adapters this already holds.
 | `<bc>-shared` once ownerless identities exist | built for Model Analysis (`arknet-model-analysis-shared`, the IRI constants both Components read); no other context has a shared vocabulary |
 | Application outside every Bounded Context     | present (arknet-app); it holds no evaluation and no tool of its own, only wiring; the resource store is wired by `arknet-resource-store-starter` |
 | dependency rules as a checker                 | partial: ArchUnit carries that a driving adapter sees only in-ports and domain types, that no core reaches into `arknet-mcp-support`, that the Shared Kernel holds exactly the terms ADR-56 admits, and that Model Analysis names no module of the contexts it reads; generic resource access names no module of a context, only the composition root and the resource store starter name it (rule 17), its core stays free of RDF4J and Spring, and the starter names no module of Model Analysis (rule 25), with a scan of the class files of every core package (generic resource access, persistence support, shared kernel, project registry, tool support) for any namespace of a model context |
-| extension stages (starter, bom, adapter-events) | one starter, `arknet-resource-store-starter`: its trigger is a second composition of the resource store without Model Analysis (decision proposed in #906); it is one starter for generic resource access and the Project Registry together, not one per Component. No other trigger met -- bom, adapter-events and per-Component starters correctly absent |
+| extension stages (starter, bom, adapter-events) | one starter, `arknet-resource-store-starter`: its trigger is a second composition of the resource store without Model Analysis; no record behind it. It is one starter for generic resource access and the Project Registry together, not one per Component. No other trigger met -- bom, adapter-events and per-Component starters correctly absent |
 
 ## 6. Cross-cutting concepts (pointers only)
 
@@ -213,6 +215,6 @@ a module of another; for the driving adapters this already holds.
 
 ## 7. What moves this file
 
-- #77: the building-block view moves into the store; this file goes away. Before
-  that, a successor of ADR-46 (components move from "outside" to "not yet built"),
-  see the comment on #77.
+- The building-block view moves into the store; this file goes away. Before that,
+  ADR-46 needs a successor, because it places the components of the built software
+  outside the target cut instead of naming them as not yet built.

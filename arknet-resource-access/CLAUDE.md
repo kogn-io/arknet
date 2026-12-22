@@ -4,7 +4,7 @@ Komponente fuer den generischen Zugriff auf die Ressourcen aller Bounded Context
 Maven-Parent `arknet-resource-access` (`packaging=pom`) direkt unter dem Root, ohne Kontext-Parent darueber; ihre drei Module `arknet-resource-access-core`, `arknet-resource-access-adapter-kogniordf`, `arknet-resource-access-adapter-mcp`.
 Package `de.hauschel.arknet.resource`.
 Kein `api`-Modul (ADR-58), kein Vokabularmodul, keine Ausbaustufe `bom` oder `adapter-events` -- kein Ausloeser dafuer vorhanden.
-Einen eigenen `starter` hat die Komponente nicht: verdrahtet wird sie zusammen mit der Projekt-Registry von `arknet-resource-store-starter` (ausserhalb jedes BC, Entscheidung vorgeschlagen in #906).
+Einen eigenen `starter` hat die Komponente nicht: verdrahtet wird sie zusammen mit der Projekt-Registry von `arknet-resource-store-starter` (ausserhalb jedes BC, kein ADR dahinter).
 
 Sie liest jeden Ressourcentyp zur Laufzeit aus Ontologie und Shapes und nennt in ihrem Code keine Klasse und keine Property aus dem Namespace eines Bounded Context, auch nicht aus dem geteilten Utility-Vokabular `arknet:` (`core#`).
 Was sie selbst nennt, bedeutet in jedem Kontext dasselbe und steht im eigenen Namespace `arkres:` (`https://w3id.org/arknet/resource#`).
