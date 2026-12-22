@@ -27,6 +27,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.util.ClassUtils;
 
 import de.hauschel.arknet.persistence.ExportMetadata;
+import de.hauschel.arknet.persistence.LabelPredicates;
 import de.hauschel.arknet.persistence.Prefixes;
 import de.hauschel.arknet.persistence.Prefixes.Prefix;
 import de.hauschel.arknet.prj.application.ProjectService;
@@ -122,17 +123,22 @@ class ResourceStoreAutoConfigurationTest {
                     assertThat(context).hasNotFailed();
                     assertThat(context).hasSingleBean(Prefixes.class);
                     assertThat(context.getBean(Prefixes.class)).isSameAs(ApplicationDefaults.PREFIXES);
+                    assertThat(context).hasSingleBean(LabelPredicates.class);
+                    assertThat(context.getBean(LabelPredicates.class)).isSameAs(ApplicationDefaults.LABEL_PREDICATES);
                     assertThat(context).hasSingleBean(ExportMetadata.class);
                     assertThat(context.getBean(ExportMetadata.class)).isSameAs(ApplicationDefaults.EXPORT_METADATA);
                 });
     }
 
-    /** An application that registers its own namespaces and states its own build. */
+    /** An application that registers its own namespaces and label predicate and states its own build. */
     @Configuration(proxyBeanMethods = false)
     static class ApplicationDefaults {
 
         static final Prefixes PREFIXES =
                 Prefixes.generic().with(List.of(new Prefix("app", "https://example.org/app#")));
+
+        static final LabelPredicates LABEL_PREDICATES =
+                LabelPredicates.generic().with(List.of("https://example.org/app#name"));
 
         static final ExportMetadata EXPORT_METADATA =
                 new ExportMetadata("1.2.3", Optional.empty(), Map.of(), Clock.systemUTC());
@@ -140,6 +146,11 @@ class ResourceStoreAutoConfigurationTest {
         @Bean
         Prefixes prefixes() {
             return PREFIXES;
+        }
+
+        @Bean
+        LabelPredicates labelPredicates() {
+            return LABEL_PREDICATES;
         }
 
         @Bean

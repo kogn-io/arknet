@@ -103,7 +103,7 @@ final class KognioRdfResourceRepository implements ResourceRepository {
         }
 
         @Override
-        public ChildNames childFragments(final IRI parent, final ReadableGraph current) {
+        public ChildNames childNames(final IRI parent, final ReadableGraph current) {
             return new FragmentNames(funnel.childFragments(parent, current));
         }
 

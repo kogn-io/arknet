@@ -91,8 +91,8 @@ final class PausingBatch implements ResourceBatch {
     }
 
     @Override
-    public ChildNames childFragments(final IRI parent, final ReadableGraph current) {
-        return delegate.childFragments(parent, current);
+    public ChildNames childNames(final IRI parent, final ReadableGraph current) {
+        return delegate.childNames(parent, current);
     }
 
     @Override

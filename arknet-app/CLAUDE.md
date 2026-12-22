@@ -3,7 +3,7 @@
 MCP-Server (Streamable HTTP, Spring AI 2.1 `spring-ai-starter-mcp-server-webmvc`) und Composition Root (Spring Boot).
 ADR-70 laesst dem Composition Root nur die Verdrahtung der Komponenten, keine Anwendungslogik; Klassendetails stehen im Javadoc.
 Die Verdrahtung liegt in drei Teilen: `arknet-resource-store-starter` (Auto-Configuration `ResourceStoreAutoConfiguration`) bringt generischen Ressourcenzugriff und Projekt-Registry mit, `ModelAnalysisConfiguration` verdrahtet die Modellanalyse, `ArknetMcpConfiguration` die Daemon-Belange (Speicher-Sperre, Startup-Migration, Version, Domaenen-Praefixe aus `DomainPrefixes`, Label-Praedikat aus `DomainLabelPredicates`); den HTTP-Transport setzt `AnchorHttpTransportConfiguration`.
-`ArknetMcpConfiguration` ersetzt die Defaults des Starters fuer `DatasetLifecycle`, `Prefixes` und `ExportMetadata`; der Starter tritt per `@ConditionalOnMissingBean` zurueck.
+`ArknetMcpConfiguration` ersetzt die Defaults des Starters fuer `DatasetLifecycle`, `Prefixes`, `LabelPredicates` und `ExportMetadata`; der Starter tritt per `@ConditionalOnMissingBean` zurueck.
 Von den vier Modellkontexten zieht das Modul nur die Ontologie-Module, deren Ressourcentypen der generische Zugriff zur Laufzeit liest.
 
 ## Was hier verdrahtet wird

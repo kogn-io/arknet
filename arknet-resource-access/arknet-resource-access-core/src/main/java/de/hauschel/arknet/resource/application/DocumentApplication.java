@@ -266,7 +266,7 @@ final class DocumentApplication {
             codes.put(subject, code);
             slice.add(subject, IDENTIFIER, RDF_FACTORY.createLiteral(code));
         });
-        ChildNames fragments = batch.childFragments(subject, RDF_FACTORY.createGraph());
+        ChildNames fragments = batch.childNames(subject, RDF_FACTORY.createGraph());
         children.forEach((property, nodes) -> {
             OwnedField field = schema.ownedField(property).orElseThrow();
             List<BlankNode> ordered = byRequestedPosition(field, nodes, subject, true);
@@ -300,7 +300,7 @@ final class DocumentApplication {
         Set<IRI> touched = new HashSet<>(removedChildren.keySet());
         touched.addAll(addedChildren.keySet());
         if (!touched.isEmpty()) {
-            ChildNames fragments = batch.childFragments(subject, copy(slice));
+            ChildNames fragments = batch.childNames(subject, copy(slice));
             touched.forEach(property -> reorder(subject, slice, schema.ownedField(property).orElseThrow(), fragments,
                     removedChildren.getOrDefault(property, Set.of()), addedChildren.getOrDefault(property, List.of())));
         }
@@ -376,7 +376,7 @@ final class DocumentApplication {
                     + " carries every set and clear of a child");
             return;
         }
-        IRI child = batch.childFragments(subject, copy(slice))
+        IRI child = batch.childNames(subject, copy(slice))
                 .storedByPosition(field.property(), field.orderedBy()).get(updateIn.position());
         if (child == null) {
             problems.add(subject.getIRIString() + " holds no child at position " + updateIn.position() + " of "

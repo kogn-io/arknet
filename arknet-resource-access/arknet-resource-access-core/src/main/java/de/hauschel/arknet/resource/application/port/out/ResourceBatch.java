@@ -48,7 +48,7 @@ public interface ResourceBatch {
      * @param current its current slice, empty for a create
      * @return the naming state
      */
-    ChildNames childFragments(IRI parent, ReadableGraph current);
+    ChildNames childNames(IRI parent, ReadableGraph current);
 
     /**
      * The violations of one shape on one node: {@code shape} is checked as if it targeted

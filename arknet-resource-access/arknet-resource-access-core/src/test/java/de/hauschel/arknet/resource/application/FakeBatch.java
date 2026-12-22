@@ -68,7 +68,7 @@ final class FakeBatch implements ResourceBatch {
     }
 
     @Override
-    public ChildNames childFragments(final IRI parent, final ReadableGraph current) {
+    public ChildNames childNames(final IRI parent, final ReadableGraph current) {
         return new FakeChildNames(parent, current);
     }
 
