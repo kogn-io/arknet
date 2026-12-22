@@ -25,7 +25,7 @@ import de.hauschel.arknet.prj.adapter.kogniordf.ArkprjVocabulary;
  * Nails down that arknet's project vocabulary has one meaning, not two.
  *
  * <p>The same terms are written down twice, in two modules that do not depend on each other:
- * {@link ArkprjVocabulary} in {@code arknet-persistence-support} is what the project out-adapter
+ * {@link ArkprjVocabulary} in {@code arknet-project-adapter-kogniordf} is what the project out-adapter
  * actually writes into the store, {@code arknet-project.ttl} in {@code arknet-project-registry-ontology} is what
  * arknet ships as the documented meaning of those statements. Nothing connects them.</p>
  *

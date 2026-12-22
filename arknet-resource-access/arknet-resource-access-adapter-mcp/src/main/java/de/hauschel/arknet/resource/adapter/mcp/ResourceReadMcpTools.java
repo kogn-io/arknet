@@ -74,16 +74,16 @@ public final class ResourceReadMcpTools {
                     + " named ^ and the property, right after that property's own field; other inverse and"
                     + " symmetric edges the ontology declares are merged into one field. A multilingual"
                     + " field shows one value in the display language, marked [fallback: tag] when it is"
-                    + " not in that language. A deleted resource - or a code it kept, like TERM-12 - answers"
+                    + " not in that language. A deleted resource - or a code it kept, like ITEM-12 - answers"
                     + " with when it was deleted and the fields of its last version. A handle is a business"
-                    + " code (FR-1), a full IRI, or a prefixed name over the prefixes describe lists; a"
+                    + " code (ITEM-1), a full IRI, or a prefixed name over the prefixes describe lists; a"
                     + " handle that names nothing answers NOT FOUND with the reason and does not fail the"
                     + " others. Up to " + MAX_HANDLES + " handles per call.",
             annotations = @McpTool.McpAnnotations(readOnlyHint = true))
     public String resourceGet(
             final McpSyncRequestContext context,
             @McpToolParam(description = "One or more resource handles, separated by commas or spaces: business"
-                    + " code (FR-1), full IRI, or prefixed name; at most " + MAX_HANDLES)
+                    + " code (ITEM-1), full IRI, or prefixed name; at most " + MAX_HANDLES)
             final String id,
             @McpToolParam(description = ToolParameterDescriptions.DISPLAY_LOCALE_DESCRIPTION, required = false)
             final String displayLocale,
@@ -114,16 +114,16 @@ public final class ResourceReadMcpTools {
                     + " names the actor its write named as creator (\"actor not given\" if none) and its"
                     + " comment in quotes; a write through submit records its client software there. Both are"
                     + " self-reported, not verified. A deleted"
-                    + " resource (or a code it kept, like TERM-12) shows when it was deleted and the fields"
+                    + " resource (or a code it kept, like ITEM-12) shows when it was deleted and the fields"
                     + " of its last version; for a deletion from before versioning only that it was deleted,"
                     + " with no entries. Every write publishes a version at once; there is no separate"
                     + " publish step. A resource written past the tools has an empty history - not an"
-                    + " error. The handle is a business code (FR-1), a full IRI, or a prefixed name over"
+                    + " error. The handle is a business code (ITEM-1), a full IRI, or a prefixed name over"
                     + " the prefixes describe lists.",
             annotations = @McpTool.McpAnnotations(readOnlyHint = true))
     public String resourceHistory(
             final McpSyncRequestContext context,
-            @McpToolParam(description = "Resource handle: business code (FR-1), full IRI, or prefixed name")
+            @McpToolParam(description = "Resource handle: business code (ITEM-1), full IRI, or prefixed name")
             final String id,
             @McpToolParam(description = ToolParameterDescriptions.DISPLAY_LOCALE_DESCRIPTION, required = false)
             final String displayLocale,
@@ -145,7 +145,7 @@ public final class ResourceReadMcpTools {
         List<String> handles = id == null ? List.of()
                 : Arrays.stream(HANDLE_SEPARATOR.split(id.strip())).filter(handle -> !handle.isEmpty()).toList();
         if (handles.isEmpty()) {
-            throw new IllegalArgumentException("Pass at least one handle: a business code such as FR-1, a full IRI"
+            throw new IllegalArgumentException("Pass at least one handle: a business code such as ITEM-1, a full IRI"
                     + " or a prefixed name.");
         }
         if (handles.size() > MAX_HANDLES) {

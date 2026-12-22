@@ -25,14 +25,15 @@ import de.hauschel.arknet.modelanalysis.ArkdddVocabulary;
  * Nails down that arknet's strategic-DDD vocabulary has one meaning, not two.
  *
  * <p>The same terms are written down twice, in two modules that do not depend on each other:
- * {@link ArkdddVocabulary} in {@code arknet-persistence-support} is what the write and read
- * paths use against the store (the traceability read path traverses it back out),
+ * {@link ArkdddVocabulary} in {@code arknet-model-analysis-shared} is what model analysis reads
+ * out of the store (the model is written through {@code submit} in
+ * {@code arknet-resource-access}, which reads its rules from the shapes),
  * {@code arknet-ddd.ttl} in {@code arknet-domain-modelling-ontology} is what arknet ships
  * as the documented meaning of those statements. Nothing connects them.
  *
- * <p><strong>Why this cannot be caught elsewhere (kogn-io/arknet#148).</strong> Every other DDD
- * test phrases its assertions with the very constants the adapter writes, so an IRI typo is
- * symmetric and invisible - and worse, before this class existed the same IRI literal was
+ * <p><strong>Why this cannot be caught elsewhere (kogn-io/arknet#148).</strong> A test that
+ * phrases its assertions with the very constants the reader queries makes an IRI typo symmetric
+ * and invisible - and worse, before this class existed the same IRI literal was
  * declared as a private copy in up to four different places
  * (the typed bounded-context and ADR adapters, since removed, and {@code TraceabilityGraph}) with
  * nothing checking they agreed. {@link ArkdddVocabulary}'s own

@@ -37,7 +37,7 @@ import de.hauschel.arknet.resource.domain.ArkresVocabulary;
 /**
  * Nails down where ArchUnit cannot see it that the generic core names no IRI from the namespace of
  * a model context: generic resource access (ADR-69), the persistence support, the shared kernel,
- * the project registry and the tool adapter support.
+ * the project registry, the tool adapter support and the resource store starter.
  *
  * <p><strong>Why a scan of the class files.</strong> {@code DependencyRulesTest} rule 16 sees
  * types. An IRI is a string; written down as a literal, or as a constant of another class that
@@ -52,10 +52,10 @@ import de.hauschel.arknet.resource.domain.ArkresVocabulary;
  * is forbidden in every core package the moment a shipped file binds a prefix to it; a hand-kept
  * list of forbidden namespaces would be the forgotten line this test exists to catch. What is kept
  * by hand is the opposite, short list: the namespaces a core package may name because they are its
- * own. Generic resource access may name {@code arkres:} alone -- not even {@code arknet:}, since it
- * reads every field from the shapes. The rest of the core may name {@code arknet:} (the utility
- * vocabulary every context shares, {@link ArknetVocabulary}), {@code arkres:} and the project
- * registry's {@code arkprj:} ({@link ArkprjVocabulary}), the registry being part of the core.</p>
+ * own. Every core package may name {@code arkres:}, and the project registry alone also its
+ * {@code arkprj:} ({@link ArkprjVocabulary}). None may name {@code arknet:}, the utility
+ * vocabulary of the model contexts ({@link ArknetVocabulary}): what the core needs of it, the
+ * application passes in.</p>
  *
  * <p><strong>What stays open.</strong> An IRI assembled at runtime from fragments (a namespace
  * split across two literals) does not appear in one piece and passes. That is deliberate
@@ -67,16 +67,16 @@ class CoreNamesNoModelNamespaceTest {
 
     private static final String ARKNET_NAMESPACE = ArknetVocabulary.NAMESPACE;
 
-    private static final Set<String> CORE_OWN_NAMESPACES = Set.of(
-            ARKNET_NAMESPACE, ArkresVocabulary.NAMESPACE, ArkprjVocabulary.NAMESPACE);
+    private static final Set<String> CORE_OWN_NAMESPACES = Set.of(ArkresVocabulary.NAMESPACE);
 
     /** Each core package with the namespaces of the arknet base it may name, its own. */
     private static final Map<String, Set<String>> OWN_NAMESPACES = Map.of(
-            "de.hauschel.arknet.resource", Set.of(ArkresVocabulary.NAMESPACE),
+            "de.hauschel.arknet.resource", CORE_OWN_NAMESPACES,
             "de.hauschel.arknet.persistence", CORE_OWN_NAMESPACES,
             "de.hauschel.arknet.kernel", CORE_OWN_NAMESPACES,
-            "de.hauschel.arknet.prj", CORE_OWN_NAMESPACES,
-            "de.hauschel.arknet.mcpsupport", CORE_OWN_NAMESPACES);
+            "de.hauschel.arknet.prj", Set.of(ArkresVocabulary.NAMESPACE, ArkprjVocabulary.NAMESPACE),
+            "de.hauschel.arknet.mcpsupport", CORE_OWN_NAMESPACES,
+            "de.hauschel.arknet.resourcestore", CORE_OWN_NAMESPACES);
 
     private static final Set<String> SHIPPED_NAMESPACES = shippedNamespaces();
 
@@ -86,7 +86,8 @@ class CoreNamesNoModelNamespaceTest {
             "de.hauschel.arknet.persistence",
             "de.hauschel.arknet.kernel",
             "de.hauschel.arknet.prj",
-            "de.hauschel.arknet.mcpsupport"})
+            "de.hauschel.arknet.mcpsupport",
+            "de.hauschel.arknet.resourcestore"})
     void noClassOfTheCorePackageNamesANamespaceOfTheModel(final String corePackage) {
         final JavaClasses classes = productionClassesOf(corePackage);
         assertFalse(classes.isEmpty(), "no production class seen under " + corePackage);
@@ -137,8 +138,8 @@ class CoreNamesNoModelNamespaceTest {
     }
 
     /**
-     * The derived lists reach the model contexts, keep {@code arknet:} out of generic resource
-     * access, and leave each package its own namespaces. Without this a broken derivation -- an
+     * The derived lists reach the model contexts, forbid {@code arknet:} in the core, and leave
+     * {@code arkprj:} to the project registry alone. Without this a broken derivation -- an
      * empty list -- would turn the scan green for any class.
      */
     @Test
@@ -158,10 +159,16 @@ class CoreNamesNoModelNamespaceTest {
             assertTrue(persistence.contains(ARKNET_BASE + context),
                     context + " must be forbidden in the persistence support: " + persistence);
         }
-        assertFalse(persistence.contains(ARKNET_NAMESPACE),
-                "arknet: is shared utility vocabulary of the core: " + persistence);
-        assertFalse(persistence.contains(ArkprjVocabulary.NAMESPACE),
-                "arkprj: is the project registry's own vocabulary: " + persistence);
+        assertTrue(persistence.contains(ARKNET_NAMESPACE),
+                "arknet: must be forbidden in the persistence support: " + persistence);
+        assertTrue(persistence.contains(ArkprjVocabulary.NAMESPACE),
+                "arkprj: must be forbidden in the persistence support: " + persistence);
+
+        final Set<String> registry = forbiddenIn("de.hauschel.arknet.prj");
+        assertTrue(registry.contains(ARKNET_NAMESPACE),
+                "arknet: must be forbidden in the project registry: " + registry);
+        assertFalse(registry.contains(ArkprjVocabulary.NAMESPACE),
+                "arkprj: is the project registry's own vocabulary: " + registry);
     }
 
     /** The scan bites: an IRI of a context in a constant pool is found, one of arkres: is not. */

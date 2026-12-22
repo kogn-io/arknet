@@ -27,16 +27,17 @@ import de.hauschel.arknet.resource.domain.ArkresVocabulary;
  * Nails down that arknet's architecture-decision vocabulary has one meaning, not two.
  *
  * <p>The same terms are written down twice, in two modules that do not depend on each other:
- * {@link ArkarchVocabulary} in {@code arknet-persistence-support} is what the ADR out-adapter
- * actually writes into the store (and what {@code arknet-app}'s traceability read path traverses
- * back out), {@code arknet-architecture.ttl} in {@code arknet-architecture-decisions-ontology} is what arknet ships as the
+ * {@link ArkarchVocabulary} in {@code arknet-model-analysis-shared} is what model analysis reads
+ * out of the store (decisions are written through {@code submit} in
+ * {@code arknet-resource-access}, which reads its rules from the shapes),
+ * {@code arknet-architecture.ttl} in {@code arknet-architecture-decisions-ontology} is what arknet ships as the
  * documented meaning of those statements. Nothing connects them.
  *
- * <p><strong>Why this cannot be caught elsewhere.</strong> Every other ADR test phrases its
- * assertions with the very constants the adapter writes, so an IRI typo is symmetric and invisible:
+ * <p><strong>Why this cannot be caught elsewhere.</strong> A test that phrases its assertions
+ * with the very constants the reader queries makes an IRI typo symmetric and invisible:
  * rename {@code arkarch:status} to {@code arkarch:AdrStatus} in the Java class and the whole
- * suite stays green while the store fills with a predicate no ontology defines and every SPARQL
- * query written against the shipped vocabulary returns nothing. The bidirectional check is the same
+ * suite stays green while the reader looks for a predicate no ontology defines and finds nothing
+ * of what the store holds. The bidirectional check is the same
  * seam {@code ProvenanceVocabularyMatchesOntologyTest}/{@code ProjectVocabularyMatchesOntologyTest}
  * guard for their modules.</p>
  *

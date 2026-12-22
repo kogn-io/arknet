@@ -34,7 +34,7 @@ final class KognioRdfHandleLookup implements HandleLookup {
     @Override
     public String resolve(final ProjectId projectId, final String handle) {
         if (handle.isBlank() || NOT_A_CODE.matcher(handle).find()) {
-            throw new IllegalArgumentException("a handle is a bare business code such as FR-12, not '" + handle
+            throw new IllegalArgumentException("a handle is a bare business code such as ITEM-12, not '" + handle
                     + "'; name any other resource by its full IRI");
         }
         return resolver.resolve(projectId, handle);

@@ -407,7 +407,7 @@ public final class ReadService implements ReadResources, ResourceHistory, ListRe
             String handle = written.strip();
             if (handle.isEmpty()) {
                 return Resolution.failed("an empty handle names no resource; pass a business code such as"
-                        + " FR-1, a full IRI or a prefixed name");
+                        + " ITEM-1, a full IRI or a prefixed name");
             }
             if (handle.startsWith(BLANK_NODE_PREFIX)) {
                 return Resolution.failed("a blank node \"" + handle + "\" has no handle that stays the same"

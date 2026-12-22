@@ -31,7 +31,7 @@ import de.hauschel.arknet.kernel.ProjectId;
  * addresses a concrete stored node; (2) a full IRI, or a CURIE against a known
  * {@link Prefixes} binding, is authoritative; (3) anything else is a bare business id, resolved
  * via {@link StoreReader#findByIdentifier} ({@code dcterms:identifier}), rejecting ambiguity
- * across bounded contexts with a didactic message instead of guessing. Domain-agnostic, like
+ * across resource types with a didactic message instead of guessing. Domain-agnostic, like
  * {@link StoreReader}/{@link Prefixes}: it knows nothing about requirements, terms or use
  * cases.</p>
  */
@@ -65,8 +65,8 @@ public final class HandleResolver {
         Objects.requireNonNull(projectId, "projectId");
         final String handle = Objects.requireNonNull(id, "id").strip();
         if (handle.isEmpty()) {
-            throw new IllegalArgumentException("Empty resource handle. Pass a CURIE (req:FR-1),"
-                    + " a full IRI, or a bare business id (FR-1).");
+            throw new IllegalArgumentException("Empty resource handle. Pass a CURIE (prefix:ITEM-1),"
+                    + " a full IRI, or a bare business id (ITEM-1).");
         }
         if (handle.startsWith("_:")) {
             return handle;
@@ -101,13 +101,13 @@ public final class HandleResolver {
                 return deleted.get();
             }
             throw new IllegalArgumentException("No resource found for id '" + handle + "'."
-                    + " Use a CURIE (req:FR-1) or full IRI, or check the id via store_overview.");
+                    + " Use a CURIE or full IRI, or check the id in a listing of the project's resources.");
         }
         if (matches.size() > 1) {
             final String candidates = matches.stream()
                     .map(prefixes::toCurie).reduce((a, b) -> a + ", " + b).orElse("");
             throw new IllegalArgumentException("Ambiguous id '" + handle + "' matches several resources"
-                    + " across bounded contexts: " + candidates + ". Re-call with the exact CURIE or IRI"
+                    + " across resource types: " + candidates + ". Re-call with the exact CURIE or IRI"
                     + " of the one you mean.");
         }
         return matches.get(0);

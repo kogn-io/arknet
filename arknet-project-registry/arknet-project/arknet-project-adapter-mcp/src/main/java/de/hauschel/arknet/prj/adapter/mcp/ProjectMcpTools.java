@@ -193,7 +193,7 @@ public final class ProjectMcpTools {
     private static final String LANGUAGES_DESCRIPTION =
             "The set of languages this project undertakes to maintain its model in, as BCP-47 tags "
                     + "(e.g. ['de','en']). A COMMITMENT, unlike defaultLanguage: it is the target state "
-                    + "store_check compares the store against, so a field carrying only some of these "
+                    + "a completeness check compares the store against, so a field carrying only some of these "
                     + "languages can be reported as incomplete at all. If the set is non-empty, "
                     + "defaultLanguage has to be one of its members - the call is refused otherwise.";
 
@@ -490,8 +490,8 @@ public final class ProjectMcpTools {
     }
 
     @McpTool(name = "project_delete", description = "Delete a registered project completely: its "
-            + "registry entry, all its anchors and its dataset with the whole model in it - requirements, "
-            + "use cases, glossary, decisions and their version history. Name the project explicitly by "
+            + "registry entry, all its anchors and its dataset with every resource in it and their "
+            + "version history. Name the project explicitly by "
             + "its id or label as project_list shows them; the project the call itself comes from cannot "
             + "be deleted. The id of an unregistered dataset from project_list's second section is "
             + "accepted too and removes just that dataset, e.g. one left behind by a failed deletion. "
