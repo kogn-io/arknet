@@ -2,7 +2,7 @@
 
 Spring-Boot-Auto-Configuration ausserhalb jedes Bounded Context: verdrahtet den generischen Ressourcenzugriff (ADR-69) und die Projekt-Registry (BC-5) ueber einen geteilten `DatasetLifecycle`.
 Wer den Starter zieht, bekommt einen Ressourcen-Store mit `describe`, `submit`, `resource_get`, `resource_history`, `resource_list`, `text_search` und den `project_*`-Werkzeugen; welche Ressourcentypen es gibt, entscheiden die Ontologie-Module auf dem Classpath.
-Nicht deploybar, keine Anwendungslogik (ADR-70); die Entscheidung fuer diesen einen Starter statt eines je Komponente ist in #906 vorgeschlagen.
+Nicht deploybar, keine Anwendungslogik (ADR-70); hinter dem Schnitt -- ein Starter statt eines je Komponente -- steht kein ADR.
 Klassendetails stehen im Javadoc von `ResourceStoreAutoConfiguration`.
 
 ## Grenzen
