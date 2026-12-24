@@ -11,7 +11,7 @@
     </parent>
 
     <artifactId>arknet-app</artifactId>
-    <description>Composition root: Spring Boot MCP server (Streamable HTTP, loopback) that composes the resource store starter (generic resource access and the project registry) with model analysis and the store report behind a shared DatasetLifecycle</description>
+    <description>Composition root: Spring Boot MCP server (Streamable HTTP, loopback) that composes the resource store starters (generic resource access, the project registry and their MCP tools) with model analysis and the store report behind a shared DatasetLifecycle</description>
 
     <!-- Lokale Versions-Anhebungen fuer diese (einzige) Spring-Boot-Anwendung. Die rdf4j-BOM
          wird im arknet-parent zuerst importiert und zieht ueber ihren rdf4j-Parent veraltete
@@ -66,14 +66,14 @@
             <version>${project.version}</version>
         </dependency>
 
-        <!-- Ressourcen-Store (ausserhalb jedes Bounded Context): Auto-Configuration fuer den
-             generischen Ressourcenzugriff (describe/submit und die Lese-Tools) und die
-             Projekt-Registry (project_*) ueber einen geteilten DatasetLifecycle. Zieht deren Kern-
-             und Adapter-Module transitiv; diese Anwendung ersetzt nur Defaults (Speicher-Lock und
+        <!-- Ressourcen-Store (ausserhalb jedes Bounded Context, ADR-73): Auto-Configuration fuer die
+             MCP-Tools des generischen Ressourcenzugriffs (describe/submit und die Lese-Tools) und
+             die Projekt-Registry (project_*). Zieht die Basis arknet-resource-store-starter mit
+             dem geteilten DatasetLifecycle und alle Kern- und Adapter-Module transitiv; diese Anwendung ersetzt nur Defaults (Speicher-Lock und
              Migration, Domaenen-Praefixe, Label-Praedikat, Export-Metadaten). -->
         <dependency>
             <groupId>de.hauschel.arknet</groupId>
-            <artifactId>arknet-resource-store-starter</artifactId>
+            <artifactId>arknet-resource-store-project-starter</artifactId>
             <version>${project.version}</version>
         </dependency>
 
@@ -140,7 +140,7 @@
         <!-- Persistence-Support: RDF4J-freie Technik-Bausteine. arknet-app nutzt daraus den
              generischen Store-Lesepfad (StoreReader, HandleResolver, Prefixes), die Startup-Migration
              (SchemaMigration samt Sicherung und Schema-Waechter) und die Export-Metadaten. Kommt
-             auch transitiv ueber den Ressourcen-Store-Starter; hier explizit deklariert, weil
+             auch transitiv ueber die Ressourcen-Store-Starter; hier explizit deklariert, weil
              arknet-app direkt dagegen compiliert. -->
         <dependency>
             <groupId>de.hauschel.arknet</groupId>

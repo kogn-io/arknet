@@ -37,7 +37,7 @@ import de.hauschel.arknet.resource.domain.ArkresVocabulary;
 /**
  * Nails down where ArchUnit cannot see it that the generic core names no IRI from the namespace of
  * a model context: generic resource access (ADR-69), the persistence support, the shared kernel,
- * the project registry, the tool adapter support and the resource store starter.
+ * the project registry, the tool adapter support and the resource store starters.
  *
  * <p><strong>Why a scan of the class files.</strong> {@code DependencyRulesTest} rule 16 sees
  * types. An IRI is a string; written down as a literal, or as a constant of another class that
@@ -135,6 +135,19 @@ class CoreNamesNoModelNamespaceTest {
                 "no class of arknet-project-adapter-kogniordf seen: " + packages);
         assertTrue(packages.contains("de.hauschel.arknet.prj.adapter.mcp"),
                 "no class of arknet-project-adapter-mcp seen: " + packages);
+    }
+
+    /** Both resource store starters are on the classpath, or the scan of their package proves nothing. */
+    @Test
+    void theScanSeesAClassOfBothResourceStoreStarters() {
+        final Set<String> packages = productionClassesOf("de.hauschel.arknet.resourcestore").stream()
+                .map(JavaClass::getPackageName)
+                .collect(Collectors.toSet());
+
+        assertTrue(packages.contains("de.hauschel.arknet.resourcestore"),
+                "no class of arknet-resource-store-starter seen: " + packages);
+        assertTrue(packages.contains("de.hauschel.arknet.resourcestore.project"),
+                "no class of arknet-resource-store-project-starter seen: " + packages);
     }
 
     /**

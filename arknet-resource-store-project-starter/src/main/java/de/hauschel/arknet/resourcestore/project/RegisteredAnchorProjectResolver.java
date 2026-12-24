@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Fred Hauschel
 
-package de.hauschel.arknet.resourcestore;
+package de.hauschel.arknet.resourcestore.project;
 
 import java.util.Objects;
 
@@ -48,7 +48,7 @@ public final class RegisteredAnchorProjectResolver implements ProjectResolver {
     static final String NO_ANCHOR_MESSAGE =
             "This call carries no project anchor, so the project it belongs to cannot be "
                     + "determined. There is no default project and no fallback to a server-side "
-                    + "working directory. Either send the '" + ResourceStoreAutoConfiguration.ANCHOR_HEADER
+                    + "working directory. Either send the '" + ResourceStoreProjectAutoConfiguration.ANCHOR_HEADER
                     + "' header, or pass the tool's optional 'projectAnchor' parameter with an anchor "
                     + "already registered for your project. Use project_list to see the registered "
                     + "projects, project_add to register a new one, or project_adopt to claim a "

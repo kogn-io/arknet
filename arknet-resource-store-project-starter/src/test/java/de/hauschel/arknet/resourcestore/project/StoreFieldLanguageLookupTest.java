@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Fred Hauschel
 
-package de.hauschel.arknet.resourcestore;
+package de.hauschel.arknet.resourcestore.project;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -20,6 +20,7 @@ import de.hauschel.arknet.prj.application.ProjectService;
 import de.hauschel.arknet.prj.domain.Anchor;
 import de.hauschel.arknet.prj.domain.AnchorType;
 import de.hauschel.arknet.prj.domain.Project;
+import de.hauschel.arknet.resourcestore.ResourceStoreAutoConfiguration;
 
 /**
  * The production branch of {@link StoreFieldLanguageLookup}, over a real store:
@@ -28,7 +29,7 @@ import de.hauschel.arknet.prj.domain.Project;
  * Every adapter test stubs the lookup, so if it read the wrong graph, {@code project_update} would
  * lose its stale-translation hint without any other test noticing.
  *
- * <p>Wires the registry through the resource store starter, so the project is written exactly the way
+ * <p>Wires the registry through the resource store starters, so the project is written exactly the way
  * {@code project_add} and {@code project_update} write it.</p>
  */
 class StoreFieldLanguageLookupTest {
@@ -38,13 +39,18 @@ class StoreFieldLanguageLookupTest {
     @TempDir
     Path storageDir;
 
+    @TempDir
+    Path exportDir;
+
     private final ApplicationContextRunner contextRunner =
             new ApplicationContextRunner()
-                    .withConfiguration(AutoConfigurations.of(ResourceStoreAutoConfiguration.class));
+                    .withConfiguration(AutoConfigurations.of(ResourceStoreAutoConfiguration.class,
+                            ResourceStoreProjectAutoConfiguration.class));
 
     @Test
     void aRegistrationDescribedInGermanAndThenEnglishCarriesBothTagsOnItsDescription() {
-        contextRunner.withPropertyValues("arknet.rdf.storage=" + storageDir).run(context -> {
+        contextRunner.withPropertyValues("arknet.rdf.storage=" + storageDir,
+                "arknet.export.dir=" + exportDir).run(context -> {
             // given
             ProjectService projects = context.getBean(ProjectService.class);
             Project project = projects.register(LABEL, new Anchor(storageDir.resolve("checkout").toString(),

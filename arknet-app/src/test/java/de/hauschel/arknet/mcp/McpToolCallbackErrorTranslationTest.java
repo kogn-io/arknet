@@ -26,7 +26,7 @@ import de.hauschel.arknet.mcp.dataset.LockConflictReportingDatasetLifecycle;
 import de.hauschel.arknet.prj.application.port.in.ResolveProject;
 import de.hauschel.arknet.prj.domain.UnknownAnchorException;
 import de.hauschel.arknet.resource.adapter.kogniordf.KognioRdfResourceRepositoryFactory;
-import de.hauschel.arknet.resourcestore.RegisteredAnchorProjectResolver;
+import de.hauschel.arknet.resourcestore.project.RegisteredAnchorProjectResolver;
 
 /**
  * Reproduces #137 at the layer the bug actually lived in: Spring AI's

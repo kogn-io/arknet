@@ -40,13 +40,13 @@ import de.hauschel.arknet.resource.application.port.in.ListResources;
  * ({@code store_check}, {@code adr_check} and the traceability tools) and the store report
  * ({@code store_overview}, {@code /report}, {@code /specification}).
  *
- * <p>Kept apart from the resource store so that the resource store starter boots without any
+ * <p>Kept apart from the resource store so that the resource store starters boot without any
  * module of model analysis. It stays in the composition root because it wires across contexts:
  * the store report reads its model sections through generic resource access
  * ({@link ResourceAccessModelSections}) and the registered label of a project through the project
  * registry ({@link ProjectService}), and only the composition root may name both. Every bean it
  * builds on - {@link StoreReader}, {@link Prefixes}, {@link ProjectResolver}, {@link DisplayLocale},
- * {@link ListResources} - comes from the resource store starter or, where the daemon replaces a
+ * {@link ListResources} - comes from the resource store starters or, where the daemon replaces a
  * default, from {@link ArknetMcpConfiguration}.</p>
  */
 @Configuration(proxyBeanMethods = false)

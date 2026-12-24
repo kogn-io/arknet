@@ -6,7 +6,7 @@ Hier stehen die Entscheidungen und Invarianten; Mechanik und Einzelbegruendungen
 ## Gegenstand: Identitaet, nicht Modell
 
 Die Komponente beantwortet, welcher Anker (`Anchor`, ein opaker, typisierter Client-Haltepunkt: `path`/`url`/`uuid`) zu welchem Projekt gehoert.
-Sie ist die Aufloesungsquelle des ganzen Servers: `RegisteredAnchorProjectResolver` in arknet-resource-store-starter adaptiert `ResolveProject` und routet damit jeden projektbezogenen Tool-Aufruf; einen abgeleiteten Pfad daneben (Slug, git, Default, Arbeitsverzeichnis) gibt es nicht.
+Sie ist die Aufloesungsquelle des ganzen Servers: `RegisteredAnchorProjectResolver` in arknet-resource-store-project-starter adaptiert `ResolveProject` und routet damit jeden projektbezogenen Tool-Aufruf; einen abgeleiteten Pfad daneben (Slug, git, Default, Arbeitsverzeichnis) gibt es nicht.
 Darum kann sie nicht selbst hinter einer Aufloesung liegen:
 
 - `ProjectRegistry` ist als einziges Repository nicht projekt-scoped und adressiert immer `ProjectId.RESERVED_SYSTEM_DATASET`; der `ProjectId`-Konstruktor lehnt genau diesen Wert ab, eine Kollision ist unmoeglich, nicht bloss unwahrscheinlich.

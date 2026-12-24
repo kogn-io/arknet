@@ -79,8 +79,9 @@ gehoeren (Bausteinsicht), steht in `docs/building-block-view.md`.
   - `arknet-project-registry` (BC-5): Komponente `arknet-project` -- Projekt-Registry (`project_*`), Anker, System-Dataset (`arkprj:`)
   - `arknet-model-analysis` (BC-6, rein lesend): Vokabularmodul `arknet-model-analysis-shared` (die IRI-Konstanten der Modellkontexte), `arknet-model-evaluation` (Auswertungen, `store_check`, `adr_check`) und `arknet-store-report` (`store_overview`, `/report`, `/specification`)
 - `arknet-resource-access`: generischer Ressourcenzugriff ausserhalb jedes BC (ADR-69) -- `describe`/`submit` als einziger Schreibweg, `resource_get`/`resource_list`/`resource_history`/`text_search` als Lesepfad
-- `arknet-resource-store-starter`: Auto-Configuration ausserhalb jedes BC, verdrahtet generischen Ressourcenzugriff und Projekt-Registry ohne Modellanalyse; nicht deploybar
-- `arknet-app`: MCP-Daemon und Composition Root -- setzt den Starter mit der Modellanalyse zusammen
+- `arknet-resource-store-starter`: Auto-Configuration ausserhalb jedes BC (ADR-73), verdrahtet allein den generischen Ressourcenzugriff und oeffnet den Speicher; nicht deploybar
+- `arknet-resource-store-project-starter`: setzt darauf auf und ergaenzt Projekt-Registry und MCP-Tools, ohne Modellanalyse; nicht deploybar
+- `arknet-app`: MCP-Daemon und Composition Root -- setzt beide Starter mit der Modellanalyse zusammen
 - `arknet-shared-kernel`: Shared Kernel (ADR-56), zugelassene Liste als ArchUnit-Regel
 - `arknet-ontology`: Ontologien ausserhalb jedes BC und die Regeln fuer alle Ontologiemodule
 - `arknet-support`: technische Support-Bibliotheken -- `arknet-persistence-support`, `arknet-mcp-support`, `arknet-persistence-test-support`

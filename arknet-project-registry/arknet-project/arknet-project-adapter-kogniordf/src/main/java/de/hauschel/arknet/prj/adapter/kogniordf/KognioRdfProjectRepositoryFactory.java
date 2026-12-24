@@ -6,14 +6,11 @@ package de.hauschel.arknet.prj.adapter.kogniordf;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URL;
-import java.nio.file.Path;
 import java.util.Objects;
 import java.util.Set;
 
 import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
-import io.kogn.rdf.dataset.hosting.DatasetStoreConfig;
 import io.kogn.rdf.rdf4j.dataset.GraphImportRdf4j;
-import io.kogn.rdf.rdf4j.dataset.hosting.DatasetLifecycleRdf4j;
 import io.kogn.rdf.rdf4j.shacl.ShaclValidationRdf4j;
 import io.kogn.rdf.shacl.ValidationOptions;
 import io.kogn.rdf.terms.ReadableGraph;
@@ -27,15 +24,14 @@ import de.hauschel.arknet.prj.application.port.out.ProjectRegistry;
 import de.hauschel.arknet.prj.application.port.out.ProjectSelfDescription;
 
 /**
- * Assembles {@link KognioRdfProjectRegistry} and {@link KognioRdfProjectSelfDescription} over a
- * concrete kognio-rdf dataset lifecycle.
+ * Assembles {@link KognioRdfProjectRegistry} and {@link KognioRdfProjectSelfDescription} over the
+ * dataset lifecycle the caller hands in; this factory opens no store.
  *
- * <p>This factory is the single place that names RDF4J-backed types: the lifecycle
- * ({@link DatasetLifecycleRdf4j}), the SHACL validation implementation
- * ({@link ShaclValidationRdf4j}) and the Turtle import ({@link GraphImportRdf4j}) used to load the project
- * SHACL shapes onto the classpath. It lets the composition root wire the project component by
- * handing over just a storage directory, without itself depending on {@code io.kogn.rdf.rdf4j.*} -
- * keeping RDF4J out of arknet-app and preserving the port-neutrality of
+ * <p>This factory is the single place that names RDF4J-backed types: the SHACL validation
+ * implementation ({@link ShaclValidationRdf4j}) and the Turtle import ({@link GraphImportRdf4j})
+ * used to load the project SHACL shapes off the classpath. It lets whoever wires the project
+ * component do so without itself depending on {@code io.kogn.rdf.rdf4j.*} -
+ * keeping RDF4J out of the wiring modules and preserving the port-neutrality of
  * {@link KognioRdfProjectRegistry}, {@link KognioRdfProjectSelfDescription} and
  * {@link ShaclWriteGate}, which only know technology-neutral kognio-rdf ports. This naming
  * discipline is also an ArchUnit rule (see {@code arknet-architecture-tests}'s
@@ -51,22 +47,8 @@ public final class KognioRdfProjectRepositoryFactory {
     }
 
     /**
-     * Creates a persistent, RDF4J-backed {@link ProjectRegistry} storing its datasets under
-     * {@code storageDir}, wired for the given display language.
-     *
-     * @param storageDir    the directory the embedded RDF store persists into
-     * @param displayLocale the display-language preference for SHACL violation messages
-     * @return a ready-to-use {@link ProjectRegistry}
-     */
-    public static ProjectRegistry registryOver(Path storageDir, DisplayLocale displayLocale) {
-        return registryOver(persistentLifecycle(storageDir), displayLocale);
-    }
-
-    /**
      * Assembles a {@link ProjectRegistry} over an already-created dataset lifecycle, wired with
-     * the project SHACL write-gate and an explicit display language. Used by
-     * {@link #registryOver(Path, DisplayLocale)} and directly by tests that supply their own
-     * (e.g. in-memory) lifecycle.
+     * the project SHACL write-gate and an explicit display language.
      *
      * @param lifecycle     the kognio-rdf dataset lifecycle to acquire datasets from
      * @param displayLocale the display-language preference for SHACL violation messages
@@ -80,22 +62,8 @@ public final class KognioRdfProjectRepositoryFactory {
     }
 
     /**
-     * Creates a persistent, RDF4J-backed {@link ProjectSelfDescription} storing its datasets
-     * under {@code storageDir}, wired for the given display language.
-     *
-     * @param storageDir    the directory the embedded RDF store persists into
-     * @param displayLocale the display-language preference for SHACL violation messages
-     * @return a ready-to-use {@link ProjectSelfDescription}
-     */
-    public static ProjectSelfDescription selfDescriptionOver(Path storageDir, DisplayLocale displayLocale) {
-        return selfDescriptionOver(persistentLifecycle(storageDir), displayLocale);
-    }
-
-    /**
      * Assembles a {@link ProjectSelfDescription} over an already-created dataset lifecycle, wired
-     * with the project SHACL write-gate and an explicit display language. Used by
-     * {@link #selfDescriptionOver(Path, DisplayLocale)} and directly by tests that supply their
-     * own (e.g. in-memory) lifecycle.
+     * with the project SHACL write-gate and an explicit display language.
      *
      * @param lifecycle     the kognio-rdf dataset lifecycle to acquire datasets from
      * @param displayLocale the display-language preference for SHACL violation messages
@@ -144,11 +112,6 @@ public final class KognioRdfProjectRepositoryFactory {
      */
     public static String registryGraph() {
         return ArkprjVocabulary.REGISTRY_GRAPH;
-    }
-
-    static DatasetLifecycle persistentLifecycle(Path storageDir) {
-        Objects.requireNonNull(storageDir, "storageDir");
-        return new DatasetLifecycleRdf4j(DatasetStoreConfig.persistentDefault(), storageDir);
     }
 
     /**

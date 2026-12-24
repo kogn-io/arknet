@@ -5,20 +5,14 @@ package de.hauschel.arknet.resourcestore;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.Clock;
-import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
+import java.util.Locale;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import org.springframework.ai.mcp.annotation.McpTool;
-import org.springframework.ai.mcp.annotation.provider.tool.SyncMcpToolProvider;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.assertj.AssertableApplicationContext;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
@@ -26,40 +20,28 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.util.ClassUtils;
 
-import de.hauschel.arknet.persistence.ExportMetadata;
-import de.hauschel.arknet.persistence.LabelPredicates;
-import de.hauschel.arknet.persistence.Prefixes;
-import de.hauschel.arknet.persistence.Prefixes.Prefix;
-import de.hauschel.arknet.prj.application.ProjectService;
-import de.hauschel.arknet.prj.domain.Anchor;
-import de.hauschel.arknet.prj.domain.AnchorType;
-import de.hauschel.arknet.resource.adapter.mcp.ResourceAccessMcpTools;
-import de.hauschel.arknet.resource.adapter.mcp.ResourceReadMcpTools;
+import io.kogn.rdf.dataset.hosting.DatasetId;
+import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
+
+import de.hauschel.arknet.kernel.DisplayLocale;
+import de.hauschel.arknet.kernel.ProjectId;
+import de.hauschel.arknet.kernel.ResourceIdFactory;
+import de.hauschel.arknet.kernel.UuidResourceIdFactory;
+import de.hauschel.arknet.resource.adapter.kogniordf.KognioRdfResourceRepositoryFactory;
+import de.hauschel.arknet.resource.application.port.in.ReadResources;
+import de.hauschel.arknet.resource.application.port.in.RenderedResource;
+import de.hauschel.arknet.resource.application.port.in.ResourceReading;
+import de.hauschel.arknet.resource.application.port.in.SubmitDocument;
 
 /**
- * The resource store starter on its own: it boots a working store with its MCP tools while no
- * module of model analysis is on the classpath, and it steps back where an application declares its
- * own bean for one of its defaults.
- *
- * <p>Uses {@link ApplicationContextRunner} rather than a Spring Boot test, so no context is cached
- * and the Spring AI MCP server with its HTTP transport stays out; the tool names are taken from the
- * same annotation scanner the server uses.</p>
+ * The resource store starter on its own (ADR-73): it boots a store that writes and reads resources
+ * while neither the project registry nor MCP nor model analysis is on the classpath, it steps back
+ * where an application declares its own bean for one of its defaults, and it refuses to start
+ * without a storage location.
  */
 class ResourceStoreAutoConfigurationTest {
 
-    /** Everything the starter offers: generic resource access and the project registry, nothing else. */
-    private static final List<String> TOOL_SURFACE = List.of(
-            "describe", "submit",
-            "resource_get", "resource_history", "resource_list", "text_search",
-            "project_export",
-            "project_add", "project_adopt", "project_attach_anchor", "project_delete", "project_list",
-            "project_rename", "project_update");
-
-    /** One class of each module of model analysis: its vocabulary, the evaluation and the store report. */
-    private static final List<String> MODEL_ANALYSIS_CLASSES = List.of(
-            "de.hauschel.arknet.modelanalysis.ArkreqVocabulary",
-            "de.hauschel.arknet.analysis.application.ModelAnalysisService",
-            "de.hauschel.arknet.report.application.StoreReportService");
+    private static final ProjectId PROJECT = new ProjectId("base-starter");
 
     private static final String TOPIC = "@prefix arkres: <https://w3id.org/arknet/resource#> .\n"
             + "@prefix top: <https://example.org/topics#> .\n"
@@ -69,110 +51,107 @@ class ResourceStoreAutoConfigurationTest {
     @TempDir
     Path storageDir;
 
-    /** Where the registered project's anchor lives - apart from {@link #storageDir}, which the store lists. */
-    @TempDir
-    Path workspace;
-
     private final ApplicationContextRunner contextRunner = new ApplicationContextRunner()
             .withConfiguration(AutoConfigurations.of(ResourceStoreAutoConfiguration.class));
 
-    @Test
-    void noModuleOfModelAnalysisIsOnTheClasspath() {
-        assertThat(MODEL_ANALYSIS_CLASSES)
-                .as("the starter must boot without model analysis, so this test must not see it either")
-                .noneMatch(name -> ClassUtils.isPresent(name, getClass().getClassLoader()));
+    /** One class of each part this module leaves out; a dependency that brings one back turns red here. */
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "de.hauschel.arknet.prj.application.ProjectService",
+            "de.hauschel.arknet.prj.adapter.kogniordf.KognioRdfProjectRepositoryFactory",
+            "de.hauschel.arknet.mcpsupport.ProjectResolver",
+            "de.hauschel.arknet.resource.adapter.mcp.ResourceAccessMcpTools",
+            "org.springframework.ai.mcp.annotation.McpTool",
+            "io.modelcontextprotocol.server.McpServer",
+            "de.hauschel.arknet.modelanalysis.ArkreqVocabulary",
+            "de.hauschel.arknet.analysis.application.ModelAnalysisService",
+            "de.hauschel.arknet.report.application.StoreReportService"})
+    void neitherProjectRegistryNorMcpNorModelAnalysisIsOnTheClasspath(final String className) {
+        assertThat(ClassUtils.isPresent(className, getClass().getClassLoader())).isFalse();
     }
 
     @Test
-    void offersExactlyTheToolsOfGenericResourceAccessAndTheProjectRegistry() {
+    void aSubmittedResourceIsReadBack() {
         contextRunner
                 .withPropertyValues("arknet.rdf.storage=" + storageDir)
                 .run(context -> {
                     assertThat(context).hasNotFailed();
-                    assertThat(toolNames(context)).containsExactlyInAnyOrderElementsOf(TOOL_SURFACE);
+                    assertThat(readBack(context, submitTopic(context)).label())
+                            .hasValueSatisfying(label -> assertThat(label.toString()).contains("Order"));
                 });
     }
 
     @Test
-    void aResourceSubmittedToARegisteredProjectIsReadBack() {
+    void theApplicationsOwnStoreOpeningReplacesTheDefault() {
         contextRunner
-                .withPropertyValues("arknet.rdf.storage=" + storageDir)
+                .withBean(DatasetLifecycle.class,
+                        () -> KognioRdfResourceRepositoryFactory.persistentLifecycle(storageDir),
+                        definition -> definition.setDestroyMethodName("shutDownAll"))
                 .run(context -> {
-                    // given
                     assertThat(context).hasNotFailed();
-                    String anchor = Files.createDirectories(workspace.resolve("checkout")).toString();
-                    context.getBean(ProjectService.class).register("starter", new Anchor(anchor, AnchorType.PATH),
-                            null, null, "en", null);
-
-                    // when
-                    String submitted = context.getBean(ResourceAccessMcpTools.class).submit(null, TOPIC, anchor, null);
-
-                    // then
-                    String code = code(submitted, "TOPIC");
-                    assertThat(context.getBean(ResourceReadMcpTools.class).resourceGet(null, code, null, null, anchor))
-                            .contains(code, "Order");
+                    assertThat(context).hasSingleBean(DatasetLifecycle.class);
+                    submitTopic(context);
+                    assertThat(context.getBean(DatasetLifecycle.class).list())
+                            .containsExactly(new DatasetId(PROJECT.value()));
                 });
     }
 
     @Test
-    void theApplicationsOwnBeansReplaceTheDefaults() {
+    void theApplicationsOwnIdentifierFactoryAndDisplayLanguageReplaceTheDefaults() {
         contextRunner
                 .withPropertyValues("arknet.rdf.storage=" + storageDir)
                 .withUserConfiguration(ApplicationDefaults.class)
                 .run(context -> {
                     assertThat(context).hasNotFailed();
-                    assertThat(context).hasSingleBean(Prefixes.class);
-                    assertThat(context.getBean(Prefixes.class)).isSameAs(ApplicationDefaults.PREFIXES);
-                    assertThat(context).hasSingleBean(LabelPredicates.class);
-                    assertThat(context.getBean(LabelPredicates.class)).isSameAs(ApplicationDefaults.LABEL_PREDICATES);
-                    assertThat(context).hasSingleBean(ExportMetadata.class);
-                    assertThat(context.getBean(ExportMetadata.class)).isSameAs(ApplicationDefaults.EXPORT_METADATA);
+                    assertThat(context).hasSingleBean(ResourceIdFactory.class);
+                    assertThat(context.getBean(ResourceIdFactory.class)).isSameAs(ApplicationDefaults.IDS);
+                    assertThat(context).hasSingleBean(DisplayLocale.class);
+                    assertThat(context.getBean(DisplayLocale.class)).isSameAs(ApplicationDefaults.LANGUAGE);
                 });
     }
 
-    /** An application that registers its own namespaces and label predicate and states its own build. */
+    @Test
+    void refusesToStartWithoutAStorageLocation() {
+        contextRunner.run(context -> assertThat(context).getFailure().rootCause()
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("arknet.rdf.storage is not set"));
+    }
+
+    @Test
+    void aBlankStorageLocationCountsAsNotSet() {
+        contextRunner.withPropertyValues("arknet.rdf.storage=")
+                .run(context -> assertThat(context).getFailure().rootCause()
+                        .hasMessageContaining("arknet.rdf.storage is not set"));
+    }
+
+    private static String submitTopic(final AssertableApplicationContext context) {
+        return context.getBean(SubmitDocument.class).submit(PROJECT, TOPIC).changes().getFirst().code();
+    }
+
+    private static RenderedResource readBack(
+            final AssertableApplicationContext context, final String code) {
+        ResourceReading reading = context.getBean(ReadResources.class)
+                .read(PROJECT, List.of(code), null, false).getFirst();
+        assertThat(reading).isInstanceOf(ResourceReading.Found.class);
+        return ((ResourceReading.Found) reading).resource();
+    }
+
+    /** An application that mints identifiers and picks the display language itself. */
     @Configuration(proxyBeanMethods = false)
     static class ApplicationDefaults {
 
-        static final Prefixes PREFIXES =
-                Prefixes.generic().with(List.of(new Prefix("app", "https://example.org/app#")));
+        static final ResourceIdFactory IDS = new UuidResourceIdFactory();
 
-        static final LabelPredicates LABEL_PREDICATES =
-                LabelPredicates.generic().with(List.of("https://example.org/app#name"));
-
-        static final ExportMetadata EXPORT_METADATA =
-                new ExportMetadata("1.2.3", Optional.empty(), Map.of(), Clock.systemUTC());
+        static final DisplayLocale LANGUAGE = new DisplayLocale(Locale.GERMAN, Locale.ENGLISH);
 
         @Bean
-        Prefixes prefixes() {
-            return PREFIXES;
+        ResourceIdFactory ids() {
+            return IDS;
         }
 
         @Bean
-        LabelPredicates labelPredicates() {
-            return LABEL_PREDICATES;
+        DisplayLocale language() {
+            return LANGUAGE;
         }
-
-        @Bean
-        ExportMetadata exportMetadata() {
-            return EXPORT_METADATA;
-        }
-    }
-
-    /** The tool names the Spring AI annotation scanner would publish for the beans of this context. */
-    private static List<String> toolNames(final AssertableApplicationContext context) {
-        List<Object> toolBeans = context.getBeansOfType(Object.class).values().stream()
-                .filter(bean -> Arrays.stream(bean.getClass().getMethods())
-                        .anyMatch(method -> method.isAnnotationPresent(McpTool.class)))
-                .toList();
-        return new SyncMcpToolProvider(toolBeans).getToolSpecifications().stream()
-                .map(specification -> specification.tool().name())
-                .toList();
-    }
-
-    private static String code(final String submitted, final String prefix) {
-        Matcher matcher = Pattern.compile("\\b" + prefix + "-\\d+\\b").matcher(submitted);
-        assertThat(matcher.find()).as("submit names a %s code:\n%s", prefix, submitted).isTrue();
-        return matcher.group();
     }
 }

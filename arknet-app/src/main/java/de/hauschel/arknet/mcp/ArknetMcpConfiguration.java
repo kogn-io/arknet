@@ -36,16 +36,17 @@ import de.hauschel.arknet.persistence.Prefixes;
  * <p><strong>How the daemon is composed.</strong> The resource store - generic resource access
  * (ADR-69) with its tools {@code describe}, {@code submit}, {@code resource_get},
  * {@code resource_history}, {@code resource_list}, {@code text_search}, and the project registry
- * with the {@code project_*} tools - comes from the auto-configuration of
- * {@code arknet-resource-store-starter}. Model analysis ({@code store_check}, {@code adr_check},
+ * with the {@code project_*} tools - comes from the auto-configurations of
+ * {@code arknet-resource-store-starter} and {@code arknet-resource-store-project-starter} on top of
+ * it (ADR-73). Model analysis ({@code store_check}, {@code adr_check},
  * the traceability tools and the store report) is wired by {@link ModelAnalysisConfiguration}.
  * This class adds the daemon concerns: the storage lock, the startup migration, the version stamped
  * onto the handshake, every export and every failing tool call, and the namespaces of arknet's
  * bounded contexts. The HTTP transport is {@link AnchorHttpTransportConfiguration}'s.</p>
  *
- * <p><strong>Replacing the starter's defaults.</strong> {@link #datasetLifecycle},
- * {@link #prefixes} and {@link #exportMetadata} take the place of the starter's defaults of the same
- * type, which step back when an application declares its own bean.</p>
+ * <p><strong>Replacing the starters' defaults.</strong> {@link #datasetLifecycle},
+ * {@link #prefixes}, {@link #labelPredicates} and {@link #exportMetadata} take the place of the
+ * starters' defaults of the same type, which step back when an application declares its own bean.</p>
  *
  * <p><strong>No model component is wired.</strong> The four model contexts contribute their
  * ontologies and shapes only; every resource type of theirs is read and written through generic
@@ -57,9 +58,9 @@ public class ArknetMcpConfiguration {
     /**
      * The storage root of the one shared store, as a property placeholder. The single source for
      * {@link #daemonStorageLock} and {@link #datasetLifecycle}: the lock has to guard the very folder
-     * the lifecycle opens.
+     * the lifecycle opens. No default here: {@code application.properties} sets the location.
      */
-    static final String STORAGE_DIR = "${arknet.rdf.storage:${user.home}/.arknet/rdf}";
+    static final String STORAGE_DIR = "${arknet.rdf.storage}";
 
     // --- Shared store ----------------------------------------------------------
 

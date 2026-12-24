@@ -11,10 +11,12 @@
     </parent>
 
     <artifactId>arknet-resource-store-starter</artifactId>
-    <description>Resource store starter outside every bounded context: Spring Boot auto-configuration that wires generic resource access (describe/submit, resource_get/resource_list/text_search) and the project registry (project_* tools) over one shared DatasetLifecycle. Not deployable, carries no application logic and names no module of model analysis.</description>
+    <description>Resource store starter outside every bounded context: Spring Boot auto-configuration that wires generic resource access (writing and reading resources from Java) over one DatasetLifecycle, without project registry, MCP or model analysis. Not deployable, carries no application logic.</description>
 
     <dependencies>
-        <!-- Generischer Ressourcenzugriff (ADR-69): Kern, Out-Adapter ueber kognio-rdf, MCP-Tools. -->
+        <!-- Generischer Ressourcenzugriff (ADR-69): Kern und Out-Adapter ueber kognio-rdf. Der
+             MCP-Adapter und die Projekt-Registry gehoeren nach
+             arknet-resource-store-project-starter (ADR-73). -->
         <dependency>
             <groupId>de.hauschel.arknet</groupId>
             <artifactId>arknet-resource-access-core</artifactId>
@@ -25,43 +27,10 @@
             <artifactId>arknet-resource-access-adapter-kogniordf</artifactId>
             <version>${project.version}</version>
         </dependency>
-        <dependency>
-            <groupId>de.hauschel.arknet</groupId>
-            <artifactId>arknet-resource-access-adapter-mcp</artifactId>
-            <version>${project.version}</version>
-        </dependency>
 
-        <!-- Projekt-Registry (BC-5): beantwortet die Routing-Frage jedes Werkzeugaufrufs. -->
-        <dependency>
-            <groupId>de.hauschel.arknet</groupId>
-            <artifactId>arknet-project-core</artifactId>
-            <version>${project.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>de.hauschel.arknet</groupId>
-            <artifactId>arknet-project-adapter-kogniordf</artifactId>
-            <version>${project.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>de.hauschel.arknet</groupId>
-            <artifactId>arknet-project-adapter-mcp</artifactId>
-            <version>${project.version}</version>
-        </dependency>
-
-        <!-- Shared Kernel und technische Support-Bibliotheken (ADR-56). -->
         <dependency>
             <groupId>de.hauschel.arknet</groupId>
             <artifactId>arknet-shared-kernel</artifactId>
-            <version>${project.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>de.hauschel.arknet</groupId>
-            <artifactId>arknet-persistence-support</artifactId>
-            <version>${project.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>de.hauschel.arknet</groupId>
-            <artifactId>arknet-mcp-support</artifactId>
             <version>${project.version}</version>
         </dependency>
 
@@ -80,8 +49,8 @@
             <artifactId>spring-boot-starter-test</artifactId>
             <scope>test</scope>
         </dependency>
-        <!-- Nur im Test: das Beispielvokabular, an dem submit und resource_get ohne die Ontologie
-             eines Bounded Context und ohne Modellanalyse auf dem Classpath geprueft werden. -->
+        <!-- Nur im Test: das Beispielvokabular, an dem Schreiben und Lesen ohne die Ontologie eines
+             Bounded Context und ohne Modellanalyse auf dem Classpath geprueft werden. -->
         <dependency>
             <groupId>de.hauschel.arknet</groupId>
             <artifactId>arknet-persistence-test-support</artifactId>

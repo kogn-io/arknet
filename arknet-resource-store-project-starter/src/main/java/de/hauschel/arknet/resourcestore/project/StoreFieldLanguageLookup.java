@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Fred Hauschel
 
-package de.hauschel.arknet.resourcestore;
+package de.hauschel.arknet.resourcestore.project;
 
 import java.util.Map;
 import java.util.Objects;
