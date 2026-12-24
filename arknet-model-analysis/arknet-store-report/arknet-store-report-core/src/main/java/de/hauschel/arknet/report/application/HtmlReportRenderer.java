@@ -24,7 +24,7 @@ import de.hauschel.arknet.kernel.LanguageTag;
 import de.hauschel.arknet.kernel.ProjectId;
 import de.hauschel.arknet.modelanalysis.ArkarchVocabulary;
 import de.hauschel.arknet.modelanalysis.ArkdddVocabulary;
-import de.hauschel.arknet.persistence.ArknetVocabulary;
+import de.hauschel.arknet.modelanalysis.ArknetVocabulary;
 import de.hauschel.arknet.modelanalysis.ArkreqVocabulary;
 import de.hauschel.arknet.persistence.Prefixes;
 import de.hauschel.arknet.persistence.RdfNode;

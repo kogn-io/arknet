@@ -32,16 +32,12 @@ import java.util.Optional;
  */
 public final class Prefixes {
 
-    /** Base of arknet instance-data IRIs (model resources, as opposed to vocabulary terms). */
-    public static final String MODEL_INSTANCE_BASE = "https://w3id.org/arknet/model/";
-
     /**
      * Base of arknet's opaque resource identities as minted by {@code UuidResourceIdFactory}
-     * (arknet-shared-kernel) since the opaque-{@code ResourceId} refactor: a
+     * (arknet-shared-kernel): a
      * flat {@code https://w3id.org/arknet/id/<uuid>}, no bounded-context or type segment - the
      * type lives in {@code rdf:type}. This is the only base <em>model resources</em> are minted
-     * under since that refactor; {@link #MODEL_INSTANCE_BASE} predates it and is no longer
-     * produced. The children of a model resource (acceptance criteria, steps, consequences, ...)
+     * under. The children of a model resource (acceptance criteria, steps, consequences, ...)
      * are fragment IRIs of their parent under this same base (ADR-64); the library versioning
      * mints its version and history identities itself, and none of them is bound here.
      */

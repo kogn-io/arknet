@@ -14,6 +14,7 @@ import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -63,8 +64,8 @@ class SchemaMigrationRealStoreTest {
     private static final String A = "https://w3id.org/arknet/id/a";
     private static final String B = "https://w3id.org/arknet/id/b";
     private static final String C = "https://w3id.org/arknet/id/c";
-    private static final String PROJECT_IRI = "https://w3id.org/arknet/project/project-a";
-    private static final String OTHER_PROJECT_IRI = "https://w3id.org/arknet/project/project-b";
+    private static final String LANGUAGE = "0003-fixture-language";
+    private static final String FOREIGN_GRAPH = "https://example.org/graph/foreign";
     private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-11-29T10:00:00Z"), ZoneOffset.UTC);
 
     private final RDF rdf = new SimpleRdf();
@@ -291,7 +292,7 @@ class SchemaMigrationRealStoreTest {
         };
 
         SchemaMigrationReport report = new SchemaMigration(fromClasspath(), funnel, gate, failing,
-                CLOCK).migrate(lifecycle, PROJECT);
+                (ignored, id) -> Optional.empty(), Set.of(), CLOCK).migrate(lifecycle, PROJECT);
 
         assertEquals(SchemaMigrationReport.Outcome.FAILED, report.outcome());
         assertTrue(report.failure().contains("backup"), report.failure());
@@ -301,14 +302,24 @@ class SchemaMigrationRealStoreTest {
 
     @Test
     void aDatasetWithoutDataGetsEveryStepRecordedWithoutABackup() {
-        insert(PROJECT, ArkprjVocabulary.IDENTITY_GRAPH, "<urn:project> <" + ArkprjVocabulary.DEFAULT_LANGUAGE
-                + "> \"en\"");
+        insert(PROJECT, FOREIGN_GRAPH, "<urn:project> <urn:name> \"Shop\"");
 
         SchemaMigrationReport report = migration(fromClasspath()).migrate(lifecycle, PROJECT);
 
         assertEquals(SchemaMigrationReport.Outcome.STAMPED, report.outcome());
         assertEquals(Set.of(RETIRED, RENAME, STATUS), applied(PROJECT));
         assertEquals(List.of(), backups);
+    }
+
+    /** The default is data: a graph nobody declared as infrastructure is migrated, never stamped over. */
+    @Test
+    void aGraphNotNamedAsInfrastructureCountsAsData() {
+        insert(PROJECT, "https://example.org/graph/forgotten", "<urn:project> <urn:name> \"Shop\"");
+
+        SchemaMigrationReport report = migration(fromClasspath()).migrate(lifecycle, PROJECT);
+
+        assertEquals(SchemaMigrationReport.Outcome.NEEDS_EARLIER_VERSION, report.outcome());
+        assertEquals(Set.of(), applied(PROJECT));
     }
 
     @Test
@@ -351,47 +362,42 @@ class SchemaMigrationRealStoreTest {
     }
 
     @Test
-    void aStepSeesTheDefaultLanguageTheRegistryRecordsForTheProject() {
-        // given - the form the project registry writes: the language in the registry of the system
-        // dataset only, the project's own self-description without it
+    void aStepSeesTheDefaultLanguageTheLookupTellsForItsDataset() {
         seed(PROJECT, A, NS + "Thing", NS + "title", "FIX-1", "draft");
-        describeProject(PROJECT, PROJECT_IRI);
-        register(PROJECT_IRI, "de");
-        register(OTHER_PROJECT_IRI, "fr");
 
-        // when
-        List<String> seen = migrateReadingTheDefaultLanguage(PROJECT);
+        List<String> seen = migrateReadingTheDefaultLanguage((ignored, id) -> Optional.of("de-" + id.value()));
 
-        // then
-        assertEquals(List.of("de"), seen);
+        assertEquals(List.of("de-" + PROJECT.value()), seen);
     }
 
     @Test
-    void aStepSeesNoDefaultLanguageWhenTheRegistryRecordsNoneForTheProject() {
+    void aMissingDefaultLanguageReachesTheStepAsNoneAndTheMigrationRuns() {
         seed(PROJECT, A, NS + "Thing", NS + "title", "FIX-1", "draft");
-        describeProject(PROJECT, PROJECT_IRI);
-        register(OTHER_PROJECT_IRI, "fr");
 
-        List<String> seen = migrateReadingTheDefaultLanguage(PROJECT);
+        List<String> seen = migrateReadingTheDefaultLanguage((ignored, id) -> Optional.empty());
 
         assertEquals(List.of("none"), seen);
+        assertEquals(Set.of(RETIRED, LANGUAGE), applied(PROJECT));
     }
 
     @Test
-    void aStepSeesNoDefaultLanguageWithoutASystemDatasetAndNoneIsCreated() {
+    void aFailingDefaultLanguageLookupLeavesTheDatasetUnmigratedAndWithoutABackup() {
         seed(PROJECT, A, NS + "Thing", NS + "title", "FIX-1", "draft");
-        describeProject(PROJECT, PROJECT_IRI);
 
-        List<String> seen = migrateReadingTheDefaultLanguage(PROJECT);
+        List<String> seen = migrateReadingTheDefaultLanguage((ignored, id) -> {
+            throw new IllegalStateException("registry unreadable");
+        });
 
-        assertEquals(List.of("none"), seen);
-        assertFalse(lifecycle.list().contains(SYSTEM), "reading the registry must not create the system dataset");
+        assertEquals(List.of(), seen);
+        assertEquals(List.of(), backups);
+        assertEquals(Set.of(RETIRED), applied(PROJECT));
     }
 
     // --- helpers ---------------------------------------------------------------
 
     private SchemaMigration migration(SchemaMigrationSteps steps) {
-        return new SchemaMigration(steps, funnel, gate, recordingBackup(), CLOCK);
+        return new SchemaMigration(steps, funnel, gate, recordingBackup(), (ignored, id) -> Optional.empty(),
+                Set.of(FOREIGN_GRAPH), CLOCK);
     }
 
     private static SchemaMigrationSteps fromClasspath() {
@@ -485,24 +491,13 @@ class SchemaMigrationRealStoreTest {
         }
     }
 
-    private List<String> migrateReadingTheDefaultLanguage(DatasetId dataset) {
+    private List<String> migrateReadingTheDefaultLanguage(DefaultLanguageLookup lookup) {
         List<String> seen = new ArrayList<>();
-        SchemaMigrationStep reading = step("0003-fixture-language",
+        SchemaMigrationStep reading = step(LANGUAGE,
                 work -> seen.add(work.defaultLanguage().orElse("none")));
-        migration(SchemaMigrationSteps.of(List.of(reading), List.of(RETIRED))).migrate(lifecycle, dataset);
+        new SchemaMigration(SchemaMigrationSteps.of(List.of(reading), List.of(RETIRED)), funnel, gate,
+                recordingBackup(), lookup, Set.of(), CLOCK).migrate(lifecycle, PROJECT);
         return seen;
-    }
-
-    /** The project's self-description in its own dataset, as the registry writes it: no language. */
-    private void describeProject(DatasetId dataset, String projectIri) {
-        insert(dataset, ArkprjVocabulary.IDENTITY_GRAPH, "<" + projectIri + "> a <" + ArkprjVocabulary.PROJECT_TYPE
-                + "> ; <" + VocabDct.IDENTIFIER.getIRIString() + "> \"" + dataset.value() + "\"");
-    }
-
-    /** The project's record in the registry of the system dataset, the only place its language is kept. */
-    private void register(String projectIri, String defaultLanguage) {
-        insert(SYSTEM, ArkprjVocabulary.REGISTRY_GRAPH, "<" + projectIri + "> a <" + ArkprjVocabulary.PROJECT_TYPE
-                + "> ; <" + ArkprjVocabulary.DEFAULT_LANGUAGE + "> \"" + defaultLanguage + "\"");
     }
 
     private void insert(DatasetId dataset, String graph, String triples) {

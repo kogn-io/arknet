@@ -30,7 +30,7 @@ import io.kogn.rdf.versioning.VersioningGraphs;
 import io.kogn.rdf.versioning.VocabVersioning;
 
 import de.hauschel.arknet.kernel.ProjectId;
-import de.hauschel.arknet.persistence.ArkprjVocabulary;
+import de.hauschel.arknet.prj.adapter.kogniordf.ArkprjVocabulary;
 import de.hauschel.arknet.persistence.ContentGraph;
 import de.hauschel.arknet.persistence.RdfNode;
 import de.hauschel.arknet.persistence.VersionEntry;
@@ -357,7 +357,7 @@ class StoreReaderTest {
                 + " arkres:position 1 ; arkres:set [ arkreq:criterionText \"Anmelden gelingt\"@de ] .\n");
         replaceTitle("Sign in");
 
-        Map<String, Set<String>> byField = storeReader.languageTagsByField(dataset, "FR-1");
+        Map<String, Set<String>> byField = storeReader.languageTagsByField(dataset, ContentGraph.GRAPH_IRI, "FR-1");
 
         assertThat(byField.get("title")).containsExactlyInAnyOrder("de", "en");
         assertThat(byField.get("acceptanceCriterion")).containsExactlyInAnyOrder("de", "en");
@@ -366,6 +366,6 @@ class StoreReaderTest {
     /** An identifier nothing in the dataset carries yields an empty map, not an error. */
     @Test
     void languageTagsByFieldAnswersEmptyForAnUnknownIdentifier() {
-        assertThat(storeReader.languageTagsByField(new DatasetId(PROJECT.value()), "FR-999")).isEmpty();
+        assertThat(storeReader.languageTagsByField(new DatasetId(PROJECT.value()), ContentGraph.GRAPH_IRI, "FR-999")).isEmpty();
     }
 }

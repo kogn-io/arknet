@@ -15,6 +15,7 @@ import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 
 import de.hauschel.arknet.persistence.StoreReader;
+import de.hauschel.arknet.prj.adapter.kogniordf.KognioRdfProjectRepositoryFactory;
 import de.hauschel.arknet.prj.application.ProjectService;
 import de.hauschel.arknet.prj.domain.Anchor;
 import de.hauschel.arknet.prj.domain.AnchorType;
@@ -23,7 +24,7 @@ import de.hauschel.arknet.prj.domain.Project;
 /**
  * The production branch of {@link StoreFieldLanguageLookup}, over a real store:
  * {@link StoreFieldLanguageLookup#ofProjectRegistration} has to read the registry graph of the
- * reserved system dataset, which {@link StoreReader#languageTagsByField} picks from the dataset id.
+ * reserved system dataset, which the store adapter of the registry names.
  * Every adapter test stubs the lookup, so if it read the wrong graph, {@code project_update} would
  * lose its stale-translation hint without any other test noticing.
  *
@@ -49,7 +50,8 @@ class StoreFieldLanguageLookupTest {
             Project project = projects.register(LABEL, new Anchor(storageDir.resolve("checkout").toString(),
                     AnchorType.PATH), "Ein Projekt", "de", "de", null);
             projects.update(project.id(), "A project", "en", null, null);
-            StoreFieldLanguageLookup lookup = new StoreFieldLanguageLookup(context.getBean(StoreReader.class));
+            StoreFieldLanguageLookup lookup = new StoreFieldLanguageLookup(context.getBean(StoreReader.class),
+                    KognioRdfProjectRepositoryFactory.registryGraph());
 
             // when
             Map<String, Set<String>> byField = lookup.ofProjectRegistration(LABEL);

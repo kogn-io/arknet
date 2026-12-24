@@ -15,7 +15,7 @@ import de.hauschel.arknet.persistence.RdfNode;
 import de.hauschel.arknet.persistence.StoreResource;
 import de.hauschel.arknet.persistence.StoreSnapshot;
 import de.hauschel.arknet.persistence.Triple;
-import de.hauschel.arknet.persistence.ArknetVocabulary;
+import de.hauschel.arknet.modelanalysis.ArknetVocabulary;
 import de.hauschel.arknet.modelanalysis.ArkreqVocabulary;
 
 /**

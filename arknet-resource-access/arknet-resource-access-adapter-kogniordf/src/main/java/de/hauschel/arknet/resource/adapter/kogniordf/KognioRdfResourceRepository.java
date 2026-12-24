@@ -4,8 +4,11 @@
 package de.hauschel.arknet.resource.adapter.kogniordf;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.OptionalInt;
 import java.util.function.Consumer;
+import java.util.function.IntFunction;
 import java.util.stream.Stream;
 
 import io.kogn.rdf.dataset.DatasetTx;
@@ -26,6 +29,7 @@ import de.hauschel.arknet.persistence.ChildFragments;
 import de.hauschel.arknet.persistence.VersionedWriteFunnel;
 import de.hauschel.arknet.persistence.WriteConstraintViolationException;
 import de.hauschel.arknet.resource.application.port.out.Authorship;
+import de.hauschel.arknet.resource.application.port.out.ChildNames;
 import de.hauschel.arknet.resource.application.port.out.ResourceBatch;
 import de.hauschel.arknet.resource.application.port.out.ResourceRepository;
 import de.hauschel.arknet.resource.domain.SubmitConflictException;
@@ -99,8 +103,8 @@ final class KognioRdfResourceRepository implements ResourceRepository {
         }
 
         @Override
-        public ChildFragments childFragments(final IRI parent, final ReadableGraph current) {
-            return funnel.childFragments(parent, current);
+        public ChildNames childNames(final IRI parent, final ReadableGraph current) {
+            return new FragmentNames(funnel.childFragments(parent, current));
         }
 
         @Override
@@ -137,6 +141,26 @@ final class KognioRdfResourceRepository implements ResourceRepository {
                     .map(Triple::getObject)
                     .filter(Literal.class::isInstance)
                     .map(object -> ((Literal) object).getLexicalForm());
+        }
+    }
+
+    /** The persistence support's fragment names behind the port. */
+    private record FragmentNames(ChildFragments fragments) implements ChildNames {
+
+        @Override
+        public Map<Integer, IRI> storedByPosition(final IRI edge, final IRI positionProperty) {
+            return fragments.storedByPosition(edge, positionProperty);
+        }
+
+        @Override
+        public Map<Integer, IRI> carried(final IRI edge, final IRI positionProperty,
+                final IntFunction<OptionalInt> newPosition) {
+            return fragments.carried(edge, positionProperty, newPosition);
+        }
+
+        @Override
+        public Map<Integer, IRI> name(final String kind, final int count, final Map<Integer, IRI> kept) {
+            return fragments.name(kind, count, kept);
         }
     }
 }

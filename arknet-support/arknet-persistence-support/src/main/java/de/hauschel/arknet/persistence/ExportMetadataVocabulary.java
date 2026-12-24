@@ -8,9 +8,8 @@ package de.hauschel.arknet.persistence;
  * backup dump so a reader can tell which server, and which ontology modules, produced it
  * (issue #194).
  *
- * <p><strong>Output only, never persisted.</strong> Unlike every other vocabulary class in this
- * module, nothing here is ever written into a dataset. {@link #EXPORT_METADATA_GRAPH} exists only
- * in the serialised {@code .trig} text, appended once per exported project after the dataset's own
+ * <p><strong>Output only, never persisted.</strong> Nothing here is ever written into a dataset.
+ * {@link #EXPORT_METADATA_GRAPH} exists only in the serialised {@code .trig} text, appended once per exported project after the dataset's own
  * graphs. Keeping it a named graph of its own is the point: a reader can drop it wholesale and be
  * left with exactly the dataset, and no model or provenance graph gains a triple it did not have
  * in the store.</p>
@@ -19,9 +18,8 @@ package de.hauschel.arknet.persistence;
  * statements are plain PROV-O ({@code prov:Activity}, {@code prov:SoftwareAgent},
  * {@code prov:endedAtTime}, {@code prov:wasAssociatedWith}, {@code prov:used}), {@code owl}
  * ({@code owl:Ontology}, {@code owl:versionInfo} - the very property the shipped
- * {@code arknet-*.ttl} modules already carry) and {@code dcterms:created}. That is the same
- * reuse-before-declare rule {@link ArkprjVocabulary}'s {@code DESCRIPTION} follows, and it means
- * this class needs no matching {@code .ttl} of its own - there is no arknet term here to
+ * {@code arknet-*.ttl} modules already carry) and {@code dcterms:created}. Reusing
+ * them means this class needs no matching {@code .ttl} of its own - there is no arknet term here to
  * document.</p>
  *
  * <p>The PROV terms are spelled out here: an export envelope never enters a dataset, so it shares
@@ -35,8 +33,8 @@ public final class ExportMetadataVocabulary {
 
     /**
      * The named graph the export envelope lives in, following the same
-     * {@code https://w3id.org/arknet/model/...} shape as {@link ContentGraph#GRAPH_IRI} and
-     * {@link ArkprjVocabulary#IDENTITY_GRAPH}, even though - unlike those two - it is never stored.
+     * {@code https://w3id.org/arknet/model/...} shape as {@link ContentGraph#GRAPH_IRI},
+     * even though - unlike that one - it is never stored.
      */
     public static final String EXPORT_METADATA_GRAPH = "https://w3id.org/arknet/model/export-metadata";
 

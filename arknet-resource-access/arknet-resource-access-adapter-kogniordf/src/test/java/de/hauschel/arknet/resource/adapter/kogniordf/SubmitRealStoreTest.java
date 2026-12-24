@@ -3,7 +3,7 @@
 
 package de.hauschel.arknet.resource.adapter.kogniordf;
 
-import de.hauschel.arknet.persistence.ArknetVocabulary;
+import de.hauschel.arknet.modelanalysis.ArknetVocabulary;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;

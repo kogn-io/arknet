@@ -15,8 +15,7 @@ import io.kogn.rdf.terms.RDFTerm;
 import io.kogn.rdf.terms.ReadableGraph;
 import io.kogn.rdf.terms.SimpleRdf;
 
-import de.hauschel.arknet.persistence.ChildFragments;
-import de.hauschel.arknet.persistence.ChildIdSource;
+import de.hauschel.arknet.resource.application.port.out.ChildNames;
 import de.hauschel.arknet.resource.application.port.out.ResourceBatch;
 
 /**
@@ -69,8 +68,8 @@ final class FakeBatch implements ResourceBatch {
     }
 
     @Override
-    public ChildFragments childFragments(final IRI parent, final ReadableGraph current) {
-        return ChildFragments.of(parent, current, ChildIdSource.random());
+    public ChildNames childNames(final IRI parent, final ReadableGraph current) {
+        return new FakeChildNames(parent, current);
     }
 
     @Override

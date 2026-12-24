@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Fred Hauschel
 
-package de.hauschel.arknet.persistence;
+package de.hauschel.arknet.modelanalysis;
 
 /**
  * The absolute IRIs of the {@code arknet:} core vocabulary ({@code arknet-core.ttl}) that more than

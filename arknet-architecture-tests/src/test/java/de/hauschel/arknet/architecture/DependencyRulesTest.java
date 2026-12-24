@@ -516,10 +516,9 @@ class DependencyRulesTest {
      * Rule 19 -- generic resource access takes no context knowledge from the persistence support.
      *
      * <p>{@code arknet-persistence-support} serves the model analysis too and carries a heuristic the
-     * component must not borrow: {@code StoreResource#label} reads fixed label predicates, among them
-     * {@code arknet:name}, which the persistence support may name and generic resource access may
-     * not. ({@code Prefixes} binds only the generic namespaces; the domain prefixes are registered by
-     * the application.) {@code CoreNamesNoModelNamespaceTest} scans the class files of the
+     * component must not borrow: {@code StoreResource#label} reads the label predicates the
+     * application registered, among them {@code arknet:name}. ({@code Prefixes} binds only the generic
+     * namespaces; the domain prefixes are registered by the application.) {@code CoreNamesNoModelNamespaceTest} scans the class files of the
      * component's own modules for a namespace and cannot see such a call. Label, status and handles
      * come from the shapes' rule data and the prefixes of the shipped files instead.</p>
      */
@@ -529,8 +528,8 @@ class DependencyRulesTest {
                     .that().resideInAPackage("de.hauschel.arknet.resource..")
                     .should().callMethod(STORE_RESOURCE, "label", "de.hauschel.arknet.kernel.DisplayLocale")
                     .because("generic resource access reads label, status and handles from the shapes and "
-                            + "the shipped prefixes, not from the persistence support's fixed label "
-                            + "predicates (ADR-69)");
+                            + "the shipped prefixes, not from the label predicates registered "
+                            + "for the persistence support (ADR-69)");
 
     /**
      * Rule 20 -- the core of the store report stays free of Spring, the tool adapter support and

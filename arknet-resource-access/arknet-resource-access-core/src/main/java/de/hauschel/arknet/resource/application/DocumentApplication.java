@@ -38,8 +38,8 @@ import io.kogn.rdf.terms.vocab.VocabRdf;
 import io.kogn.rdf.terms.vocab.VocabXsd;
 
 import de.hauschel.arknet.kernel.ResourceIdFactory;
-import de.hauschel.arknet.persistence.ChildFragments;
 import de.hauschel.arknet.resource.application.port.in.SubmittedChange;
+import de.hauschel.arknet.resource.application.port.out.ChildNames;
 import de.hauschel.arknet.resource.application.port.out.ResourceBatch;
 import de.hauschel.arknet.resource.domain.ArkresVocabulary;
 import de.hauschel.arknet.resource.domain.ResourceSchema;
@@ -266,7 +266,7 @@ final class DocumentApplication {
             codes.put(subject, code);
             slice.add(subject, IDENTIFIER, RDF_FACTORY.createLiteral(code));
         });
-        ChildFragments fragments = batch.childFragments(subject, RDF_FACTORY.createGraph());
+        ChildNames fragments = batch.childNames(subject, RDF_FACTORY.createGraph());
         children.forEach((property, nodes) -> {
             OwnedField field = schema.ownedField(property).orElseThrow();
             List<BlankNode> ordered = byRequestedPosition(field, nodes, subject, true);
@@ -300,7 +300,7 @@ final class DocumentApplication {
         Set<IRI> touched = new HashSet<>(removedChildren.keySet());
         touched.addAll(addedChildren.keySet());
         if (!touched.isEmpty()) {
-            ChildFragments fragments = batch.childFragments(subject, copy(slice));
+            ChildNames fragments = batch.childNames(subject, copy(slice));
             touched.forEach(property -> reorder(subject, slice, schema.ownedField(property).orElseThrow(), fragments,
                     removedChildren.getOrDefault(property, Set.of()), addedChildren.getOrDefault(property, List.of())));
         }
@@ -376,7 +376,7 @@ final class DocumentApplication {
                     + " carries every set and clear of a child");
             return;
         }
-        IRI child = batch.childFragments(subject, copy(slice))
+        IRI child = batch.childNames(subject, copy(slice))
                 .storedByPosition(field.property(), field.orderedBy()).get(updateIn.position());
         if (child == null) {
             problems.add(subject.getIRIString() + " holds no child at position " + updateIn.position() + " of "
@@ -464,7 +464,7 @@ final class DocumentApplication {
         removeValues(slice, subject, removeFrom.field(), value::equals);
     }
 
-    private void reorder(final IRI subject, final Graph slice, final OwnedField field, final ChildFragments fragments,
+    private void reorder(final IRI subject, final Graph slice, final OwnedField field, final ChildNames fragments,
             final Set<Integer> removed, final List<BlankNode> added) {
         Map<Integer, IRI> stored = new TreeMap<>(fragments.storedByPosition(field.property(), field.orderedBy()));
         removed.stream().filter(position -> !stored.containsKey(position)).forEach(position -> problems.add(

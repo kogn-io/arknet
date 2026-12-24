@@ -5,6 +5,7 @@ package de.hauschel.arknet.resource.adapter.kogniordf;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -22,6 +23,8 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
+
+import de.hauschel.arknet.resource.adapter.kogniordf.KognioRdfResourceRepositoryFactory.IndexEntry;
 
 /**
  * The factory finds the shape and ontology files through the index every ontology module ships;
@@ -45,16 +48,31 @@ class KognioRdfResourceRepositoryFactoryTest {
     }
 
     /**
-     * The opt-out list names files that are still shipped: a renamed or moved system file would
-     * otherwise drop out of the list unnoticed and enter the one gate under its new name.
+     * The files their modules mark as outside generic access: the project registry lives in the system
+     * dataset, which generic access never writes, and no gate reasons over the provenance vocabulary.
      */
     @Test
-    void everyFileLeftOutOfGenericAccessIsStillIndexed() {
-        Set<String> indexed = KognioRdfResourceRepositoryFactory.indexedFiles();
-        KognioRdfResourceRepositoryFactory.OUTSIDE_GENERIC_ACCESS.forEach(name -> assertTrue(indexed.contains(name),
-                name + " is left out of generic access by name, but no ontology index lists it any more"));
-        assertTrue(indexed.contains(KognioRdfResourceRepositoryFactory.RESOURCE_ONTOLOGY),
+    void theMarkedFilesAreLeftOutOfGenericAccess() {
+        assertEquals(Set.of("/arknet-project.ttl", "/arknet-provenance.ttl", "/project-shapes.ttl"), leftOut());
+    }
+
+    @Test
+    void theOntologyTheFactoryNamesIsStillIndexed() {
+        assertTrue(KognioRdfResourceRepositoryFactory.indexedFiles()
+                .contains(new IndexEntry(KognioRdfResourceRepositoryFactory.RESOURCE_ONTOLOGY, false)),
                 KognioRdfResourceRepositoryFactory.RESOURCE_ONTOLOGY + " is named by the factory, but no index lists it");
+    }
+
+    @Test
+    void anUnknownMarkInAnIndexIsRefused() {
+        assertThrows(IllegalStateException.class, () -> IndexEntry.parse("/a-shapes.ttl outside-generic-acces"));
+    }
+
+    private static Set<String> leftOut() {
+        return KognioRdfResourceRepositoryFactory.indexedFiles().stream()
+                .filter(IndexEntry::outsideGenericAccess)
+                .map(IndexEntry::name)
+                .collect(Collectors.toSet());
     }
 
     /**
@@ -67,9 +85,9 @@ class KognioRdfResourceRepositoryFactoryTest {
                 .getResources(KognioRdfResourceRepositoryFactory.ONTOLOGY_INDEX))) {
             names.addAll(rootTurtleFiles(index));
         }
+        names.removeAll(leftOut());
         return names.stream()
                 .filter(kind)
-                .filter(name -> !KognioRdfResourceRepositoryFactory.OUTSIDE_GENERIC_ACCESS.contains(name))
                 .collect(Collectors.toCollection(TreeSet::new));
     }
 

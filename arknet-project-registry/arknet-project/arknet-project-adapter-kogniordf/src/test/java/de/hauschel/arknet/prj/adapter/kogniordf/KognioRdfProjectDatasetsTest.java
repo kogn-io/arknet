@@ -12,6 +12,8 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -33,7 +35,6 @@ import io.kogn.rdf.terms.vocab.VocabRdf;
 import io.kogn.rdf.versioning.EntryDetails;
 
 import de.hauschel.arknet.kernel.ProjectId;
-import de.hauschel.arknet.persistence.ArkprjVocabulary;
 import de.hauschel.arknet.persistence.InfrastructureGraphs;
 import de.hauschel.arknet.prj.domain.DatasetInUseException;
 import de.hauschel.arknet.persistence.ContentGraph;
@@ -136,7 +137,9 @@ class KognioRdfProjectDatasetsTest {
     /** The count reads the content graph alone, so no graph of the infrastructure list contributes. */
     @Test
     void noInfrastructureGraphContributesToTheModelCount() {
-        for (final String graph : InfrastructureGraphs.IRIS) {
+        final List<String> graphs = new ArrayList<>(InfrastructureGraphs.IRIS);
+        graphs.addAll(KognioRdfProjectRepositoryFactory.infrastructureGraphs());
+        for (final String graph : graphs) {
             insert(graph, "<urn:infra:" + graph.hashCode() + "> a <" + ARKREQ + "FunctionalRequirement> .");
         }
 

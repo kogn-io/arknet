@@ -30,6 +30,7 @@ import io.kogn.rdf.rdf4j.dataset.hosting.DatasetLifecycleRdf4j;
 /** The guard refuses a dataset whose schema state is not the daemon's, in both directions. */
 class SchemaStateRefusingDatasetLifecycleTest {
 
+    private static final String FOREIGN_GRAPH = "https://example.org/graph/foreign";
     private static final DatasetId PROJECT = new DatasetId("project-a");
     private static final String RETIRED = "0001-removed-heal";
     private static final String RENAME = "0002-rename";
@@ -47,7 +48,7 @@ class SchemaStateRefusingDatasetLifecycleTest {
     @BeforeEach
     void setUp() {
         store = new DatasetLifecycleRdf4j(DatasetStoreConfig.persistentDefault(), storageRoot);
-        guard = new SchemaStateRefusingDatasetLifecycle(store, STEPS, "9.9.9", CLOCK);
+        guard = new SchemaStateRefusingDatasetLifecycle(store, STEPS, "9.9.9", Set.of(FOREIGN_GRAPH), CLOCK);
     }
 
     @AfterEach
@@ -112,10 +113,31 @@ class SchemaStateRefusingDatasetLifecycleTest {
         assertEquals(Set.of(RETIRED, RENAME), applied());
     }
 
+    @Test
+    void aDatasetHoldingOnlyAForeignInfrastructureGraphHoldsNoData() {
+        insert(FOREIGN_GRAPH);
+
+        assertDoesNotThrow(() -> guard.acquire(PROJECT).close());
+
+        assertEquals(Set.of(RETIRED, RENAME), applied());
+    }
+
+    @Test
+    void aGraphNotNamedAsInfrastructureCountsAsData() {
+        insert("https://example.org/graph/forgotten");
+
+        assertThrows(SchemaStateException.class, () -> guard.acquire(PROJECT));
+        assertEquals(Set.of(), applied());
+    }
+
     private void withData() {
+        insert(ContentGraph.GRAPH_IRI);
+    }
+
+    private void insert(String graph) {
         try (DatasetHandle handle = store.acquire(PROJECT)) {
             handle.transactor().inTransaction(tx -> {
-                tx.update("INSERT DATA { GRAPH <" + ContentGraph.GRAPH_IRI + "> { <urn:s> <urn:p> \"o\" } }");
+                tx.update("INSERT DATA { GRAPH <" + graph + "> { <urn:s> <urn:p> \"o\" } }");
                 return null;
             });
         }

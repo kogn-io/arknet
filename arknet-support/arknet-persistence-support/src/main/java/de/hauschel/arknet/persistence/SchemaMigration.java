@@ -101,6 +101,8 @@ public final class SchemaMigration {
     private final VersionedWriteFunnel funnel;
     private final ShaclWriteGate gate;
     private final MigrationBackup backup;
+    private final DefaultLanguageLookup defaultLanguages;
+    private final Set<String> foreignInfrastructureGraphs;
     private final Clock clock;
 
     /**
@@ -109,14 +111,21 @@ public final class SchemaMigration {
      *                 content graph, its own gate is not used
      * @param gate     the gate over every current shape a changed resource is checked against
      * @param backup the backup taken of a dataset before its first step runs, the only one
+     * @param defaultLanguages tells the steps the default language of the project a dataset belongs to
+     * @param foreignInfrastructureGraphs the absolute IRIs of the graphs other components keep in a
+     *                 project dataset that are no model, see {@link #holdsData}
      * @param clock  the clock the recorded steps are stamped from
      */
     public SchemaMigration(SchemaMigrationSteps steps, VersionedWriteFunnel funnel, ShaclWriteGate gate,
-            MigrationBackup backup, Clock clock) {
+            MigrationBackup backup, DefaultLanguageLookup defaultLanguages, Set<String> foreignInfrastructureGraphs,
+            Clock clock) {
         this.steps = Objects.requireNonNull(steps, "steps");
         this.funnel = Objects.requireNonNull(funnel, "funnel");
         this.gate = Objects.requireNonNull(gate, "gate");
         this.backup = Objects.requireNonNull(backup, "backup");
+        this.defaultLanguages = Objects.requireNonNull(defaultLanguages, "defaultLanguages");
+        this.foreignInfrastructureGraphs = Set.copyOf(
+                Objects.requireNonNull(foreignInfrastructureGraphs, "foreignInfrastructureGraphs"));
         this.clock = Objects.requireNonNull(clock, "clock");
     }
 
@@ -182,7 +191,7 @@ public final class SchemaMigration {
                 return new Plan.Done(SchemaMigrationReport.of(id.value(), SchemaMigrationReport.Outcome.NOT_NEEDED,
                         null));
             }
-            boolean holdsData = holdsData(query);
+            boolean holdsData = holdsData(query, foreignInfrastructureGraphs);
             Set<String> retiredMissing = steps.missingRetired(applied);
             if (holdsData && !retiredMissing.isEmpty()) {
                 return new Plan.Done(SchemaMigrationReport.of(id.value(),
@@ -215,7 +224,7 @@ public final class SchemaMigration {
     private SchemaMigrationReport run(DatasetLifecycle lifecycle, DatasetId id, List<SchemaMigrationStep> due) {
         Optional<String> defaultLanguage;
         try {
-            defaultLanguage = defaultLanguage(lifecycle, id);
+            defaultLanguage = defaultLanguages.defaultLanguage(lifecycle, id);
         } catch (RuntimeException e) {
             return SchemaMigrationReport.of(id.value(), SchemaMigrationReport.Outcome.FAILED,
                     "not migrated, the project's default language could not be read: " + describe(e));
@@ -324,13 +333,16 @@ public final class SchemaMigration {
 
     /**
      * Whether a dataset holds data: a triple in any graph that is neither one of the
-     * {@link InfrastructureGraphs} nor the schema state.
+     * {@link InfrastructureGraphs} nor one of the given ones.
      *
      * @param query the dataset's query port
+     * @param foreignInfrastructureGraphs the absolute IRIs of the graphs other components keep in the
+     *              dataset that are no model
      * @return {@code false} for a dataset only ever set up, never written
      */
-    public static boolean holdsData(SparqlQuery query) {
-        String excluded = InfrastructureGraphs.IRIS.stream().map(graph -> "<" + graph + ">")
+    public static boolean holdsData(SparqlQuery query, Set<String> foreignInfrastructureGraphs) {
+        String excluded = Stream.concat(InfrastructureGraphs.IRIS.stream(), foreignInfrastructureGraphs.stream())
+                .map(SparqlTerms::iriRef)
                 .collect(Collectors.joining(", "));
         return query.ask("ASK { GRAPH ?g { ?s ?p ?o } FILTER(?g NOT IN (" + excluded + ")) }");
     }
@@ -420,40 +432,6 @@ public final class SchemaMigration {
         report.violations().forEach(line -> LOG.warn("schema migration: dataset '{}': carried over past the gate: {}",
                 report.dataset(), line));
         report.notes().forEach(line -> LOG.info("schema migration: dataset '{}': {}", report.dataset(), line));
-    }
-
-    /**
-     * The project's default language as the project registry records it. The registry in the system
-     * dataset is the only place it is kept: the self-description in the project's own dataset names the
-     * project but never carries its languages. The project is found by the subject of that
-     * self-description; a dataset without one, or a storage root without a system dataset, has none.
-     */
-    private static Optional<String> defaultLanguage(DatasetLifecycle lifecycle, DatasetId id) {
-        List<String> projects;
-        try (DatasetHandle handle = lifecycle.acquire(id)) {
-            projects = handle.sparqlQuery()
-                    .select("SELECT ?project WHERE { GRAPH <" + ArkprjVocabulary.IDENTITY_GRAPH + "> { ?project a <"
-                            + ArkprjVocabulary.PROJECT_TYPE + "> } }")
-                    .map(row -> row.getValue("project").orElseThrow())
-                    .filter(IRI.class::isInstance)
-                    .map(project -> ((IRI) project).getIRIString())
-                    .toList();
-        }
-        if (projects.isEmpty() || !lifecycle.list().contains(SYSTEM_DATASET)) {
-            return Optional.empty();
-        }
-        String values = projects.stream().map(SparqlTerms::iriRef).collect(Collectors.joining(" "));
-        try (DatasetHandle registry = lifecycle.acquire(SYSTEM_DATASET)) {
-            return registry.sparqlQuery()
-                    .select("SELECT ?language WHERE { VALUES ?project { " + values + " } GRAPH <"
-                            + ArkprjVocabulary.REGISTRY_GRAPH + "> { ?project <" + ArkprjVocabulary.DEFAULT_LANGUAGE
-                            + "> ?language } }")
-                    .map(row -> row.getValue("language").orElseThrow())
-                    .filter(Literal.class::isInstance)
-                    .map(language -> ((Literal) language).getLexicalForm())
-                    .sorted()
-                    .findFirst();
-        }
     }
 
     /** What {@link #plan} decided for one dataset. */

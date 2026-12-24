@@ -18,7 +18,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import java.util.TreeSet;
+import java.util.TreeMap;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 
@@ -73,8 +73,8 @@ import de.hauschel.arknet.resource.domain.ResourceSchema;
  * no module of a bounded context at build time (ADR-69, consequence 8); the composition root puts
  * their ontology modules on the classpath, and a shapes file a context adds takes part without a
  * line here. A file whose name ends in {@value #SHAPES_SUFFIX} is a shapes file, every other one an
- * ontology. {@link #OUTSIDE_GENERIC_ACCESS} names the shipped files generic access leaves out by
- * file name - a file name is no class or property of a bounded context.</p>
+ * ontology. A file its module marks {@value #OUTSIDE_GENERIC_ACCESS} in the index is left out: the
+ * module that ships it knows whether it is model, this component does not.</p>
  */
 public final class KognioRdfResourceRepositoryFactory {
 
@@ -88,11 +88,10 @@ public final class KognioRdfResourceRepositoryFactory {
     static final String RESOURCE_ONTOLOGY = "/arknet-resource.ttl";
 
     /**
-     * Shipped and indexed, but outside generic access: the project registry lives in the system
-     * dataset, which generic access never writes, and no gate reasons over the provenance vocabulary.
+     * The mark behind a file name in an index: shipped and indexed, but outside generic access -
+     * neither its shapes nor its axioms take part in the one gate, and no prefix is read off it.
      */
-    static final Set<String> OUTSIDE_GENERIC_ACCESS = Set.of("/project-shapes.ttl", "/arknet-project.ttl",
-            "/arknet-provenance.ttl");
+    static final String OUTSIDE_GENERIC_ACCESS = "outside-generic-access";
 
     /**
      * Recognises a {@link DatasetLifecycle#acquire} failure caused by a second instance already
@@ -271,19 +270,20 @@ public final class KognioRdfResourceRepositoryFactory {
      */
     static List<String> indexed(final Predicate<String> kind) {
         return indexedFiles().stream()
+                .filter(entry -> !entry.outsideGenericAccess())
+                .map(IndexEntry::name)
                 .filter(kind)
-                .filter(name -> !OUTSIDE_GENERIC_ACCESS.contains(name))
                 .toList();
     }
 
     /**
-     * Every file name any {@value #ONTOLOGY_INDEX} on the classpath lists; blank lines and lines
-     * starting with {@code #} are no file.
+     * Every file any {@value #ONTOLOGY_INDEX} on the classpath lists; blank lines and lines starting
+     * with {@code #} are no file.
      *
-     * @return absolute classpath names, sorted
+     * @return the entries, sorted by name
      */
-    static Set<String> indexedFiles() {
-        Set<String> names = new TreeSet<>();
+    static List<IndexEntry> indexedFiles() {
+        Map<String, IndexEntry> entries = new TreeMap<>();
         try {
             for (URL index : Collections.list(
                     KognioRdfResourceRepositoryFactory.class.getClassLoader().getResources(ONTOLOGY_INDEX))) {
@@ -292,13 +292,41 @@ public final class KognioRdfResourceRepositoryFactory {
                     reader.lines()
                             .map(String::strip)
                             .filter(line -> !line.isEmpty() && !line.startsWith("#"))
-                            .forEach(names::add);
+                            .map(IndexEntry::parse)
+                            .forEach(entry -> entries.put(entry.name(), entry));
                 }
             }
         } catch (IOException e) {
             throw new UncheckedIOException("failed to read " + ONTOLOGY_INDEX, e);
         }
-        return names;
+        return List.copyOf(entries.values());
+    }
+
+    /**
+     * One file line of an index: the absolute classpath name, optionally followed by
+     * {@value #OUTSIDE_GENERIC_ACCESS}.
+     *
+     * @param name                 the absolute classpath name
+     * @param outsideGenericAccess whether the module keeps the file out of generic access
+     */
+    record IndexEntry(String name, boolean outsideGenericAccess) {
+
+        /**
+         * @param line a stripped, non-empty line that is no comment
+         * @return the entry
+         * @throws IllegalStateException if anything but the known mark follows the name - a mistyped
+         *                               mark would otherwise put the file into the one gate
+         */
+        static IndexEntry parse(final String line) {
+            String[] parts = line.split("\\s+", 2);
+            if (parts.length == 1) {
+                return new IndexEntry(line, false);
+            }
+            if (!OUTSIDE_GENERIC_ACCESS.equals(parts[1])) {
+                throw new IllegalStateException("unknown mark in " + ONTOLOGY_INDEX + ": " + line);
+            }
+            return new IndexEntry(parts[0], true);
+        }
     }
 
     /**

@@ -2,8 +2,8 @@
 
 MCP-Server (Streamable HTTP, Spring AI 2.1 `spring-ai-starter-mcp-server-webmvc`) und Composition Root (Spring Boot).
 ADR-70 laesst dem Composition Root nur die Verdrahtung der Komponenten, keine Anwendungslogik; Klassendetails stehen im Javadoc.
-Die Verdrahtung liegt in drei Teilen: `arknet-resource-store-starter` (Auto-Configuration `ResourceStoreAutoConfiguration`) bringt generischen Ressourcenzugriff und Projekt-Registry mit, `ModelAnalysisConfiguration` verdrahtet die Modellanalyse, `ArknetMcpConfiguration` die Daemon-Belange (Speicher-Sperre, Startup-Migration, Version, Domaenen-Praefixe aus `DomainPrefixes`); den HTTP-Transport setzt `AnchorHttpTransportConfiguration`.
-`ArknetMcpConfiguration` ersetzt die Defaults des Starters fuer `DatasetLifecycle`, `Prefixes` und `ExportMetadata`; der Starter tritt per `@ConditionalOnMissingBean` zurueck.
+Die Verdrahtung liegt in drei Teilen: `arknet-resource-store-starter` (Auto-Configuration `ResourceStoreAutoConfiguration`) bringt generischen Ressourcenzugriff und Projekt-Registry mit, `ModelAnalysisConfiguration` verdrahtet die Modellanalyse, `ArknetMcpConfiguration` die Daemon-Belange (Speicher-Sperre, Startup-Migration, Version, Domaenen-Praefixe aus `DomainPrefixes`, Label-Praedikat aus `DomainLabelPredicates`); den HTTP-Transport setzt `AnchorHttpTransportConfiguration`.
+`ArknetMcpConfiguration` ersetzt die Defaults des Starters fuer `DatasetLifecycle`, `Prefixes`, `LabelPredicates` und `ExportMetadata`; der Starter tritt per `@ConditionalOnMissingBean` zurueck.
 Von den vier Modellkontexten zieht das Modul nur die Ontologie-Module, deren Ressourcentypen der generische Zugriff zur Laufzeit liest.
 
 ## Was hier verdrahtet wird
@@ -35,6 +35,8 @@ Reihenfolge beim Start, zusammengesteckt in `mcp/dataset/StoreStartup`:
 1. `DaemonStorageLock`: exklusive Dateisperre ueber dem ganzen Storage-Root, per `@DependsOn` vor dem `datasetLifecycle`-Bean -- ein zweiter Daemon scheitert schon beim Start, bevor Migration oder Sicherung einen Ordner beruehren.
 2. `SchemaMigration` aus arknet-persistence-support ueber den ungeschuetzten Lifecycle: die Schritte aller Module auf dem Classpath (je Modul ein `META-INF/arknet/migration.index`), jedes Dataset vor seinem ersten faelligen Schritt genau einmal gesichert; scheitert die Sicherung, bleibt es unmigriert.
 3. Ganz aussen `SchemaStateRefusingDatasetLifecycle`: ein Dataset, dessen vermerkte Schritte nicht die dieses Daemons sind, wird beim ersten `acquire` abgewiesen, in beide Richtungen.
+
+Standardsprache, Projektname und den Graphen der Selbstbeschreibung bekommen Migration, Sicherung und Waechter aus `KognioRdfProjectRepositoryFactory`; `StoreStartup` reicht sie nur durch.
 
 Sperre und Lifecycle lesen den Storage-Root aus derselben Konstante `ArknetMcpConfiguration.STORAGE_DIR`.
 Migration, Sicherung und Waechter selbst: `arknet-support/arknet-persistence-support/CLAUDE.md`.

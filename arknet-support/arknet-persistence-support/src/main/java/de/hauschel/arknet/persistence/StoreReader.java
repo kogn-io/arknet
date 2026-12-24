@@ -51,8 +51,8 @@ import de.hauschel.arknet.kernel.ProjectId;
  * lives in its one content graph, the draft view of the library versioning (ADR-61, ADR-63);
  * {@link #readSnapshot}, {@link #findByIdentifier}, {@link #literalContaining} and {@link #draft}
  * read it and nothing else. Every other graph of the dataset is machinery, not model: the
- * published view and the history the library keeps, the retained codes of deleted resources and
- * the project's self-description (listed in {@link InfrastructureGraphs}). Naming the content
+ * published view and the history the library keeps, the retained codes of deleted resources
+ * (listed in {@link InfrastructureGraphs}) and whatever graph another component keeps there. Naming the content
  * graph in every model query is what keeps a published copy of a resource from showing up
  * twice.</p>
  *
@@ -60,20 +60,32 @@ import de.hauschel.arknet.kernel.ProjectId;
  * {@link #history}, {@link #publishState} and {@link #findDeleted} read the library's history of
  * one resource - the publish entries, tombstones and the versions they name, never a draft;
  * {@link #findDeletedByCode}, and {@link #findDeleted} and {@link #publishState} for a deletion
- * before versioning, read the retained codes; and {@link #languageTagsByField} reads the registry graph of the reserved system
- * dataset when it is asked about a registry record.</p>
+ * before versioning, read the retained codes; and {@link #languageTagsByField} reads the graph its caller names.</p>
  */
 public final class StoreReader {
 
     private final DatasetLifecycle lifecycle;
+    private final LabelPredicates labelPredicates;
     private final ResourceVersioning versioning =
             new ResourceVersioningNamedGraphs(new SimpleRdf().createIRI(ContentGraph.GRAPH_IRI));
 
     /**
+     * A reader whose snapshots label resources by the {@linkplain LabelPredicates#generic() generic}
+     * predicates only.
+     *
      * @param lifecycle the shared kognio-rdf dataset lifecycle (must not be {@code null})
      */
     public StoreReader(DatasetLifecycle lifecycle) {
+        this(lifecycle, LabelPredicates.generic());
+    }
+
+    /**
+     * @param lifecycle       the shared kognio-rdf dataset lifecycle (must not be {@code null})
+     * @param labelPredicates the predicates the resources of a snapshot read their label from
+     */
+    public StoreReader(DatasetLifecycle lifecycle, LabelPredicates labelPredicates) {
         this.lifecycle = Objects.requireNonNull(lifecycle, "lifecycle");
+        this.labelPredicates = Objects.requireNonNull(labelPredicates, "labelPredicates");
     }
 
     /**
@@ -91,7 +103,7 @@ public final class StoreReader {
                     .filter(Optional::isPresent)
                     .map(Optional::get)
                     .toList();
-            return StoreSnapshot.of(triples);
+            return StoreSnapshot.of(triples, labelPredicates);
         }
     }
 
@@ -208,7 +220,7 @@ public final class StoreReader {
      * other read here: {@code project_update} needs the very same answer for a project's registry
      * record, which lives in the reserved system dataset - an id {@link ProjectId} refuses to hold
      * by construction. Rather than a second, near-identical query method, the one method takes the
-     * dataset directly and its callers name which one they mean.</p>
+     * dataset and the graph directly and its callers name which ones they mean.</p>
      *
      * <p><strong>One query, two hops.</strong> The second hop reaches the owned child resources
      * whose text is as multilingual as the parent's own fields - an acceptance criterion, a
@@ -220,24 +232,23 @@ public final class StoreReader {
      * not want; the extra keys are inert, because a caller asks only for the fields it wrote and
      * never writes a neighbour through this tool.</p>
      *
-     * <p><strong>One graph.</strong> A project dataset is read in its content graph, the
-     * reserved system dataset in its registry graph - a published copy of a resource can carry an
+     * <p><strong>One graph.</strong> For a model resource the caller names the {@link ContentGraph
+     * content graph} - a published copy of a resource can carry an
      * older set of languages than its draft, and the draft is what a write just changed.</p>
      *
      * @param dataset    the dataset holding the resource
+     * @param graph      the absolute IRI of the named graph holding it
      * @param identifier the resource's {@code dcterms:identifier} lexical value (e.g. {@code FR-1},
      *                   or a project label for a registry record)
      * @return field key (predicate local name, or owning-edge local name for a child's fields) to
      *         the language tags found for it; empty for an identifier nothing carries
      */
-    public Map<String, Set<String>> languageTagsByField(DatasetId dataset, String identifier) {
+    public Map<String, Set<String>> languageTagsByField(DatasetId dataset, String graph, String identifier) {
         Objects.requireNonNull(dataset, "dataset");
+        Objects.requireNonNull(graph, "graph");
         Objects.requireNonNull(identifier, "identifier");
         String literal = "\"" + SparqlTerms.escape(identifier) + "\"";
-        String graph = ProjectId.RESERVED_SYSTEM_DATASET.equals(dataset.value())
-                ? ArkprjVocabulary.REGISTRY_GRAPH
-                : ContentGraph.GRAPH_IRI;
-        String query = "SELECT DISTINCT ?p ?lang WHERE { GRAPH <" + graph + "> { "
+        String query = "SELECT DISTINCT ?p ?lang WHERE { GRAPH " + SparqlTerms.iriRef(graph) + " { "
                 + "?s <" + VocabDct.IDENTIFIER.getIRIString() + "> " + literal + " . "
                 + "{ ?s ?p ?o . BIND(lang(?o) AS ?lang) FILTER(BOUND(?lang) && ?lang != \"\") } "
                 + "UNION "

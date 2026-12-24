@@ -23,7 +23,7 @@ import de.hauschel.arknet.analysis.domain.DecisionCorpus;
 import de.hauschel.arknet.analysis.domain.SkippedDecision;
 import de.hauschel.arknet.kernel.DisplayLocale;
 import de.hauschel.arknet.kernel.ProjectId;
-import de.hauschel.arknet.persistence.StoreReader;
+import de.hauschel.arknet.mcp.StoreReaders;
 import de.hauschel.arknet.resource.adapter.kogniordf.KognioRdfResourceRepositoryFactory;
 
 /**
@@ -172,7 +172,7 @@ class KognioRdfDecisionRecordsSkipReasonTest {
             });
         }
 
-        final DecisionCorpus corpus = new KognioRdfDecisionRecords(new StoreReader(lifecycle)).read(PROJECT, LOCALE);
+        final DecisionCorpus corpus = new KognioRdfDecisionRecords(StoreReaders.over(lifecycle)).read(PROJECT, LOCALE);
 
         final List<SkippedDecision> skipped = corpus.skipped().stream()
                 .filter(decision -> decision.code().equals("ADR-1"))

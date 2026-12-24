@@ -26,6 +26,7 @@ import de.hauschel.arknet.mcp.version.OntologyVersions;
 import de.hauschel.arknet.mcp.version.ServerVersion;
 import de.hauschel.arknet.mcp.version.ToolErrorVersionStamp;
 import de.hauschel.arknet.persistence.ExportMetadata;
+import de.hauschel.arknet.persistence.LabelPredicates;
 import de.hauschel.arknet.persistence.Prefixes;
 
 /**
@@ -116,6 +117,15 @@ public class ArknetMcpConfiguration {
     @Bean
     Prefixes prefixes() {
         return Prefixes.generic().with(DomainPrefixes.bindings());
+    }
+
+    /**
+     * The predicates every type-agnostic read takes a resource's label from: the generic ones, then
+     * {@code arknet:name}, by which decisions, bounded contexts, actors and roles are named.
+     */
+    @Bean
+    LabelPredicates labelPredicates() {
+        return LabelPredicates.generic().with(DomainLabelPredicates.iris());
     }
 
     // --- Version -----------------------------------------------------------------

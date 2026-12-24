@@ -18,7 +18,7 @@ import org.eclipse.rdf4j.model.Model;
 import org.eclipse.rdf4j.model.Value;
 import org.junit.jupiter.api.Test;
 
-import de.hauschel.arknet.persistence.ArknetVocabulary;
+import de.hauschel.arknet.modelanalysis.ArknetVocabulary;
 
 /**
  * Every constant of {@link ArknetVocabulary} names a term {@code arknet-core.ttl} declares, so a

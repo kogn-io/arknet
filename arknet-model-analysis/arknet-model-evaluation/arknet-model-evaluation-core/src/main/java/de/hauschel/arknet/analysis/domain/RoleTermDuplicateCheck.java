@@ -17,7 +17,7 @@ import de.hauschel.arknet.persistence.StoreResource;
 import de.hauschel.arknet.persistence.StoreSnapshot;
 import de.hauschel.arknet.persistence.Triple;
 import de.hauschel.arknet.modelanalysis.ArkactVocabulary;
-import de.hauschel.arknet.persistence.ArknetVocabulary;
+import de.hauschel.arknet.modelanalysis.ArknetVocabulary;
 
 /**
  * Finds a role ({@code arkact:Role}) and a glossary term ({@code skos:Concept}) that carry the

@@ -1,5 +1,6 @@
 # The live ontology and shapes files this module ships, one classpath name per line.
 # Read at runtime via ClassLoader.getResources; parked/ is never listed.
+# "outside-generic-access" behind a name keeps the file out of generic resource access.
 /arknet-core.ttl
-/arknet-provenance.ttl
+/arknet-provenance.ttl outside-generic-access
 /arknet-resource.ttl

@@ -8,8 +8,6 @@ import java.util.List;
 import io.kogn.rdf.terms.IRI;
 import io.kogn.rdf.terms.ReadableGraph;
 
-import de.hauschel.arknet.persistence.ChildFragments;
-
 /**
  * The writes of one {@link ResourceRepository#writeAll} call, bound to its transaction. Each subject
  * may be written once per batch. Every read joins the transaction.
@@ -50,7 +48,7 @@ public interface ResourceBatch {
      * @param current its current slice, empty for a create
      * @return the naming state
      */
-    ChildFragments childFragments(IRI parent, ReadableGraph current);
+    ChildNames childNames(IRI parent, ReadableGraph current);
 
     /**
      * The violations of one shape on one node: {@code shape} is checked as if it targeted

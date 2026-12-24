@@ -17,10 +17,10 @@ import org.junit.jupiter.api.Test;
 class PrefixesTest {
 
     private final Prefixes prefixes = Prefixes.generic().with(List.of(
-            new Prefixes.Prefix("req", Prefixes.MODEL_INSTANCE_BASE + "requirement/"),
+            new Prefixes.Prefix("req", "https://w3id.org/arknet/model/requirement/"),
             new Prefixes.Prefix("arkreq", "https://w3id.org/arknet/requirements#"),
             new Prefixes.Prefix("arkddd", "https://w3id.org/arknet/ddd#"),
-            new Prefixes.Prefix("arkprj", ArkprjVocabulary.NAMESPACE)));
+            new Prefixes.Prefix("arkprj", "https://w3id.org/arknet/project#")));
 
     @Test
     void genericBindsNoDomainPrefix() {
@@ -60,7 +60,7 @@ class PrefixesTest {
 
     @Test
     void shortensTheProjectVocabulary() {
-        assertThat(prefixes.toCurie(ArkprjVocabulary.PROJECT_TYPE)).isEqualTo("arkprj:Project");
+        assertThat(prefixes.toCurie("https://w3id.org/arknet/project#Project")).isEqualTo("arkprj:Project");
     }
 
     @Test

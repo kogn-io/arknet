@@ -17,10 +17,12 @@ import io.kogn.rdf.dataset.hosting.DatasetHandle;
 import io.kogn.rdf.dataset.hosting.DatasetId;
 import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
 
+import de.hauschel.arknet.kernel.DisplayLocale;
 import de.hauschel.arknet.kernel.ProjectId;
 import de.hauschel.arknet.mcpsupport.ProjectResolver;
 import de.hauschel.arknet.mcpsupport.UnresolvedProjectAnchorException;
-import de.hauschel.arknet.persistence.ArkprjVocabulary;
+import de.hauschel.arknet.persistence.StoreReader;
+import de.hauschel.arknet.prj.adapter.kogniordf.ArkprjVocabulary;
 import de.hauschel.arknet.resource.adapter.mcp.ResourceReadMcpTools;
 import de.hauschel.arknet.prj.adapter.mcp.ProjectMcpTools;
 import de.hauschel.arknet.prj.application.ProjectService;
@@ -151,6 +153,23 @@ class ArknetMcpConfigurationTest {
                             ArkprjVocabulary.REGISTRY_GRAPH))
                             .as("the registry must not be duplicated into the project's dataset")
                             .isZero();
+                });
+    }
+
+    /** Without the registered predicate an actor would lose its label in every type-agnostic read. */
+    @Test
+    void theStoreReadPathLabelsAResourceByItsArknetName() {
+        contextRunner
+                .withPropertyValues(
+                        "arknet.rdf.storage=" + storageDir)
+                .run(context -> {
+                    ProjectId project = new ProjectId("label-test");
+                    new SubmitSeed(context.getBean(DatasetLifecycle.class))
+                            .create(project, "a arkact:HumanActor ; arknet:name \"Fred\"@en");
+
+                    assertThat(context.getBean(StoreReader.class).readSnapshot(project).resources())
+                            .singleElement()
+                            .satisfies(actor -> assertThat(actor.label(DisplayLocale.DEFAULT)).contains("Fred"));
                 });
     }
 

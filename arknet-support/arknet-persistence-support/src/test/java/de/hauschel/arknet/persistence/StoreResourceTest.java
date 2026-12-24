@@ -9,11 +9,15 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import de.hauschel.arknet.kernel.DisplayLocale;
+
 /**
  * Unit tests for the generic per-subject view - focused on {@link StoreResource#types()},
  * whose ordering guarantee changed with issue #150.
  */
 class StoreResourceTest {
+
+    private static final LabelPredicates WITH_NAME = LabelPredicates.generic().with(List.of("urn:name"));
 
     private static final String ID = "https://w3id.org/arknet/id/";
     private static final String SKOS = "http://www.w3.org/2004/02/skos/core#";
@@ -58,5 +62,24 @@ class StoreResourceTest {
     private static Triple literal(final String subject, final String predicate, final String value) {
         return new Triple(subject, predicate,
                 new RdfNode.Literal(value, "http://www.w3.org/2001/XMLSchema#string", null));
+    }
+
+    @Test
+    void aPredicateOfAnApplicationIsReadOnlyWhenRegistered() {
+        final List<Triple> named = List.of(new Triple("urn:a", "urn:name", new RdfNode.Literal("Name", null, null)));
+
+        assertThat(new StoreResource("urn:a", named).label(DisplayLocale.DEFAULT)).isEmpty();
+        assertThat(new StoreResource("urn:a", named, WITH_NAME).label(DisplayLocale.DEFAULT)).contains("Name");
+    }
+
+    @Test
+    void aRegisteredPredicateRanksAfterTheGenericOnes() {
+        final List<Triple> both = List.of(new Triple("urn:a", "urn:name", new RdfNode.Literal("Name", null, null)),
+                new Triple("urn:a", "http://www.w3.org/2000/01/rdf-schema#label",
+                        new RdfNode.Literal("Label", null, null)));
+
+        final StoreSnapshot snapshot = StoreSnapshot.of(both, WITH_NAME);
+
+        assertThat(snapshot.resources().getFirst().label(DisplayLocale.DEFAULT)).contains("Label");
     }
 }

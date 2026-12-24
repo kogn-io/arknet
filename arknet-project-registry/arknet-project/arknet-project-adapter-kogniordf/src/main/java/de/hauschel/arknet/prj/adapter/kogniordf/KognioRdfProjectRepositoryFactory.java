@@ -8,6 +8,7 @@ import java.io.InputStream;
 import java.net.URL;
 import java.nio.file.Path;
 import java.util.Objects;
+import java.util.Set;
 
 import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
 import io.kogn.rdf.dataset.hosting.DatasetStoreConfig;
@@ -19,6 +20,8 @@ import io.kogn.rdf.terms.ReadableGraph;
 import io.kogn.rdf.terms.SimpleRdf;
 
 import de.hauschel.arknet.kernel.DisplayLocale;
+import de.hauschel.arknet.persistence.DatasetNameLookup;
+import de.hauschel.arknet.persistence.DefaultLanguageLookup;
 import de.hauschel.arknet.persistence.ShaclWriteGate;
 import de.hauschel.arknet.prj.application.port.out.ProjectRegistry;
 import de.hauschel.arknet.prj.application.port.out.ProjectSelfDescription;
@@ -102,6 +105,45 @@ public final class KognioRdfProjectRepositoryFactory {
         Objects.requireNonNull(lifecycle, "lifecycle");
         Objects.requireNonNull(displayLocale, "displayLocale");
         return new KognioRdfProjectSelfDescription(lifecycle, buildGate(displayLocale));
+    }
+
+    /**
+     * Tells the default language of the project a dataset belongs to, as the registry records it -
+     * what the startup migration hands to its steps.
+     *
+     * @return the lookup
+     */
+    public static DefaultLanguageLookup defaultLanguages() {
+        return ProjectDatasetFacts::defaultLanguage;
+    }
+
+    /**
+     * Tells the name of the project a dataset belongs to, as its self-description records it - what a
+     * backup is labelled with.
+     *
+     * @return the lookup
+     */
+    public static DatasetNameLookup names() {
+        return ProjectDatasetFacts::name;
+    }
+
+    /**
+     * The graphs this component keeps in a project dataset that are no model: a dataset holding
+     * nothing else counts as empty.
+     *
+     * @return the absolute graph IRIs
+     */
+    public static Set<String> infrastructureGraphs() {
+        return Set.of(ArkprjVocabulary.IDENTITY_GRAPH);
+    }
+
+    /**
+     * The graph of the reserved system dataset the registry records lie in.
+     *
+     * @return the absolute graph IRI
+     */
+    public static String registryGraph() {
+        return ArkprjVocabulary.REGISTRY_GRAPH;
     }
 
     static DatasetLifecycle persistentLifecycle(Path storageDir) {

@@ -30,7 +30,7 @@
              transitive over the core, explicit here because this module compiles against it. -->
         <dependency>
             <groupId>de.hauschel.arknet</groupId>
-            <artifactId>arknet-persistence-support</artifactId>
+            <artifactId>arknet-model-analysis-shared</artifactId>
         </dependency>
 
         <dependency>

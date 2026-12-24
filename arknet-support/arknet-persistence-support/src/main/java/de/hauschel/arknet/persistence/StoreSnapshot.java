@@ -46,21 +46,34 @@ public final class StoreSnapshot {
     private final Map<String, List<StoreResource>> byPrimaryType;
     private final List<DanglingRef> danglingReferences;
 
-    private StoreSnapshot(List<Triple> triples) {
+    private StoreSnapshot(List<Triple> triples, LabelPredicates labelPredicates) {
         this.triples = List.copyOf(triples);
-        this.resources = groupBySubject(this.triples);
+        this.resources = groupBySubject(this.triples, labelPredicates);
         this.byPrimaryType = indexByPrimaryType(this.resources);
         this.danglingReferences = detectDangling(this.triples, this.resources);
     }
 
     /**
-     * Builds a snapshot from all statements of a project.
+     * Builds a snapshot whose resources are labelled by the {@linkplain LabelPredicates#generic()
+     * generic} predicates only.
      *
      * @param triples the flat statement list (must not be {@code null})
      * @return the assembled snapshot
      */
     public static StoreSnapshot of(List<Triple> triples) {
-        return new StoreSnapshot(Objects.requireNonNull(triples, "triples"));
+        return of(triples, LabelPredicates.generic());
+    }
+
+    /**
+     * Builds a snapshot from all statements of a project.
+     *
+     * @param triples         the flat statement list (must not be {@code null})
+     * @param labelPredicates the predicates every resource of the snapshot reads its label from
+     * @return the assembled snapshot
+     */
+    public static StoreSnapshot of(List<Triple> triples, LabelPredicates labelPredicates) {
+        return new StoreSnapshot(Objects.requireNonNull(triples, "triples"),
+                Objects.requireNonNull(labelPredicates, "labelPredicates"));
     }
 
     /** @return all subject resources, ordered by primary type then IRI. */
@@ -100,13 +113,13 @@ public final class StoreSnapshot {
         return danglingReferences;
     }
 
-    private static List<StoreResource> groupBySubject(List<Triple> triples) {
+    private static List<StoreResource> groupBySubject(List<Triple> triples, LabelPredicates labelPredicates) {
         Map<String, List<Triple>> bySubject = new LinkedHashMap<>();
         for (Triple triple : triples) {
             bySubject.computeIfAbsent(triple.subject(), s -> new ArrayList<>()).add(triple);
         }
         return bySubject.entrySet().stream()
-                .map(e -> new StoreResource(e.getKey(), e.getValue()))
+                .map(e -> new StoreResource(e.getKey(), e.getValue(), labelPredicates))
                 .sorted(Comparator.comparing(StoreSnapshot::primaryType).thenComparing(StoreResource::iri))
                 .toList();
     }

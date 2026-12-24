@@ -22,8 +22,8 @@ import de.hauschel.arknet.analysis.adapter.mcp.AdrCheckMcpTools;
 import de.hauschel.arknet.analysis.application.DecisionRecordCheckService;
 import de.hauschel.arknet.kernel.DisplayLocale;
 import de.hauschel.arknet.kernel.ProjectId;
+import de.hauschel.arknet.mcp.StoreReaders;
 import de.hauschel.arknet.mcpsupport.ResolvedProject;
-import de.hauschel.arknet.persistence.StoreReader;
 import de.hauschel.arknet.resource.adapter.kogniordf.KognioRdfResourceRepositoryFactory;
 
 /**
@@ -222,7 +222,7 @@ class AdrCheckRealStoreTest {
             });
         }
         tool = new AdrCheckMcpTools(
-                new DecisionRecordCheckService(new KognioRdfDecisionRecords(new StoreReader(lifecycle))),
+                new DecisionRecordCheckService(new KognioRdfDecisionRecords(StoreReaders.over(lifecycle))),
                 anchor -> new ResolvedProject(PROJECT, "de"), DAEMON_LOCALE);
     }
 

@@ -1,17 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Fred Hauschel
 
-package de.hauschel.arknet.persistence;
+package de.hauschel.arknet.prj.adapter.kogniordf;
 
 /**
  * The IRIs of arknet's project vocabulary ({@code arkprj:}) as plain string constants -
- * the single source both the project out-adapter serialises from and every reader that has to
- * recognise project triples without depending on that adapter.
+ * the single source the project out-adapter serialises from.
  *
  * <p>These are RDF serialisation
  * constants, not domain vocabulary. The project core never sees an IRI (its identity is opaque),
- * so they live here next to {@link SparqlTerms} rather than in the shared kernel, and as bare
- * strings they keep this module RDF4J-free. The ontology side is
+ * so they live in the store adapter rather than in the core or the shared kernel. The ontology side is
  * {@code arknet-project-registry/arknet-project-registry-ontology/src/main/resources/arknet-project.ttl}.</p>
  *
  * <p><strong>Two graphs, two datasets, one vocabulary.</strong> A
@@ -31,8 +29,9 @@ package de.hauschel.arknet.persistence;
  * invisible by construction - the self-description sits inside the very dataset
  * {@code store_overview}/{@code resource_get} read. It is infrastructure, not model: without the
  * exclusion, every project's store report would open with its own routing record. {@code StoreReader}
- * reads the {@link ContentGraph content graph} alone, which leaves this graph out;
- * {@link InfrastructureGraphs} lists it among the graphs that are no model.</p>
+ * reads the content graph alone, which leaves this graph out;
+ * {@link KognioRdfProjectRepositoryFactory#infrastructureGraphs()} names it to the startup migration
+ * as a graph that is no model.</p>
  *
  * <p>The reserved dataset id itself is deliberately <em>not</em> here but in the project core
  * ({@code ProjectId}): that a value is reserved is a domain invariant the core enforces when it

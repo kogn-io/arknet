@@ -18,12 +18,18 @@
             <groupId>de.hauschel.arknet</groupId>
             <artifactId>arknet-model-evaluation-core</artifactId>
         </dependency>
-        <!-- The shared read path (StoreReader, HandleResolver) and the vocabulary constants. No
+        <!-- The shared read path (StoreReader, HandleResolver). No
              RDF4J anywhere in this module: the store read path speaks only the technology-neutral
              kognio-rdf ports, and the persistent lifecycle bean is built elsewhere. -->
         <dependency>
             <groupId>de.hauschel.arknet</groupId>
             <artifactId>arknet-persistence-support</artifactId>
+        </dependency>
+        <!-- The Ark*Vocabulary constants; transitive over the core, explicit because this module
+             compiles against them. -->
+        <dependency>
+            <groupId>de.hauschel.arknet</groupId>
+            <artifactId>arknet-model-analysis-shared</artifactId>
         </dependency>
         <!-- KognioRdfDecisionRecords names every decision it skips in a WARN line. -->
         <dependency>

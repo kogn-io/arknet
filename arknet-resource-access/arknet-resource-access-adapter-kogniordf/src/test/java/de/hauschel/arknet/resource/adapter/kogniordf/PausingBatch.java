@@ -11,7 +11,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import io.kogn.rdf.terms.IRI;
 import io.kogn.rdf.terms.ReadableGraph;
 
-import de.hauschel.arknet.persistence.ChildFragments;
+import de.hauschel.arknet.resource.application.port.out.ChildNames;
 import de.hauschel.arknet.resource.application.port.out.ResourceBatch;
 
 /**
@@ -91,8 +91,8 @@ final class PausingBatch implements ResourceBatch {
     }
 
     @Override
-    public ChildFragments childFragments(final IRI parent, final ReadableGraph current) {
-        return delegate.childFragments(parent, current);
+    public ChildNames childNames(final IRI parent, final ReadableGraph current) {
+        return delegate.childNames(parent, current);
     }
 
     @Override
