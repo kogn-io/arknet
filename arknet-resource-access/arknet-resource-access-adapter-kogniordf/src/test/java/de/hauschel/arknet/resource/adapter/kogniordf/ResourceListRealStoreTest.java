@@ -38,7 +38,7 @@ import de.hauschel.arknet.resource.application.port.in.ResourceTypeSummary;
 import de.hauschel.arknet.resource.application.port.in.SubmittedChange;
 
 /**
- * The listing against the shipped shapes and a real store: every resource type lists what its
+ * The listing against the example shapes and a real store: every resource type lists what its
  * {@code describe} example wrote, by label and by prefixed name.
  */
 class ResourceListRealStoreTest {
@@ -99,24 +99,24 @@ class ResourceListRealStoreTest {
     }
 
     @Test
-    void aStatusFilterKeepsTheRequirementsInThatStatusAndFullShowsEachOne() {
+    void aStatusFilterKeepsTheWorksInThatStatusAndFullShowsEachOne() {
         // given
-        submit.submit(SubmitRealStoreTest.PROJECT, DESCRIBER.describe("arkreq:FunctionalRequirement", "en").example());
+        submit.submit(SubmitRealStoreTest.PROJECT, DESCRIBER.describe("lib:Book", "en").example());
 
         // when
-        ResourceListing proposed = reading.list(SubmitRealStoreTest.PROJECT, "Requirement", "Proposed", "en", true, 0);
-        ResourceListing approved = reading.list(SubmitRealStoreTest.PROJECT, "Requirement", "Accepted", "en", false,
+        ResourceListing drafts = reading.list(SubmitRealStoreTest.PROJECT, "Work", "Draft", "en", true, 0);
+        ResourceListing released = reading.list(SubmitRealStoreTest.PROJECT, "Work", "Released", "en", false,
                 0);
 
         // then
-        assertEquals(1, proposed.total(), proposed.toString());
-        assertEquals(Optional.of("Proposed"), proposed.resources().get(0).status().map(status -> status.label()));
-        assertInstanceOf(ResourceReading.Found.class, proposed.readings().get(0));
-        assertEquals(0, approved.total());
+        assertEquals(1, drafts.total(), drafts.toString());
+        assertEquals(Optional.of("Draft"), drafts.resources().get(0).status().map(status -> status.label()));
+        assertInstanceOf(ResourceReading.Found.class, drafts.readings().get(0));
+        assertEquals(0, released.total());
         assertThrows(IllegalArgumentException.class,
-                () -> reading.list(SubmitRealStoreTest.PROJECT, "Requirement", "Nonsense", "en", false, 0));
+                () -> reading.list(SubmitRealStoreTest.PROJECT, "Work", "Nonsense", "en", false, 0));
         assertThrows(IllegalArgumentException.class,
-                () -> reading.list(SubmitRealStoreTest.PROJECT, null, "Proposed", "en", false, 0));
+                () -> reading.list(SubmitRealStoreTest.PROJECT, null, "Draft", "en", false, 0));
     }
 
     private static List<String> handles(final ResourceListing listing) {

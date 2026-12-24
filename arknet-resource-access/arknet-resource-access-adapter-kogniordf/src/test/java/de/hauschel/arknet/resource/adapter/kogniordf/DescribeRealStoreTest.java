@@ -14,6 +14,7 @@ import java.time.Clock;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -46,7 +47,7 @@ import de.hauschel.arknet.resource.application.port.in.UniqueKeyDescription;
 import de.hauschel.arknet.resource.domain.SubmitRejectedException;
 
 /**
- * Describes the shipped resource types and runs every example against a real store.
+ * Describes the resource types of the example vocabulary and runs every example against a real store.
  */
 class DescribeRealStoreTest {
 
@@ -153,15 +154,15 @@ class DescribeRealStoreTest {
     @Test
     void theChangeExamplesNameTheResourceByAPlaceholder() {
         // when
-        ResourceTypeDescription description = DESCRIBER.describe("arkreq:FunctionalRequirement", "en");
+        ResourceTypeDescription description = DESCRIBER.describe("lib:Book", "en");
 
         // then
         assertEquals(List.of("arkres:Update", "arkres:AddTo", "arkres:UpdateIn", "arkres:RemoveFrom", "arkres:Delete"),
                 description.changeExamples().stream().map(ChangeExample::activity).toList());
         assertTrue(description.changeExamples().stream()
                 .allMatch(change -> change.document().contains("arkres:object " + ChangeExample.PLACEHOLDER)
-                        && !change.document().contains("<FR-1>")
-                        && change.document().contains("by <FR-12> (its code) or <IRI>, in angle brackets")
+                        && !change.document().contains("<BOOK-1>")
+                        && change.document().contains("by <BOOK-12> (its code) or <IRI>, in angle brackets")
                         && change.document().contains("@prefix arkres: <https://w3id.org/arknet/resource#> .")),
                 description.changeExamples().toString());
     }
@@ -183,192 +184,184 @@ class DescribeRealStoreTest {
     }
 
     @Test
-    void aRequirementShowsItsCodeFieldsEdgesAndChildren() {
+    void aBookShowsItsCodeFieldsEdgesAndChildren() {
         // when
-        ResourceTypeDescription description = DESCRIBER.describe("arkreq:FunctionalRequirement", "en");
+        ResourceTypeDescription description = DESCRIBER.describe("lib:Book", "en");
         Map<String, FieldDescription> fields = byName(description);
 
         // then
-        assertEquals(Optional.of("FR-"), description.summary().codePrefix());
+        assertEquals(Optional.of("BOOK-"), description.summary().codePrefix());
         assertTrue(fields.get("dcterms:identifier").assigned());
-        FieldDescription title = fields.get("dcterms:title");
+        FieldDescription title = fields.get("lib:title");
         assertEquals(Kind.TEXT, title.kind());
         assertEquals(Presence.REQUIRED, title.presence());
         assertTrue(title.onePerLanguage());
         assertFalse(title.rules().isEmpty());
-        FieldDescription usesTerm = fields.get("arkreq:usesTerm");
-        assertEquals(Kind.REFERENCE, usesTerm.kind());
-        assertTrue(usesTerm.valueTypes().contains("skos:Concept"), usesTerm.valueTypes().toString());
-        FieldDescription priority = fields.get("arkreq:priority");
-        assertEquals(Kind.CHOICE, priority.kind());
-        assertTrue(priority.allowedValues().contains("arkreq:MustHave"), priority.allowedValues().toString());
-        FieldDescription criteria = fields.get("arkreq:acceptanceCriterion");
-        assertEquals(Kind.CHILDREN, criteria.kind());
-        assertEquals("AC", criteria.children().orElseThrow().kind());
-        assertEquals("arknet:position", criteria.children().orElseThrow().orderedBy());
-        assertFalse(criteria.children().orElseThrow().fields().isEmpty());
-        assertTrue(description.example().contains("@prefix arkreq: <https://w3id.org/arknet/requirements#> ."),
+        FieldDescription about = fields.get("lib:about");
+        assertEquals(Kind.REFERENCE, about.kind());
+        assertEquals(List.of("top:Topic"), about.valueTypes());
+        FieldDescription genre = fields.get("lib:genre");
+        assertEquals(Kind.CHOICE, genre.kind());
+        assertEquals(Set.of("lib:Fiction", "lib:NonFiction"), Set.copyOf(genre.allowedValues()));
+        FieldDescription chapters = fields.get("lib:chapter");
+        assertEquals(Kind.CHILDREN, chapters.kind());
+        assertEquals("Chapter", chapters.children().orElseThrow().kind());
+        assertEquals("lib:position", chapters.children().orElseThrow().orderedBy());
+        assertFalse(chapters.children().orElseThrow().fields().isEmpty());
+        assertTrue(description.example().contains("@prefix lib: <https://example.org/library#> ."),
                 description.example());
     }
 
     @Test
-    void aTermShowsItsMappingsToAnExternalVocabularyAsOptionalEdgesWithoutAClassAndWithAnExample() {
+    void anEdgeOutOfTheStoreIsAnOptionalReferenceWithoutAClassAndWithAnExample() {
         // when
-        Map<String, FieldDescription> fields = byName(DESCRIBER.describe("skos:Concept", "en"));
+        FieldDescription field = byName(DESCRIBER.describe("top:Topic", "en")).get("top:sameAsIn");
 
         // then
-        for (String mapping : List.of("skos:exactMatch", "skos:closeMatch")) {
-            FieldDescription field = fields.get(mapping);
-            assertTrue(field != null, mapping + " in " + fields.keySet());
-            assertEquals(Kind.REFERENCE, field.kind(), mapping);
-            assertEquals(Presence.OPTIONAL, field.presence(), mapping);
-            assertEquals(Optional.empty(), field.maxCount(), mapping);
-            assertEquals(List.of(), field.valueTypes(), mapping);
-            assertTrue(field.rules().stream().anyMatch(rule -> rule.contains("<https://")), field.rules().toString());
-        }
+        assertEquals(Kind.REFERENCE, field.kind());
+        assertEquals(Presence.OPTIONAL, field.presence());
+        assertEquals(Optional.empty(), field.maxCount());
+        assertEquals(List.of(), field.valueTypes());
+        assertTrue(field.rules().stream().anyMatch(rule -> rule.contains("<https://")), field.rules().toString());
     }
 
     @Test
-    void theExampleOfARequirementWritesTheInitialStatusItsShapeRequires() {
+    void theExampleOfABookWritesTheInitialStatusItsShapeRequires() {
         // when
-        ResourceTypeDescription description = DESCRIBER.describe("arkreq:FunctionalRequirement", "en");
+        ResourceTypeDescription description = DESCRIBER.describe("lib:Book", "en");
 
-        // then
-        assertTrue(description.example().contains("arkreq:status arkreq:Proposed"), description.example());
-        assertFalse(description.example().contains("arkreq:Accepted"), description.example());
+        // then: the shape lists lib:Released first
+        assertTrue(description.example().contains("lib:status lib:Draft"), description.example());
+        assertFalse(description.example().contains("lib:Released"), description.example());
     }
 
     @Test
-    void aContextRelationshipIsDescribedWithItsUniqueKeyAndItsUnorderedPairAndABoundedContextWithout() {
-        assertEquals(List.of(new UniqueKeyDescription(
-                List.of("arkddd:downstream", "arkddd:relationshipType", "arkddd:upstream"),
-                Optional.of(new UniqueKeyDescription.UnorderedPair(List.of("arkddd:downstream", "arkddd:upstream"),
-                        "arkddd:relationshipType",
-                        List.of("arkddd:Partnership", "arkddd:SeparateWays", "arkddd:SharedKernel"))))),
-                DESCRIBER.describe("arkddd:ContextRelationship", "en").uniqueKeys());
-        assertEquals(List.of(), DESCRIBER.describe("arkddd:BoundedContext", "en").uniqueKeys());
+    void aTransferIsDescribedWithItsUniqueKeyAndItsUnorderedPairAndASectionWithout() {
+        assertEquals(List.of(new UniqueKeyDescription(List.of("lib:from", "lib:kind", "lib:to"),
+                Optional.of(new UniqueKeyDescription.UnorderedPair(List.of("lib:from", "lib:to"), "lib:kind",
+                        List.of("lib:Exchange", "lib:Pooling"))))),
+                DESCRIBER.describe("lib:Transfer", "en").uniqueKeys());
+        assertEquals(List.of(), DESCRIBER.describe("lib:Section", "en").uniqueKeys());
     }
 
     @Test
-    void anArchitectureDecisionShowsItsStatusTransitionsConditionsAndDefaults() {
+    void aPolicyShowsItsStatusTransitionsConditionsAndDefaults() {
         // when
-        StatusRules status = DESCRIBER.describe("arkarch:ADR", "en").status().orElseThrow();
+        StatusRules status = DESCRIBER.describe("lib:Policy", "en").status().orElseThrow();
 
         // then
-        assertEquals("arkarch:status", status.field());
-        assertEquals("arkarch:Proposed", status.initialStatus());
-        assertEquals(List.of("arkarch:Accepted -> arkarch:Deprecated", "arkarch:Accepted -> arkarch:Superseded",
-                "arkarch:Proposed -> arkarch:Accepted", "arkarch:Proposed -> arkarch:Rejected",
-                "arkarch:Superseded -> arkarch:Accepted"),
+        assertEquals("lib:state", status.field());
+        assertEquals("lib:Planned", status.initialStatus());
+        assertEquals(List.of("lib:InForce -> lib:Replaced", "lib:InForce -> lib:Retired",
+                "lib:Planned -> lib:InForce", "lib:Planned -> lib:Refused", "lib:Replaced -> lib:InForce"),
                 status.transitions().stream().map(transition -> transition.from() + " -> " + transition.to())
                         .toList());
-        StatusRules.Transition accepting = transition(status, "arkarch:Proposed", "arkarch:Accepted");
-        assertEquals(List.of("ashapes:ADR-dated", "ashapes:ADR-oneChosenOption"),
-                accepting.conditions().stream().map(StatusRules.Condition::shape).toList());
-        assertTrue(accepting.conditions().stream().anyMatch(condition -> condition.messages().contains(
-                "A decision with considered options is accepted only when exactly one arkarch:consideredOption"
-                        + " has arkarch:outcome arkarch:Chosen.")), accepting.conditions().toString());
-        assertEquals(List.of(new StatusRules.DefaultValue("arkarch:decisionDate", "arkres:today", true)),
-                accepting.defaults());
-        StatusRules.Transition superseding = transition(status, "arkarch:Accepted", "arkarch:Superseded");
-        assertEquals(List.of("ashapes:ADR-supersededByAcceptedDecision"),
-                superseding.conditions().stream().map(StatusRules.Condition::shape).toList());
-        assertTrue(transition(status, "arkarch:Accepted", "arkarch:Deprecated").conditions().isEmpty());
-        assertEquals(List.of("arkarch:Accepted", "arkarch:Proposed"), status.deletableIn());
+        StatusRules.Transition enacting = transition(status, "lib:Planned", "lib:InForce");
+        assertEquals(List.of("libs:Policy-dated", "libs:Policy-withEffect"),
+                enacting.conditions().stream().map(StatusRules.Condition::shape).toList());
+        assertTrue(enacting.conditions().stream().anyMatch(condition -> condition.messages().contains(
+                "A policy comes into force only with an effect.")), enacting.conditions().toString());
+        assertEquals(List.of(new StatusRules.DefaultValue("lib:decidedOn", "arkres:today", true)),
+                enacting.defaults());
+        StatusRules.Transition replacing = transition(status, "lib:InForce", "lib:Replaced");
+        assertEquals(List.of("libs:Policy-replacedByPolicyInForce"),
+                replacing.conditions().stream().map(StatusRules.Condition::shape).toList());
+        assertTrue(transition(status, "lib:InForce", "lib:Retired").conditions().isEmpty());
+        assertEquals(List.of("lib:InForce", "lib:Planned"), status.deletableIn());
     }
 
     @Test
-    void anArchitectureDecisionShowsTheFieldsFrozenOnceDecided() {
+    void aPolicyShowsTheFieldsFrozenOnceItIsInForce() {
         // when
-        StatusRules status = DESCRIBER.describe("arkarch:ADR", "en").status().orElseThrow();
+        StatusRules status = DESCRIBER.describe("lib:Policy", "en").status().orElseThrow();
 
         // then
         assertEquals(1, status.frozenGroups().size());
         StatusRules.FieldGroup group = status.frozenGroups().get(0);
-        assertEquals(List.of("arkarch:consequence", "arkarch:consideredOption", "arkarch:context",
-                "arkarch:decision", "arkarch:decisionDate", "arknet:name"), group.fields());
-        assertEquals(List.of("arkarch:Proposed"), group.editableIn());
+        assertEquals(List.of("lib:decidedOn", "lib:effect", "lib:name", "lib:reason", "lib:rule"), group.fields());
+        assertEquals(List.of("lib:Planned"), group.editableIn());
     }
 
     @Test
     void conditionNamesAndDefaultsDeclareTheirPrefixes() {
         // when
-        ResourceTypeDescription description = DESCRIBER.describe("arkarch:ADR", "de");
+        ResourceTypeDescription description = DESCRIBER.describe("lib:Policy", "de");
 
         // then
-        assertTrue(description.prefixDeclarations().contains("@prefix ashapes: <"), description.prefixDeclarations());
+        assertTrue(description.prefixDeclarations().contains("@prefix libs: <"), description.prefixDeclarations());
         assertTrue(description.prefixDeclarations().contains("@prefix arkres: <"), description.prefixDeclarations());
-        assertTrue(transition(description.status().orElseThrow(), "arkarch:Superseded", "arkarch:Accepted")
+        assertTrue(transition(description.status().orElseThrow(), "lib:Replaced", "lib:InForce")
                 .conditions().get(0).messages().contains(
-                        "Wer eine Abloesung zuruecknimmt, leert arkarch:supersededBy im selben Dokument."),
+                        "Wer eine Ersetzung zuruecknimmt, leert lib:replacedBy im selben Dokument."),
                 description.status().toString());
     }
 
     @Test
-    void aRequirementShowsItsStatusRulesAndItsImmutableQualityCategory() {
+    void aWorkShowsItsStatusRulesAndAMagazineItsImmutableFrequency() {
         // when
-        ResourceTypeDescription functional = DESCRIBER.describe("arkreq:FunctionalRequirement", "en");
-        ResourceTypeDescription nonFunctional = DESCRIBER.describe("arkreq:NonFunctionalRequirement", "en");
+        ResourceTypeDescription book = DESCRIBER.describe("lib:Book", "en");
+        ResourceTypeDescription magazine = DESCRIBER.describe("lib:Magazine", "en");
 
         // then
-        StatusRules status = functional.status().orElseThrow();
-        assertEquals("arkreq:status", status.field());
-        assertEquals("arkreq:Proposed", status.initialStatus());
-        assertEquals(List.of("arkreq:Accepted -> arkreq:Proposed", "arkreq:Proposed -> arkreq:Accepted"),
+        StatusRules status = book.status().orElseThrow();
+        assertEquals("lib:status", status.field());
+        assertEquals("lib:Draft", status.initialStatus());
+        assertEquals(List.of("lib:Draft -> lib:Released", "lib:Released -> lib:Draft"),
                 status.transitions().stream().map(transition -> transition.from() + " -> " + transition.to())
                         .toList());
         assertTrue(status.transitions().stream().allMatch(transition -> transition.conditions().isEmpty()
                 && transition.defaults().isEmpty()));
-        assertEquals(List.of("arkreq:Accepted", "arkreq:Proposed"), status.deletableIn());
+        assertEquals(List.of("lib:Draft", "lib:Released"), status.deletableIn());
         assertTrue(status.frozenGroups().isEmpty());
-        assertTrue(byName(nonFunctional).get("arkreq:qualityCategory").immutable());
-        assertFalse(byName(nonFunctional).get("dcterms:title").immutable());
+        assertTrue(byName(magazine).get("lib:frequency").immutable());
+        assertEquals(Presence.RECOMMENDED, byName(magazine).get("lib:frequency").presence());
+        assertFalse(byName(magazine).get("lib:title").immutable());
     }
 
     @Test
     void aTypeWithoutStatusRuleDataShowsNoStatus() {
-        assertTrue(DESCRIBER.describe("skos:Concept", "en").status().isEmpty());
-        assertTrue(DESCRIBER.describe("arkreq:UseCase", "en").status().isEmpty());
+        assertTrue(DESCRIBER.describe("top:Topic", "en").status().isEmpty());
+        assertTrue(DESCRIBER.describe("lib:ReadingPlan", "en").status().isEmpty());
     }
 
     @Test
     void theDescriptionDeclaresEveryPrefixItsFieldsNameNotOnlyThoseOfTheExample() {
         // when
-        ResourceTypeDescription description = DESCRIBER.describe("arkarch:ADR", "en");
+        ResourceTypeDescription description = DESCRIBER.describe("lib:Policy", "en");
 
         // then
-        assertTrue(byName(description).get("arkarch:usesTerm").valueTypes().contains("skos:Concept"));
-        assertFalse(description.example().contains("skos:"), description.example());
-        assertTrue(description.prefixDeclarations()
-                .contains("@prefix skos: <http://www.w3.org/2004/02/skos/core#> ."), description.prefixDeclarations());
-        assertTrue(description.prefixDeclarations().contains("@prefix arkarch: <"), description.prefixDeclarations());
+        assertTrue(byName(description).get("lib:usesTopic").valueTypes().contains("top:Topic"));
+        assertFalse(description.example().contains("top:"), description.example());
+        assertTrue(description.prefixDeclarations().contains("@prefix top: <https://example.org/topics#> ."),
+                description.prefixDeclarations());
+        assertTrue(description.prefixDeclarations().contains("@prefix lib: <"), description.prefixDeclarations());
     }
 
     @Test
     void aTypeIsNamedByItsFullIriAsWell() {
-        assertEquals("arkreq:UseCase",
-                DESCRIBER.describe("<https://w3id.org/arknet/requirements#UseCase>", null).summary().name());
+        assertEquals("lib:ReadingPlan",
+                DESCRIBER.describe("<https://example.org/library#ReadingPlan>", null).summary().name());
     }
 
     @Test
     void textsFollowTheDisplayLanguage() {
         // when
-        ResourceTypeDescription english = DESCRIBER.describe("arkreq:UseCase", "en");
-        ResourceTypeDescription german = DESCRIBER.describe("arkreq:UseCase", "de");
+        ResourceTypeDescription english = DESCRIBER.describe("lib:ReadingPlan", "en");
+        ResourceTypeDescription german = DESCRIBER.describe("lib:ReadingPlan", "de");
 
         // then
         assertNotEquals(english.summary().label(), german.summary().label());
-        assertNotEquals(byName(english).get("dcterms:title").rules(), byName(german).get("dcterms:title").rules());
+        assertNotEquals(byName(english).get("lib:title").rules(), byName(german).get("lib:title").rules());
         assertTrue(german.example().contains("\"@de"), german.example());
     }
 
     @Test
     void anUnknownTypeIsRejectedWithTheKnownTypes() {
         IllegalArgumentException rejected = assertThrows(IllegalArgumentException.class,
-                () -> DESCRIBER.describe("arkreq:Unknown", null));
+                () -> DESCRIBER.describe("lib:Unknown", null));
 
-        assertTrue(rejected.getMessage().contains("arkreq:UseCase"), rejected.getMessage());
-        assertTrue(rejected.getMessage().contains("@prefix arkreq:"), rejected.getMessage());
+        assertTrue(rejected.getMessage().contains("lib:ReadingPlan"), rejected.getMessage());
+        assertTrue(rejected.getMessage().contains("@prefix lib:"), rejected.getMessage());
     }
 
     private static StatusRules.Transition transition(final StatusRules status, final String from, final String to) {

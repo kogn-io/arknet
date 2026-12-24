@@ -1,0 +1,5 @@
+# The example vocabulary of this module, one classpath name per line, in the form every
+# ontology module ships it. "outside-generic-access" keeps a file out of generic resource access.
+/example-catalogue-shapes.ttl outside-generic-access
+/example-library-shapes.ttl
+/example-library.ttl

@@ -20,6 +20,7 @@ import java.util.stream.Stream;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -50,9 +51,10 @@ import de.hauschel.arknet.resource.domain.SubmitRejectedException;
  * {@code submit} against a real store: one document that breaks the rule is rejected and names
  * it, the same document made right is accepted, and a rejected document leaves nothing behind.
  */
+@Tag(ShippedModelFixtures.TAG)
 class ProductRequirementsRulesRealStoreTest {
 
-    private static final String PREFIXES = SubmitRealStoreTest.PREFIXES;
+    private static final String PREFIXES = ShippedModelFixtures.PREFIXES;
     private static final String REQ = "https://w3id.org/arknet/requirements#";
 
     private static final String CREATE_ROLE = "[] a arkres:Create ; arkres:object _:role .\n"
@@ -107,21 +109,22 @@ class ProductRequirementsRulesRealStoreTest {
             + " arkreq:stepText \"Writes the decision.\"@en ]";
 
     private String storedRole() {
-        return SubmitRealStoreTest.iriOf(submit.submit(SubmitRealStoreTest.PROJECT, PREFIXES + CREATE_ROLE), "ROLE-1");
+        return ShippedModelFixtures.iriOf(submit.submit(ShippedModelFixtures.PROJECT, PREFIXES + CREATE_ROLE),
+                "ROLE-1");
     }
 
     private String storedRequirement() {
-        return SubmitRealStoreTest.iriOf(submit.submit(SubmitRealStoreTest.PROJECT,
+        return ShippedModelFixtures.iriOf(submit.submit(ShippedModelFixtures.PROJECT,
                 PREFIXES + functionalRequirement("")), "FR-1");
     }
 
     private SubmitRejectedException rejected(final String document) {
         return assertThrows(SubmitRejectedException.class,
-                () -> submit.submit(SubmitRealStoreTest.PROJECT, PREFIXES + document));
+                () -> submit.submit(ShippedModelFixtures.PROJECT, PREFIXES + document));
     }
 
     private void assertNothingStored(final String code) {
-        assertTrue(reader.findByIdentifier(SubmitRealStoreTest.PROJECT, code).isEmpty(), code);
+        assertTrue(reader.findByIdentifier(ShippedModelFixtures.PROJECT, code).isEmpty(), code);
     }
 
     // -- requirement status, priority, quality category ---------------------------------------
@@ -138,7 +141,7 @@ class ProductRequirementsRulesRealStoreTest {
     @Test
     void aRequirementCreatedProposedIsAcceptedAndOneCreatedAcceptedIsRejected() {
         // when
-        assertDoesNotThrow(() -> submit.submit(SubmitRealStoreTest.PROJECT,
+        assertDoesNotThrow(() -> submit.submit(ShippedModelFixtures.PROJECT,
                 PREFIXES + functionalRequirement("arkreq:status arkreq:Proposed ;")));
         SubmitRejectedException rejected = rejected(functionalRequirement("arkreq:status arkreq:Accepted ;"));
 
@@ -153,9 +156,9 @@ class ProductRequirementsRulesRealStoreTest {
         String requirement = storedRequirement();
 
         // when
-        submit.submit(SubmitRealStoreTest.PROJECT, PREFIXES + setStatus(requirement, "Accepted"));
+        submit.submit(ShippedModelFixtures.PROJECT, PREFIXES + setStatus(requirement, "Accepted"));
         Set<String> accepted = statusOf(requirement);
-        submit.submit(SubmitRealStoreTest.PROJECT, PREFIXES + setStatus(requirement, "Proposed"));
+        submit.submit(ShippedModelFixtures.PROJECT, PREFIXES + setStatus(requirement, "Proposed"));
 
         // then
         assertEquals(Set.of(REQ + "Accepted"), accepted);
@@ -220,11 +223,11 @@ class ProductRequirementsRulesRealStoreTest {
         // given
         String requirement = storedRequirement();
         if (status.equals("Accepted")) {
-            submit.submit(SubmitRealStoreTest.PROJECT, PREFIXES + setStatus(requirement, status));
+            submit.submit(ShippedModelFixtures.PROJECT, PREFIXES + setStatus(requirement, status));
         }
 
         // when
-        submit.submit(SubmitRealStoreTest.PROJECT,
+        submit.submit(ShippedModelFixtures.PROJECT,
                 PREFIXES + "[] a arkres:Delete ; arkres:object <" + requirement + "> .\n");
 
         // then
@@ -235,7 +238,7 @@ class ProductRequirementsRulesRealStoreTest {
     void theTypeOfARequirementAndOfAConstraintStays() {
         // given
         String requirement = storedRequirement();
-        String constraint = SubmitRealStoreTest.iriOf(submit.submit(SubmitRealStoreTest.PROJECT, PREFIXES
+        String constraint = ShippedModelFixtures.iriOf(submit.submit(ShippedModelFixtures.PROJECT, PREFIXES
                 + "[] a arkres:Create ; arkres:object _:con .\n"
                 + "_:con a arkreq:TechnicalConstraint ; dcterms:title \"Java 25\"@en ;"
                 + " arkreq:statement \"Runs on Java 25.\"@en .\n"), "TCON-1");
@@ -251,7 +254,7 @@ class ProductRequirementsRulesRealStoreTest {
     @Test
     void theQualityCategoryOfANonFunctionalRequirementStaysAsTheCreateWroteIt() {
         // given
-        String nfr = SubmitRealStoreTest.iriOf(submit.submit(SubmitRealStoreTest.PROJECT, PREFIXES
+        String nfr = ShippedModelFixtures.iriOf(submit.submit(ShippedModelFixtures.PROJECT, PREFIXES
                 + nonFunctionalRequirement("arkreq:qualityCategory \"performance\" ;")), "NFR-1");
 
         // when
@@ -269,7 +272,7 @@ class ProductRequirementsRulesRealStoreTest {
     @Test
     void aQualityCategoryCannotBeAddedAfterTheCreateLeftItOut() {
         // given
-        String nfr = SubmitRealStoreTest.iriOf(submit.submit(SubmitRealStoreTest.PROJECT, PREFIXES
+        String nfr = ShippedModelFixtures.iriOf(submit.submit(ShippedModelFixtures.PROJECT, PREFIXES
                 + nonFunctionalRequirement("")), "NFR-1");
 
         // when
@@ -298,7 +301,7 @@ class ProductRequirementsRulesRealStoreTest {
     }
 
     private Set<String> valuesOf(final String resource, final String property) {
-        return StoreReads.outgoing(reader, SubmitRealStoreTest.PROJECT, resource).stream()
+        return StoreReads.outgoing(reader, ShippedModelFixtures.PROJECT, resource).stream()
                 .filter(triple -> triple.predicate().equals(property))
                 .map(triple -> switch (triple.object()) {
                     case RdfNode.Resource node -> node.iri();
@@ -329,7 +332,7 @@ class ProductRequirementsRulesRealStoreTest {
 
     @Test
     void aNonFunctionalRequirementWithAQualityCategoryIsAccepted() {
-        assertDoesNotThrow(() -> submit.submit(SubmitRealStoreTest.PROJECT, PREFIXES
+        assertDoesNotThrow(() -> submit.submit(ShippedModelFixtures.PROJECT, PREFIXES
                 + "[] a arkres:Create ; arkres:object _:nfr .\n"
                 + "_:nfr a arkreq:NonFunctionalRequirement ; dcterms:title \"Fast\"@en ;"
                 + " dcterms:description \"Within a second.\"@en ; arkreq:qualityCategory \"performance\" ;"
@@ -465,7 +468,7 @@ class ProductRequirementsRulesRealStoreTest {
 
     @Test
     void twoCriteriaWithDifferentTextsAreAcceptedInSeveralLanguages() {
-        assertDoesNotThrow(() -> submit.submit(SubmitRealStoreTest.PROJECT, PREFIXES
+        assertDoesNotThrow(() -> submit.submit(ShippedModelFixtures.PROJECT, PREFIXES
                 + "[] a arkres:Create ; arkres:object _:fr .\n"
                 + "_:fr a arkreq:FunctionalRequirement ; dcterms:title \"Write\"@en ;"
                 + " dcterms:description \"Writes it.\"@en ;"
@@ -494,11 +497,11 @@ class ProductRequirementsRulesRealStoreTest {
     void aCriterionAddedWithTheTextOfAStoredUntaggedCriterionIsRejected() {
         // given: an untagged criterion text stored past the gate, as written before the tag was mandatory
         String fr = storedRequirement();
-        String criterion = StoreReads.outgoing(reader, SubmitRealStoreTest.PROJECT, fr).stream()
+        String criterion = StoreReads.outgoing(reader, ShippedModelFixtures.PROJECT, fr).stream()
                 .filter(triple -> (REQ + "acceptanceCriterion").equals(triple.predicate()))
                 .map(triple -> ((RdfNode.Resource) triple.object()).iri())
                 .findFirst().orElseThrow();
-        try (DatasetHandle handle = lifecycle.acquire(new DatasetId(SubmitRealStoreTest.PROJECT.value()))) {
+        try (DatasetHandle handle = lifecycle.acquire(new DatasetId(ShippedModelFixtures.PROJECT.value()))) {
             handle.transactor().inTransaction(tx -> {
                 tx.update("INSERT DATA { GRAPH <https://w3id.org/arknet/model/content> { <" + criterion + "> <"
                         + REQ + "criterionText> \"Legacy text.\" } }");
@@ -514,7 +517,7 @@ class ProductRequirementsRulesRealStoreTest {
         // then
         assertTrue(rejected.getMessage().contains("must not carry the same arkreq:criterionText"),
                 rejected.getMessage());
-        assertEquals(1, StoreReads.history(reader, SubmitRealStoreTest.PROJECT, fr).size());
+        assertEquals(1, StoreReads.history(reader, ShippedModelFixtures.PROJECT, fr).size());
     }
 
     @Test
@@ -523,7 +526,7 @@ class ProductRequirementsRulesRealStoreTest {
         storedRequirement();
 
         // when / then
-        assertDoesNotThrow(() -> submit.submit(SubmitRealStoreTest.PROJECT, PREFIXES + functionalRequirement("")));
+        assertDoesNotThrow(() -> submit.submit(ShippedModelFixtures.PROJECT, PREFIXES + functionalRequirement("")));
     }
 
     // -- use case goal and main flow --------------------------------------------------------------
@@ -560,7 +563,7 @@ class ProductRequirementsRulesRealStoreTest {
         String role = storedRole();
 
         // when / then
-        assertDoesNotThrow(() -> submit.submit(SubmitRealStoreTest.PROJECT,
+        assertDoesNotThrow(() -> submit.submit(ShippedModelFixtures.PROJECT,
                 PREFIXES + useCase(role, GOAL, STEP)));
     }
 
@@ -570,7 +573,7 @@ class ProductRequirementsRulesRealStoreTest {
     void aSupportingRoleThatIsNoRoleIsRejected() {
         // given
         String role = storedRole();
-        String term = SubmitRealStoreTest.iriOf(submit.submit(SubmitRealStoreTest.PROJECT, PREFIXES
+        String term = ShippedModelFixtures.iriOf(submit.submit(ShippedModelFixtures.PROJECT, PREFIXES
                 + "[] a arkres:Create ; arkres:object _:t .\n_:t a skos:Concept ; skos:prefLabel \"Term\"@en ;"
                 + " skos:definition \"A term.\"@en .\n"), "TERM-1");
 
@@ -588,7 +591,7 @@ class ProductRequirementsRulesRealStoreTest {
         String role = storedRole();
 
         // when / then
-        assertDoesNotThrow(() -> submit.submit(SubmitRealStoreTest.PROJECT,
+        assertDoesNotThrow(() -> submit.submit(ShippedModelFixtures.PROJECT,
                 PREFIXES + useCase(role, GOAL, STEP, "arkreq:supportingRole <" + role + ">")));
     }
 
@@ -613,11 +616,11 @@ class ProductRequirementsRulesRealStoreTest {
     void anIncludedOrExtendedUseCaseIsAccepted(final String property) {
         // given
         String role = storedRole();
-        String other = SubmitRealStoreTest.iriOf(submit.submit(SubmitRealStoreTest.PROJECT,
+        String other = ShippedModelFixtures.iriOf(submit.submit(ShippedModelFixtures.PROJECT,
                 PREFIXES + useCase(role, GOAL, STEP)), "UC1");
 
         // when / then
-        assertDoesNotThrow(() -> submit.submit(SubmitRealStoreTest.PROJECT,
+        assertDoesNotThrow(() -> submit.submit(ShippedModelFixtures.PROJECT,
                 PREFIXES + useCase(role, GOAL, STEP, "arkreq:" + property + " <" + other + ">")));
     }
 
@@ -663,7 +666,7 @@ class ProductRequirementsRulesRealStoreTest {
         String fr = storedRequirement();
 
         // when / then
-        assertDoesNotThrow(() -> submit.submit(SubmitRealStoreTest.PROJECT,
+        assertDoesNotThrow(() -> submit.submit(ShippedModelFixtures.PROJECT,
                 PREFIXES + useCase(role, GOAL, realisingStep(fr), "oslc_rm:satisfies <" + fr + ">")));
     }
 
@@ -672,7 +675,7 @@ class ProductRequirementsRulesRealStoreTest {
         // given
         String role = storedRole();
         String fr = storedRequirement();
-        String uc = SubmitRealStoreTest.iriOf(submit.submit(SubmitRealStoreTest.PROJECT,
+        String uc = ShippedModelFixtures.iriOf(submit.submit(ShippedModelFixtures.PROJECT,
                 PREFIXES + useCase(role, GOAL, STEP)), "UC1");
         String addStep = "[] a arkres:AddTo ; arkres:object <" + uc + "> ; arkres:field arkreq:mainStep ;"
                 + " arkres:value [ arkreq:stepText \"Reads it back.\"@en ; arkreq:realises <" + fr + "> ] .\n";
@@ -682,10 +685,10 @@ class ProductRequirementsRulesRealStoreTest {
 
         // then
         assertTrue(rejected.getMessage().contains("exactly the set of requirements"), rejected.getMessage());
-        assertEquals(1, StoreReads.history(reader, SubmitRealStoreTest.PROJECT, uc).size());
+        assertEquals(1, StoreReads.history(reader, ShippedModelFixtures.PROJECT, uc).size());
 
         // when - the step and the edge in one document
-        assertDoesNotThrow(() -> submit.submit(SubmitRealStoreTest.PROJECT, PREFIXES + addStep
+        assertDoesNotThrow(() -> submit.submit(ShippedModelFixtures.PROJECT, PREFIXES + addStep
                 + "[] a arkres:AddTo ; arkres:object <" + uc + "> ; arkres:field oslc_rm:satisfies ;"
                 + " arkres:value <" + fr + "> .\n"));
     }
@@ -709,18 +712,18 @@ class ProductRequirementsRulesRealStoreTest {
     void linkingAnEdgeTheResourceAlreadyHoldsIsRejected(final String holder, final String field,
             final String targetCode) {
         // given
-        String term = SubmitRealStoreTest.iriOf(submit.submit(SubmitRealStoreTest.PROJECT, PREFIXES
+        String term = ShippedModelFixtures.iriOf(submit.submit(ShippedModelFixtures.PROJECT, PREFIXES
                 + "[] a arkres:Create ; arkres:object _:t .\n_:t a skos:Concept ; skos:prefLabel \"Order\"@en ;"
                 + " skos:definition \"A placed order.\"@en .\n"), "TERM-1");
-        String constraint = SubmitRealStoreTest.iriOf(submit.submit(SubmitRealStoreTest.PROJECT, PREFIXES
+        String constraint = ShippedModelFixtures.iriOf(submit.submit(ShippedModelFixtures.PROJECT, PREFIXES
                 + "[] a arkres:Create ; arkres:object _:c .\n_:c a arkreq:TechnicalConstraint ;"
                 + " dcterms:title \"Java 25\"@en ; arkreq:statement \"Runs on Java 25.\"@en .\n"), "TCON-1");
         String target = "TERM-1".equals(targetCode) ? term : constraint;
         String linked = field + " <" + target + ">";
         String resource = "requirement".equals(holder)
-                ? SubmitRealStoreTest.iriOf(submit.submit(SubmitRealStoreTest.PROJECT,
+                ? ShippedModelFixtures.iriOf(submit.submit(ShippedModelFixtures.PROJECT,
                         PREFIXES + functionalRequirement(linked + " ;")), "FR-1")
-                : SubmitRealStoreTest.iriOf(submit.submit(SubmitRealStoreTest.PROJECT,
+                : ShippedModelFixtures.iriOf(submit.submit(ShippedModelFixtures.PROJECT,
                         PREFIXES + useCase(storedRole(), GOAL, STEP, linked)), "UC1");
 
         // when
@@ -729,7 +732,7 @@ class ProductRequirementsRulesRealStoreTest {
 
         // then
         assertTrue(rejected.getMessage().contains("already holds"), rejected.getMessage());
-        assertEquals(1, StoreReads.history(reader, SubmitRealStoreTest.PROJECT, resource).size());
+        assertEquals(1, StoreReads.history(reader, ShippedModelFixtures.PROJECT, resource).size());
     }
 
     static Stream<Arguments> constraintTextsTooShort() {

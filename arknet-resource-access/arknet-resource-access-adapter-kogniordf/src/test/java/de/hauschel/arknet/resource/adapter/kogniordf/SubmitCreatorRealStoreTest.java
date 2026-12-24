@@ -27,6 +27,7 @@ import de.hauschel.arknet.kernel.ProjectId;
 import de.hauschel.arknet.kernel.UuidResourceIdFactory;
 import de.hauschel.arknet.persistence.StoreReader;
 import de.hauschel.arknet.persistence.VersionEntry;
+import de.hauschel.arknet.persistence.testsupport.LibraryVocabulary;
 import de.hauschel.arknet.resource.application.ReadService;
 import de.hauschel.arknet.resource.application.SubmitService;
 import de.hauschel.arknet.resource.application.port.in.HistoryReading;
@@ -47,9 +48,9 @@ class SubmitCreatorRealStoreTest {
     private static final ProjectId OTHER_PROJECT = new ProjectId("other-project");
     private static final String CLIENT = "claude-code 2.1.0";
     private static final String CLIENT_COMMENT = "client: " + CLIENT;
-    private static final String PROCESS = "https://w3id.org/arknet/actor#";
-    private static final String TERM = "[] a arkres:Create ; arkres:object _:%1$s .\n"
-            + "_:%1$s a skos:Concept ; skos:prefLabel \"%1$s\"@en ; skos:definition \"Defined.\"@en .\n";
+    private static final String LIB = LibraryVocabulary.NAMESPACE;
+    private static final String TOPIC = "[] a arkres:Create ; arkres:object _:%1$s .\n"
+            + "_:%1$s a top:Topic ; top:word \"%1$s\"@en ; top:meaning \"Defined.\"@en .\n";
 
     @TempDir
     Path storageRoot;
@@ -79,11 +80,11 @@ class SubmitCreatorRealStoreTest {
     @Test
     void withoutAnActorTheWriteIsAppliedWithoutCreatorAndTheClientIsStillRecorded() {
         // when
-        SubmittedChange term = single(submit.submit(SubmitRealStoreTest.PROJECT, term("Resource"),
+        SubmittedChange topic = single(submit.submit(SubmitRealStoreTest.PROJECT, topic("Resource"),
                 new Submitter(Optional.empty(), Optional.of(CLIENT))));
 
         // then
-        VersionEntry entry = single(history(SubmitRealStoreTest.PROJECT, term.iri()));
+        VersionEntry entry = single(history(SubmitRealStoreTest.PROJECT, topic.iri()));
         assertNull(entry.creator());
         assertEquals(CLIENT_COMMENT, entry.comment());
     }
@@ -91,10 +92,10 @@ class SubmitCreatorRealStoreTest {
     @Test
     void aResolvableActorIsTheCreatorOfEveryEntryTheDocumentAdds() {
         // given
-        SubmittedChange actor = actor(SubmitRealStoreTest.PROJECT, "arkact:HumanActor", "Fred");
+        SubmittedChange actor = actor(SubmitRealStoreTest.PROJECT, "lib:Reader", "Fred");
 
         // when
-        SubmitResult result = submit.submit(SubmitRealStoreTest.PROJECT, term("Resource") + term("Store"),
+        SubmitResult result = submit.submit(SubmitRealStoreTest.PROJECT, topic("Resource") + topic("Store"),
                 new Submitter(Optional.of(actor.code()), Optional.of(CLIENT)));
 
         // then
@@ -109,15 +110,15 @@ class SubmitCreatorRealStoreTest {
     @Test
     void theTombstoneOfADeleteCarriesTheCreatorToo() {
         // given
-        SubmittedChange actor = actor(SubmitRealStoreTest.PROJECT, "arkact:SystemActor", "Agent");
-        SubmittedChange term = single(submit.submit(SubmitRealStoreTest.PROJECT, term("Resource")));
+        SubmittedChange actor = actor(SubmitRealStoreTest.PROJECT, "lib:Institution", "Agent");
+        SubmittedChange topic = single(submit.submit(SubmitRealStoreTest.PROJECT, topic("Resource")));
 
         // when
-        submit.submit(SubmitRealStoreTest.PROJECT, "[] a arkres:Delete ; arkres:object <" + term.code() + "> .\n",
+        submit.submit(SubmitRealStoreTest.PROJECT, "[] a arkres:Delete ; arkres:object <" + topic.code() + "> .\n",
                 new Submitter(Optional.of(actor.code()), Optional.empty()));
 
         // then
-        List<VersionEntry> entries = history(SubmitRealStoreTest.PROJECT, term.iri());
+        List<VersionEntry> entries = history(SubmitRealStoreTest.PROJECT, topic.iri());
         assertEquals(2, entries.size(), entries.toString());
         assertNull(entries.get(0).creator());
         assertTrue(entries.get(1).tombstone(), entries.toString());
@@ -128,60 +129,60 @@ class SubmitCreatorRealStoreTest {
     void anUnknownCodeRejectsTheDocumentAndNamesWhereTheActorsAreListed() {
         // when
         SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class,
-                () -> submit.submit(SubmitRealStoreTest.PROJECT, term("Resource"),
-                        new Submitter(Optional.of("ACTOR-9"), Optional.of(CLIENT))));
+                () -> submit.submit(SubmitRealStoreTest.PROJECT, topic("Resource"),
+                        new Submitter(Optional.of("MEMBER-9"), Optional.of(CLIENT))));
 
         // then
-        assertTrue(rejected.getMessage().contains("the actor ACTOR-9"), rejected.getMessage());
+        assertTrue(rejected.getMessage().contains("the actor MEMBER-9"), rejected.getMessage());
         assertTrue(rejected.getMessage().contains("project " + SubmitRealStoreTest.PROJECT.value()),
                 rejected.getMessage());
-        assertTrue(rejected.getMessage().contains("resource_list with type <" + PROCESS + "Actor>"),
+        assertTrue(rejected.getMessage().contains("resource_list with type <" + LIB + "Member>"),
                 rejected.getMessage());
         assertTrue(rejected.getMessage().contains("Nothing was written."), rejected.getMessage());
-        assertEquals(0, terms(SubmitRealStoreTest.PROJECT));
+        assertEquals(0, topics(SubmitRealStoreTest.PROJECT));
     }
 
     @Test
     void theCodeOfAResourceThatIsNoActorRejectsTheDocument() {
         // given
-        SubmittedChange role = single(submit.submit(SubmitRealStoreTest.PROJECT,
-                "[] a arkres:Create ; arkres:object _:r .\n_:r a arkact:Role ; arknet:name \"Modeller\"@en .\n"));
+        SubmittedChange desk = single(submit.submit(SubmitRealStoreTest.PROJECT,
+                "[] a arkres:Create ; arkres:object _:d .\n_:d a lib:Desk ; lib:name \"Information\"@en .\n"));
 
         // when
         SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class,
-                () -> submit.submit(SubmitRealStoreTest.PROJECT, term("Resource"),
-                        new Submitter(Optional.of(role.code()), Optional.empty())));
+                () -> submit.submit(SubmitRealStoreTest.PROJECT, topic("Resource"),
+                        new Submitter(Optional.of(desk.code()), Optional.empty())));
 
         // then
-        assertTrue(rejected.getMessage().contains("<" + role.iri() + ">, typed <" + PROCESS + "Role>"),
+        assertTrue(rejected.getMessage().contains("<" + desk.iri() + ">, typed <" + LIB + "Desk>"),
                 rejected.getMessage());
         assertTrue(rejected.getMessage().contains("no instance of <http://www.w3.org/ns/prov#Agent>"),
                 rejected.getMessage());
-        assertEquals(0, terms(SubmitRealStoreTest.PROJECT));
+        assertEquals(0, topics(SubmitRealStoreTest.PROJECT));
     }
 
     @Test
     void aCodeCountsOnlyInTheProjectThatAssignedIt() {
         // given
-        SubmittedChange actor = actor(SubmitRealStoreTest.PROJECT, "arkact:LegalActor", "Fred");
+        SubmittedChange actor = actor(SubmitRealStoreTest.PROJECT, "lib:Institution", "Fred");
 
         // when
         SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class,
-                () -> submit.submit(OTHER_PROJECT, term("Resource"),
+                () -> submit.submit(OTHER_PROJECT, topic("Resource"),
                         new Submitter(Optional.of(actor.code()), Optional.empty())));
 
         // then
         assertTrue(rejected.getMessage().contains("project " + OTHER_PROJECT.value()), rejected.getMessage());
-        assertEquals(0, terms(OTHER_PROJECT));
+        assertEquals(0, topics(OTHER_PROJECT));
     }
 
     @Test
     void aDeletedActorStaysTheCreatorOfItsEntriesAndNamesNoCreatorAfterwards() {
         // given
-        SubmittedChange actor = actor(SubmitRealStoreTest.PROJECT, "arkact:HumanActor", "Fred");
-        SubmittedChange term = single(submit.submit(SubmitRealStoreTest.PROJECT, term("Resource"),
+        SubmittedChange actor = actor(SubmitRealStoreTest.PROJECT, "lib:Reader", "Fred");
+        SubmittedChange topic = single(submit.submit(SubmitRealStoreTest.PROJECT, topic("Resource"),
                 new Submitter(Optional.of(actor.code()), Optional.empty())));
-        HistoryReading before = reading.history(SubmitRealStoreTest.PROJECT, term.code(), "en");
+        HistoryReading before = reading.history(SubmitRealStoreTest.PROJECT, topic.code(), "en");
 
         // when
         submit.submit(SubmitRealStoreTest.PROJECT, "[] a arkres:Delete ; arkres:object <" + actor.code() + "> .\n");
@@ -189,12 +190,12 @@ class SubmitCreatorRealStoreTest {
         // then
         assertEquals(Optional.of(new RenderedValue.Reference(actor.iri(), actor.code(), "Fred")),
                 before.entries().get(0).creator());
-        assertEquals(actor.iri(), single(history(SubmitRealStoreTest.PROJECT, term.iri())).creator());
-        RenderedValue.Reference after = reading.history(SubmitRealStoreTest.PROJECT, term.code(), "en").entries()
+        assertEquals(actor.iri(), single(history(SubmitRealStoreTest.PROJECT, topic.iri())).creator());
+        RenderedValue.Reference after = reading.history(SubmitRealStoreTest.PROJECT, topic.code(), "en").entries()
                 .get(0).creator().orElseThrow();
         assertEquals(actor.iri(), after.iri());
         assertThrows(SubmitRejectedException.class, () -> submit.submit(SubmitRealStoreTest.PROJECT,
-                term("Store"), new Submitter(Optional.of(actor.code()), Optional.empty())));
+                topic("Store"), new Submitter(Optional.of(actor.code()), Optional.empty())));
     }
 
     /**
@@ -205,7 +206,7 @@ class SubmitCreatorRealStoreTest {
     @Test
     void anActorDeletedBetweenLookupAndWriteRejectsTheDocument() {
         // given
-        SubmittedChange actor = actor(SubmitRealStoreTest.PROJECT, "arkact:HumanActor", "Fred");
+        SubmittedChange actor = actor(SubmitRealStoreTest.PROJECT, "lib:Reader", "Fred");
         ResourceRepository store = KognioRdfResourceRepositoryFactory.over(lifecycle, DisplayLocale.DEFAULT);
         ResourceRepository deletingFirst = (projectId, authorship, writes) -> {
             submit.submit(projectId, "[] a arkres:Delete ; arkres:object <" + actor.code() + "> .\n");
@@ -218,29 +219,29 @@ class SubmitCreatorRealStoreTest {
 
         // when
         SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class,
-                () -> racing.submit(SubmitRealStoreTest.PROJECT, term("Resource"),
+                () -> racing.submit(SubmitRealStoreTest.PROJECT, topic("Resource"),
                         new Submitter(Optional.of(actor.code()), Optional.empty())));
 
         // then
         assertTrue(rejected.getMessage().contains("it names no living resource"), rejected.getMessage());
-        assertEquals(0, terms(SubmitRealStoreTest.PROJECT));
+        assertEquals(0, topics(SubmitRealStoreTest.PROJECT));
     }
 
     private SubmittedChange actor(final ProjectId project, final String type, final String name) {
         return single(submit.submit(project, "[] a arkres:Create ; arkres:object _:a .\n_:a a " + type
-                + " ; arknet:name \"" + name + "\"@en .\n"));
+                + " ; lib:name \"" + name + "\"@en .\n"));
     }
 
-    private int terms(final ProjectId project) {
-        return reading.list(project, "skos:Concept", null, "en", false, 0).total();
+    private int topics(final ProjectId project) {
+        return reading.list(project, "top:Topic", null, "en", false, 0).total();
     }
 
     private List<VersionEntry> history(final ProjectId project, final String iri) {
         return StoreReads.history(reader, project, iri);
     }
 
-    private static String term(final String label) {
-        return TERM.formatted(label);
+    private static String topic(final String label) {
+        return TOPIC.formatted(label);
     }
 
     private static SubmittedChange single(final SubmitResult result) {

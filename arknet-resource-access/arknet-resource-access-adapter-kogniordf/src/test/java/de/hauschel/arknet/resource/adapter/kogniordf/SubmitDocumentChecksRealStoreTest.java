@@ -27,20 +27,20 @@ import io.kogn.rdf.rdf4j.dataset.hosting.DatasetLifecycleRdf4j;
 import de.hauschel.arknet.kernel.DisplayLocale;
 import de.hauschel.arknet.kernel.UuidResourceIdFactory;
 import de.hauschel.arknet.persistence.StoreReader;
+import de.hauschel.arknet.persistence.testsupport.LibraryVocabulary;
 import de.hauschel.arknet.resource.application.SubmitService;
 import de.hauschel.arknet.resource.application.port.in.SubmitResult;
 import de.hauschel.arknet.resource.domain.SubmitRejectedException;
 
 /**
- * The two document checks of the engine against the shipped shapes and ontologies and a real store:
+ * The two document checks of the engine against the example shapes and ontology and a real store:
  * a document writes only predicates a shape of the node's class names, and a delete leaves no edge
  * pointing into nothing.
  */
 class SubmitDocumentChecksRealStoreTest {
 
-    private static final String REQ = "https://w3id.org/arknet/requirements#";
-    private static final String SKOS = "http://www.w3.org/2004/02/skos/core#";
-    private static final String OSLC_RM = "http://open-services.net/ns/rm#";
+    private static final String LIB = LibraryVocabulary.NAMESPACE;
+    private static final String TOP = LibraryVocabulary.TOPICS_NAMESPACE;
 
     @TempDir
     Path storageRoot;
@@ -70,87 +70,87 @@ class SubmitDocumentChecksRealStoreTest {
         // when
         SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class, () -> submit.submit(PROJECT,
                 PREFIXES + "[] a arkres:Create ; arkres:object _:t .\n"
-                        + "_:t a skos:Concept ; skos:prefLabel \"Order\"@en ; skos:definition \"A request.\"@en ;"
-                        + " arkreq:criterionText \"Not a field of a term.\"@en .\n"));
+                        + "_:t a top:Topic ; top:word \"Order\"@en ; top:meaning \"A request.\"@en ;"
+                        + " lib:heading \"Not a field of a topic.\"@en .\n"));
 
         // then
-        assertTrue(rejected.getMessage().contains(REQ + "criterionText"), rejected.getMessage());
-        assertTrue(rejected.getMessage().contains(SKOS + "Concept"), rejected.getMessage());
-        assertTrue(rejected.getMessage().contains("@prefix arkreq: <" + REQ + "> ."), rejected.getMessage());
-        assertTrue(reader.findByIdentifier(PROJECT, "TERM-1").isEmpty());
+        assertTrue(rejected.getMessage().contains(LIB + "heading"), rejected.getMessage());
+        assertTrue(rejected.getMessage().contains(TOP + "Topic"), rejected.getMessage());
+        assertTrue(rejected.getMessage().contains("@prefix lib: <" + LIB + "> ."), rejected.getMessage());
+        assertTrue(reader.findByIdentifier(PROJECT, "TOPIC-1").isEmpty());
     }
 
     @Test
     void anInlineChildWritingAFieldOfItsParentIsRejected() {
         // when
         SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class, () -> submit.submit(PROJECT,
-                PREFIXES + "[] a arkres:Create ; arkres:object _:fr .\n"
-                        + "_:fr a arkreq:FunctionalRequirement ; dcterms:title \"Write\"@en ;"
-                        + " dcterms:description \"Writes.\"@en ;"
-                        + " arkreq:acceptanceCriterion [ arknet:position 1 ; arkreq:criterionText \"Works.\"@en ;"
-                        + " dcterms:title \"A title belongs to the requirement.\"@en ] .\n"));
+                PREFIXES + "[] a arkres:Create ; arkres:object _:book .\n"
+                        + "_:book a lib:Book ; lib:title \"Moby-Dick\"@en ;"
+                        + " lib:summary \"A captain hunts a whale.\"@en ;"
+                        + " lib:chapter [ lib:position 1 ; lib:heading \"Opens.\"@en ;"
+                        + " lib:title \"A title belongs to the book.\"@en ] .\n"));
 
         // then
-        assertTrue(rejected.getMessage().contains("http://purl.org/dc/terms/title"), rejected.getMessage());
-        assertTrue(rejected.getMessage().contains(REQ + "acceptanceCriterion"), rejected.getMessage());
-        assertTrue(reader.findByIdentifier(PROJECT, "FR-1").isEmpty());
+        assertTrue(rejected.getMessage().contains(LIB + "title"), rejected.getMessage());
+        assertTrue(rejected.getMessage().contains(LIB + "chapter"), rejected.getMessage());
+        assertTrue(reader.findByIdentifier(PROJECT, "BOOK-1").isEmpty());
     }
 
     @Test
     void aSetOfAFieldOfAnotherTypeIsRejected() {
         // given
-        String fr = storedRequirementUsingATerm()[0];
+        String book = storedBookAboutATopic()[0];
 
         // when
         SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class, () -> submit.submit(PROJECT,
-                PREFIXES + "[] a arkres:Update ; arkres:object <" + fr + "> ;"
-                        + " arkres:set [ skos:definition \"A definition belongs to a term.\"@en ] .\n"));
+                PREFIXES + "[] a arkres:Update ; arkres:object <" + book + "> ;"
+                        + " arkres:set [ top:meaning \"A definition belongs to a topic.\"@en ] .\n"));
 
         // then
-        assertTrue(rejected.getMessage().contains(SKOS + "definition"), rejected.getMessage());
-        assertTrue(rejected.getMessage().contains(fr), rejected.getMessage());
+        assertTrue(rejected.getMessage().contains(TOP + "meaning"), rejected.getMessage());
+        assertTrue(rejected.getMessage().contains(book), rejected.getMessage());
     }
 
     @Test
     void anActivityOnAnIriWithAFragmentIsRejectedLikeEveryOtherProblem() {
         // given
-        String fr = storedRequirementUsingATerm()[0];
+        String book = storedBookAboutATopic()[0];
 
         // when
         SubmitRejectedException child = assertThrows(SubmitRejectedException.class, () -> submit.submit(PROJECT,
-                PREFIXES + "[] a arkres:Update ; arkres:object <" + fr + "#criterion-1> ;"
-                        + " arkres:set [ arkreq:criterionText \"Works well.\"@en ] .\n"));
-        SubmitRejectedException term = assertThrows(SubmitRejectedException.class, () -> submit.submit(PROJECT,
-                PREFIXES + "[] a arkres:Delete ; arkres:object arkreq:Proposed .\n"));
+                PREFIXES + "[] a arkres:Update ; arkres:object <" + book + "#chapter-1> ;"
+                        + " arkres:set [ lib:heading \"Works well.\"@en ] .\n"));
+        SubmitRejectedException topic = assertThrows(SubmitRejectedException.class, () -> submit.submit(PROJECT,
+                PREFIXES + "[] a arkres:Delete ; arkres:object lib:Draft .\n"));
 
         // then
-        for (SubmitRejectedException rejected : List.of(child, term)) {
+        for (SubmitRejectedException rejected : List.of(child, topic)) {
             assertTrue(rejected.getMessage().contains("Nothing was written"), rejected.getMessage());
             assertTrue(rejected.getMessage().contains("describe"), rejected.getMessage());
             assertTrue(rejected.getMessage().contains("UpdateIn"), rejected.getMessage());
         }
-        assertTrue(child.getMessage().contains(fr + "#criterion-1"), child.getMessage());
-        assertTrue(reader.findByIdentifier(PROJECT, "FR-1").size() == 1);
+        assertTrue(child.getMessage().contains(book + "#chapter-1"), child.getMessage());
+        assertTrue(reader.findByIdentifier(PROJECT, "BOOK-1").size() == 1);
     }
 
     @Test
     void anAddToOfAFieldOfAnotherTypeIsRejected() {
         // given
-        String[] stored = storedRequirementUsingATerm();
+        String[] stored = storedBookAboutATopic();
 
         // when
         SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class, () -> submit.submit(PROJECT,
-                PREFIXES + "[] a arkres:AddTo ; arkres:object <" + stored[0] + "> ; arkres:field skos:broader ;"
+                PREFIXES + "[] a arkres:AddTo ; arkres:object <" + stored[0] + "> ; arkres:field top:broader ;"
                         + " arkres:value <" + stored[1] + "> .\n"));
 
         // then
-        assertTrue(rejected.getMessage().contains(SKOS + "broader"), rejected.getMessage());
+        assertTrue(rejected.getMessage().contains(TOP + "broader"), rejected.getMessage());
     }
 
     @Test
-    void deletingATermARequirementStillUsesIsRejected() {
+    void deletingATopicABookIsStillAboutIsRejected() {
         // given
-        String[] stored = storedRequirementUsingATerm();
+        String[] stored = storedBookAboutATopic();
 
         // when
         SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class, () -> submit.submit(PROJECT,
@@ -159,14 +159,14 @@ class SubmitDocumentChecksRealStoreTest {
         // then
         assertTrue(rejected.getMessage().contains(stored[1] + " is not deleted"), rejected.getMessage());
         assertTrue(rejected.getMessage().contains(stored[0]), rejected.getMessage());
-        assertTrue(rejected.getMessage().contains(REQ + "usesTerm"), rejected.getMessage());
-        assertFalse(reader.findByIdentifier(PROJECT, "TERM-1").isEmpty());
+        assertTrue(rejected.getMessage().contains(LIB + "about"), rejected.getMessage());
+        assertFalse(reader.findByIdentifier(PROJECT, "TOPIC-1").isEmpty());
     }
 
     @Test
-    void deletingTheTermTogetherWithTheRequirementUsingItIsAccepted() {
+    void deletingTheTopicTogetherWithTheBookAboutItIsAccepted() {
         // given
-        String[] stored = storedRequirementUsingATerm();
+        String[] stored = storedBookAboutATopic();
 
         // when
         assertDoesNotThrow(() -> submit.submit(PROJECT, PREFIXES
@@ -174,66 +174,66 @@ class SubmitDocumentChecksRealStoreTest {
                 + "[] a arkres:Delete ; arkres:object <" + stored[0] + "> .\n"));
 
         // then
-        assertTrue(reader.findByIdentifier(PROJECT, "TERM-1").isEmpty());
-        assertTrue(reader.findByIdentifier(PROJECT, "FR-1").isEmpty());
+        assertTrue(reader.findByIdentifier(PROJECT, "TOPIC-1").isEmpty());
+        assertTrue(reader.findByIdentifier(PROJECT, "BOOK-1").isEmpty());
     }
 
     @Test
-    void deletingTheTermWhileRemovingTheEdgeToItIsAccepted() {
+    void deletingTheTopicWhileRemovingTheEdgeToItIsAccepted() {
         // given
-        String[] stored = storedRequirementUsingATerm();
+        String[] stored = storedBookAboutATopic();
 
         // when
         assertDoesNotThrow(() -> submit.submit(PROJECT, PREFIXES
                 + "[] a arkres:Delete ; arkres:object <" + stored[1] + "> .\n"
-                + "[] a arkres:RemoveFrom ; arkres:object <" + stored[0] + "> ; arkres:field arkreq:usesTerm ;"
+                + "[] a arkres:RemoveFrom ; arkres:object <" + stored[0] + "> ; arkres:field lib:about ;"
                 + " arkres:value <" + stored[1] + "> .\n"));
 
         // then
-        assertTrue(reader.findByIdentifier(PROJECT, "TERM-1").isEmpty());
-        assertFalse(reader.findByIdentifier(PROJECT, "FR-1").isEmpty());
+        assertTrue(reader.findByIdentifier(PROJECT, "TOPIC-1").isEmpty());
+        assertFalse(reader.findByIdentifier(PROJECT, "BOOK-1").isEmpty());
     }
 
     @Test
-    void deletingARequirementAStepOfAUseCaseRealisesIsRejectedNamingTheStep() {
+    void deletingABookAStepOfAReadingPlanReadsIsRejectedNamingTheStep() {
         // given
         SubmitResult result = submit.submit(PROJECT, PREFIXES + """
-                [] a arkres:Create ; arkres:object _:fr .
-                _:fr a arkreq:FunctionalRequirement ; dcterms:title "Write"@en ; dcterms:description "Writes."@en ;
-                    arkreq:acceptanceCriterion [ arknet:position 1 ; arkreq:criterionText "Works."@en ] .
-                [] a arkres:Create ; arkres:object _:actor .
-                _:actor a arkact:HumanActor ; arknet:name "Architect"@en .
-                [] a arkres:Create ; arkres:object _:role .
-                _:role a arkact:Role ; arknet:name "Modeller"@en ; arkact:filledBy _:actor .
-                [] a arkres:Create ; arkres:object _:uc .
-                _:uc a arkreq:UseCase ; dcterms:title "Model"@en ; arkreq:goal "Modelled."@en ;
-                    arkreq:primaryRole _:role ; oslc_rm:satisfies _:fr ;
-                    arkreq:mainStep [ arknet:position 1 ; arkreq:stepText "Writes."@en ; arkreq:realises _:fr ] .
+                [] a arkres:Create ; arkres:object _:book .
+                _:book a lib:Book ; lib:title "Moby-Dick"@en ; lib:summary "A captain hunts a whale."@en ;
+                    lib:chapter [ lib:position 1 ; lib:heading "Opens."@en ] .
+                [] a arkres:Create ; arkres:object _:member .
+                _:member a lib:Reader ; lib:name "Ada"@en .
+                [] a arkres:Create ; arkres:object _:desk .
+                _:desk a lib:Desk ; lib:name "Information"@en ; lib:staffedBy _:member .
+                [] a arkres:Create ; arkres:object _:plan .
+                _:plan a lib:ReadingPlan ; lib:title "Whales"@en ; lib:goal "Knows whales."@en ;
+                    lib:offeredAt _:desk ; lib:covers _:book ;
+                    lib:step [ lib:position 1 ; lib:instruction "A captain hunts a whale."@en ; lib:reads _:book ] .
                 """);
-        String fr = iriOf(result, "FR-1");
-        String uc = iriOf(result, "UC1");
+        String book = iriOf(result, "BOOK-1");
+        String plan = iriOf(result, "PLAN1");
 
         // when
         SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class, () -> submit.submit(PROJECT,
-                PREFIXES + "[] a arkres:Delete ; arkres:object <" + fr + "> .\n"));
+                PREFIXES + "[] a arkres:Delete ; arkres:object <" + book + "> .\n"));
 
         // then
-        assertTrue(rejected.getMessage().contains(uc + " still points at it over " + OSLC_RM + "satisfies"),
+        assertTrue(rejected.getMessage().contains(plan + " still points at it over " + LIB + "covers"),
                 rejected.getMessage());
-        assertTrue(rejected.getMessage().contains(uc + "#Step-"), rejected.getMessage());
-        assertTrue(rejected.getMessage().contains(REQ + "realises"), rejected.getMessage());
+        assertTrue(rejected.getMessage().contains(plan + "#Step-"), rejected.getMessage());
+        assertTrue(rejected.getMessage().contains(LIB + "reads"), rejected.getMessage());
     }
 
-    /** A stored requirement using a stored term: the requirement's IRI first, the term's second. */
-    private String[] storedRequirementUsingATerm() {
+    /** A stored book about a stored topic: the book's IRI first, the topic's second. */
+    private String[] storedBookAboutATopic() {
         SubmitResult result = submit.submit(PROJECT, PREFIXES + """
                 [] a arkres:Create ; arkres:object _:t .
-                _:t a skos:Concept ; skos:prefLabel "Order"@en ; skos:definition "A request."@en .
-                [] a arkres:Create ; arkres:object _:fr .
-                _:fr a arkreq:FunctionalRequirement ; dcterms:title "Write"@en ; dcterms:description "Writes."@en ;
-                    arkreq:usesTerm _:t ;
-                    arkreq:acceptanceCriterion [ arknet:position 1 ; arkreq:criterionText "Works."@en ] .
+                _:t a top:Topic ; top:word "Order"@en ; top:meaning "A request."@en .
+                [] a arkres:Create ; arkres:object _:book .
+                _:book a lib:Book ; lib:title "Moby-Dick"@en ; lib:summary "A captain hunts a whale."@en ;
+                    lib:about _:t ;
+                    lib:chapter [ lib:position 1 ; lib:heading "Opens."@en ] .
                 """);
-        return new String[] {iriOf(result, "FR-1"), iriOf(result, "TERM-1")};
+        return new String[] {iriOf(result, "BOOK-1"), iriOf(result, "TOPIC-1")};
     }
 }

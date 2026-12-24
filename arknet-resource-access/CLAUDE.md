@@ -19,7 +19,8 @@ Seine In-Ports tragen dennoch keine kognio-rdf-Typen, nur Strings, Records und K
 Die Out-Ports (`ResourceRepository`, `ResourceBatch`) sprechen dagegen Tripel.
 Kein Konstruktor eines Domaenentyps prueft die Invarianten einer ueber sie geschriebenen Ressource; was sich nicht als Shape oder als Regel in Daten ausdruecken laesst, hat hier keinen Platz.
 Ihr Produktivcode haengt zur Build-Zeit an keinem Modul eines Bounded Context, auch an keinem Ontologiemodul eines Kontexts (ADR-69, Folge 8): deren Ontologien und Shapes findet sie zur Laufzeit ueber den Index `META-INF/arknet/ontology.index`, den jedes Ontologiemodul ausliefert.
-Im Test-Scope zieht der Adapter-Test allein die fuenf Ontologiemodule, kein Modul eines Kerns oder Adapters eines Kontexts.
+Im Test-Scope zieht das Adaptermodul das Beispielvokabular aus `arknet-persistence-test-support`, die fuenf Ontologiemodule und `arknet-model-analysis-shared`, kein Modul eines Kerns oder Adapters eines Kontexts.
+Beide Vokabulare liegen nie gemeinsam auf dem Test-Classpath: die Surefire-Ausfuehrung `default-test` nimmt die Module der Kontexte heraus, die Ausfuehrung `shipped-model` (nur Tests mit diesem Tag) das Beispielvokabular.
 Von den Klassen anderer Module duerfen sie nur die Composition Root, der Ressourcen-Store-Starter (`de.hauschel.arknet.resourcestore`) und, als benannte Ausnahme, der Out-Adapter `report.adapter.resourceaccess` des Store-Berichts nennen (Regel 17), dieser allein ueber die Lesetypen aus `resource.application.port.in` (Regel 22: `ListResources`, `ResourceListing`, `ResourceReading`, `RenderedResource`, `RenderedField`, `RenderedValue`; der Schreibweg `SubmitDocument` samt `Submitter`, `SubmitResult`, `SubmittedChange` liegt im selben Paket und ist ihm verboten); auf Maven-Ebene haengen an ihren Modulen nur `arknet-resource-store-starter`, `arknet-store-report-adapter-resource-access` (am `-core`) und, im Test-Scope, `arknet-architecture-tests`.
 
 ## Module
@@ -50,7 +51,8 @@ Von den Klassen anderer Module duerfen sie nur die Composition Root, der Ressour
   `KognioRdfResourceRepositoryFactory` ist die einzige Klasse mit RDF4J: sie liest jeden `META-INF/arknet/ontology.index` auf dem Classpath, nimmt die dort genannten Dateien auf `-shapes.ttl` als Shapes und alle uebrigen ausser `arknet-resource.ttl` als Modell-Ontologien, laesst die im Index mit `outside-generic-access` markierten Dateien weg (eine andere Marke bricht den Start ab), baut daraus ein Gate und den Funnel und liefert Schema und Turtle-Parser fuer den Kern.
   Die Dateien sind sortiert, Gate und Praefixe haengen also nicht an der Classpath-Reihenfolge; findet sie keine Shape-Datei, bricht sie ab.
   Sie baut ausserdem `DescribeService` (`describer`), dem sie zu den Modell-Ontologien `arknet-resource.ttl` gibt, und liest die Praefixe (`prefixes`) per Rio aus denselben Dateien: zuerst die Ontologien, ein Praefix oder Namespace, der schon gebunden ist, bleibt bei seiner ersten Lesart.
-  `KognioRdfResourceRepositoryFactoryTest` gleicht die gefundenen Dateien gegen die `.ttl`-Dateien ab, die die Ontologiemodule auf dem Test-Classpath tatsaechlich ausliefern (gelesen aus Jar bzw. Verzeichnis neben dem Index, nicht aus dem Index).
+  `KognioRdfResourceRepositoryFactoryTest` gleicht die gefundenen Dateien gegen die `.ttl`-Dateien ab, die `arknet-ontology` und das Beispielvokabular tatsaechlich mitbringen (gelesen aus Jar bzw. Verzeichnis neben dem Index, nicht aus dem Index).
+  Fuer die Ontologiemodule der Kontexte haelt `OntologyIndexListsEveryShippedFileTest` in `arknet-architecture-tests` den Abgleich von Index und Modulinhalt, `ShippedResourceTypesRealStoreTest` die genaue Menge der mit `outside-generic-access` markierten Dateien.
   `KognioRdfResourceReader` setzt `ResourceReader` ueber `StoreReader#read` in einer Lesetransaktion je Aufruf um, `pointingAt`, `holding` (eingehende Kanten aufwaerts bis zur ersten IRI) und `typedWith` als `match` auf den Content-Graph derselben Transaktion, alles andere ueber die Transaktionsfassungen von `StoreReader`; die Factory baut daraus mit `reading` einen einzigen `ReadService`, der alle vier Lese-In-Ports traegt (ein `ResourceSchema` je Daemon-Start), und `handles` gibt ihrem `HandleResolver` keine Praefixe, weil die Kontext-Praefixe erst die App registriert (`Prefixes.generic()` kennt nur die generischen).
   `KognioRdfResourceRepository` setzt `ResourceRepository` auf `VersionedWriteFunnel#writeAll` um und gibt Creator und Kommentar der `Authorship` als `EntryDetails` an jeden Historieneintrag des Batches, Publish wie Tombstone.
   `TransitionConditions` prueft fuer `ResourceBatch#violations` eine Uebergangsbedingung und meldet jede Verletzung einzeln, gerendert von `ShaclWriteGate#violations`: die Shapes des Gates ohne jede Zieldeklaration, die Bedingung mit dem Fokusknoten als einzigem Ziel, dieselben Axiome, Reasoning und Anzeigesprache wie das Gate.
@@ -135,7 +137,7 @@ Ohne Typ liefert `describe` alle Ressourcentypen, das Aktivitaetsvokabular aus `
 Das Beispiel eines Typs legt eine Ressource mit allen Pflichtfeldern und je einem Kind in jedem besessenen Feld an, ein Pflicht-Statusfeld mit seinem Anfangsstatus statt dem ersten erlaubten Wert; eine Pflichtkante auf einen Ressourcentyp bekommt eine eigene Ressource im selben Dokument, damit das Beispiel gegen ein leeres Projekt laeuft.
 Dazu kommen Aenderungsbeispiele, die dessen Ressource ueber den Platzhalter `ChangeExample.PLACEHOLDER` nennen und in ihrer Reihenfolge nach dem Beispiel laufen, sobald er durch Code oder IRI ersetzt ist, die `submit` fuer sie geliefert hat: ein Update setzt das erste Textfeld, sonst den ersten Wert oder die erste Auswahl ausser dem Statusfeld; ein Typ mit besessenen Kindern bekommt ein AddTo eines zweiten Kinds in sein erstes besessenes Feld, ein UpdateIn des ersten Kinds auf dessen erstes Textfeld (wenn es eines hat) und ein RemoveFrom des ersten; zuletzt ein Delete.
 Ein fester Code wie `FR-1` traefe in einem nicht leeren Projekt eine fremde Ressource; unersetzt ist der Platzhalter ein Handle ohne Ressource, das Dokument wird abgelehnt.
-`DescribeRealStoreTest` reicht das Beispiel jedes Typs und danach seine Aenderungsbeispiele gegen einen echten Store ein.
+`DescribeRealStoreTest` reicht das Beispiel jedes Typs des Beispielvokabulars und danach seine Aenderungsbeispiele gegen einen echten Store ein, `ShippedDescriptionsRealStoreTest` dasselbe fuer jeden ausgelieferten Typ.
 
 ## Pruefung
 
@@ -144,6 +146,8 @@ Der Compiler sieht die Grenze eines Bounded Context fuer diese Komponente nicht;
 `CoreNamesNoModelNamespaceTest` durchsucht unter anderem die Class-Files der drei Module nach jedem Namespace, den eine ausgelieferte Ontologie- oder Shape-Datei unter `https://w3id.org/arknet/` bindet, ausser `arkres:` -- ArchUnit sieht String-Konstanten nicht, auch keine eingesetzten `Ark*Vocabulary`-Konstanten; erst dieser Scan haelt sie fern.
 `ResourceVocabularyMatchesOntologyTest` gleicht `ArkresVocabulary` beidseitig gegen `arknet-resource.ttl` ab.
 Welche Regel als Shape, als Regeldatum, als Garantie der Engine oder als festgehaltene Ausnahme gilt, fuehrt `docs/rules-inventory.md` samt dem Test, der sie festhaelt; `RulesInventoryNamesShippedShapesTest` prueft jede dort genannte Shape gegen die ausgelieferten Dateien.
+Die Engine wird am Beispielvokabular einer Bibliothek geprueft (`LibraryVocabulary` in `arknet-persistence-test-support`): ein Test, der eine Zusage der Engine festhaelt, nennt keinen Typ eines Kontexts.
+Was nur in den ausgelieferten Ontologien und Shapes steht, prueft ein Test mit `@Tag(ShippedModelFixtures.TAG)`: `ShippedResourceTypesRealStoreTest` die Typen samt Anlegen, Aendern und Loeschen, `ShippedDescriptionsRealStoreTest` ihre Beschreibung, `ShippedReadingRealStoreTest` ihr Lesen und Auflisten, `ShippedLabelFieldsTest` ihre Label-Pfade, dazu die Regeltests je Kontext und `EdgeAndRequiredFieldRulesRealStoreTest`.
 Die Regeltests je Kontext (`ProductRequirementsRulesRealStoreTest`, `DomainModellingRulesRealStoreTest`, `ArchitectureDecisionsRulesRealStoreTest`, `ActorRulesRealStoreTest`) reichen je Regel ein Dokument, das sie bricht, gegen einen echten Store ein und pruefen, dass `submit` ablehnt, die Regel nennt und den Store unveraendert laesst; die Statusregeln haelt `StatusTransitionsRealStoreTest` fest, die Vorher/Nachher-Regeln `BeforeAfterRulesRealStoreTest`.
 Dort stehen auch die festgehaltenen Ausnahmen aus Abschnitt 6 von `docs/rules-inventory.md` (`X-3-repoint`, der Actor, der die Actor-Shapes bricht) und die Ablehnungen, in denen `submit` strenger ist als ein Kern es war (`already holds` beim AddTo eines schon gehaltenen Werts, die Gegenrichtung von `skos:related`).
 `Document` (Testklasse im Paket `..adapter.kogniordf`) baut ein `submit`-Dokument aus Java heraus; es nutzen `SubmitRace` und die `Submit*RealStoreConcurrencyTest`.
@@ -155,16 +159,14 @@ Die Tests je Invariante:
 
 | Invariante | Test |
 |---|---|
-| verschiedene Codes | `SubmitCodeAssignmentRealStoreConcurrencyTest#twoCreatesRacingForTheNextCodeGetDistinctCodes` (je Typ ein Fall) |
-| kein verlorenes Update | `SubmitLostUpdateRealStoreConcurrencyTest#anActorNameAndDescriptionUpdatedByTwoRacersKeepBoth` |
+| verschiedene Codes | `SubmitCodeAssignmentRealStoreConcurrencyTest#twoCreatesRacingForTheNextCodeGetDistinctCodes` (je Code-Praefix ein Fall) |
 | keine Sprache verloren | `SubmitLostUpdateRealStoreConcurrencyTest#aGermanNameAndAnEnglishDescriptionWrittenByTwoRacersLoseNoLanguage` |
-| kein verlorenes Update | `SubmitLostUpdateRealStoreConcurrencyTest#aRoleNameAndDescriptionUpdatedByTwoRacersKeepBoth` |
-| kein verlorenes Update | `SubmitLostUpdateRealStoreConcurrencyTest#aUseCaseTitleAndGoalUpdatedByTwoRacersKeepBoth` |
-| beide Kanten bleiben | `SubmitLostUpdateRealStoreConcurrencyTest#twoTermsLinkedToABoundedContextByTwoRacersKeepBothEdges` |
-| beide Felder bleiben | `SubmitLostUpdateRealStoreConcurrencyTest#aBoundedContextNameAndDomainVisionUpdatedByTwoRacersKeepBoth` |
-| eine Beziehung je Tripel (`arkres:uniqueKey`) | `SubmitLostUpdateRealStoreConcurrencyTest#theSameTripleLinkedByTwoRacersLeavesOneRelationshipAndRejectsTheRacer` |
-| eine Beziehung je gespiegeltem Tripel (`arkres:unorderedPair`) | `SubmitLostUpdateRealStoreConcurrencyTest#aPartnershipMirroredByTwoRacersLeavesOneRelationshipAndRejectsTheRacer` |
-| veraltete Uebersetzung abgelehnt | `SubmitTermRealStoreConcurrencyTest#aTranslationOfAWordRenamedMeanwhileIsRejectedOnTheSecondRun` (`Term-prefLabel-oneWord`) |
-| ein Schreiber abgelehnt (Write-Skew) | `SubmitTermRealStoreConcurrencyTest#twoRacersClosingATwoTermCycleLeaveTheSecondRejected` (`Term-broader-noCycle`) |
+| kein verlorenes Update | `SubmitLostUpdateRealStoreConcurrencyTest#aDeskNameAndDescriptionUpdatedByTwoRacersKeepBoth` |
+| kein verlorenes Update | `SubmitLostUpdateRealStoreConcurrencyTest#aReadingPlanTitleAndGoalUpdatedByTwoRacersKeepBoth` |
+| beide Kanten bleiben | `SubmitLostUpdateRealStoreConcurrencyTest#twoTopicsHeldByASectionAddedByTwoRacersKeepBothEdges` |
+| eine Ressource je Schluessel (`arkres:uniqueKey`) | `SubmitLostUpdateRealStoreConcurrencyTest#theSameTransferCreatedByTwoRacersLeavesOneAndRejectsTheRacer` |
+| eine Ressource je gespiegeltem Schluessel (`arkres:unorderedPair`) | `SubmitLostUpdateRealStoreConcurrencyTest#anExchangeMirroredByTwoRacersLeavesOneTransferAndRejectsTheRacer` |
+| veraltete Uebersetzung abgelehnt | `SubmitTopicRealStoreConcurrencyTest#aTranslationOfAWordRenamedMeanwhileIsRejectedOnTheSecondRun` |
+| ein Schreiber abgelehnt (Write-Skew) | `SubmitTopicRealStoreConcurrencyTest#twoRacersClosingATwoTopicCycleLeaveTheSecondRejected` |
 | keine haengende Kante | `SubmitRealStoreConcurrencyTest#anEdgeCommittedAfterTheDeleteReadTheEdgesKeepsTheResource` |
 | keine haengende Kante | `SubmitRealStoreConcurrencyTest#aNeighbourDeletedAfterTheEngineReadItIsNotReferencedByTheCommit` |

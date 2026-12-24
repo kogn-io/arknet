@@ -11,7 +11,7 @@
     </parent>
 
     <artifactId>arknet-persistence-test-support</artifactId>
-    <description>Test support for the kognio-rdf out-adapters: decorators for DatasetLifecycle, DatasetHandle and DatasetTx that pin a chosen interleaving of two writers against a real on-disk store, so a race reproduces deterministically instead of flakily. Consumed at test scope by the requirement, use-case, bounded-context and term real-store concurrency tests.</description>
+    <description>Test support for the kognio-rdf out-adapters: decorators for DatasetLifecycle, DatasetHandle and DatasetTx that pin a chosen interleaving of two writers against a real on-disk store, so a race reproduces deterministically instead of flakily. Also an example vocabulary of its own (a library), so generic resource access is tested without the ontology of any bounded context. Consumed at test scope only.</description>
 
     <dependencies>
         <dependency>
@@ -34,4 +34,19 @@
             <artifactId>rdf-versioning</artifactId>
         </dependency>
     </dependencies>
+
+    <build>
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+            </resource>
+            <!-- The example vocabulary for tests of generic resource access. It sits outside
+                 src/main/resources on purpose: every .ttl there is an ontology arknet ships - the
+                 publish-ontology workflow puts it on the web, and the ontology index checks of
+                 arknet-architecture-tests expect its module on their classpath. -->
+            <resource>
+                <directory>src/test-vocabulary</directory>
+            </resource>
+        </resources>
+    </build>
 </project>

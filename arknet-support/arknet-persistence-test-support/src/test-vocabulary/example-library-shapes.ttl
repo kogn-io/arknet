@@ -1,0 +1,455 @@
+##############################################################################
+#  Example vocabulary for tests: the shapes and rule data of the library
+#
+#  Shapes check a resource after a write; the arkres: annotations say how it
+#  is built and how it moves. Every rule datum of arknet-resource.ttl section
+#  3 to 6 is used at least once.
+##############################################################################
+
+@prefix lib:     <https://example.org/library#> .
+@prefix top:     <https://example.org/topics#> .
+@prefix libs:    <https://example.org/library/shapes#> .
+@prefix arkres:  <https://w3id.org/arknet/resource#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix sh:      <http://www.w3.org/ns/shacl#> .
+@prefix xsd:     <http://www.w3.org/2001/XMLSchema#> .
+
+# ---- shared by every type with a code ---------------------------------------
+
+libs:Code
+    a sh:PropertyShape ;
+    sh:path     dcterms:identifier ;
+    sh:minCount 1 ; sh:maxCount 1 ;
+    sh:datatype xsd:string ;
+    sh:message  "Exactly one code."@en , "Genau ein Code."@de .
+
+libs:Child-position
+    a sh:PropertyShape ;
+    sh:path     lib:position ;
+    sh:minCount 1 ; sh:maxCount 1 ;
+    sh:datatype xsd:integer ;
+    sh:minInclusive 1 ;
+    sh:message  "Exactly one position, counted from 1."@en , "Genau eine Position, gezaehlt ab 1."@de .
+
+# ---- topic -------------------------------------------------------------------
+
+top:Topic a arkres:ResourceType ; arkres:codePrefix "TOPIC-" .
+
+libs:TopicShape
+    a sh:NodeShape ;
+    sh:targetClass top:Topic ;
+    sh:property libs:Code , libs:Topic-word , libs:Topic-meaning , libs:Topic-broader ,
+                libs:Topic-related , libs:Topic-sameAsIn ;
+    sh:sparql   libs:Topic-noCycle , libs:Topic-oneWord .
+
+libs:Topic-word
+    a sh:PropertyShape ;
+    sh:path     top:word ;
+    arkres:labelField true ;
+    sh:minCount 1 ; sh:minLength 1 ; sh:uniqueLang true ;
+    sh:message  "A topic has a word, one per language."@en , "Ein Thema hat ein Wort, eines je Sprache."@de .
+
+libs:Topic-meaning
+    a sh:PropertyShape ;
+    sh:path     top:meaning ;
+    sh:minCount 1 ; sh:minLength 1 ; sh:uniqueLang true ;
+    sh:message  "A topic has a meaning, one per language."@en , "Ein Thema hat eine Bedeutung, eine je Sprache."@de .
+
+libs:Topic-broader
+    a sh:PropertyShape ;
+    sh:path     top:broader ;
+    sh:maxCount 1 ; sh:nodeKind sh:IRI ; sh:class top:Topic ;
+    sh:message  "A topic has at most one broader topic."@en , "Ein Thema hat hoechstens ein weiteres Thema."@de .
+
+libs:Topic-related
+    a sh:PropertyShape ;
+    sh:path     top:related ;
+    sh:nodeKind sh:IRI ; sh:class top:Topic ;
+    sh:message  "A related topic is a topic."@en , "Ein verwandtes Thema ist ein Thema."@de .
+
+# An edge out of the store: an IRI without a class.
+libs:Topic-sameAsIn
+    a sh:PropertyShape ;
+    sh:path     top:sameAsIn ;
+    sh:nodeKind sh:IRI ;
+    sh:message  "The same topic in another catalogue, by its IRI, for example <https://vocab.example.org/commerce#Order>."@en , "Dasselbe Thema in einem anderen Katalog, ueber seine IRI, zum Beispiel <https://vocab.example.org/commerce#Order>."@de .
+
+# Two rules over more than the written value: a chain of resources and all languages of a field.
+libs:Topic-noCycle
+    a sh:SPARQLConstraint ;
+    sh:message  "The broader topics of a topic must not form a cycle."@en , "Die weiteren Themen eines Themas duerfen keinen Zyklus bilden."@de ;
+    sh:select   """
+        PREFIX top: <https://example.org/topics#>
+        SELECT $this
+        WHERE { $this top:broader+ $this . }
+    """ .
+
+libs:Topic-oneWord
+    a sh:SPARQLConstraint ;
+    sh:message  "A topic carries one word under every language tag."@en , "Ein Thema traegt unter jedem Sprach-Tag dasselbe Wort."@de ;
+    sh:select   """
+        PREFIX top: <https://example.org/topics#>
+        SELECT DISTINCT $this
+        WHERE {
+            $this top:word ?first , ?second .
+            FILTER (STR(?first) != STR(?second))
+        }
+    """ .
+
+# ---- work: shapes on the abstract superclass, codes on its subclasses --------
+
+lib:Book     a arkres:ResourceType ; arkres:codePrefix "BOOK-" .
+lib:Magazine a arkres:ResourceType ; arkres:codePrefix "MAG-" .
+
+libs:WorkShape
+    a sh:NodeShape ;
+    sh:targetClass lib:Work ;
+    sh:property libs:Code , libs:Work-title , libs:Work-summary , libs:Work-genre , libs:Work-about ,
+                libs:Work-status , libs:Work-chapter .
+
+libs:Work-title
+    a sh:PropertyShape ;
+    sh:path     lib:title ;
+    arkres:labelField true ;
+    sh:minCount 1 ; sh:minLength 1 ; sh:uniqueLang true ;
+    sh:message  "A work has a title, one per language."@en , "Ein Werk hat einen Titel, einen je Sprache."@de .
+
+libs:Work-summary
+    a sh:PropertyShape ;
+    sh:path     lib:summary ;
+    sh:minCount 1 ; sh:minLength 1 ; sh:uniqueLang true ;
+    sh:message  "A work has a summary, one per language."@en , "Ein Werk hat eine Zusammenfassung, eine je Sprache."@de .
+
+libs:Work-genre
+    a sh:PropertyShape ;
+    sh:path     lib:genre ;
+    sh:maxCount 1 ; sh:in ( lib:Fiction lib:NonFiction ) ;
+    sh:message  "At most one genre of the list."@en , "Hoechstens eine Gattung der Liste."@de .
+
+libs:Work-about
+    a sh:PropertyShape ;
+    sh:path     lib:about ;
+    sh:nodeKind sh:IRI ; sh:class top:Topic ;
+    sh:message  "A work is about topics."@en , "Ein Werk handelt von Themen."@de .
+
+libs:Work-status
+    a sh:PropertyShape ;
+    sh:path     lib:status ;
+    sh:minCount 1 ; sh:maxCount 1 ; sh:in ( lib:Released lib:Draft ) ;
+    sh:message  "Exactly one status."@en , "Genau ein Status."@de ;
+    arkres:initialStatus lib:Draft ;
+    arkres:deletableIn   lib:Draft , lib:Released ;
+    arkres:transition    [ arkres:fromStatus lib:Draft ;    arkres:toStatus lib:Released ] ,
+                         [ arkres:fromStatus lib:Released ; arkres:toStatus lib:Draft ] .
+
+libs:Work-chapter
+    a sh:PropertyShape ;
+    sh:path     lib:chapter ;
+    sh:minCount 1 ; sh:class lib:Chapter ;
+    sh:message  "A work has at least one chapter."@en , "Ein Werk hat mindestens ein Kapitel."@de ;
+    arkres:childKind "Chapter" ; arkres:orderedBy lib:position .
+
+libs:ChapterShape
+    a sh:NodeShape ;
+    sh:targetClass lib:Chapter ;
+    sh:property libs:Child-position , libs:Chapter-heading .
+
+libs:Chapter-heading
+    a sh:PropertyShape ;
+    sh:path     lib:heading ;
+    sh:minCount 1 ; sh:minLength 2 ; sh:uniqueLang true ;
+    sh:message  "A chapter has a heading of at least two characters, one per language."@en , "Ein Kapitel hat eine Ueberschrift aus mindestens zwei Zeichen, eine je Sprache."@de .
+
+libs:MagazineShape
+    a sh:NodeShape ;
+    sh:targetClass lib:Magazine ;
+    sh:property libs:Magazine-frequency .
+
+# Recommended, not required, and kept as created.
+libs:Magazine-frequency
+    a sh:PropertyShape ;
+    sh:path     lib:frequency ;
+    sh:minCount 1 ; sh:datatype xsd:string ;
+    sh:message  "A magazine should say how often it appears."@en , "Eine Zeitschrift sollte sagen, wie oft sie erscheint."@de ;
+    sh:severity sh:Warning ;
+    arkres:immutable true .
+
+# ---- member and desk: two types with one counter ------------------------------
+
+lib:Reader      a arkres:ResourceType ; arkres:codePrefix "MEMBER-" .
+lib:Institution a arkres:ResourceType ; arkres:codePrefix "MEMBER-" .
+lib:Desk        a arkres:ResourceType ; arkres:codePrefix "DESK-" .
+
+libs:MemberShape
+    a sh:NodeShape ;
+    sh:targetClass lib:Member ;
+    sh:property libs:Code , libs:Named-name , libs:Named-description .
+
+libs:DeskShape
+    a sh:NodeShape ;
+    sh:targetClass lib:Desk ;
+    sh:property libs:Code , libs:Named-name , libs:Named-description , libs:Desk-staffedBy .
+
+libs:Named-name
+    a sh:PropertyShape ;
+    sh:path     lib:name ;
+    arkres:labelField true ;
+    sh:minCount 1 ; sh:minLength 1 ; sh:uniqueLang true ;
+    sh:message  "A name, one per language."@en , "Ein Name, einer je Sprache."@de .
+
+libs:Named-description
+    a sh:PropertyShape ;
+    sh:path     lib:description ;
+    sh:minLength 1 ; sh:uniqueLang true ;
+    sh:message  "At most one description per language."@en , "Hoechstens eine Beschreibung je Sprache."@de .
+
+libs:Desk-staffedBy
+    a sh:PropertyShape ;
+    sh:path     lib:staffedBy ;
+    sh:nodeKind sh:IRI ; sh:class lib:Member ;
+    sh:message  "A desk is staffed by members."@en , "Ein Schalter ist mit Mitgliedern besetzt."@de .
+
+# ---- section and transfer: a type without a code, unique by its fields -------
+
+lib:Section  a arkres:ResourceType ; arkres:codePrefix "SECTION-" .
+lib:Transfer a arkres:ResourceType ;
+    arkres:uniqueKey [ arkres:keyField lib:from , lib:to , lib:kind ;
+                       arkres:unorderedPair [ arkres:pairField lib:from , lib:to ;
+                                              arkres:whenField lib:kind ;
+                                              arkres:whenValue lib:Exchange , lib:Pooling ] ] .
+
+libs:SectionShape
+    a sh:NodeShape ;
+    sh:targetClass lib:Section ;
+    sh:property libs:Code , libs:Named-name , libs:Section-purpose , libs:Section-holdsTopic .
+
+libs:Section-purpose
+    a sh:PropertyShape ;
+    sh:path     lib:purpose ;
+    sh:minCount 1 ; sh:minLength 1 ; sh:uniqueLang true ;
+    sh:message  "A section has a purpose, one per language."@en , "Eine Abteilung hat einen Zweck, einen je Sprache."@de .
+
+libs:Section-holdsTopic
+    a sh:PropertyShape ;
+    sh:path     lib:holdsTopic ;
+    sh:nodeKind sh:IRI ; sh:class top:Topic ;
+    sh:message  "A section holds topics."@en , "Eine Abteilung fuehrt Themen."@de .
+
+libs:TransferShape
+    a sh:NodeShape ;
+    sh:targetClass lib:Transfer ;
+    sh:property libs:Transfer-from , libs:Transfer-to , libs:Transfer-kind .
+
+# Without sh:nodeKind: only the engine keeps an inline section out of these two edges.
+libs:Transfer-from
+    a sh:PropertyShape ;
+    sh:path     lib:from ;
+    sh:minCount 1 ; sh:maxCount 1 ; sh:class lib:Section ; sh:disjoint lib:to ;
+    sh:message  "A transfer leaves one section for another."@en , "Eine Weitergabe geht von einer Abteilung in eine andere."@de .
+
+libs:Transfer-to
+    a sh:PropertyShape ;
+    sh:path     lib:to ;
+    sh:minCount 1 ; sh:maxCount 1 ; sh:class lib:Section ;
+    sh:message  "A transfer reaches one section."@en , "Eine Weitergabe erreicht eine Abteilung."@de .
+
+libs:Transfer-kind
+    a sh:PropertyShape ;
+    sh:path     lib:kind ;
+    sh:minCount 1 ; sh:maxCount 1 ; sh:in ( lib:Exchange lib:Pooling lib:Supply lib:Clearing ) ;
+    sh:message  "Exactly one kind of the list."@en , "Genau eine Art der Liste."@de .
+
+# ---- reading plan: two owned lists of one child class, a code without a dash --
+
+lib:ReadingPlan a arkres:ResourceType ; arkres:codePrefix "PLAN" .
+
+libs:ReadingPlanShape
+    a sh:NodeShape ;
+    sh:targetClass lib:ReadingPlan ;
+    sh:property libs:Code , libs:ReadingPlan-title , libs:ReadingPlan-goal , libs:ReadingPlan-offeredAt ,
+                libs:ReadingPlan-covers , libs:ReadingPlan-step , libs:ReadingPlan-detour .
+
+libs:ReadingPlan-title
+    a sh:PropertyShape ;
+    sh:path     lib:title ;
+    arkres:labelField true ;
+    sh:minCount 1 ; sh:minLength 1 ; sh:uniqueLang true ;
+    sh:message  "A reading plan has a title, one per language."@en , "Ein Leseplan hat einen Titel, einen je Sprache."@de .
+
+libs:ReadingPlan-goal
+    a sh:PropertyShape ;
+    sh:path     lib:goal ;
+    sh:minCount 1 ; sh:minLength 1 ; sh:uniqueLang true ;
+    sh:message  "A reading plan has a goal, one per language."@en , "Ein Leseplan hat ein Ziel, eines je Sprache."@de .
+
+libs:ReadingPlan-offeredAt
+    a sh:PropertyShape ;
+    sh:path     lib:offeredAt ;
+    sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ; sh:class lib:Desk ;
+    sh:message  "A reading plan is offered at one desk."@en , "Ein Leseplan wird an einem Schalter angeboten."@de .
+
+libs:ReadingPlan-covers
+    a sh:PropertyShape ;
+    sh:path     lib:covers ;
+    sh:nodeKind sh:IRI ; sh:class lib:Work ;
+    sh:message  "A reading plan covers works."@en , "Ein Leseplan umfasst Werke."@de .
+
+libs:ReadingPlan-step
+    a sh:PropertyShape ;
+    sh:path     lib:step ;
+    sh:class    lib:Step ;
+    sh:message  "The steps of a reading plan are steps."@en , "Die Schritte eines Leseplans sind Schritte."@de ;
+    arkres:childKind "Step" ; arkres:orderedBy lib:position .
+
+libs:ReadingPlan-detour
+    a sh:PropertyShape ;
+    sh:path     lib:detour ;
+    sh:class    lib:Step ;
+    sh:message  "The detours of a reading plan are steps."@en , "Die Umwege eines Leseplans sind Schritte."@de ;
+    arkres:childKind "Detour" ; arkres:orderedBy lib:position .
+
+libs:StepShape
+    a sh:NodeShape ;
+    sh:targetClass lib:Step ;
+    sh:property libs:Child-position , libs:Step-instruction , libs:Step-reads .
+
+libs:Step-instruction
+    a sh:PropertyShape ;
+    sh:path     lib:instruction ;
+    sh:minCount 1 ; sh:minLength 2 ; sh:uniqueLang true ;
+    sh:message  "A step has an instruction, one per language."@en , "Ein Schritt hat eine Anweisung, eine je Sprache."@de .
+
+libs:Step-reads
+    a sh:PropertyShape ;
+    sh:path     lib:reads ;
+    sh:nodeKind sh:IRI ; sh:class lib:Work ;
+    sh:message  "A step reads works."@en , "Ein Schritt liest Werke."@de .
+
+# ---- policy: conditions, a default, frozen fields and a deletable state -------
+
+lib:Policy a arkres:ResourceType ; arkres:codePrefix "POLICY-" .
+
+libs:PolicyShape
+    a sh:NodeShape ;
+    sh:targetClass lib:Policy ;
+    sh:property libs:Code , libs:Named-name , libs:Policy-reason , libs:Policy-rule , libs:Policy-decidedOn ,
+                libs:Policy-state , libs:Policy-replacedBy , libs:Policy-seeAlso , libs:Policy-appliesTo ,
+                libs:Policy-usesTopic , libs:Policy-effect .
+
+libs:Policy-reason
+    a sh:PropertyShape ;
+    sh:path     lib:reason ;
+    sh:minCount 1 ; sh:minLength 1 ; sh:uniqueLang true ;
+    sh:message  "A policy has a reason, one per language."@en , "Eine Hausregel hat einen Grund, einen je Sprache."@de .
+
+libs:Policy-rule
+    a sh:PropertyShape ;
+    sh:path     lib:rule ;
+    sh:minCount 1 ; sh:minLength 1 ; sh:uniqueLang true ;
+    sh:message  "A policy states its rule, once per language."@en , "Eine Hausregel nennt ihre Regel, einmal je Sprache."@de .
+
+libs:Policy-decidedOn
+    a sh:PropertyShape ;
+    sh:path     lib:decidedOn ;
+    sh:maxCount 1 ; sh:datatype xsd:date ;
+    sh:message  "At most one day of decision."@en , "Hoechstens ein Tag des Beschlusses."@de .
+
+libs:Policy-replacedBy
+    a sh:PropertyShape ;
+    sh:path     lib:replacedBy ;
+    sh:maxCount 1 ; sh:nodeKind sh:IRI ; sh:class lib:Policy ;
+    sh:message  "At most one policy replaces a policy."@en , "Hoechstens eine Hausregel ersetzt eine Hausregel."@de .
+
+libs:Policy-seeAlso
+    a sh:PropertyShape ;
+    sh:path     lib:seeAlso ;
+    sh:nodeKind sh:IRI ; sh:class lib:Policy ;
+    sh:message  "A policy refers to policies."@en , "Eine Hausregel verweist auf Hausregeln."@de .
+
+libs:Policy-appliesTo
+    a sh:PropertyShape ;
+    sh:path     lib:appliesTo ;
+    sh:nodeKind sh:IRI ; sh:class lib:Section ;
+    sh:message  "A policy applies to sections."@en , "Eine Hausregel gilt fuer Abteilungen."@de .
+
+libs:Policy-usesTopic
+    a sh:PropertyShape ;
+    sh:path     lib:usesTopic ;
+    sh:nodeKind sh:IRI ; sh:class top:Topic ;
+    sh:message  "A policy uses topics."@en , "Eine Hausregel verwendet Themen."@de .
+
+libs:Policy-effect
+    a sh:PropertyShape ;
+    sh:path     lib:effect ;
+    sh:class    lib:Effect ;
+    sh:message  "The effects of a policy are effects."@en , "Die Wirkungen einer Hausregel sind Wirkungen."@de ;
+    arkres:childKind "Effect" ; arkres:orderedBy lib:position .
+
+libs:EffectShape
+    a sh:NodeShape ;
+    sh:targetClass lib:Effect ;
+    sh:property libs:Child-position , libs:Effect-statement , libs:Effect-tone .
+
+libs:Effect-statement
+    a sh:PropertyShape ;
+    sh:path     lib:statement ;
+    sh:minCount 1 ; sh:minLength 2 ; sh:uniqueLang true ;
+    sh:message  "An effect has a statement, one per language."@en , "Eine Wirkung hat eine Aussage, eine je Sprache."@de .
+
+libs:Effect-tone
+    a sh:PropertyShape ;
+    sh:path     lib:tone ;
+    sh:minCount 1 ; sh:maxCount 1 ; sh:in ( lib:Welcome lib:Unwelcome ) ;
+    sh:message  "Exactly one tone of the list."@en , "Genau eine Richtung der Liste."@de .
+
+libs:Policy-state
+    a sh:PropertyShape ;
+    sh:path     lib:state ;
+    sh:minCount 1 ; sh:maxCount 1 ;
+    sh:in       ( lib:InForce lib:Planned lib:Refused lib:Retired lib:Replaced ) ;
+    sh:message  "Exactly one state."@en , "Genau ein Stand."@de ;
+    arkres:initialStatus lib:Planned ;
+    arkres:deletableIn   lib:Planned , lib:InForce ;
+    arkres:fieldGroup [
+        arkres:groupField lib:name , lib:reason , lib:rule , lib:decidedOn , lib:effect ;
+        arkres:editableIn lib:Planned
+    ] ;
+    arkres:transition
+        [ arkres:fromStatus lib:Planned ; arkres:toStatus lib:InForce ;
+          arkres:condition libs:Policy-dated , libs:Policy-withEffect ;
+          arkres:default [ arkres:defaultField lib:decidedOn ; arkres:defaultValue arkres:today ] ] ,
+        [ arkres:fromStatus lib:Planned ; arkres:toStatus lib:Refused ] ,
+        [ arkres:fromStatus lib:InForce ; arkres:toStatus lib:Retired ] ,
+        [ arkres:fromStatus lib:InForce ; arkres:toStatus lib:Replaced ;
+          arkres:condition libs:Policy-replacedByPolicyInForce ] ,
+        [ arkres:fromStatus lib:Replaced ; arkres:toStatus lib:InForce ;
+          arkres:condition libs:Policy-notReplaced ] .
+
+# Conditions: shapes without a target, checked only at the transition that names them.
+libs:Policy-dated
+    a sh:NodeShape ;
+    sh:property [ sh:path lib:decidedOn ; sh:minCount 1 ;
+        sh:message "A policy in force carries the day it was decided."@en ,
+                   "Eine Hausregel in Kraft traegt den Tag ihres Beschlusses."@de ] .
+
+libs:Policy-withEffect
+    a sh:NodeShape ;
+    sh:property [ sh:path lib:effect ; sh:minCount 1 ;
+        sh:message "A policy comes into force only with an effect."@en ,
+                   "Eine Hausregel tritt nur mit einer Wirkung in Kraft."@de ] .
+
+libs:Policy-replacedByPolicyInForce
+    a sh:NodeShape ;
+    sh:property [ sh:path lib:replacedBy ; sh:minCount 1 ; sh:node libs:PolicyInForce ;
+        sh:message "A policy is replaced only by a policy in force."@en ,
+                   "Eine Hausregel wird nur durch eine Hausregel in Kraft ersetzt."@de ] .
+
+libs:PolicyInForce
+    a sh:NodeShape ;
+    sh:property [ sh:path lib:state ; sh:hasValue lib:InForce ] .
+
+libs:Policy-notReplaced
+    a sh:NodeShape ;
+    sh:property [ sh:path lib:replacedBy ; sh:maxCount 0 ;
+        sh:message "Whoever takes a replacement back clears lib:replacedBy in the same document."@en ,
+                   "Wer eine Ersetzung zuruecknimmt, leert lib:replacedBy im selben Dokument."@de ] .

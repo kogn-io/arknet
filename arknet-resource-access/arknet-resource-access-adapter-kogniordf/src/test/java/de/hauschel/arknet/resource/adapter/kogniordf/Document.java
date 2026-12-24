@@ -12,8 +12,8 @@ import de.hauschel.arknet.resource.domain.ArkresVocabulary;
 
 /**
  * A {@code submit} document built from IRI constants, never from Turtle text with prefixes: every
- * class and property a case names comes from an {@code Ark*Vocabulary} constant, so renaming a
- * vocabulary term (kogn-io/arknet#745) renames it in every test that builds a document as well.
+ * class and property a case names comes from a vocabulary constant, so renaming a vocabulary term
+ * renames it in every test that builds a document as well.
  *
  * <p>Each activity is rendered as one Turtle statement over full IRIs; a created resource is the
  * blank node {@code _:new<n>}, a nested node (a child) a {@code [ ... ]} blank node.</p>

@@ -27,33 +27,36 @@ import org.junit.jupiter.api.Test;
 import de.hauschel.arknet.resource.adapter.kogniordf.KognioRdfResourceRepositoryFactory.IndexEntry;
 
 /**
- * The factory finds the shape and ontology files through the index every ontology module ships;
- * this keeps the indices in step with what the modules on the classpath actually ship, so a new
- * shapes file cannot stay outside the one gate unnoticed.
+ * The factory finds the shape and ontology files through the index every ontology module ships. This
+ * compares what it finds with the files the modules on this classpath carry: {@code arknet-ontology}
+ * and the example vocabulary. The ontology modules of the bounded contexts are not on it; that their
+ * indices name every file they ship is pinned by {@code OntologyIndexListsEveryShippedFileTest} in
+ * {@code arknet-architecture-tests}, which of the shipped files are marked as outside generic access
+ * by {@code ShippedResourceTypesRealStoreTest}.
  */
 class KognioRdfResourceRepositoryFactoryTest {
 
     @Test
-    void theFactoryFindsEveryShippedShapesFile() throws Exception {
+    void theFactoryFindsEveryShapesFileOnTheClasspath() throws Exception {
         Set<String> shipped = shipped(name -> name.endsWith(KognioRdfResourceRepositoryFactory.SHAPES_SUFFIX));
         assertFalse(shipped.isEmpty(), "no ontology module on the test classpath ships a shapes file");
         assertEquals(shipped, new TreeSet<>(KognioRdfResourceRepositoryFactory.shapeResources()));
     }
 
     @Test
-    void theFactoryFindsEveryShippedModelOntology() throws Exception {
+    void theFactoryFindsEveryModelOntologyOnTheClasspath() throws Exception {
         assertEquals(shipped(name -> !name.endsWith(KognioRdfResourceRepositoryFactory.SHAPES_SUFFIX)
                 && !KognioRdfResourceRepositoryFactory.RESOURCE_ONTOLOGY.equals(name)),
                 new TreeSet<>(KognioRdfResourceRepositoryFactory.ontologyResources()));
     }
 
     /**
-     * The files their modules mark as outside generic access: the project registry lives in the system
-     * dataset, which generic access never writes, and no gate reasons over the provenance vocabulary.
+     * The files their modules mark as outside generic access: no gate reasons over the provenance
+     * vocabulary, and the example vocabulary carries a shapes file marked for this test.
      */
     @Test
     void theMarkedFilesAreLeftOutOfGenericAccess() {
-        assertEquals(Set.of("/arknet-project.ttl", "/arknet-provenance.ttl", "/project-shapes.ttl"), leftOut());
+        assertEquals(Set.of("/arknet-provenance.ttl", "/example-catalogue-shapes.ttl"), leftOut());
     }
 
     @Test

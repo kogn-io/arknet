@@ -28,7 +28,7 @@ import de.hauschel.arknet.resource.application.port.in.TextHit;
 import de.hauschel.arknet.resource.application.port.in.TextSearchResult;
 
 /**
- * The text search against the shipped shapes and a real store: a match in the child of a resource
+ * The text search against the example shapes and a real store: a match in the child of a resource
  * is reported under the resource that owns it, found from the rule data and not from a type named in
  * code.
  */
@@ -58,50 +58,50 @@ class TextSearchRealStoreTest {
     }
 
     @Test
-    void aMatchInAnAcceptanceCriterionIsReportedUnderTheRequirementWithTheFieldItWasReachedThrough() {
+    void aMatchInAChapterIsReportedUnderTheBookWithTheFieldItWasReachedThrough() {
         // given
         submit.submit(SubmitRealStoreTest.PROJECT, SubmitRealStoreTest.PREFIXES + """
-                [] a arkres:Create ; arkres:object _:fr .
-                _:fr a arkreq:FunctionalRequirement ; dcterms:title "Login"@en ; dcterms:description "Logs in."@en ;
-                    arkreq:acceptanceCriterion [ arknet:position 1 ; arkreq:criterionText "Needs a zzzvalidcredential."@en ] .
+                [] a arkres:Create ; arkres:object _:book .
+                _:book a lib:Book ; lib:title "Login"@en ; lib:summary "Logs in."@en ;
+                    lib:chapter [ lib:position 1 ; lib:heading "Needs a zzzvalidcredential."@en ] .
                 """);
 
         // when
         TextSearchResult result = reading.find(SubmitRealStoreTest.PROJECT, "ZZZVALIDCREDENTIAL", null);
 
         // then
-        assertEquals(List.of(new TextHit("FR-1", "arkreq:criterionText", Optional.of("arkreq:acceptanceCriterion"),
+        assertEquals(List.of(new TextHit("BOOK-1", "lib:heading", Optional.of("lib:chapter"),
                 Optional.of("en"), "Needs a zzzvalidcredential.")), result.hits());
     }
 
     @Test
-    void aMatchInAStepOfAUseCaseIsReportedUnderTheUseCaseAndATypeKeepsOnlyItsOwnResources() {
+    void aMatchInAStepOfAReadingPlanIsReportedUnderThePlanAndATypeKeepsOnlyItsOwnResources() {
         // given
         submit.submit(SubmitRealStoreTest.PROJECT, SubmitRealStoreTest.PREFIXES + """
-                [] a arkres:Create ; arkres:object _:fr .
-                _:fr a arkreq:FunctionalRequirement ; dcterms:title "Model zzzshared"@en ;
-                    dcterms:description "Writes."@en ;
-                    arkreq:acceptanceCriterion [ arknet:position 1 ; arkreq:criterionText "Works."@en ] .
-                [] a arkres:Create ; arkres:object _:actor .
-                _:actor a arkact:HumanActor ; arknet:name "Architect"@en .
-                [] a arkres:Create ; arkres:object _:role .
-                _:role a arkact:Role ; arknet:name "Modeller"@en ; arkact:filledBy _:actor .
-                [] a arkres:Create ; arkres:object _:uc .
-                _:uc a arkreq:UseCase ; dcterms:title "Model"@en ; arkreq:goal "Modelled."@en ;
-                    arkreq:primaryRole _:role ; oslc_rm:satisfies _:fr ;
-                    arkreq:mainStep [ arknet:position 1 ; arkreq:stepText "Writes zzzshared."@en ;
-                        arkreq:realises _:fr ] .
+                [] a arkres:Create ; arkres:object _:book .
+                _:book a lib:Book ; lib:title "Whales zzzshared"@en ;
+                    lib:summary "A captain hunts a whale."@en ;
+                    lib:chapter [ lib:position 1 ; lib:heading "Opens."@en ] .
+                [] a arkres:Create ; arkres:object _:member .
+                _:member a lib:Reader ; lib:name "Ada"@en .
+                [] a arkres:Create ; arkres:object _:desk .
+                _:desk a lib:Desk ; lib:name "Information"@en ; lib:staffedBy _:member .
+                [] a arkres:Create ; arkres:object _:plan .
+                _:plan a lib:ReadingPlan ; lib:title "Whales"@en ; lib:goal "Knows whales."@en ;
+                    lib:offeredAt _:desk ; lib:covers _:book ;
+                    lib:step [ lib:position 1 ; lib:instruction "Read zzzshared."@en ;
+                        lib:reads _:book ] .
                 """);
 
         // when
         TextSearchResult all = reading.find(SubmitRealStoreTest.PROJECT, "zzzshared", null);
-        TextSearchResult useCases = reading.find(SubmitRealStoreTest.PROJECT, "zzzshared", "UseCase");
+        TextSearchResult plans = reading.find(SubmitRealStoreTest.PROJECT, "zzzshared", "ReadingPlan");
 
         // then
-        assertEquals(List.of("FR-1", "UC1"), all.hits().stream().map(TextHit::handle).sorted().toList());
-        assertEquals(List.of("UC1"), useCases.hits().stream().map(TextHit::handle).toList());
-        assertEquals(1, useCases.total());
-        assertTrue(useCases.hits().get(0).viaField().isPresent(), useCases.hits().toString());
+        assertEquals(List.of("BOOK-1", "PLAN1"), all.hits().stream().map(TextHit::handle).sorted().toList());
+        assertEquals(List.of("PLAN1"), plans.hits().stream().map(TextHit::handle).toList());
+        assertEquals(1, plans.total());
+        assertTrue(plans.hits().get(0).viaField().isPresent(), plans.hits().toString());
     }
 
     @Test

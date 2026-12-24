@@ -22,27 +22,20 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-import de.hauschel.arknet.modelanalysis.ArknetVocabulary;
-import de.hauschel.arknet.modelanalysis.ArkdddVocabulary;
-import de.hauschel.arknet.modelanalysis.ArkactVocabulary;
-import de.hauschel.arknet.modelanalysis.ArkreqVocabulary;
 import de.hauschel.arknet.persistence.Triple;
+import de.hauschel.arknet.persistence.testsupport.LibraryVocabulary;
 import de.hauschel.arknet.resource.adapter.kogniordf.Document.Node;
 import de.hauschel.arknet.resource.domain.SubmitRejectedException;
 
 /**
  * Two updates of one resource through {@code submit}, the racer paused after it read the slice
- * until the concurrent update committed: neither change may be lost. It replaces the
- * lost-update cases of the removed per-type {@code *RealStoreConcurrencyTest}s, where a typed
- * repository's compare-and-set retried; here the engine loses its commit and runs the document
- * once more against the new slice.
+ * until the concurrent update committed: neither change may be lost. The engine loses its commit
+ * and runs the document once more against the new slice.
  */
 class SubmitLostUpdateRealStoreConcurrencyTest {
 
     private static final String EN = "en";
     private static final String DE = "de";
-    private static final String DCT_TITLE = "http://purl.org/dc/terms/title";
-    private static final String SKOS_PREF_LABEL = "http://www.w3.org/2004/02/skos/core#prefLabel";
 
     @TempDir
     Path storageRoot;
@@ -60,136 +53,102 @@ class SubmitLostUpdateRealStoreConcurrencyTest {
     }
 
     @Test
-    void anActorNameAndDescriptionUpdatedByTwoRacersKeepBoth() throws Exception {
-        // given
-        String actor = race.created(actor("Architect"));
-
-        // when
-        SubmitRace.Outcome outcome = race.race(PausingBatch.Read.SLICE, actor,
-                document().update(actor, Node.fields().with(ArknetVocabulary.NAME, text("Lead architect", EN))),
-                document().update(actor, Node.fields().with(ArknetVocabulary.DESCRIPTION, text("Designs the system.", EN))));
-        outcome.racerResult();
-
-        // then
-        assertEquals(Set.of("Lead architect@en"), race.values(actor, ArknetVocabulary.NAME));
-        assertEquals(Set.of("Designs the system.@en"), race.values(actor, ArknetVocabulary.DESCRIPTION));
-        assertEquals(2, outcome.runs(), "the lost commit runs the document once more");
-    }
-
-    @Test
     void aGermanNameAndAnEnglishDescriptionWrittenByTwoRacersLoseNoLanguage() throws Exception {
         // given
-        String actor = race.created(document().create(Node.typed(ArkactVocabulary.HUMAN_ACTOR_TYPE)
-                .with(ArknetVocabulary.NAME, text("Case worker", EN))
-                .with(ArknetVocabulary.DESCRIPTION, text("Handles applications.", EN))));
+        String reader = race.created(document().create(Node.typed(LibraryVocabulary.READER_TYPE)
+                .with(LibraryVocabulary.NAME, text("Reading circle", EN))
+                .with(LibraryVocabulary.DESCRIPTION, text("Reads aloud.", EN))));
 
         // when
-        SubmitRace.Outcome outcome = race.race(PausingBatch.Read.SLICE, actor,
-                document().update(actor, Node.fields().with(ArknetVocabulary.NAME, text("Antragsbearbeiter", DE))),
-                document().update(actor, Node.fields()
-                        .with(ArknetVocabulary.DESCRIPTION, text("Handles incoming applications in the back office.", EN))));
+        SubmitRace.Outcome outcome = race.race(PausingBatch.Read.SLICE, reader,
+                document().update(reader, Node.fields().with(LibraryVocabulary.NAME, text("Lesekreis", DE))),
+                document().update(reader, Node.fields()
+                        .with(LibraryVocabulary.DESCRIPTION, text("Reads aloud every Monday.", EN))));
         outcome.racerResult();
 
         // then
-        assertEquals(Set.of("Antragsbearbeiter@de", "Case worker@en"), race.values(actor, ArknetVocabulary.NAME));
-        assertEquals(Set.of("Handles incoming applications in the back office.@en"), race.values(actor, ArknetVocabulary.DESCRIPTION));
+        assertEquals(Set.of("Lesekreis@de", "Reading circle@en"), race.values(reader, LibraryVocabulary.NAME));
+        assertEquals(Set.of("Reads aloud every Monday.@en"), race.values(reader, LibraryVocabulary.DESCRIPTION));
         assertEquals(2, outcome.runs(), "the lost commit runs the document once more");
     }
 
     @Test
-    void aRoleNameAndDescriptionUpdatedByTwoRacersKeepBoth() throws Exception {
+    void aDeskNameAndDescriptionUpdatedByTwoRacersKeepBoth() throws Exception {
         // given
-        String role = race.created(role(race.created(actor("Architect")), "Requirements Engineer"));
+        String desk = race.created(desk(race.created(reader("Ada")), "Information"));
 
         // when
-        SubmitRace.Outcome outcome = race.race(PausingBatch.Read.SLICE, role,
-                document().update(role, Node.fields()
-                        .with(ArknetVocabulary.NAME, text("Senior Requirements Engineer", EN))),
-                document().update(role, Node.fields().with(ArknetVocabulary.DESCRIPTION, text("Elicits requirements.", EN))));
+        SubmitRace.Outcome outcome = race.race(PausingBatch.Read.SLICE, desk,
+                document().update(desk, Node.fields()
+                        .with(LibraryVocabulary.NAME, text("Main information", EN))),
+                document().update(desk, Node.fields()
+                        .with(LibraryVocabulary.DESCRIPTION, text("Answers questions.", EN))));
         outcome.racerResult();
 
         // then
-        assertEquals(Set.of("Senior Requirements Engineer@en"), race.values(role, ArknetVocabulary.NAME));
-        assertEquals(Set.of("Elicits requirements.@en"), race.values(role, ArknetVocabulary.DESCRIPTION));
+        assertEquals(Set.of("Main information@en"), race.values(desk, LibraryVocabulary.NAME));
+        assertEquals(Set.of("Answers questions.@en"), race.values(desk, LibraryVocabulary.DESCRIPTION));
         assertEquals(2, outcome.runs(), "the lost commit runs the document once more");
     }
 
     @Test
-    void aUseCaseTitleAndGoalUpdatedByTwoRacersKeepBoth() throws Exception {
+    void aReadingPlanTitleAndGoalUpdatedByTwoRacersKeepBoth() throws Exception {
         // given
-        String role = race.created(role(race.created(actor("Architect")), "Modeller"));
-        String useCase = race.created(document().create(Node.typed(ArkreqVocabulary.USE_CASE_TYPE)
-                .with(DCT_TITLE, text("Model a decision", EN))
-                .with(ArkreqVocabulary.USE_CASE_GOAL, text("A decision is recorded.", EN))
-                .with(ArkreqVocabulary.PRIMARY_ROLE, iri(role))
-                .with(ArkreqVocabulary.MAIN_STEP, Node.fields()
-                        .with(ArknetVocabulary.POSITION, integer(1))
-                        .with(ArkreqVocabulary.STEP_TEXT, text("Writes the decision.", EN)).value())));
+        String desk = race.created(desk(race.created(reader("Ada")), "Information"));
+        String plan = race.created(document().create(Node.typed(LibraryVocabulary.READING_PLAN_TYPE)
+                .with(LibraryVocabulary.TITLE, text("Whales in a month", EN))
+                .with(LibraryVocabulary.GOAL, text("The reader knows whales.", EN))
+                .with(LibraryVocabulary.OFFERED_AT, iri(desk))
+                .with(LibraryVocabulary.STEP, Node.fields()
+                        .with(LibraryVocabulary.POSITION, integer(1))
+                        .with(LibraryVocabulary.INSTRUCTION, text("Read the first half.", EN)).value())));
 
         // when
-        SubmitRace.Outcome outcome = race.race(PausingBatch.Read.SLICE, useCase,
-                document().update(useCase, Node.fields().with(DCT_TITLE, text("Record a decision", EN))),
-                document().update(useCase, Node.fields()
-                        .with(ArkreqVocabulary.USE_CASE_GOAL, text("The decision is stored.", EN))));
+        SubmitRace.Outcome outcome = race.race(PausingBatch.Read.SLICE, plan,
+                document().update(plan, Node.fields().with(LibraryVocabulary.TITLE, text("Whales in a week", EN))),
+                document().update(plan, Node.fields()
+                        .with(LibraryVocabulary.GOAL, text("The reader tells whales apart.", EN))));
         outcome.racerResult();
 
         // then
-        assertEquals(Set.of("Record a decision@en"), race.values(useCase, DCT_TITLE));
-        assertEquals(Set.of("The decision is stored.@en"), race.values(useCase, ArkreqVocabulary.USE_CASE_GOAL));
+        assertEquals(Set.of("Whales in a week@en"), race.values(plan, LibraryVocabulary.TITLE));
+        assertEquals(Set.of("The reader tells whales apart.@en"), race.values(plan, LibraryVocabulary.GOAL));
         assertEquals(2, outcome.runs(), "the lost commit runs the document once more");
     }
 
     @Test
-    void twoTermsLinkedToABoundedContextByTwoRacersKeepBothEdges() throws Exception {
+    void twoTopicsHeldByASectionAddedByTwoRacersKeepBothEdges() throws Exception {
         // given
-        String context = race.created(boundedContext("Billing"));
-        String invoice = race.created(term("Invoice"));
-        String payment = race.created(term("Payment"));
+        String section = race.created(section("Novels"));
+        String whales = race.created(topic("Whales"));
+        String ships = race.created(topic("Ships"));
 
         // when
-        SubmitRace.Outcome outcome = race.race(PausingBatch.Read.SLICE, context,
-                document().addTo(context, ArkdddVocabulary.UBIQUITOUS_LANGUAGE_TERM, iri(invoice)),
-                document().addTo(context, ArkdddVocabulary.UBIQUITOUS_LANGUAGE_TERM, iri(payment)));
+        SubmitRace.Outcome outcome = race.race(PausingBatch.Read.SLICE, section,
+                document().addTo(section, LibraryVocabulary.HOLDS_TOPIC, iri(whales)),
+                document().addTo(section, LibraryVocabulary.HOLDS_TOPIC, iri(ships)));
         outcome.racerResult();
 
         // then
-        assertEquals(Set.of(invoice, payment), race.values(context, ArkdddVocabulary.UBIQUITOUS_LANGUAGE_TERM));
-        assertEquals(2, outcome.runs(), "the lost commit runs the document once more");
-    }
-
-    @Test
-    void aBoundedContextNameAndDomainVisionUpdatedByTwoRacersKeepBoth() throws Exception {
-        // given
-        String context = race.created(boundedContext("Billing"));
-
-        // when
-        SubmitRace.Outcome outcome = race.race(PausingBatch.Read.SLICE, context,
-                document().update(context, Node.fields().with(ArknetVocabulary.NAME, text("Invoicing", EN))),
-                document().update(context, Node.fields()
-                        .with(ArkdddVocabulary.DOMAIN_VISION, text("Bills every order once.", EN))));
-        outcome.racerResult();
-
-        // then
-        assertEquals(Set.of("Invoicing@en"), race.values(context, ArknetVocabulary.NAME));
-        assertEquals(Set.of("Bills every order once.@en"), race.values(context, ArkdddVocabulary.DOMAIN_VISION));
+        assertEquals(Set.of(whales, ships), race.values(section, LibraryVocabulary.HOLDS_TOPIC));
         assertEquals(2, outcome.runs(), "the lost commit runs the document once more");
     }
 
     /**
-     * The same context-relationship triple linked twice concurrently leaves one relationship: the
-     * racer pauses after it read the edges pointing at the downstream context - the lookup edge of
-     * the key ({@code arkres:uniqueKey}) - while the winner commits; the racer loses its commit, runs
-     * the document once more, sees the winner's relationship and is rejected naming it.
+     * The same transfer created twice concurrently leaves one: the racer pauses after it read the
+     * edges pointing at the section the transfer leaves - the lookup edge of the key
+     * ({@code arkres:uniqueKey}) - while the winner commits; the racer loses its commit, runs the
+     * document once more, sees the winner's transfer and is rejected naming it.
      */
     @Test
-    void theSameTripleLinkedByTwoRacersLeavesOneRelationshipAndRejectsTheRacer() throws Exception {
+    void theSameTransferCreatedByTwoRacersLeavesOneAndRejectsTheRacer() throws Exception {
         // given
-        String upstream = race.created(boundedContext("Ordering"));
-        String downstream = race.created(boundedContext("Billing"));
+        String from = race.created(section("Archive"));
+        String to = race.created(section("Novels"));
 
         // when
-        SubmitRace.Outcome outcome = race.race(PausingBatch.Read.EDGES, downstream,
-                relationship(upstream, downstream), relationship(upstream, downstream));
+        SubmitRace.Outcome outcome = race.race(PausingBatch.Read.EDGES, from,
+                transfer(from, to), transfer(from, to));
 
         // then
         ExecutionException failure = assertThrows(ExecutionException.class, outcome::racerResult);
@@ -197,32 +156,32 @@ class SubmitLostUpdateRealStoreConcurrencyTest {
         String winner = outcome.winner().changes().get(0).iri();
         assertTrue(failure.getCause().getMessage().contains(winner + " already holds the same"),
                 failure.getCause().getMessage());
-        Set<String> relationships = new TreeSet<>();
-        for (Triple triple : StoreReads.incoming(race.reader(), SubmitRealStoreTest.PROJECT, upstream)) {
-            if (triple.predicate().equals(ArkdddVocabulary.UPSTREAM)) {
-                relationships.add(triple.subject());
+        Set<String> transfers = new TreeSet<>();
+        for (Triple triple : StoreReads.incoming(race.reader(), SubmitRealStoreTest.PROJECT, from)) {
+            if (triple.predicate().equals(LibraryVocabulary.FROM)) {
+                transfers.add(triple.subject());
             }
         }
-        assertEquals(Set.of(winner), relationships);
+        assertEquals(Set.of(winner), transfers);
         assertEquals(2, outcome.runs(), "the lost commit runs the document once more");
     }
 
     /**
-     * The mirrored case of the race above: the racer links the two contexts of the winner's
-     * Partnership in reverse, which the key counts as the same relationship
-     * ({@code arkres:unorderedPair}). The racer pauses after it read the edges pointing at its own
-     * downstream context - the winner's upstream - while the winner commits; it loses its commit,
-     * runs once more, finds the winner's relationship over the partner edge and is rejected naming it.
+     * The mirrored case of the race above: the racer creates the winner's exchange between the two
+     * sections in reverse, which the key counts as the same transfer ({@code arkres:unorderedPair}).
+     * The racer pauses after it read the edges pointing at the section its own transfer leaves - the
+     * one the winner's reaches - while the winner commits; it loses its commit, runs once more, finds
+     * the winner's transfer over the partner edge and is rejected naming it.
      */
     @Test
-    void aPartnershipMirroredByTwoRacersLeavesOneRelationshipAndRejectsTheRacer() throws Exception {
+    void anExchangeMirroredByTwoRacersLeavesOneTransferAndRejectsTheRacer() throws Exception {
         // given
-        String upstream = race.created(boundedContext("Ordering"));
-        String downstream = race.created(boundedContext("Billing"));
+        String from = race.created(section("Archive"));
+        String to = race.created(section("Novels"));
 
         // when
-        SubmitRace.Outcome outcome = race.race(PausingBatch.Read.EDGES, upstream,
-                relationship(downstream, upstream), relationship(upstream, downstream));
+        SubmitRace.Outcome outcome = race.race(PausingBatch.Read.EDGES, to,
+                transfer(to, from), transfer(from, to));
 
         // then
         ExecutionException failure = assertThrows(ExecutionException.class, outcome::racerResult);
@@ -230,44 +189,44 @@ class SubmitLostUpdateRealStoreConcurrencyTest {
         String winner = outcome.winner().changes().get(0).iri();
         assertTrue(failure.getCause().getMessage().contains(winner + " already holds the same"),
                 failure.getCause().getMessage());
-        Set<String> relationships = new TreeSet<>();
-        for (Triple triple : StoreReads.incoming(race.reader(), SubmitRealStoreTest.PROJECT, upstream)) {
-            if (triple.predicate().equals(ArkdddVocabulary.UPSTREAM)
-                    || triple.predicate().equals(ArkdddVocabulary.DOWNSTREAM)) {
-                relationships.add(triple.subject());
+        Set<String> transfers = new TreeSet<>();
+        for (Triple triple : StoreReads.incoming(race.reader(), SubmitRealStoreTest.PROJECT, from)) {
+            if (triple.predicate().equals(LibraryVocabulary.FROM)
+                    || triple.predicate().equals(LibraryVocabulary.TO)) {
+                transfers.add(triple.subject());
             }
         }
-        assertEquals(Set.of(winner), relationships);
+        assertEquals(Set.of(winner), transfers);
         assertEquals(2, outcome.runs(), "the lost commit runs the document once more");
     }
 
-    private static Document actor(final String name) {
-        return document().create(Node.typed(ArkactVocabulary.HUMAN_ACTOR_TYPE)
-                .with(ArknetVocabulary.NAME, text(name, EN)));
+    private static Document reader(final String name) {
+        return document().create(Node.typed(LibraryVocabulary.READER_TYPE)
+                .with(LibraryVocabulary.NAME, text(name, EN)));
     }
 
-    private static Document role(final String actor, final String name) {
-        return document().create(Node.typed(ArkactVocabulary.ROLE_TYPE)
-                .with(ArknetVocabulary.NAME, text(name, EN))
-                .with(ArkactVocabulary.FILLED_BY, iri(actor)));
+    private static Document desk(final String reader, final String name) {
+        return document().create(Node.typed(LibraryVocabulary.DESK_TYPE)
+                .with(LibraryVocabulary.NAME, text(name, EN))
+                .with(LibraryVocabulary.STAFFED_BY, iri(reader)));
     }
 
-    private static Document boundedContext(final String name) {
-        return document().create(Node.typed(ArkdddVocabulary.BOUNDED_CONTEXT_TYPE)
-                .with(ArknetVocabulary.NAME, text(name, EN))
-                .with(ArkdddVocabulary.DOMAIN_VISION, text("Keeps " + name + " consistent.", EN)));
+    private static Document section(final String name) {
+        return document().create(Node.typed(LibraryVocabulary.SECTION_TYPE)
+                .with(LibraryVocabulary.NAME, text(name, EN))
+                .with(LibraryVocabulary.PURPOSE, text("Keeps " + name + " together.", EN)));
     }
 
-    private static Document term(final String label) {
-        return document().create(Node.typed(ArkreqVocabulary.CONCEPT_TYPE)
-                .with(SKOS_PREF_LABEL, text(label, EN))
-                .with(ArkreqVocabulary.DEFINITION, text("Means " + label + ".", EN)));
+    private static Document topic(final String label) {
+        return document().create(Node.typed(LibraryVocabulary.TOPIC_TYPE)
+                .with(LibraryVocabulary.WORD, text(label, EN))
+                .with(LibraryVocabulary.MEANING, text("Means " + label + ".", EN)));
     }
 
-    private static Document relationship(final String upstream, final String downstream) {
-        return document().create(Node.typed(ArkdddVocabulary.CONTEXT_RELATIONSHIP_TYPE)
-                .with(ArkdddVocabulary.UPSTREAM, iri(upstream))
-                .with(ArkdddVocabulary.DOWNSTREAM, iri(downstream))
-                .with(ArkdddVocabulary.RELATIONSHIP_TYPE_PROPERTY, iri(ArkdddVocabulary.PARTNERSHIP)));
+    private static Document transfer(final String from, final String to) {
+        return document().create(Node.typed(LibraryVocabulary.TRANSFER_TYPE)
+                .with(LibraryVocabulary.FROM, iri(from))
+                .with(LibraryVocabulary.TO, iri(to))
+                .with(LibraryVocabulary.KIND, iri(LibraryVocabulary.EXCHANGE)));
     }
 }

@@ -61,10 +61,10 @@ class ResourceStoreAutoConfigurationTest {
             "de.hauschel.arknet.analysis.application.ModelAnalysisService",
             "de.hauschel.arknet.report.application.StoreReportService");
 
-    private static final String TERM = "@prefix arkres: <https://w3id.org/arknet/resource#> .\n"
-            + "@prefix skos: <http://www.w3.org/2004/02/skos/core#> .\n"
+    private static final String TOPIC = "@prefix arkres: <https://w3id.org/arknet/resource#> .\n"
+            + "@prefix top: <https://example.org/topics#> .\n"
             + "[] a arkres:Create ; arkres:object _:t .\n"
-            + "_:t a skos:Concept ; skos:prefLabel \"Order\"@en ; skos:definition \"A request to buy.\"@en .\n";
+            + "_:t a top:Topic ; top:word \"Order\"@en ; top:meaning \"A request to buy.\"@en .\n";
 
     @TempDir
     Path storageDir;
@@ -105,10 +105,10 @@ class ResourceStoreAutoConfigurationTest {
                             null, null, "en", null);
 
                     // when
-                    String submitted = context.getBean(ResourceAccessMcpTools.class).submit(null, TERM, anchor, null);
+                    String submitted = context.getBean(ResourceAccessMcpTools.class).submit(null, TOPIC, anchor, null);
 
                     // then
-                    String code = code(submitted, "TERM");
+                    String code = code(submitted, "TOPIC");
                     assertThat(context.getBean(ResourceReadMcpTools.class).resourceGet(null, code, null, null, anchor))
                             .contains(code, "Order");
                 });

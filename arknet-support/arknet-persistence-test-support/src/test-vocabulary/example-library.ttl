@@ -1,0 +1,162 @@
+##############################################################################
+#  Example vocabulary for tests: a library
+#
+#  Namespaces : https://example.org/library#  the library
+#               https://example.org/topics#   what its works are about, a vocabulary
+#                                             of its own as another context has one
+#
+#  Made up, belongs to no bounded context and is never published. Together
+#  with example-library-shapes.ttl it gives generic resource access one use of
+#  every rule it reads from an ontology or its shapes.
+##############################################################################
+
+@prefix lib:    <https://example.org/library#> .
+@prefix top:    <https://example.org/topics#> .
+@prefix arkres: <https://w3id.org/arknet/resource#> .
+@prefix owl:    <http://www.w3.org/2002/07/owl#> .
+@prefix prov:   <http://www.w3.org/ns/prov#> .
+@prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
+
+<https://example.org/library> a owl:Ontology .
+
+# ---- topics ----------------------------------------------------------------
+
+top:Topic a owl:Class ;
+    rdfs:label   "Topic"@en , "Thema"@de ;
+    rdfs:comment "What a work is about."@en , "Wovon ein Werk handelt."@de .
+
+top:word       a owl:DatatypeProperty ; rdfs:label "word"@en , "Wort"@de .
+top:meaning    a owl:DatatypeProperty ; rdfs:label "meaning"@en , "Bedeutung"@de .
+top:sameAsIn   a owl:ObjectProperty ;   rdfs:label "same as in"@en , "gleich in"@de .
+top:broader    a owl:ObjectProperty ;
+    rdfs:label "broader topic"@en , "weiteres Thema"@de ;
+    arkres:inverseLabel "narrower topics"@en , "engere Themen"@de .
+top:related    a owl:ObjectProperty , owl:SymmetricProperty ;
+    rdfs:label "related topic"@en , "verwandtes Thema"@de .
+
+# ---- works, an abstract superclass with two resource types ------------------
+
+lib:Work a owl:Class ;
+    rdfs:label   "Work"@en , "Werk"@de ;
+    rdfs:comment "Anything the library lends; always a book or a magazine."@en , "Alles, was die Bibliothek verleiht; immer ein Buch oder eine Zeitschrift."@de .
+
+lib:Book a owl:Class ;
+    rdfs:subClassOf lib:Work ;
+    rdfs:label   "Book"@en , "Buch"@de ;
+    rdfs:comment "A work that appears once."@en , "Ein Werk, das einmal erscheint."@de .
+
+lib:Magazine a owl:Class ;
+    rdfs:subClassOf lib:Work ;
+    rdfs:label   "Magazine"@en , "Zeitschrift"@de ;
+    rdfs:comment "A work that appears again and again."@en , "Ein Werk, das immer wieder erscheint."@de .
+
+lib:Chapter a owl:Class ;
+    rdfs:label   "Chapter"@en , "Kapitel"@de .
+
+lib:title       a owl:DatatypeProperty ; rdfs:label "title"@en , "Titel"@de .
+lib:summary     a owl:DatatypeProperty ; rdfs:label "summary"@en , "Zusammenfassung"@de .
+lib:genre       a owl:ObjectProperty ;   rdfs:label "genre"@en , "Gattung"@de .
+lib:status      a owl:ObjectProperty ;   rdfs:label "status"@en , "Status"@de .
+lib:frequency   a owl:DatatypeProperty ; rdfs:label "frequency"@en , "Erscheinungsweise"@de .
+lib:about       a owl:ObjectProperty ;   rdfs:label "about"@en , "handelt von"@de .
+lib:chapter     a owl:ObjectProperty ;   rdfs:label "chapter"@en , "Kapitel"@de .
+lib:heading     a owl:DatatypeProperty ; rdfs:label "heading"@en , "Ueberschrift"@de .
+lib:position    a owl:DatatypeProperty ; rdfs:label "position"@en , "Position"@de .
+
+lib:Fiction    a owl:NamedIndividual ; rdfs:label "Fiction"@en , "Belletristik"@de .
+lib:NonFiction a owl:NamedIndividual ; rdfs:label "Non-fiction"@en , "Sachbuch"@de .
+lib:Draft      a owl:NamedIndividual ; rdfs:label "Draft"@en , "Entwurf"@de .
+lib:Released   a owl:NamedIndividual ; rdfs:label "Released"@en , "Freigegeben"@de .
+
+# ---- members, agents in the sense of PROV-O, and the desks they staff -------
+
+lib:Member a owl:Class ;
+    rdfs:subClassOf prov:Agent ;
+    rdfs:label   "Member"@en , "Mitglied"@de ;
+    rdfs:comment "Who may use the library; always a reader or an institution."@en , "Wer die Bibliothek nutzen darf; immer ein Leser oder eine Einrichtung."@de .
+
+lib:Reader a owl:Class ;
+    rdfs:subClassOf lib:Member ;
+    rdfs:label   "Reader"@en , "Leser"@de ;
+    rdfs:comment "A person who reads."@en , "Eine Person, die liest."@de .
+
+lib:Institution a owl:Class ;
+    rdfs:subClassOf lib:Member ;
+    rdfs:label   "Institution"@en , "Einrichtung"@de ;
+    rdfs:comment "An organisation that borrows works."@en , "Eine Organisation, die Werke ausleiht."@de .
+
+lib:Desk a owl:Class ;
+    rdfs:label   "Desk"@en , "Schalter"@de ;
+    rdfs:comment "A place readers turn to; no agent."@en , "Eine Stelle, an die sich Leser wenden; kein Agent."@de .
+
+lib:name        a owl:DatatypeProperty ; rdfs:label "name"@en , "Name"@de .
+lib:description a owl:DatatypeProperty ; rdfs:label "description"@en , "Beschreibung"@de .
+lib:staffedBy   a owl:ObjectProperty ;   rdfs:label "staffed by"@en , "besetzt mit"@de .
+
+# ---- sections and the transfers between two of them -------------------------
+
+lib:Section a owl:Class ;
+    rdfs:label   "Section"@en , "Abteilung"@de ;
+    rdfs:comment "A part of the library with a purpose of its own."@en , "Ein Teil der Bibliothek mit eigenem Zweck."@de .
+
+lib:Transfer a owl:Class ;
+    rdfs:label   "Transfer"@en , "Weitergabe"@de ;
+    rdfs:comment "How two sections pass works on to each other."@en , "Wie zwei Abteilungen einander Werke weitergeben."@de .
+
+lib:purpose     a owl:DatatypeProperty ; rdfs:label "purpose"@en , "Zweck"@de .
+lib:holdsTopic  a owl:ObjectProperty ;   rdfs:label "holds topic"@en , "fuehrt Thema"@de .
+lib:from        a owl:ObjectProperty ;   rdfs:label "from"@en , "von"@de .
+lib:to          a owl:ObjectProperty ;   rdfs:label "to"@en , "nach"@de .
+lib:kind        a owl:ObjectProperty ;   rdfs:label "kind"@en , "Art"@de .
+
+lib:Exchange a owl:NamedIndividual ; rdfs:label "Exchange"@en , "Tausch"@de .
+lib:Pooling  a owl:NamedIndividual ; rdfs:label "Pooling"@en , "Gemeinsamer Bestand"@de .
+lib:Supply   a owl:NamedIndividual ; rdfs:label "Supply"@en , "Belieferung"@de .
+lib:Clearing a owl:NamedIndividual ; rdfs:label "Clearing"@en , "Aussonderung"@de .
+
+# ---- reading plans, with two lists of the same child class ------------------
+
+lib:ReadingPlan a owl:Class ;
+    rdfs:label   "Reading plan"@en , "Leseplan"@de ;
+    rdfs:comment "An order in which to read works."@en , "Eine Reihenfolge, in der man Werke liest."@de .
+
+lib:Step a owl:Class ;
+    rdfs:label   "Step"@en , "Schritt"@de .
+
+lib:goal        a owl:DatatypeProperty ; rdfs:label "goal"@en , "Ziel"@de .
+lib:offeredAt   a owl:ObjectProperty ;   rdfs:label "offered at"@en , "angeboten an"@de .
+lib:covers      a owl:ObjectProperty ;   rdfs:label "covers"@en , "umfasst"@de .
+lib:step        a owl:ObjectProperty ;   rdfs:label "step"@en , "Schritt"@de .
+lib:detour      a owl:ObjectProperty ;   rdfs:label "detour"@en , "Umweg"@de .
+lib:instruction a owl:DatatypeProperty ; rdfs:label "instruction"@en , "Anweisung"@de .
+lib:reads       a owl:ObjectProperty ;   rdfs:label "reads"@en , "liest"@de .
+
+# ---- policies, with a life cycle -------------------------------------------
+
+lib:Policy a owl:Class ;
+    rdfs:label   "Policy"@en , "Hausregel"@de ;
+    rdfs:comment "A rule the library gives itself."@en , "Eine Regel, die sich die Bibliothek gibt."@de .
+
+lib:Effect a owl:Class ;
+    rdfs:label   "Effect"@en , "Wirkung"@de .
+
+lib:state       a owl:ObjectProperty ;   rdfs:label "state"@en , "Stand"@de .
+lib:reason      a owl:DatatypeProperty ; rdfs:label "reason"@en , "Grund"@de .
+lib:rule        a owl:DatatypeProperty ; rdfs:label "rule"@en , "Regel"@de .
+lib:decidedOn   a owl:DatatypeProperty ; rdfs:label "decided on"@en , "beschlossen am"@de .
+lib:replacedBy  a owl:ObjectProperty ;   rdfs:label "replaced by"@en , "ersetzt durch"@de .
+lib:seeAlso     a owl:ObjectProperty , owl:SymmetricProperty ;
+    rdfs:label "see also"@en , "siehe auch"@de .
+lib:appliesTo   a owl:ObjectProperty ;   rdfs:label "applies to"@en , "gilt fuer"@de .
+lib:usesTopic   a owl:ObjectProperty ;   rdfs:label "uses topic"@en , "verwendet Thema"@de .
+lib:effect      a owl:ObjectProperty ;   rdfs:label "effect"@en , "Wirkung"@de .
+lib:statement   a owl:DatatypeProperty ; rdfs:label "statement"@en , "Aussage"@de .
+lib:tone        a owl:ObjectProperty ;   rdfs:label "tone"@en , "Richtung"@de .
+
+lib:Planned  a owl:NamedIndividual ; rdfs:label "Planned"@en , "Geplant"@de .
+lib:InForce  a owl:NamedIndividual ; rdfs:label "In force"@en , "In Kraft"@de .
+lib:Refused  a owl:NamedIndividual ; rdfs:label "Refused"@en , "Abgelehnt"@de .
+lib:Retired  a owl:NamedIndividual ; rdfs:label "Retired"@en , "Aufgehoben"@de .
+lib:Replaced a owl:NamedIndividual ; rdfs:label "Replaced"@en , "Ersetzt"@de .
+lib:Welcome   a owl:NamedIndividual ; rdfs:label "Welcome"@en , "Erwuenscht"@de .
+lib:Unwelcome a owl:NamedIndividual ; rdfs:label "Unwelcome"@en , "Unerwuenscht"@de .
