@@ -20,7 +20,6 @@ import java.util.stream.Stream;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -51,7 +50,6 @@ import de.hauschel.arknet.resource.domain.SubmitRejectedException;
  * {@code submit} against a real store: one document that breaks the rule is rejected and names
  * it, the same document made right is accepted, and a rejected document leaves nothing behind.
  */
-@Tag(ShippedModelFixtures.TAG)
 class ProductRequirementsRulesRealStoreTest {
 
     private static final String PREFIXES = ShippedModelFixtures.PREFIXES;

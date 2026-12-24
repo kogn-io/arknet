@@ -84,6 +84,7 @@ gehoeren (Bausteinsicht), steht in `docs/building-block-view.md`.
 - `arknet-shared-kernel`: Shared Kernel (ADR-56), zugelassene Liste als ArchUnit-Regel
 - `arknet-ontology`: Ontologien ausserhalb jedes BC und die Regeln fuer alle Ontologiemodule
 - `arknet-support`: technische Support-Bibliotheken -- `arknet-persistence-support`, `arknet-mcp-support`, `arknet-persistence-test-support`
+- `arknet-model-rules-tests`: Tests der Regeln in den ausgelieferten Ontologien und Shapes gegen den generischen Ressourcenzugriff; kein Produktivcode
 - `arknet-architecture-tests`: ArchUnit-Regeln und Abgleiche gegen die ausgelieferten Ontologien und Shapes
 
 ## Ontologie-Namespaces

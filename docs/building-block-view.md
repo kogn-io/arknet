@@ -148,6 +148,7 @@ Outside every Bounded Context:
 | Technical library                  | arknet-mcp-support              | Under the `arknet-support` aggregator. Support of the driving MCP adapters and the composition root: ProjectResolver/ResolvedProject, StaleTranslationHint/FieldLanguageLookup, ToolParameterDescriptions, FileNameSanitizer. No core depends on it (rule 11) |
 | Technical library (test scope)     | arknet-persistence-test-support | Under the `arknet-support` aggregator. Guarded* decorators, and the example vocabulary (a library) that generic resource access is tested with |
 | Published Language (schema)        | arknet-ontology                 | .ttl ontologies and shapes outside the bounded contexts: core vocabulary, `arkres:`, provenance. Each of Product & Requirements, Domain Modelling, Architecture & Decisions, Actor and Project Registry ships its own as `<context>-ontology` under its Maven parent; every ontology module lists its files in `META-INF/arknet/ontology.index` and marks there what stays outside generic resource access |
+| Checker                            | arknet-model-rules-tests        | Tests of the rules in the shipped ontologies and shapes through generic resource access against a real store; no production code |
 | Checker                            | arknet-architecture-tests       | ArchUnit rules and ontology cross-checks |
 
 ## 4. Dependencies
@@ -172,8 +173,9 @@ As built (from the POMs):
 - The modules of `arknet-resource-access` depend on their own core and on no module of a
   Bounded Context; it reads their resource types at runtime from ontology and shapes, found
   through the `META-INF/arknet/ontology.index` of every ontology module on the classpath (ADR-69,
-  consequence 8). Only its out-adapter's tests pull the five context ontology modules, at test
-  scope. Only the composition root and the resource store starter may depend on it
+  consequence 8). The tests that need those files live in `arknet-model-rules-tests`, which pulls the
+  five context ontology modules at test scope. Only the composition root and the resource store
+  starter may depend on it
   (`DependencyRulesTest` rule 17), with one named exception: the store report's
   `-adapter-resource-access`, which reads through its in-ports only (rule 22).
 - `arknet-resource-store-starter` depends on the modules of `arknet-resource-access` and

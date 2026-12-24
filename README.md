@@ -551,6 +551,7 @@ truth anymore.
 | `arknet-persistence-support` | Technical support for the kognio-rdf adapters, write and read alike: the shared SHACL write gate (validate-before-commit), the shared write funnel, `ExportMetadata` (the envelope appended to every `project_export` dump), and the type-independent read path (`StoreReader` and its read model) that `arknet-app`'s generic tools and `arknet-model-evaluation`'s evaluations both read |
 | `arknet-mcp-support` | Technical support for the driving MCP adapters and the composition root: project-anchor resolution (`ProjectResolver`/`ResolvedProject`), the stale-translation hint and field-language lookup behind `project_update`, the shared MCP parameter descriptions, and `FileNameSanitizer` for the file names `project_export` and `store_overview` write -- consumed by every `*-adapter-mcp` module and `arknet-app` |
 | `arknet-persistence-test-support` | Test-side counterpart to `arknet-persistence-support`: shared `DatasetLifecycle`/`DatasetHandle`/`DatasetTx` decorators that pin a deterministic write interleaving for real-store concurrency tests, and an example vocabulary (a library) that generic resource access is tested with; consumed at test scope only |
+| `arknet-model-rules-tests` | Tests of the rules in the shipped ontologies and shapes, run through generic resource access against a real store (only `src/test`, no production code) |
 | `arknet-architecture-tests` | ArchUnit rules for the dependency invariants the module cut cannot enforce (only `src/test`, no production code) |
 
 ## Ontology

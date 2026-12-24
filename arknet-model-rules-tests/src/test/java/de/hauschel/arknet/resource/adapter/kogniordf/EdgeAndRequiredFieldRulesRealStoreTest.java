@@ -15,7 +15,6 @@ import java.util.stream.Stream;
 
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.TestInstance;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -43,7 +42,6 @@ import de.hauschel.arknet.resource.domain.SubmitRejectedException;
  *
  * <p>One store serves every case: a rejected document changes nothing, which each case checks.</p>
  */
-@Tag(ShippedModelFixtures.TAG)
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class EdgeAndRequiredFieldRulesRealStoreTest {
 

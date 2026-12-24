@@ -6,7 +6,7 @@ Live sind `arknet-ddd.ttl` (Ontologie), `ul-shapes.ttl` (Shapes des Glossarbegri
 `META-INF/arknet/ontology.index` nennt die live Dateien mit absolutem Classpath-Namen, eine je Zeile; `OntologyIndexListsEveryShippedFileTest` haelt ihn gegen den Modulinhalt fest.
 Die Classpath-Namen sind Vertrag und haengen nicht daran, welches Modul eine Datei liefert.
 Im Compile-Scope haengt allein `arknet-app` (Composition Root) daran, dessen Resource-Access-Adapter die Dateien zur Laufzeit ueber den Index findet.
-`arknet-resource-access-adapter-kogniordf` und `arknet-architecture-tests` ziehen das Modul nur im Test-Scope (ADR-69, Folge 8).
+`arknet-model-rules-tests` und `arknet-architecture-tests` ziehen das Modul nur im Test-Scope (ADR-69, Folge 8).
 Kein Vokabularmodul im Sinn von ADR-57: das Modul traegt keinen Java-Typ.
 Seine Shapes nennen als `sh:targetClass` nur Klassen aus `arkddd:` und `skos:Concept`, und keine Zielklasse formt ein zweites Modul (`ContextShapesTargetOwnNamespaceTest`).
 `skos:Concept` ist die Klasse eines fremden Standards, als die der Glossarbegriff gespeichert wird; formen darf sie nur dieses Modul.

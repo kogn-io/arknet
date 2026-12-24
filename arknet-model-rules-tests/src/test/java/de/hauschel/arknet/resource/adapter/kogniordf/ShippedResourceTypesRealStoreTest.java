@@ -23,7 +23,6 @@ import java.util.stream.Stream;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -53,7 +52,6 @@ import de.hauschel.arknet.resource.domain.SubmitRejectedException;
  * The resource types arknet ships, against a real store: exactly these types are open to generic
  * access, one document creates them wired to each other, and each is created, changed and deleted.
  */
-@Tag(ShippedModelFixtures.TAG)
 class ShippedResourceTypesRealStoreTest {
 
     private static final ProjectId PROJECT = ShippedModelFixtures.PROJECT;

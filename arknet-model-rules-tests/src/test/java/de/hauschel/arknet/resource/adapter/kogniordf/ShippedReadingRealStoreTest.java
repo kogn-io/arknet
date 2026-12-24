@@ -17,7 +17,6 @@ import java.util.stream.Stream;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -51,7 +50,6 @@ import de.hauschel.arknet.resource.domain.ResourceSchema;
  * The read path over the resource types arknet ships, against a real store: every type reads back
  * and lists what its {@code describe} example wrote.
  */
-@Tag(ShippedModelFixtures.TAG)
 class ShippedReadingRealStoreTest {
 
     private static final DescribeResourceType DESCRIBER =

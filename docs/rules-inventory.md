@@ -37,8 +37,10 @@ How to read a row:
   the case names are given in parentheses. `RulesInventoryNamesShippedShapesTest` also fails when a
   test named here does not exist. A test of the engine itself uses the example vocabulary of
   `arknet-persistence-test-support` (a library) instead of a shipped type, so its name speaks of
-  books and topics; the tests of the shipped shapes carry the tag `shipped-model`. Unqualified
-  classes live in
+  books and topics. The tests of the shipped shapes (`ProductRequirementsRulesRealStoreTest`,
+  `DomainModellingRulesRealStoreTest`, `ArchitectureDecisionsRulesRealStoreTest`,
+  `ActorRulesRealStoreTest`, `EdgeAndRequiredFieldRulesRealStoreTest`) live in
+  `arknet-model-rules-tests`. Every other unqualified class lives in
   `arknet-resource-access-adapter-kogniordf`; `app:` marks `arknet-app`, `core:` marks
   `arknet-resource-access-core`.
 - Shape names use the prefixes of the shapes files. `RulesInventoryNamesShippedShapesTest` in

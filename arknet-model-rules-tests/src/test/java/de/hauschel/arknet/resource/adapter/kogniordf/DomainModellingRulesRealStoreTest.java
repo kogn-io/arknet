@@ -18,7 +18,6 @@ import java.util.stream.Stream;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -44,7 +43,6 @@ import de.hauschel.arknet.resource.domain.SubmitRejectedException;
  * relationships) as its shapes carry them: one violating document per rule, rejected through
  * {@code submit} against a real store, the rejection naming the rule, and the store left as it was.
  */
-@Tag(ShippedModelFixtures.TAG)
 class DomainModellingRulesRealStoreTest {
 
     private static final String SKOS = "http://www.w3.org/2004/02/skos/core#";
