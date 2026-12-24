@@ -3,6 +3,7 @@
 
 package de.hauschel.arknet.mcp.dataset;
 
+import static de.hauschel.arknet.mcp.OnRdf4j.STORAGE;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -78,10 +79,10 @@ class LockConflictReportingDatasetLifecycleTest {
     @Test
     void aSecondLifecycleOverTheSameStorageDirectoryFailsWithADidacticMessage() {
         final DatasetId id = new DatasetId("lock-conflict-test-project");
-        final DatasetLifecycle first = KognioRdfResourceRepositoryFactory.persistentLifecycle(storageDir);
+        final DatasetLifecycle first = STORAGE.open(storageDir);
         final DatasetHandle firstHandle = first.acquire(id);
         try {
-            final DatasetLifecycle second = KognioRdfResourceRepositoryFactory.persistentLifecycle(storageDir);
+            final DatasetLifecycle second = STORAGE.open(storageDir);
             final LockConflictReportingDatasetLifecycle guarded = new LockConflictReportingDatasetLifecycle(
                     second, storageDir, KognioRdfResourceRepositoryFactory.DEFAULT_LOCK_CONFLICT);
 

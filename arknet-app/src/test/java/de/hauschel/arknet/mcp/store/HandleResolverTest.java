@@ -3,6 +3,7 @@
 
 package de.hauschel.arknet.mcp.store;
 
+import static de.hauschel.arknet.mcp.OnRdf4j.STORAGE;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
@@ -23,7 +24,6 @@ import de.hauschel.arknet.mcp.DomainPrefixes;
 import de.hauschel.arknet.persistence.Prefixes;
 import de.hauschel.arknet.persistence.StoreReader;
 import de.hauschel.arknet.mcp.SubmitSeed;
-import de.hauschel.arknet.resource.adapter.kogniordf.KognioRdfResourceRepositoryFactory;
 import de.hauschel.arknet.persistence.ContentGraph;
 
 /**
@@ -47,7 +47,7 @@ class HandleResolverTest {
 
     @BeforeEach
     void setUp() {
-        lifecycle = KognioRdfResourceRepositoryFactory.persistentLifecycle(storageDir);
+        lifecycle = STORAGE.open(storageDir);
         final SubmitSeed seed = new SubmitSeed(lifecycle);
         final StoreReader reader = new StoreReader(lifecycle);
 

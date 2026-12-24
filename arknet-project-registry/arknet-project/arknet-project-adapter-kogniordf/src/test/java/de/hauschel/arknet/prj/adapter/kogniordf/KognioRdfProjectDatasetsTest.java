@@ -3,6 +3,7 @@
 
 package de.hauschel.arknet.prj.adapter.kogniordf;
 
+import static de.hauschel.arknet.prj.adapter.kogniordf.OnRdf4j.PROJECTS;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -103,8 +104,9 @@ class KognioRdfProjectDatasetsTest {
     @Test
     void countsTheEntriesOfTheLibraryHistory() {
         DatasetId dataset = new DatasetId(PROJECT.value());
-        VersionedWriteFunnel funnel = new VersionedWriteFunnel(lifecycle, KognioRdfProjectRepositoryFactory
-                .buildGate(DisplayLocale.DEFAULT), ContentGraph.GRAPH_IRI, VersionedWriteFunnel.DEFAULT_WRITE_CONFLICT);
+        VersionedWriteFunnel funnel = new VersionedWriteFunnel(lifecycle,
+                PROJECTS.buildGate(DisplayLocale.DEFAULT), ContentGraph.GRAPH_IRI,
+                VersionedWriteFunnel.DEFAULT_WRITE_CONFLICT);
         SimpleRdf rdf = new SimpleRdf();
         funnel.writeAll(dataset, EntryDetails.NONE, conflict -> null, batch -> batch.create("urn:req:1", "FR-1", null,
                 new VersionedWriteFunnel.CreateSignals(IllegalStateException::new, IllegalStateException::new),

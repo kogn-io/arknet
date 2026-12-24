@@ -3,6 +3,7 @@
 
 package de.hauschel.arknet.mcp.store;
 
+import static de.hauschel.arknet.mcp.OnRdf4j.STORAGE;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
@@ -38,7 +39,6 @@ import de.hauschel.arknet.persistence.StoreReader;
 import de.hauschel.arknet.persistence.StoreSnapshot;
 import de.hauschel.arknet.persistence.Triple;
 import de.hauschel.arknet.mcp.SubmitSeed;
-import de.hauschel.arknet.resource.adapter.kogniordf.KognioRdfResourceRepositoryFactory;
 
 /**
  * Tests of {@link StoreReader} against a store seeded through {@code submit}: identifier lookup,
@@ -69,7 +69,7 @@ class StoreReaderTest {
 
     @BeforeEach
     void setUp() {
-        lifecycle = KognioRdfResourceRepositoryFactory.persistentLifecycle(storageDir);
+        lifecycle = STORAGE.open(storageDir);
         seed = new SubmitSeed(lifecycle);
         final String code = seed.create(PROJECT, "a arkreq:FunctionalRequirement ; dcterms:title \"Login\"@en ;"
                 + " dcterms:description \"The system shall authenticate a user.\"@en ;"

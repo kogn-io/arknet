@@ -27,7 +27,8 @@ Das project-Hexagon faellt aus dem Muster: es verwaltet Identitaet statt Modell,
 Das ist zwingend: dieser BC beantwortet die Routing-Frage fuer alle anderen und kann nicht selbst hinter einer Antwort darauf liegen.
 Ausgenommen ist `ProjectExportMcpTools`: `project_export` adressiert mit `projectOnly=true` ein Projekt wie jedes Modell-Tool und loest den Anker ueber den `ProjectResolver` auf.
 
-`arknet-app` nennt kein RDF4J (ArchUnit-Regel 5); RDF4J-Wissen liegt in den Adaptern und in arknet-persistence-support.
+Das Speicher-Backend bindet `arknet-app` selbst ein (ADR-75): `arknet-resource-store-backend-rdf4j` im Scope `runtime`.
+Ihr Code nennt weder RDF4J (ArchUnit-Regel 1) noch eine Klasse des Backends (Regel 27); `ArknetMcpConfiguration` bekommt dessen Ports als Beans und reicht sie an `StoreStartup` weiter.
 
 ## Startablauf: die Schema-Migration
 
@@ -40,7 +41,7 @@ Reihenfolge beim Start, zusammengesteckt in `mcp/dataset/StoreStartup`:
 Standardsprache, Projektname und den Graphen der Selbstbeschreibung bekommen Migration, Sicherung und Waechter aus `KognioRdfProjectRepositoryFactory`; `StoreStartup` reicht sie nur durch.
 
 Sperre und Lifecycle lesen den Storage-Root aus derselben Konstante `ArknetMcpConfiguration.STORAGE_DIR`.
-Migration, Sicherung und Waechter selbst: `arknet-support/arknet-persistence-support/CLAUDE.md`.
+Migration und Waechter selbst: `arknet-support/arknet-persistence-support/CLAUDE.md`; Speicheroeffnung und Sicherung: `arknet-support/arknet-resource-store-backend-rdf4j/CLAUDE.md`.
 
 Alle Schritte bis v0.15.0 sind stillgelegt: das `migration.index` dieses Moduls fuehrt ihre Ids als `<id> retired`; der Code der Schritte bis `0900` liegt nur unter dem Tag v0.13.0, der von `0910` unter v0.15.0.
 Ein Dataset mit Daten, dem einer davon fehlt, weist der Waechter ab (`NEEDS_EARLIER_VERSION`); es wird erst mit v0.15.0 hochgezogen (vor v0.13.0 zuerst mit v0.13.0).

@@ -3,6 +3,8 @@
 
 package de.hauschel.arknet.resource.adapter.kogniordf;
 
+import static de.hauschel.arknet.resource.adapter.kogniordf.OnRdf4j.RESOURCES;
+import static de.hauschel.arknet.resource.adapter.kogniordf.OnRdf4j.TURTLE;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -68,10 +70,10 @@ class ProductRequirementsRulesRealStoreTest {
     @BeforeEach
     void setUp() {
         lifecycle = new DatasetLifecycleRdf4j(DatasetStoreConfig.persistentDefault(), storageRoot);
-        submit = new SubmitService(KognioRdfResourceRepositoryFactory.schema(),
-                KognioRdfResourceRepositoryFactory.over(lifecycle, DisplayLocale.DEFAULT),
-                KognioRdfResourceRepositoryFactory.parser(), new UuidResourceIdFactory(),
-                KognioRdfResourceRepositoryFactory.prefixes(), KognioRdfResourceRepositoryFactory.handles(lifecycle),
+        submit = new SubmitService(RESOURCES.schema(),
+                RESOURCES.over(lifecycle, DisplayLocale.DEFAULT),
+                TURTLE, new UuidResourceIdFactory(),
+                RESOURCES.prefixes(), KognioRdfResourceRepositoryFactory.handles(lifecycle),
                 Clock.systemDefaultZone());
         reader = new StoreReader(lifecycle);
     }
@@ -193,7 +195,7 @@ class ProductRequirementsRulesRealStoreTest {
     @Test
     void theStatusShapeRequiresExactlyOneOfProposedAndAccepted() {
         // given
-        ShaclWriteGate gate = new ShaclWriteGate(new ShaclValidationRdf4j(), KognioRdfResourceRepositoryFactory.shapes(),
+        ShaclWriteGate gate = new ShaclWriteGate(new ShaclValidationRdf4j(), RESOURCES.shapes(),
                 new SimpleRdf().createGraph(), new ValidationOptions(true), DisplayLocale.DEFAULT);
         String subject = "<https://example.org/fr> a <" + REQ + "Requirement> ; ";
 
@@ -209,8 +211,7 @@ class ProductRequirementsRulesRealStoreTest {
     }
 
     private static List<String> statusViolations(final ShaclWriteGate gate, final String turtle) {
-        Graph candidate = KognioRdfResourceRepositoryFactory.parser()
-                .readTurtle(new ByteArrayInputStream(turtle.getBytes(StandardCharsets.UTF_8)));
+        Graph candidate = TURTLE.readTurtle(new ByteArrayInputStream(turtle.getBytes(StandardCharsets.UTF_8)));
         return gate.violations(candidate, new SimpleRdf().createGraph()).stream()
                 .filter(violation -> violation.contains("status")).toList();
     }

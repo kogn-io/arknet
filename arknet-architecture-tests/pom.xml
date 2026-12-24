@@ -34,14 +34,20 @@
             <scope>test</scope>
         </dependency>
 
-        <!-- Regel 1: das persistence-support-Modul, dessen RDF4J-Freiheit diese Regel prueft. -->
+        <!-- Regel 1 und 27: das Speicher-Backend, allein dort steht RDF4J, und niemand nennt es. -->
+        <dependency>
+            <groupId>de.hauschel.arknet</groupId>
+            <artifactId>arknet-resource-store-backend-rdf4j</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
         <dependency>
             <groupId>de.hauschel.arknet</groupId>
             <artifactId>arknet-persistence-support</artifactId>
             <scope>test</scope>
         </dependency>
 
-        <!-- Regel 2: die Out-Adapter, in denen nur die Repository-Factory RDF4J nennen darf.
+        <!-- Regel 1: die Out-Adapter, die ohne RDF4J auskommen.
              Sie ziehen die *-core transitiv mit, die Regel 3 prueft. Diese sind unten trotzdem
              explizit deklariert: ein Architektur-Test-Modul soll benennen, worueber es urteilt,
              statt sich auf Transitivitaet zu verlassen. -->
@@ -157,7 +163,7 @@
             <scope>test</scope>
         </dependency>
 
-        <!-- Regeln 5, 17, 25, 26: die beiden Ressourcen-Store-Starter (ADR-73), die neben der
+        <!-- Regeln 1, 17, 25, 26, 27: die beiden Ressourcen-Store-Starter (ADR-73), die neben der
              Composition Root den generischen Ressourcenzugriff nennen duerfen. -->
         <dependency>
             <groupId>de.hauschel.arknet</groupId>
@@ -172,8 +178,7 @@
             <scope>test</scope>
         </dependency>
 
-        <!-- Regel 5: die Composition Root (arknet-app), die laut eigenem Javadoc frei von
-             direktem RDF4J bleibt, ohne dass ein Test das je geprueft haette (#185). -->
+        <!-- Regel 1 und 27: die Composition Root (arknet-app), die ihr Backend nur einbindet. -->
         <dependency>
             <groupId>de.hauschel.arknet</groupId>
             <artifactId>arknet-app</artifactId>

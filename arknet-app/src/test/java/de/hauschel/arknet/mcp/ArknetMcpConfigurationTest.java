@@ -21,6 +21,7 @@ import de.hauschel.arknet.kernel.DisplayLocale;
 import de.hauschel.arknet.kernel.ProjectId;
 import de.hauschel.arknet.mcpsupport.ProjectResolver;
 import de.hauschel.arknet.mcpsupport.UnresolvedProjectAnchorException;
+import de.hauschel.arknet.persistence.StorageBackend;
 import de.hauschel.arknet.persistence.StoreReader;
 import de.hauschel.arknet.prj.adapter.kogniordf.ArkprjVocabulary;
 import de.hauschel.arknet.resource.adapter.mcp.ResourceReadMcpTools;
@@ -53,6 +54,32 @@ class ArknetMcpConfigurationTest {
     Path workspace;
 
     private final ApplicationContextRunner contextRunner = ComposedDaemon.contextRunner();
+
+    /**
+     * The daemon opens its store itself, which must not get ahead of the check: neither the storage
+     * lock nor the store may have touched the location when the start is refused.
+     */
+    @Test
+    void refusesToStartWithoutAStorageBackendBeforeTouchingTheStorageLocation() {
+        ComposedDaemon.withoutBackend()
+                .withPropertyValues("arknet.rdf.storage=" + storageDir)
+                .run(context -> {
+                    assertThat(context).getFailure().hasMessageContaining("No complete storage backend");
+                    assertThat(storageDir).isEmptyDirectory();
+                });
+    }
+
+    /** The second backend's bean is named like the parameter of the daemon's own store opening. */
+    @Test
+    void refusesToStartWithTwoStorageBackendsBeforeTouchingTheStorageLocation() {
+        contextRunner
+                .withPropertyValues("arknet.rdf.storage=" + storageDir)
+                .withBean("storageBackend", StorageBackend.class, () -> OnRdf4j.STORAGE)
+                .run(context -> {
+                    assertThat(context).getFailure().hasMessageContaining("More than one storage backend");
+                    assertThat(storageDir).isEmptyDirectory();
+                });
+    }
 
     /**
      * The project hexagon round-trips through the composition root: a registered

@@ -3,6 +3,8 @@
 
 package de.hauschel.arknet.resource.adapter.kogniordf;
 
+import static de.hauschel.arknet.resource.adapter.kogniordf.OnRdf4j.RESOURCES;
+import static de.hauschel.arknet.resource.adapter.kogniordf.OnRdf4j.TURTLE;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -79,7 +81,7 @@ class SubmitRealStoreTest {
     @BeforeEach
     void setUp() {
         lifecycle = new DatasetLifecycleRdf4j(DatasetStoreConfig.persistentDefault(), storageRoot);
-        repository = KognioRdfResourceRepositoryFactory.over(lifecycle, DisplayLocale.DEFAULT);
+        repository = RESOURCES.over(lifecycle, DisplayLocale.DEFAULT);
         submit = service(repository);
         reader = new StoreReader(lifecycle);
     }
@@ -90,9 +92,9 @@ class SubmitRealStoreTest {
     }
 
     SubmitService service(final ResourceRepository store) {
-        return new SubmitService(KognioRdfResourceRepositoryFactory.schema(), store,
-                KognioRdfResourceRepositoryFactory.parser(), new UuidResourceIdFactory(),
-                KognioRdfResourceRepositoryFactory.prefixes(), KognioRdfResourceRepositoryFactory.handles(lifecycle),
+        return new SubmitService(RESOURCES.schema(), store,
+                TURTLE, new UuidResourceIdFactory(),
+                RESOURCES.prefixes(), KognioRdfResourceRepositoryFactory.handles(lifecycle),
                 Clock.systemDefaultZone());
     }
 
@@ -147,7 +149,7 @@ class SubmitRealStoreTest {
                         .collect(Collectors.toSet()));
         assertEquals(11, result.changes().size());
         assertTrue(result.changes().stream().allMatch(change -> change.kind() == SubmittedChange.Kind.CREATED));
-        assertEquals(KognioRdfResourceRepositoryFactory.schema().resourceTypes(), result.changes().stream()
+        assertEquals(RESOURCES.schema().resourceTypes(), result.changes().stream()
                 .map(change -> single(fields(change.iri()), RDF_TYPE)).collect(Collectors.toSet()),
                 "the document creates every resource type");
         for (SubmittedChange change : result.changes()) {

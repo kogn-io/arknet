@@ -3,6 +3,8 @@
 
 package de.hauschel.arknet.resource.adapter.kogniordf;
 
+import static de.hauschel.arknet.resource.adapter.kogniordf.OnRdf4j.RESOURCES;
+import static de.hauschel.arknet.resource.adapter.kogniordf.OnRdf4j.TURTLE;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -81,10 +83,10 @@ class EdgeAndRequiredFieldRulesRealStoreTest {
     @BeforeAll
     void setUp(@TempDir final Path storageRoot) {
         lifecycle = new DatasetLifecycleRdf4j(DatasetStoreConfig.persistentDefault(), storageRoot);
-        submit = new SubmitService(KognioRdfResourceRepositoryFactory.schema(),
-                KognioRdfResourceRepositoryFactory.over(lifecycle, DisplayLocale.DEFAULT),
-                KognioRdfResourceRepositoryFactory.parser(), new UuidResourceIdFactory(),
-                KognioRdfResourceRepositoryFactory.prefixes(), KognioRdfResourceRepositoryFactory.handles(lifecycle),
+        submit = new SubmitService(RESOURCES.schema(),
+                RESOURCES.over(lifecycle, DisplayLocale.DEFAULT),
+                TURTLE, new UuidResourceIdFactory(),
+                RESOURCES.prefixes(), KognioRdfResourceRepositoryFactory.handles(lifecycle),
                 Clock.systemDefaultZone());
         reader = new StoreReader(lifecycle);
         SubmitResult fixtures = submit.submit(PROJECT, PREFIXES

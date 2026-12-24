@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Fred Hauschel
 
-package de.hauschel.arknet.persistence;
+package de.hauschel.arknet.storebackend.rdf4j;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -26,8 +26,10 @@ import org.junit.jupiter.api.io.TempDir;
 import io.kogn.rdf.dataset.hosting.DatasetHandle;
 import io.kogn.rdf.dataset.hosting.DatasetId;
 import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
-import io.kogn.rdf.dataset.hosting.DatasetStoreConfig;
-import io.kogn.rdf.rdf4j.dataset.hosting.DatasetLifecycleRdf4j;
+
+import de.hauschel.arknet.persistence.DatasetNameLookup;
+import de.hauschel.arknet.persistence.MigrationBackup;
+import de.hauschel.arknet.persistence.MigrationBackupException;
 
 /**
  * {@link StorageFolderBackup} against a real {@code NativeStore} under {@link TempDir}: the copy of
@@ -218,7 +220,7 @@ class StorageFolderBackupTest {
     }
 
     private static DatasetLifecycle lifecycle(Path root) {
-        return new DatasetLifecycleRdf4j(DatasetStoreConfig.persistentDefault(), root);
+        return new Rdf4jStorageBackend().open(root);
     }
 
     private static void write(DatasetLifecycle lifecycle, String triples) {

@@ -3,6 +3,8 @@
 
 package de.hauschel.arknet.resource.adapter.kogniordf;
 
+import static de.hauschel.arknet.resource.adapter.kogniordf.OnRdf4j.RESOURCES;
+import static de.hauschel.arknet.resource.adapter.kogniordf.OnRdf4j.TURTLE;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -61,8 +63,8 @@ import de.hauschel.arknet.kernel.UuidResourceIdFactory;
 class ResourceReadRealStoreTest {
 
     private static final DescribeResourceType DESCRIBER =
-            KognioRdfResourceRepositoryFactory.describer(DisplayLocale.DEFAULT);
-    private static final ResourceSchema SCHEMA = KognioRdfResourceRepositoryFactory.schema();
+            RESOURCES.describer(DisplayLocale.DEFAULT);
+    private static final ResourceSchema SCHEMA = RESOURCES.schema();
     private static final SimpleRdf RDF = new SimpleRdf();
     private static final String LIB = LibraryVocabulary.NAMESPACE;
     private static final String TOP = LibraryVocabulary.TOPICS_NAMESPACE;
@@ -81,11 +83,11 @@ class ResourceReadRealStoreTest {
     @BeforeEach
     void setUp() {
         lifecycle = new DatasetLifecycleRdf4j(DatasetStoreConfig.persistentDefault(), storageRoot);
-        submit = new SubmitService(SCHEMA, KognioRdfResourceRepositoryFactory.over(lifecycle, DisplayLocale.DEFAULT),
-                KognioRdfResourceRepositoryFactory.parser(), new UuidResourceIdFactory(),
-                KognioRdfResourceRepositoryFactory.prefixes(), KognioRdfResourceRepositoryFactory.handles(lifecycle),
+        submit = new SubmitService(SCHEMA, RESOURCES.over(lifecycle, DisplayLocale.DEFAULT),
+                TURTLE, new UuidResourceIdFactory(),
+                RESOURCES.prefixes(), KognioRdfResourceRepositoryFactory.handles(lifecycle),
                 Clock.systemDefaultZone());
-        ReadService reading = KognioRdfResourceRepositoryFactory.reading(lifecycle, DisplayLocale.DEFAULT);
+        ReadService reading = RESOURCES.reading(lifecycle, DisplayLocale.DEFAULT);
         read = reading;
         history = reading;
     }
@@ -279,7 +281,7 @@ class ResourceReadRealStoreTest {
         slice.add(section, rdf.createIRI(LIB + "partOf"), department);
         slice.add(department, VocabRdf.TYPE, rdf.createIRI(LIB + "Department"));
         slice.add(department, rdf.createIRI(LIB + "size"), rdf.createIRI(LIB + "Large"));
-        KognioRdfResourceRepositoryFactory.over(lifecycle, DisplayLocale.DEFAULT).writeAll(
+        RESOURCES.over(lifecycle, DisplayLocale.DEFAULT).writeAll(
                 SubmitRealStoreTest.PROJECT, Authorship.NONE,
                 batch -> batch.create(section, "SECTION-1", slice, rdf.createGraph()));
 
@@ -312,7 +314,7 @@ class ResourceReadRealStoreTest {
         BlankNode across = RDF.createBlankNode();
         secondSlice.add(second, note, across);
         secondSlice.add(across, mentions, first);
-        KognioRdfResourceRepositoryFactory.over(lifecycle, DisplayLocale.DEFAULT).writeAll(
+        RESOURCES.over(lifecycle, DisplayLocale.DEFAULT).writeAll(
                 SubmitRealStoreTest.PROJECT, Authorship.NONE, batch -> {
                     batch.create(first, "SECTION-1", firstSlice, RDF.createGraph());
                     batch.create(second, "SECTION-2", secondSlice, RDF.createGraph());

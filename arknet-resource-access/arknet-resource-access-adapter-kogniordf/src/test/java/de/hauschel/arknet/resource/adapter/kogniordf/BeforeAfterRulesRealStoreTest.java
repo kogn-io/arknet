@@ -3,6 +3,8 @@
 
 package de.hauschel.arknet.resource.adapter.kogniordf;
 
+import static de.hauschel.arknet.resource.adapter.kogniordf.OnRdf4j.RESOURCES;
+import static de.hauschel.arknet.resource.adapter.kogniordf.OnRdf4j.TURTLE;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -266,13 +268,13 @@ class BeforeAfterRulesRealStoreTest {
     /** The engine over the paper fixture's rule data, the given store side and the fixed clock. */
     static SubmitService service(final DatasetLifecycle lifecycle, final ResourceRepository repository) {
         return new SubmitService(ResourceSchema.of(turtle(SHAPES), turtle(ONTOLOGY)), repository,
-                KognioRdfResourceRepositoryFactory.parser(), new UuidResourceIdFactory(), BINDINGS,
+                TURTLE, new UuidResourceIdFactory(), BINDINGS,
                 KognioRdfResourceRepositoryFactory.handles(lifecycle), CLOCK);
     }
 
     /** The store side over the paper fixture's rule data. */
     static ResourceRepository repository(final DatasetLifecycle lifecycle) {
-        return KognioRdfResourceRepositoryFactory.over(lifecycle, DisplayLocale.DEFAULT, turtle(SHAPES),
+        return RESOURCES.over(lifecycle, DisplayLocale.DEFAULT, turtle(SHAPES),
                 turtle(ONTOLOGY));
     }
 
@@ -292,7 +294,6 @@ class BeforeAfterRulesRealStoreTest {
     }
 
     static Graph turtle(final String text) {
-        return KognioRdfResourceRepositoryFactory.parser()
-                .readTurtle(new ByteArrayInputStream(text.getBytes(StandardCharsets.UTF_8)));
+        return TURTLE.readTurtle(new ByteArrayInputStream(text.getBytes(StandardCharsets.UTF_8)));
     }
 }

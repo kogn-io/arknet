@@ -26,9 +26,9 @@ import de.hauschel.arknet.mcp.version.OntologyVersions;
  * shipped ontology headers with a narrow line scan rather than an RDF parser.
  *
  * <p><strong>Why it cannot parse.</strong> {@code arknet-app} is barred from RDF4J
- * ({@link DependencyRulesTest}'s composition-root rule) and the technology-neutral kognio-rdf
- * ports carry a serialiser but no parser, so the scan is the only way the composition root can
- * read a {@code .ttl} at all. The failure mode that buys is silent: reformat an ontology header -
+ * ({@link DependencyRulesTest} rule 1), and {@link OntologyVersions} is read statically, without the
+ * Turtle parser a storage backend provides, so it scans. The failure mode that buys is
+ * silent: reformat an ontology header -
  * put {@code a owl:Ontology} on the subject line, wrap the version literal - and the scan finds
  * nothing, {@code project_export}'s envelope quietly loses the module, and no other test notices,
  * because every other test of that envelope supplies its own versions.</p>

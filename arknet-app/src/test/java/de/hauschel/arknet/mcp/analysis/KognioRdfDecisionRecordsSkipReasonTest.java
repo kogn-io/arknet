@@ -3,6 +3,7 @@
 
 package de.hauschel.arknet.mcp.analysis;
 
+import static de.hauschel.arknet.mcp.OnRdf4j.STORAGE;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Path;
@@ -24,7 +25,6 @@ import de.hauschel.arknet.analysis.domain.SkippedDecision;
 import de.hauschel.arknet.kernel.DisplayLocale;
 import de.hauschel.arknet.kernel.ProjectId;
 import de.hauschel.arknet.mcp.StoreReaders;
-import de.hauschel.arknet.resource.adapter.kogniordf.KognioRdfResourceRepositoryFactory;
 
 /**
  * Pins one case per way the reader behind {@code adr_check} leaves a decision out: the reason it
@@ -53,7 +53,7 @@ class KognioRdfDecisionRecordsSkipReasonTest {
 
     @BeforeEach
     void setUp() {
-        lifecycle = KognioRdfResourceRepositoryFactory.persistentLifecycle(storageDir);
+        lifecycle = STORAGE.open(storageDir);
     }
 
     @AfterEach

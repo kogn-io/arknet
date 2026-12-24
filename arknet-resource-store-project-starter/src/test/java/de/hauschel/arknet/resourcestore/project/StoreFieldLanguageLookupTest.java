@@ -21,6 +21,7 @@ import de.hauschel.arknet.prj.domain.Anchor;
 import de.hauschel.arknet.prj.domain.AnchorType;
 import de.hauschel.arknet.prj.domain.Project;
 import de.hauschel.arknet.resourcestore.ResourceStoreAutoConfiguration;
+import de.hauschel.arknet.storebackend.rdf4j.Rdf4jStorageBackendAutoConfiguration;
 
 /**
  * The production branch of {@link StoreFieldLanguageLookup}, over a real store:
@@ -44,8 +45,8 @@ class StoreFieldLanguageLookupTest {
 
     private final ApplicationContextRunner contextRunner =
             new ApplicationContextRunner()
-                    .withConfiguration(AutoConfigurations.of(ResourceStoreAutoConfiguration.class,
-                            ResourceStoreProjectAutoConfiguration.class));
+                    .withConfiguration(AutoConfigurations.of(Rdf4jStorageBackendAutoConfiguration.class,
+                            ResourceStoreAutoConfiguration.class, ResourceStoreProjectAutoConfiguration.class));
 
     @Test
     void aRegistrationDescribedInGermanAndThenEnglishCarriesBothTagsOnItsDescription() {

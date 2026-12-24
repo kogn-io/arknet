@@ -137,9 +137,19 @@
             <version>${project.version}</version>
         </dependency>
 
+        <!-- Das Speicher-Backend dieser Anwendung (ADR-75): RDF4J. Die Starter bringen keines mit.
+             Scope runtime, damit der Code von arknet-app keine Klasse des Backends nennen kann; er
+             arbeitet gegen die Ports, die dessen Auto-Configuration als Beans liefert. -->
+        <dependency>
+            <groupId>de.hauschel.arknet</groupId>
+            <artifactId>arknet-resource-store-backend-rdf4j</artifactId>
+            <version>${project.version}</version>
+            <scope>runtime</scope>
+        </dependency>
+
         <!-- Persistence-Support: RDF4J-freie Technik-Bausteine. arknet-app nutzt daraus den
              generischen Store-Lesepfad (StoreReader, HandleResolver, Prefixes), die Startup-Migration
-             (SchemaMigration samt Sicherung und Schema-Waechter) und die Export-Metadaten. Kommt
+             (SchemaMigration samt Schema-Waechter), den Port zum Oeffnen und Sichern des Stores (StorageBackend) und die Export-Metadaten. Kommt
              auch transitiv ueber die Ressourcen-Store-Starter; hier explizit deklariert, weil
              arknet-app direkt dagegen compiliert. -->
         <dependency>
@@ -158,10 +168,10 @@
             <version>${project.version}</version>
         </dependency>
 
-        <!-- kognio-rdf: nur die technologieneutralen Ports (terms + dataset). Der generische
+        <!-- kognio-rdf: nur die technologieneutralen Ports (terms, dataset, shacl). Der generische
              Store-Report-Lesepfad (store-Paket) fuehrt eine SELECT ?s ?p ?o gegen den geteilten
              DatasetLifecycle aus und liest BindingSet/RDFTerm - ohne direkte RDF4J-Abhaengigkeit.
-             Den persistenten Lifecycle-Bean baut die Adapter-Factory (RDF4J bleibt dort gekapselt). -->
+             Den persistenten Lifecycle oeffnet das Speicher-Backend (RDF4J bleibt dort gekapselt). -->
         <dependency>
             <groupId>io.kogn.rdf</groupId>
             <artifactId>rdf-terms</artifactId>
@@ -172,10 +182,15 @@
         </dependency>
         <!-- DatasetLifecycle/DatasetHandle/DatasetId live in this dedicated hosting port module
              since kognio-rdf 0.2.x (#173); this composition root only needs the technology-neutral
-             port, the RDF4J-backed lifecycle is built inside KognioRdfResourceRepositoryFactory. -->
+             port, the RDF4J-backed lifecycle is built inside the storage backend. -->
         <dependency>
             <groupId>io.kogn.rdf</groupId>
             <artifactId>rdf-dataset-hosting</artifactId>
+        </dependency>
+        <!-- ShaclValidation: StoreStartup reicht den Port an das Gate der Startup-Migration. -->
+        <dependency>
+            <groupId>io.kogn.rdf</groupId>
+            <artifactId>rdf-shacl</artifactId>
         </dependency>
 
         <!-- Spring AI MCP-Server ueber Streamable HTTP (webmvc), gebunden auf Loopback

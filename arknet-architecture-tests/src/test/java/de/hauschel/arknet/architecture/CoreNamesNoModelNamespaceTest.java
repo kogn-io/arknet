@@ -37,7 +37,8 @@ import de.hauschel.arknet.resource.domain.ArkresVocabulary;
 /**
  * Nails down where ArchUnit cannot see it that the generic core names no IRI from the namespace of
  * a model context: generic resource access (ADR-69), the persistence support, the shared kernel,
- * the project registry, the tool adapter support and the resource store starters.
+ * the project registry, the tool adapter support, the resource store starters and the storage
+ * backend.
  *
  * <p><strong>Why a scan of the class files.</strong> {@code DependencyRulesTest} rule 16 sees
  * types. An IRI is a string; written down as a literal, or as a constant of another class that
@@ -76,7 +77,8 @@ class CoreNamesNoModelNamespaceTest {
             "de.hauschel.arknet.kernel", CORE_OWN_NAMESPACES,
             "de.hauschel.arknet.prj", Set.of(ArkresVocabulary.NAMESPACE, ArkprjVocabulary.NAMESPACE),
             "de.hauschel.arknet.mcpsupport", CORE_OWN_NAMESPACES,
-            "de.hauschel.arknet.resourcestore", CORE_OWN_NAMESPACES);
+            "de.hauschel.arknet.resourcestore", CORE_OWN_NAMESPACES,
+            "de.hauschel.arknet.storebackend", CORE_OWN_NAMESPACES);
 
     private static final Set<String> SHIPPED_NAMESPACES = shippedNamespaces();
 
@@ -87,7 +89,8 @@ class CoreNamesNoModelNamespaceTest {
             "de.hauschel.arknet.kernel",
             "de.hauschel.arknet.prj",
             "de.hauschel.arknet.mcpsupport",
-            "de.hauschel.arknet.resourcestore"})
+            "de.hauschel.arknet.resourcestore",
+            "de.hauschel.arknet.storebackend"})
     void noClassOfTheCorePackageNamesANamespaceOfTheModel(final String corePackage) {
         final JavaClasses classes = productionClassesOf(corePackage);
         assertFalse(classes.isEmpty(), "no production class seen under " + corePackage);

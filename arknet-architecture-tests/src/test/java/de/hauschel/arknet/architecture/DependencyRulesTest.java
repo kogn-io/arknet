@@ -56,11 +56,10 @@ import com.tngtech.archunit.lang.SimpleConditionEvent;
  * covered: ArchUnit fails a rule whose {@code that()} clause matches nothing, so a broken
  * classpath surfaces as a failure rather than a vacuous pass. For the former, break the
  * invariant on purpose -- add a {@code private org.eclipse.rdf4j.model.Model x;} field to
- * {@code ShaclWriteGate} (rule 1), to a {@code KognioRdf*Repository} (rule 2), to a
- * {@code *-core} class (rule 3), to a {@code *-adapter-mcp} class (rule 4), to a
- * {@code de.hauschel.arknet.mcp} class such as {@code ArknetMcpConfiguration} (rule 5), or to a
- * {@code de.hauschel.arknet.kernel} class (rule 6) -- and confirm the rule fails before
- * trusting it. All six were confirmed to fail this way when introduced. Rule 13 is broken the
+ * {@code ShaclWriteGate}, to a {@code KognioRdf*RepositoryFactory} or to any other class outside the
+ * storage backend (rule 1), to a {@code *-core} class (rule 3), to a {@code *-adapter-mcp} class
+ * (rule 4), or to a {@code de.hauschel.arknet.kernel} class (rule 6) -- and confirm the rule fails
+ * before trusting it. All of them were confirmed to fail this way when introduced. Rule 13 is broken the
  * same way, by naming a neighbour's type in a {@code de.hauschel.arknet.analysis} or
  * {@code de.hauschel.arknet.report} class, and rule 14 by naming {@code VersionedWriteFunnel}
  * there, rule 15 by calling {@code migratePublished} from any class of its package but the
@@ -75,14 +74,16 @@ import com.tngtech.archunit.lang.SimpleConditionEvent;
  * {@code LabelMentions} in a {@code de.hauschel.arknet.report} class, rule 24 by naming a type of
  * {@code org.springframework.web} in a {@code de.hauschel.arknet.report} class outside its web adapter,
  * rule 25 by naming a type of model analysis in a {@code de.hauschel.arknet.resourcestore} class,
- * rule 26 by naming a type of the project registry in a class of that very package.
+ * rule 26 by naming a type of the project registry in a class of that very package, rule 27 by naming
+ * a class of the storage backend in any class outside it (in {@code arknet-app} that takes a compile
+ * scope on the backend first).
  * Rule 12 is the one
  * rule that does not need the exercise: it turns red on any class in the kernel package whose
  * name is not on its list, which is the whole of what it claims.</p>
  *
  * <p><strong>Why tests are excluded.</strong> The rules describe production code. Test code
  * legitimately reaches for concrete technology -- the {@code KognioRdf*RepositoryTest} classes
- * build a real store via {@code DatasetLifecycleRdf4j}, which rule 2 would otherwise flag.
+ * build a real store via {@code DatasetLifecycleRdf4j}, which rule 1 would otherwise flag.
  * Two mechanisms keep them out: this module only sees the other modules' main artifacts, and
  * {@link ImportOption.DoNotIncludeTests} guards against test classes reaching the import
  * through any other route.</p>
@@ -102,6 +103,12 @@ class DependencyRulesTest {
             "org.eclipse.rdf4j..",
             "io.kogn.rdf.rdf4j.."
     };
+
+    /** The storage backends, one package each: the only production code that may name RDF4J (ADR-74). */
+    private static final String STORAGE_BACKENDS = "de.hauschel.arknet.storebackend..";
+
+    /** The package of the RDF4J backend. */
+    private static final String RDF4J_BACKEND = "de.hauschel.arknet.storebackend.rdf4j..";
 
     /**
      * The terms ADR-56 admits to the shared kernel, by simple name -- the whole content of
@@ -164,42 +171,43 @@ class DependencyRulesTest {
     };
 
     /**
-     * Rule 1 -- the property that justifies {@code arknet-persistence-support} existing as its
-     * own module rather than being merged into the shared kernel.
+     * Rule 1 -- RDF4J is named in the RDF4J backend and nowhere else (ADR-74).
      *
-     * <p>The write gate is shared by all three out-adapters, every one of which depends on
-     * RDF4J. The gate itself must not: it knows only the {@code io.kogn.rdf.shacl}/{@code terms}
-     * ports, while RDF4J stays in the repository factories. This hangs by a thread -- it takes
-     * one {@code rdf4j-rio-turtle} in the module POM plus an import, and the property is gone
-     * with no test turning red. The {@code dependency:tree} counter-check is manual and nobody
-     * runs it.</p>
+     * <p>Everything that works on the store -- the out-adapters, the persistence support with its
+     * write gate, the resource store starters, the composition root -- gets the technology-neutral
+     * ports handed in: kognio-rdf's own, and {@code StorageBackend} and {@code TurtlePrefixes} where
+     * kognio-rdf has none. Bound to every production class on the classpath of this module
+     * rather than to a list of packages: a new module is covered as soon as this module's POM depends
+     * on it, without a change to the rule. There is no exception list; a class that needs RDF4J belongs
+     * into the backend, behind a port.</p>
+     *
+     * <p>Maven keeps RDF4J off the compile classpath of those modules today, but one dependency in a
+     * POM changes that, and no test would answer.</p>
      */
     @ArchTest
-    static final ArchRule persistence_support_stays_free_of_rdf4j =
+    static final ArchRule rdf4j_is_named_only_in_the_storage_backend =
             noClasses()
-                    .that().resideInAPackage("de.hauschel.arknet.persistence..")
+                    .that().resideOutsideOfPackage(RDF4J_BACKEND)
                     .should().dependOnClassesThat().resideInAnyPackage(RDF4J_PACKAGES)
-                    .because("the shared SHACL write gate is technology-neutral by design: "
-                            + "it knows only the kognio-rdf ports, RDF4J lives in "
-                            + "the repository factories of the out-adapters");
+                    .because("the storage technology lives in the backend module alone; everything else "
+                            + "works against technology-neutral ports, so another backend changes "
+                            + "no component and no wiring (ADR-74)");
 
     /**
-     * Rule 2 -- makes good on a claim the out-adapters make in their own Javadoc: the factory
-     * "is the single place that names RDF4J-backed types".
+     * Rule 27 -- no production code names a class of a storage backend (ADR-75).
      *
-     * <p>This is an intra-module rule, so Maven cannot see it in principle: the adapter needs
-     * RDF4J on its classpath, and nothing stops a second class in the same package from
-     * reaching for it. Keeping the technology in one file is what lets the repository itself
-     * stay port-neutral.</p>
+     * <p>An application chooses its backend by including the module at runtime scope; the wiring and
+     * the composition root get its ports as beans. Rule 1 does not see a class that skips the ports and
+     * calls the backend's own types, which carry no RDF4J type in their signature. Named by one class,
+     * the backend could no longer be exchanged by a dependency.</p>
      */
     @ArchTest
-    static final ArchRule only_the_repository_factory_names_rdf4j =
+    static final ArchRule no_production_code_names_a_storage_backend =
             noClasses()
-                    .that().resideInAPackage("de.hauschel.arknet..adapter.kogniordf..")
-                    .and().haveSimpleNameNotEndingWith("RepositoryFactory")
-                    .should().dependOnClassesThat().resideInAnyPackage(RDF4J_PACKAGES)
-                    .because("each out-adapter concentrates RDF4J in its repository factory, "
-                            + "so the repository and the write gate it calls stay port-neutral");
+                    .that().resideOutsideOfPackage(STORAGE_BACKENDS)
+                    .should().dependOnClassesThat().resideInAPackage(STORAGE_BACKENDS)
+                    .because("an application includes its storage backend as a runtime dependency and "
+                            + "reaches it through the ports only (ADR-75)");
 
     /**
      * Rule 3 -- the hexagon interiors stay technology-free.
@@ -226,7 +234,7 @@ class DependencyRulesTest {
      * for the opposite side of the hexagon.
      *
      * <p>{@code ..adapter..} in rule 3's exclusion covers both the out-adapters (which need
-     * RDF4J -- that is their job) and the in-adapters (which do not: {@code *-adapter-mcp}
+     * the RDF ports -- that is their job) and the in-adapters (which do not: {@code *-adapter-mcp}
      * translates MCP tool calls into its own bounded context's in-port, nothing more). Rule 3
      * therefore leaves the in-adapters - {@code *-adapter-mcp}, and the store report's
      * {@code *-adapter-web} serving its pages over HTTP - unguarded against reaching straight past their own
@@ -243,27 +251,6 @@ class DependencyRulesTest {
                     .because("a driving MCP or web adapter talks to its own bounded context through "
                             + "its in-port (or, as a Borrowed In-Port, a neighbour's in-port); "
                             + "RDF is an out-adapter concern");
-
-    /**
-     * Rule 5 -- the composition root and the resource store starters stay free of direct RDF4J,
-     * mirroring the claim their own Javadoc already makes ({@code ArknetMcpConfiguration},
-     * {@code StoreReader}, {@code TraceabilityGraph}; #185).
-     *
-     * <p>Unlike rules 3 and 4, this does not ban {@code io.kogn} wholesale: the composition
-     * root wires the generic store-read path and builds the dataset lifecycle over the
-     * technology-neutral kognio-rdf ports, so only {@link
-     * #RDF4J_PACKAGES} -- RDF4J itself and kognio-rdf's RDF4J-backed implementations -- is
-     * checked here.</p>
-     */
-    @ArchTest
-    static final ArchRule composition_root_stays_free_of_rdf4j =
-            noClasses()
-                    .that().resideInAnyPackage("de.hauschel.arknet.mcp..", "de.hauschel.arknet.resourcestore..")
-                    .should().dependOnClassesThat().resideInAnyPackage(RDF4J_PACKAGES)
-                    .because("arknet-app (package de.hauschel.arknet.mcp) and the resource store starters "
-                            + "(packages de.hauschel.arknet.resourcestore..) wire the out-adapters "
-                            + "but does not itself reach for RDF4J-backed types; its generic "
-                            + "read path uses only the technology-neutral kognio-rdf ports");
 
     /**
      * Rule 6 -- the shared kernel stays technology-free too, mirroring rule 3's claim for the
@@ -480,26 +467,23 @@ class DependencyRulesTest {
                             + "reads through it from one out-adapter, which rule 22 holds to its read types");
 
     /**
-     * Rule 18 -- the core of generic resource access stays free of RDF4J, Spring and the tool
-     * adapter support.
+     * Rule 18 -- the core of generic resource access stays free of Spring and the tool adapter
+     * support.
      *
      * <p>Rules 3 and 11 do not reach it: their package lists name the bounded contexts, and this
      * component is none. Unlike a context's core it may know the technology-neutral kognio-rdf
-     * ports -- it works on triples by decision (ADR-69, consequence 4) -- so this rule bans only
-     * RDF4J itself and kognio-rdf's RDF4J-backed implementations, next to Spring and
-     * {@code arknet-mcp-support}.</p>
+     * ports -- it works on triples by decision (ADR-69, consequence 4) -- so this rule bans Spring and
+     * {@code arknet-mcp-support} alone; RDF4J is rule 1.</p>
      */
     @ArchTest
-    static final ArchRule resource_access_core_stays_free_of_rdf4j_spring_and_tool_support =
+    static final ArchRule resource_access_core_stays_free_of_spring_and_tool_support =
             noClasses()
                     .that().resideInAPackage("de.hauschel.arknet.resource..")
                     .and().resideOutsideOfPackage("..adapter..")
-                    .should().dependOnClassesThat().resideInAnyPackage(RDF4J_PACKAGES)
-                    .orShould().dependOnClassesThat().resideInAnyPackage(
+                    .should().dependOnClassesThat().resideInAnyPackage(
                             "org.springframework..", "de.hauschel.arknet.mcpsupport..")
                     .because("the core of generic resource access works on the neutral RDF ports; "
-                            + "the store technology, the framework and the transport stay in its "
-                            + "adapters");
+                            + "the framework and the transport stay in its adapters");
 
     private static final String STORE_RESOURCE = "de.hauschel.arknet.persistence.StoreResource";
     private static final String LABEL_MENTIONS = "de.hauschel.arknet.analysis.domain.LabelMentions";

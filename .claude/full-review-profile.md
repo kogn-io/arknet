@@ -12,13 +12,13 @@ the skill's generic methodology.
   read at this size is realistic in one sitting — don't sample, and don't expect a high finding
   yield; see the calibration example below.
 - `arknet-architecture-tests` (`DependencyRulesTest`) encodes structural invariants Maven cannot
-  express (RDF-freedom of `*-core`, technology concentration in `*RepositoryFactory`). Read this
+  express (RDF-freedom of `*-core`, RDF4J named only in the storage backend). Read this
   file before auditing dependency direction by hand — it documents which invariants are already
   mechanically enforced (with a note that each rule was confirmed to fail when the invariant was
   broken on purpose) and which are "reviewer attention only". Treat the enforced ones as verified
   ground truth, not something to re-derive from scratch. **Its reach stops at its own `pom.xml`
-  dependencies, though**: `arknet-app` is declared as a test dependency since Rule 5 was added
-  (issue #185, landed 2026-08-02 in `6b9352b7`), so `DependencyRulesTest`'s `@AnalyzeClasses` now sees
+  dependencies, though**: `arknet-app` is declared as a test dependency
+  (issue #185), so `DependencyRulesTest`'s `@AnalyzeClasses` sees
   `de.hauschel.arknet.mcp..` too — but that coverage is only as good as the module actually being
   on the classpath, so before trusting this module's silence on a given package as "verified
   clean", check its `pom.xml` actually depends on that package's module.

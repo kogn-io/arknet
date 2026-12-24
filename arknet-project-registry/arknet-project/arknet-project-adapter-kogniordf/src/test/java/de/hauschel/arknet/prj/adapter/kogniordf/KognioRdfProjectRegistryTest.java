@@ -3,6 +3,7 @@
 
 package de.hauschel.arknet.prj.adapter.kogniordf;
 
+import static de.hauschel.arknet.prj.adapter.kogniordf.OnRdf4j.PROJECTS;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -67,7 +68,7 @@ class KognioRdfProjectRegistryTest {
         DatasetLifecycle datasetLifecycle = new DatasetLifecycleRdf4j(
                 new DatasetStoreConfig(DatasetStoreConfig.Persistence.IN_MEMORY), storageRoot);
         lifecycle = (DatasetLifecycleRdf4j) datasetLifecycle;
-        ShaclWriteGate gate = KognioRdfProjectRepositoryFactory.buildGate(DisplayLocale.DEFAULT);
+        ShaclWriteGate gate = PROJECTS.buildGate(DisplayLocale.DEFAULT);
         registry = new KognioRdfProjectRegistry(datasetLifecycle, DisplayLocale.DEFAULT,
                 new RegistryWrites(datasetLifecycle, gate));
     }
@@ -331,7 +332,7 @@ class KognioRdfProjectRegistryTest {
                 rdf.createLiteral("de_DE"));
 
         assertThrows(WriteConstraintViolationException.class,
-                () -> KognioRdfProjectRepositoryFactory.buildGate(DisplayLocale.DEFAULT).enforce(candidate));
+                () -> PROJECTS.buildGate(DisplayLocale.DEFAULT).enforce(candidate));
     }
 
     // ---- concurrency (CAS) ---------------------------------------------------------------
@@ -393,7 +394,7 @@ class KognioRdfProjectRegistryTest {
         candidate.add(anchor, rdf.createIRI(ArkprjVocabulary.ANCHOR_VALUE), rdf.createLiteral("/a"));
         candidate.add(anchor, rdf.createIRI(ArkprjVocabulary.ANCHOR_TYPE), rdf.createIRI(ArkprjVocabulary.PATH_ANCHOR));
 
-        ShaclWriteGate gate = KognioRdfProjectRepositoryFactory.buildGate(DisplayLocale.DEFAULT);
+        ShaclWriteGate gate = PROJECTS.buildGate(DisplayLocale.DEFAULT);
         assertThrows(WriteConstraintViolationException.class, () -> gate.enforce(candidate));
     }
 
@@ -409,7 +410,7 @@ class KognioRdfProjectRegistryTest {
         candidate.add(anchor, VocabRdf.TYPE, rdf.createIRI(ArkprjVocabulary.ANCHOR_CLASS));
         candidate.add(anchor, rdf.createIRI(ArkprjVocabulary.ANCHOR_TYPE), rdf.createIRI(ArkprjVocabulary.PATH_ANCHOR));
 
-        ShaclWriteGate gate = KognioRdfProjectRepositoryFactory.buildGate(DisplayLocale.DEFAULT);
+        ShaclWriteGate gate = PROJECTS.buildGate(DisplayLocale.DEFAULT);
         assertThrows(WriteConstraintViolationException.class, () -> gate.enforce(candidate));
     }
 
@@ -605,7 +606,7 @@ class KognioRdfProjectRegistryTest {
 
     @Test
     void describeWritesIntoTheProjectsOwnDatasetNotTheSystemDataset() {
-        ShaclWriteGate gate = KognioRdfProjectRepositoryFactory.buildGate(DisplayLocale.DEFAULT);
+        ShaclWriteGate gate = PROJECTS.buildGate(DisplayLocale.DEFAULT);
         KognioRdfProjectSelfDescription selfDescription = new KognioRdfProjectSelfDescription(lifecycle, gate);
 
         Project project = new Project(freshId(), "arknet", List.of(pathAnchor("/home/dev/arknet")));
@@ -625,7 +626,7 @@ class KognioRdfProjectRegistryTest {
 
     @Test
     void describingTheSameProjectTwiceIsIdempotent() {
-        ShaclWriteGate gate = KognioRdfProjectRepositoryFactory.buildGate(DisplayLocale.DEFAULT);
+        ShaclWriteGate gate = PROJECTS.buildGate(DisplayLocale.DEFAULT);
         KognioRdfProjectSelfDescription selfDescription = new KognioRdfProjectSelfDescription(lifecycle, gate);
         IRI identityGraph = new SimpleRdf().createIRI(ArkprjVocabulary.IDENTITY_GRAPH);
 

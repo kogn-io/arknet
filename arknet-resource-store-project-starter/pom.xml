@@ -69,7 +69,15 @@
 
         <dependency>
             <groupId>io.kogn.rdf</groupId>
+            <artifactId>rdf-dataset</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.kogn.rdf</groupId>
             <artifactId>rdf-dataset-hosting</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.kogn.rdf</groupId>
+            <artifactId>rdf-shacl</artifactId>
         </dependency>
 
         <dependency>
@@ -80,6 +88,13 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- Nur im Test: ein Speicher-Backend, auf dem die Verdrahtung laeuft. Ausgeliefert bringt der
+             Starter keines mit; jede Anwendung bindet ihres selbst ein (ADR-75). -->
+        <dependency>
+            <groupId>de.hauschel.arknet</groupId>
+            <artifactId>arknet-resource-store-backend-rdf4j</artifactId>
             <scope>test</scope>
         </dependency>
         <!-- Nur im Test: das Beispielvokabular, an dem Schreiben und Lesen ohne die Ontologie eines

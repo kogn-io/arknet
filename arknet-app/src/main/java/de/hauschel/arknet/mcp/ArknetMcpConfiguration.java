@@ -15,7 +15,9 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.DependsOn;
 
+import io.kogn.rdf.dataset.GraphImport;
 import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
+import io.kogn.rdf.shacl.ShaclValidation;
 import io.modelcontextprotocol.server.McpServer;
 
 import de.hauschel.arknet.kernel.DisplayLocale;
@@ -28,6 +30,7 @@ import de.hauschel.arknet.mcp.version.ToolErrorVersionStamp;
 import de.hauschel.arknet.persistence.ExportMetadata;
 import de.hauschel.arknet.persistence.LabelPredicates;
 import de.hauschel.arknet.persistence.Prefixes;
+import de.hauschel.arknet.persistence.StorageBackend;
 
 /**
  * Daemon wiring of the arknet MCP composition root: what only the one long-running server needs on
@@ -43,6 +46,12 @@ import de.hauschel.arknet.persistence.Prefixes;
  * This class adds the daemon concerns: the storage lock, the startup migration, the version stamped
  * onto the handshake, every export and every failing tool call, and the namespaces of arknet's
  * bounded contexts. The HTTP transport is {@link AnchorHttpTransportConfiguration}'s.</p>
+ *
+ * <p><strong>The storage backend.</strong> The daemon runs on RDF4J because arknet-app includes the
+ * module {@code arknet-resource-store-backend-rdf4j} at runtime scope; its beans implement the ports
+ * {@link StorageBackend}, {@link ShaclValidation}, {@link GraphImport} and
+ * {@link de.hauschel.arknet.persistence.TurtlePrefixes}, and the code here names only those
+ * (ADR-75).</p>
  *
  * <p><strong>Replacing the starters' defaults.</strong> {@link #datasetLifecycle},
  * {@link #prefixes}, {@link #labelPredicates} and {@link #exportMetadata} take the place of the
@@ -86,11 +95,12 @@ public class ArknetMcpConfiguration {
      *
      * <p>One bean, so all consumers acquire datasets from the <em>same</em> persistent store under
      * {@code arknet.rdf.storage} instead of each factory building its own lifecycle over the same
-     * directory, which would collide on the store's lock. {@link StoreStartup} opens it, wraps it in
+     * directory, which would collide on the store's lock. {@link StoreStartup} opens it with the
+     * {@link StorageBackend}, wraps it in
      * {@link LockConflictReportingDatasetLifecycle} (a lock conflict on {@code acquire} - a second
      * process holding the same store open - becomes a message naming the cause and its remedy),
      * runs the startup migration with its backup and returns the schema-checked lifecycle; this
-     * composition root stays free of any direct RDF4J dependency. Every migration step up to
+     * composition root names no storage technology. Every migration step up to
      * v0.15.0 is retired (the code of the steps up to 0900 lives at tag v0.13.0, that of 0910 at
      * v0.15.0): a dataset that holds data but lacks one of them is refused and has to be upgraded
      * through v0.15.0 first. This bean depends on
@@ -105,8 +115,10 @@ public class ArknetMcpConfiguration {
     @Bean(destroyMethod = "close")
     @DependsOn("daemonStorageLock")
     DatasetLifecycle datasetLifecycle(@Value(STORAGE_DIR) final Path storageDir,
-            final DisplayLocale displayLocale, final ServerVersion serverVersion) {
-        return StoreStartup.open(storageDir, displayLocale, serverVersion.version(), Clock.systemUTC());
+            final StorageBackend storageBackend, final ShaclValidation shaclValidation,
+            final GraphImport graphImport, final DisplayLocale displayLocale, final ServerVersion serverVersion) {
+        return StoreStartup.open(storageBackend, shaclValidation, graphImport, storageDir, displayLocale,
+                serverVersion.version(), Clock.systemUTC());
     }
 
     /**

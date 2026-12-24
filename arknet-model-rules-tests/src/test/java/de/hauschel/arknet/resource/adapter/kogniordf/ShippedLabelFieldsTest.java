@@ -3,6 +3,7 @@
 
 package de.hauschel.arknet.resource.adapter.kogniordf;
 
+import static de.hauschel.arknet.resource.adapter.kogniordf.OnRdf4j.RESOURCES;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.Map;
@@ -27,7 +28,7 @@ class ShippedLabelFieldsTest {
 
     @Test
     void everyShippedResourceTypeNamesItsLabelPathOrNone() {
-        ResourceSchema schema = KognioRdfResourceRepositoryFactory.schema();
+        ResourceSchema schema = RESOURCES.schema();
         SimpleRdf rdf = new SimpleRdf();
 
         Map<String, String> labels = new TreeMap<>();

@@ -3,6 +3,8 @@
 
 package de.hauschel.arknet.resource.adapter.kogniordf;
 
+import static de.hauschel.arknet.resource.adapter.kogniordf.OnRdf4j.RESOURCES;
+import static de.hauschel.arknet.resource.adapter.kogniordf.OnRdf4j.TURTLE;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -44,7 +46,7 @@ import de.hauschel.arknet.resource.application.port.in.SubmittedChange;
 class ResourceListRealStoreTest {
 
     private static final DescribeResourceType DESCRIBER =
-            KognioRdfResourceRepositoryFactory.describer(DisplayLocale.DEFAULT);
+            RESOURCES.describer(DisplayLocale.DEFAULT);
 
     @TempDir
     Path storageRoot;
@@ -56,12 +58,12 @@ class ResourceListRealStoreTest {
     @BeforeEach
     void setUp() {
         lifecycle = new DatasetLifecycleRdf4j(DatasetStoreConfig.persistentDefault(), storageRoot);
-        submit = new SubmitService(KognioRdfResourceRepositoryFactory.schema(),
-                KognioRdfResourceRepositoryFactory.over(lifecycle, DisplayLocale.DEFAULT),
-                KognioRdfResourceRepositoryFactory.parser(), new UuidResourceIdFactory(),
-                KognioRdfResourceRepositoryFactory.prefixes(), KognioRdfResourceRepositoryFactory.handles(lifecycle),
+        submit = new SubmitService(RESOURCES.schema(),
+                RESOURCES.over(lifecycle, DisplayLocale.DEFAULT),
+                TURTLE, new UuidResourceIdFactory(),
+                RESOURCES.prefixes(), KognioRdfResourceRepositoryFactory.handles(lifecycle),
                 Clock.systemDefaultZone());
-        reading = KognioRdfResourceRepositoryFactory.reading(lifecycle, DisplayLocale.DEFAULT);
+        reading = RESOURCES.reading(lifecycle, DisplayLocale.DEFAULT);
     }
 
     @AfterEach

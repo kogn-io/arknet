@@ -3,6 +3,7 @@
 
 package de.hauschel.arknet.mcp.analysis;
 
+import static de.hauschel.arknet.mcp.OnRdf4j.STORAGE;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.nio.file.Path;
@@ -24,7 +25,6 @@ import de.hauschel.arknet.kernel.DisplayLocale;
 import de.hauschel.arknet.kernel.ProjectId;
 import de.hauschel.arknet.mcp.StoreReaders;
 import de.hauschel.arknet.mcpsupport.ResolvedProject;
-import de.hauschel.arknet.resource.adapter.kogniordf.KognioRdfResourceRepositoryFactory;
 
 /**
  * {@code adr_check} end to end over a real dataset: the model-analysis out-adapter reading the
@@ -214,7 +214,7 @@ class AdrCheckRealStoreTest {
 
     @BeforeEach
     void setUp() {
-        lifecycle = KognioRdfResourceRepositoryFactory.persistentLifecycle(storageDir);
+        lifecycle = STORAGE.open(storageDir);
         try (DatasetHandle handle = lifecycle.acquire(new DatasetId(PROJECT.value()))) {
             handle.transactor().inTransaction(tx -> {
                 tx.update(FIXTURE);

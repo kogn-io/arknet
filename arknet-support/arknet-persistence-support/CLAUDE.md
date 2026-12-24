@@ -10,7 +10,7 @@ Kein Lesepfad filtert nach dieser Liste: jeder Modell-Lesepfad nennt den Content
 Das Gate traegt zusaetzlich einen `enforce(candidate, assertedContext)`-Overload: validation-only Kontext-Tripel (synthetische Typen fuer Nachbar-Graph-Knoten) als **Parameter** -- weiterhin kein Kontextwissen im Gate.
 Bewusst KEIN Shared Kernel: der Kernel wird von den `*-core` konsumiert und muss dependency-frei bleiben, das Gate nur von den `*-adapter-kogniordf` -- ein Merge zoege die kognio-rdf-Ports in den Classpath der Cores.
 Die Trennung ist lasttragend, nicht Geschmack (hier wohnt zudem Technik, kein Domain-Vokabular).
-Trotz kognio-rdf-Abhaengigkeit RDF4J-frei -- das Gate kennt nur die `io.kogn.rdf.shacl`/`terms`-Ports, RDF4J bleibt in den Repository-Factories.
+Trotz kognio-rdf-Abhaengigkeit RDF4J-frei -- das Gate kennt nur die `io.kogn.rdf.shacl`/`terms`-Ports, RDF4J liegt allein im Speicher-Backend `arknet-resource-store-backend-rdf4j`.
 Seit `io.kogn.rdf` 0.2.0 (kogn-io/rdf-core#20) liefert der SHACL-Port **jede** `sh:message` mit intaktem Sprachtag aus (`ShaclResult.messages()`) und waehlt bewusst keine -- Sprachwahl ist Policy, nicht RDF.
 Das Gate ist der Ort, an dem diese Policy fuer arknet landet: es rendert **genau eine** Meldung pro Verletzung, ausgewaehlt ueber die `DisplayLocale`-Fallback-Kette (`arknet-shared-kernel`, darum haengt dieses Modul am Kernel im compile-Scope -- der Kernel ist dependency-frei, zieht also nichts nach, und die Trennung von Gate und Kernel richtet sich gegen deren *Merge*, nicht gegen diese Kante).
 Alle Meldungen zu rendern gaebe dem Nutzer dieselbe Beanstandung mehrfach in Sprachen, die er nicht wollte; `messages().get(0)` waere schlimmer, weil diese Reihenfolge ein Artefakt der Parse-Reihenfolge der Shapes-Datei ist.
@@ -64,7 +64,7 @@ Die PROV-IRIs stehen in der Klasse selbst: eine Envelope, die nie in ein Dataset
 Der Stand je Dataset steht im Graphen `SCHEMA_GRAPH` (`https://w3id.org/arknet/model/schema`, unter `InfrastructureGraphs`): je Schritt eine Ressource mit `dcterms:identifier` (Schritt-ID) und `dcterms:created`.
 Ein Schritt ist ein `SchemaMigrationStep`; er arbeitet auf einer Arbeitskopie des Content-Graphs, bekommt fuer datasetweite Umformungen die Transaktion, die Standardsprache des Projekts und eigene Berichtszeilen (`Work#note`).
 Die Transaktion eines Schritts (`Work#tx`, `ContentGraphWriteGuardTx`) lehnt jeden Write in den Content-Graph und jedes SPARQL-Update mit `IllegalStateException` ab: den Content-Graph aendert ein Schritt nur ueber die Arbeitskopie, veroeffentlicht wird er von der Migration.
-Die Standardsprache erfragt `SchemaMigration` einmal vor dem Lauf und vor der Sicherung ueber `DefaultLanguageLookup`, den Projektnamen fuer die Notiz der Sicherung `StorageFolderBackup` ueber `DatasetNameLookup`; beide setzt der Out-Adapter der Projekt-Registry um. Eine fehlende Sprache sieht der Schritt als leer, eine scheiternde Abfrage laesst das Dataset unmigriert; ein scheiternder Name haelt die Sicherung nicht auf.
+Die Standardsprache erfragt `SchemaMigration` einmal vor dem Lauf und vor der Sicherung ueber `DefaultLanguageLookup`, den Projektnamen fuer ihre Notiz erfragt die Sicherung ueber `DatasetNameLookup`; beide setzt der Out-Adapter der Projekt-Registry um. Eine fehlende Sprache sieht der Schritt als leer, eine scheiternde Abfrage laesst das Dataset unmigriert; ein scheiternder Name haelt die Sicherung nicht auf.
 Ein datasetweiter Schritt bekommt dieselbe Sicherung, Transaktion und Endstand-Pruefung wie jeder andere Schritt; alle Schritte bis v0.15.0 (von `0000-legacy-layout` bis `0910-adr-legacy-supersedes-removed`) sind stillgelegt und stehen als `retired` im `migration.index` von `arknet-app`; kein ausgelieferter Schritt laeuft.
 ADR-72 regelt nur den Ort der Daten-Schritte; den Ort eines kontextspezifischen Java-Schritts legt ein ADR fest, bevor der Schritt dazukommt (#881).
 Zwei Formen: eine Abbildungstabelle als Daten (`MappingTableStep`, Textdatei alt-IRI neu-IRI, bewusst kein Turtle, damit sie nicht als Ontologie veroeffentlicht wird; benennt Praedikat und Objekt um, nie Subjekte) und eine Java-Klasse; beide tragen ihre Alt-IRIs selbst, nie aus einer Vokabularklasse.
@@ -83,10 +83,13 @@ Abgesichert durch `SchemaMigrationRealStoreTest` (Fixture-Schritte in den Test-R
 
 **Die Sicherung vor einer Migration.**
 `MigrationBackup` ist die Schnittstelle, ueber die eine Migration ein Projekt-Dataset sichert, bevor sie daran etwas aendert: aufgerufen einmal je Dataset, nachdem ein Schritt faellig ist und vor dem ersten Schritt; wirft sie (`MigrationBackupException`), wird das Dataset nicht migriert.
-`StorageFolderBackup` setzt sie als byte-genaue Kopie des Dataset-Verzeichnisses um: Dataset per `shutDown` schliessen (noch offen, also `STILL_LEASED`: keine Kopie), kopieren nach `<storage>/.arknet-backups/<Verzeichnisname>/<Zeitstempel UTC>/<Verzeichnisname>`, daneben `backup.txt` mit Projekt-ID, Projektname (aus dem Identity-Graph des Datasets, sonst ein Hinweis), Daemon-Version, faelligen Schritten, Zeit und Rueckweg.
-Geschrieben wird unter `<Zeitstempel>.incomplete` und erst am Ende umbenannt; `discardIncomplete` entfernt solche Reste beim naechsten Lauf, eine fertige Sicherung loescht nichts automatisch.
-Der Ort liegt im Storage-Root, weil nur er sicher existiert, beschreibbar ist und einen Container ueberlebt (im Image `/data/rdf`); der Punkt im Namen liegt ausserhalb des Base64url-Alphabets, darum uebergeht die Bibliothek den Ordner beim Auflisten.
-Den Verzeichnisnamen eines Datasets (Projekt-ID, UTF-8, Base64url ohne Padding) nennt der neutrale Port nicht; `directoryName` wiederholt die Kodierung der Bibliothek, `StorageFolderBackupTest` haelt beide gleich und prueft gegen einen echten `NativeStore`, dass die Kopie eines geschlossenen Datasets mit denselben Daten oeffnet.
+Umgesetzt wird sie vom Speicher-Backend, das den Store auch oeffnet (`StorageBackend#migrationBackup`), weil nur dieses weiss, wo die Dateien eines Datasets liegen: `arknet-resource-store-backend-rdf4j`.
+
+**Die Ports des Speicher-Backends.**
+Ein Speicher-Backend setzt vier technologieneutrale Ports mit einer Speichertechnologie um (ADR-74): `ShaclValidation` und `GraphImport` aus kognio-rdf, dazu zwei von hier, fuer die kognio-rdf keinen Port hat.
+`StorageBackend` oeffnet den persistenten Store unter einem Ort und liefert die Sicherung, die zu diesem Store passt.
+`TurtlePrefixes` liest die Praefixe eines Turtle-Dokuments in Dokumentreihenfolge; `GraphImport` liefert nur die Tripel und laesst sie weg.
+Dieses Modul nennt kein Backend und bekommt jede Umsetzung uebergeben; `rdf-dataset-hosting-rdf4j` steht nur im Test-Scope, fuer die Tests gegen einen echten Store.
 
 ## Der typunabhaengige Lesepfad
 

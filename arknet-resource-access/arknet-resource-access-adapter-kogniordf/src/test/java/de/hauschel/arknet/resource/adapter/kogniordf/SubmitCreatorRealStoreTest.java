@@ -3,6 +3,8 @@
 
 package de.hauschel.arknet.resource.adapter.kogniordf;
 
+import static de.hauschel.arknet.resource.adapter.kogniordf.OnRdf4j.RESOURCES;
+import static de.hauschel.arknet.resource.adapter.kogniordf.OnRdf4j.TURTLE;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -63,12 +65,12 @@ class SubmitCreatorRealStoreTest {
     @BeforeEach
     void setUp() {
         lifecycle = new DatasetLifecycleRdf4j(DatasetStoreConfig.persistentDefault(), storageRoot);
-        submit = new SubmitService(KognioRdfResourceRepositoryFactory.schema(),
-                KognioRdfResourceRepositoryFactory.over(lifecycle, DisplayLocale.DEFAULT),
-                KognioRdfResourceRepositoryFactory.parser(), new UuidResourceIdFactory(),
-                KognioRdfResourceRepositoryFactory.prefixes(), KognioRdfResourceRepositoryFactory.handles(lifecycle),
+        submit = new SubmitService(RESOURCES.schema(),
+                RESOURCES.over(lifecycle, DisplayLocale.DEFAULT),
+                TURTLE, new UuidResourceIdFactory(),
+                RESOURCES.prefixes(), KognioRdfResourceRepositoryFactory.handles(lifecycle),
                 Clock.systemDefaultZone());
-        reading = KognioRdfResourceRepositoryFactory.reading(lifecycle, DisplayLocale.DEFAULT);
+        reading = RESOURCES.reading(lifecycle, DisplayLocale.DEFAULT);
         reader = new StoreReader(lifecycle);
     }
 
@@ -207,14 +209,14 @@ class SubmitCreatorRealStoreTest {
     void anActorDeletedBetweenLookupAndWriteRejectsTheDocument() {
         // given
         SubmittedChange actor = actor(SubmitRealStoreTest.PROJECT, "lib:Reader", "Fred");
-        ResourceRepository store = KognioRdfResourceRepositoryFactory.over(lifecycle, DisplayLocale.DEFAULT);
+        ResourceRepository store = RESOURCES.over(lifecycle, DisplayLocale.DEFAULT);
         ResourceRepository deletingFirst = (projectId, authorship, writes) -> {
             submit.submit(projectId, "[] a arkres:Delete ; arkres:object <" + actor.code() + "> .\n");
             store.writeAll(projectId, authorship, writes);
         };
-        SubmitService racing = new SubmitService(KognioRdfResourceRepositoryFactory.schema(), deletingFirst,
-                KognioRdfResourceRepositoryFactory.parser(), new UuidResourceIdFactory(),
-                KognioRdfResourceRepositoryFactory.prefixes(), KognioRdfResourceRepositoryFactory.handles(lifecycle),
+        SubmitService racing = new SubmitService(RESOURCES.schema(), deletingFirst,
+                TURTLE, new UuidResourceIdFactory(),
+                RESOURCES.prefixes(), KognioRdfResourceRepositoryFactory.handles(lifecycle),
                 Clock.systemDefaultZone());
 
         // when

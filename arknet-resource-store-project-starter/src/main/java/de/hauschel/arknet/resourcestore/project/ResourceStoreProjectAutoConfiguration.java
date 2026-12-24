@@ -13,7 +13,9 @@ import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;
 
+import io.kogn.rdf.dataset.GraphImport;
 import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
+import io.kogn.rdf.shacl.ShaclValidation;
 
 import de.hauschel.arknet.kernel.DisplayLocale;
 import de.hauschel.arknet.kernel.ProjectId;
@@ -77,7 +79,8 @@ import de.hauschel.arknet.resourcestore.ResourceStoreAutoConfiguration;
  *
  * <p><strong>One store.</strong> The registry works on the {@link DatasetLifecycle} of the base, so an
  * application that replaces the store opening there replaces it for the registry too; this class
- * opens no store.</p>
+ * opens no store. The registry validates and reads its shapes through the ports of the same storage
+ * backend, the one the application includes (ADR-75).</p>
  *
  * <p><strong>Defaults an application replaces.</strong> {@link #prefixes}, {@link #labelPredicates}
  * and {@link #exportMetadata} step back when the application declares its own bean of that type:
@@ -183,8 +186,10 @@ public class ResourceStoreProjectAutoConfiguration {
      */
     @Bean
     ProjectRegistry projectRegistry(
-            final DatasetLifecycle datasetLifecycle, final DisplayLocale displayLocale) {
-        return KognioRdfProjectRepositoryFactory.registryOver(datasetLifecycle, displayLocale);
+            final DatasetLifecycle datasetLifecycle, final DisplayLocale displayLocale,
+            final ShaclValidation shaclValidation, final GraphImport graphImport) {
+        return new KognioRdfProjectRepositoryFactory(shaclValidation, graphImport)
+                .registryOver(datasetLifecycle, displayLocale);
     }
 
     /**
@@ -197,8 +202,10 @@ public class ResourceStoreProjectAutoConfiguration {
      */
     @Bean
     ProjectSelfDescription projectSelfDescription(
-            final DatasetLifecycle datasetLifecycle, final DisplayLocale displayLocale) {
-        return KognioRdfProjectRepositoryFactory.selfDescriptionOver(datasetLifecycle, displayLocale);
+            final DatasetLifecycle datasetLifecycle, final DisplayLocale displayLocale,
+            final ShaclValidation shaclValidation, final GraphImport graphImport) {
+        return new KognioRdfProjectRepositoryFactory(shaclValidation, graphImport)
+                .selfDescriptionOver(datasetLifecycle, displayLocale);
     }
 
     /**
