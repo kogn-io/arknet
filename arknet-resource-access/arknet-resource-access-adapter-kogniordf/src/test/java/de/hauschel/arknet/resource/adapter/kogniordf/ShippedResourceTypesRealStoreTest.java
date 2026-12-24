@@ -42,6 +42,7 @@ import de.hauschel.arknet.persistence.RdfNode;
 import de.hauschel.arknet.persistence.StoreReader;
 import de.hauschel.arknet.persistence.Triple;
 import de.hauschel.arknet.persistence.VersionEntry;
+import de.hauschel.arknet.resource.adapter.kogniordf.KognioRdfResourceRepositoryFactory.IndexEntry;
 import de.hauschel.arknet.resource.application.SubmitService;
 import de.hauschel.arknet.resource.application.port.in.SubmitResult;
 import de.hauschel.arknet.resource.application.port.in.SubmittedChange;
@@ -103,6 +104,19 @@ class ShippedResourceTypesRealStoreTest {
                 "https://w3id.org/arknet/ddd#BoundedContext",
                 "https://w3id.org/arknet/ddd#ContextRelationship"),
                 KognioRdfResourceRepositoryFactory.schema().resourceTypes());
+    }
+
+    /**
+     * The exact set: a marked file is missing from gate, schema and descriptions without any error, so
+     * the ontology of a bounded context marked by mistake has to turn up here.
+     */
+    @Test
+    void onlyTheProjectRegistryAndTheProvenanceVocabularyAreMarkedAsOutsideGenericAccess() {
+        assertEquals(Set.of("/arknet-project.ttl", "/arknet-provenance.ttl", "/project-shapes.ttl"),
+                KognioRdfResourceRepositoryFactory.indexedFiles().stream()
+                        .filter(IndexEntry::outsideGenericAccess)
+                        .map(IndexEntry::name)
+                        .collect(Collectors.toSet()));
     }
 
     @Test
