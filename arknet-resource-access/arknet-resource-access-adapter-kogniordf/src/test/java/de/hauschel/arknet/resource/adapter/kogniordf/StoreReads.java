@@ -16,6 +16,12 @@ import de.hauschel.arknet.persistence.VersionEntry;
  * The per-resource reads these tests assert on, built from {@link StoreReader}'s production reads:
  * the statements of one subject, the statements pointing at it and its history. No production
  * caller needs them, so they live here rather than on {@link StoreReader}.
+ *
+ * <p>{@code arknet-model-rules-tests} carries a copy of this class, so a change here belongs there
+ * too. The two are not shared through {@code arknet-persistence-test-support}: that module would
+ * then depend on {@code arknet-persistence-support}, which already depends on it in test scope (a
+ * Maven cycle), and it would put its example vocabulary on the classpath of the tests of the
+ * shipped rules. The repository builds no {@code test-jar} either.
  */
 final class StoreReads {
 

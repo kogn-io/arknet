@@ -18,7 +18,6 @@ import java.util.stream.Stream;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -47,7 +46,6 @@ import de.hauschel.arknet.resource.application.port.in.UniqueKeyDescription;
  * and the rule data of the shipped shapes - edges, choices, status rules, keys - reaches the
  * description.
  */
-@Tag(ShippedModelFixtures.TAG)
 class ShippedDescriptionsRealStoreTest {
 
     private static final DescribeResourceType DESCRIBER =

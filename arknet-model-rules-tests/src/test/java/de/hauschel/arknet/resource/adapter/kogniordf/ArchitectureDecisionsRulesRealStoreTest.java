@@ -16,7 +16,6 @@ import java.util.stream.Stream;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -49,7 +48,6 @@ import de.hauschel.arknet.resource.domain.SubmitRejectedException;
  * appended to an accepted decision) must keep passing: the transition rules hold only at the
  * transition. The day comes from a fixed clock.
  */
-@Tag(ShippedModelFixtures.TAG)
 class ArchitectureDecisionsRulesRealStoreTest {
 
     private static final ProjectId PROJECT = new ProjectId("test-project");
@@ -81,7 +79,7 @@ class ArchitectureDecisionsRulesRealStoreTest {
                 KognioRdfResourceRepositoryFactory.over(lifecycle, DisplayLocale.DEFAULT),
                 KognioRdfResourceRepositoryFactory.parser(), new UuidResourceIdFactory(),
                 KognioRdfResourceRepositoryFactory.prefixes(), KognioRdfResourceRepositoryFactory.handles(lifecycle),
-                BeforeAfterRulesRealStoreTest.CLOCK);
+                ShippedModelFixtures.CLOCK);
     }
 
     @AfterEach
@@ -652,7 +650,7 @@ class ArchitectureDecisionsRulesRealStoreTest {
     }
 
     private String proposed(final String more) {
-        return BeforeAfterRulesRealStoreTest.created(submit(valid(more)));
+        return ShippedModelFixtures.created(submit(valid(more)));
     }
 
     private String accepted() {

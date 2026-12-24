@@ -13,7 +13,6 @@ import java.util.stream.Stream;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -39,7 +38,6 @@ import de.hauschel.arknet.resource.domain.SubmitRejectedException;
  * The shape rules of the actor bounded context, driven through {@code submit} against a real
  * store: every violating document is rejected and leaves the store as it was.
  */
-@Tag(ShippedModelFixtures.TAG)
 class ActorRulesRealStoreTest {
 
     private static final ProjectId PROJECT = new ProjectId("test-project");

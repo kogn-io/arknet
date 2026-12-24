@@ -3,20 +3,20 @@
 
 package de.hauschel.arknet.resource.adapter.kogniordf;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+
 import de.hauschel.arknet.kernel.ProjectId;
 import de.hauschel.arknet.resource.application.port.in.SubmitResult;
+import de.hauschel.arknet.resource.application.port.in.SubmittedChange;
 
-/**
- * What the tests of the model arknet ships share. They carry {@link #TAG} and run in a surefire
- * execution of their own, with the ontologies of the bounded contexts on the classpath and without
- * the example vocabulary the engine tests use.
- */
+/** What the tests of the model arknet ships share. */
 final class ShippedModelFixtures {
 
-    /** Marks a test of the ontologies and shapes arknet ships; the POM of this module selects by it. */
-    static final String TAG = "shipped-model";
-
     static final ProjectId PROJECT = new ProjectId("test-project");
+
+    static final Clock CLOCK = Clock.fixed(Instant.parse("2026-11-24T10:00:00Z"), ZoneOffset.UTC);
 
     static final String PREFIXES = """
             @prefix arkres:  <https://w3id.org/arknet/resource#> .
@@ -35,5 +35,10 @@ final class ShippedModelFixtures {
 
     static String iriOf(final SubmitResult result, final String code) {
         return result.changes().stream().filter(change -> code.equals(change.code())).findFirst().orElseThrow().iri();
+    }
+
+    static String created(final SubmitResult result) {
+        return result.changes().stream().filter(change -> change.kind() == SubmittedChange.Kind.CREATED)
+                .findFirst().orElseThrow().iri();
     }
 }
