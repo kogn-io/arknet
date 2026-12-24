@@ -22,27 +22,20 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
-import de.hauschel.arknet.modelanalysis.ArknetVocabulary;
-import de.hauschel.arknet.modelanalysis.ArkdddVocabulary;
-import de.hauschel.arknet.modelanalysis.ArkactVocabulary;
-import de.hauschel.arknet.modelanalysis.ArkreqVocabulary;
+import de.hauschel.arknet.persistence.testsupport.LibraryVocabulary;
 import de.hauschel.arknet.resource.adapter.kogniordf.Document.Node;
 import de.hauschel.arknet.resource.application.port.in.SubmitResult;
 
 /**
- * Two creates of the same type racing for the next code: the counterpart of the six
- * {@code concurrentAddCallsUnderGenuinelyOverlappingTransactions_bothGetDistinctCodes} cases of the
- * actor, role, bounded context, term, requirement and use case {@code *RealStoreConcurrencyTest}. The
- * racer reads the highest running number of the prefix, the concurrent create commits the next
- * code, and the racer's commit must not land a second resource under that code: it loses the
- * commit, runs its document again and takes the code after.
+ * Two creates racing for the next code of one prefix: of a type with and without a neighbour, of one
+ * with owned children, and of two types that share a prefix and so one counter. The racer reads the
+ * highest running number of the prefix, the concurrent create commits the next code, and the racer's
+ * commit must not land a second resource under that code: it loses the commit, runs its document
+ * again and takes the code after.
  */
 class SubmitCodeAssignmentRealStoreConcurrencyTest {
 
     private static final String EN = "en";
-    private static final String DCT_TITLE = "http://purl.org/dc/terms/title";
-    private static final String DCT_DESCRIPTION = "http://purl.org/dc/terms/description";
-    private static final String SKOS_PREF_LABEL = "http://www.w3.org/2004/02/skos/core#prefLabel";
 
     @TempDir
     Path storageRoot;
@@ -61,32 +54,34 @@ class SubmitCodeAssignmentRealStoreConcurrencyTest {
 
     static Stream<CodedType> codedTypes() {
         return Stream.of(
-                new CodedType("ACTOR-", fixture -> null, (neighbour, label) -> actor(label)),
-                new CodedType("ROLE-", fixture -> fixture.created(actor("Architect")),
-                        (actor, label) -> role(actor, label)),
-                new CodedType("BC-", fixture -> null, (neighbour, label) -> document().create(
-                        Node.typed(ArkdddVocabulary.BOUNDED_CONTEXT_TYPE)
-                                .with(ArknetVocabulary.NAME, text(label, EN))
-                                .with(ArkdddVocabulary.DOMAIN_VISION, text("Keeps " + label + ".", EN)))),
-                new CodedType("TERM-", fixture -> null, (neighbour, label) -> document().create(
-                        Node.typed(ArkreqVocabulary.CONCEPT_TYPE)
-                                .with(SKOS_PREF_LABEL, text(label, EN))
-                                .with(ArkreqVocabulary.DEFINITION, text("Means " + label + ".", EN)))),
-                new CodedType("FR-", fixture -> null, (neighbour, label) -> document().create(
-                        Node.typed(ArkreqVocabulary.FUNCTIONAL_REQUIREMENT_TYPE)
-                                .with(DCT_TITLE, text(label, EN))
-                                .with(DCT_DESCRIPTION, text("Does " + label + ".", EN))
-                                .with(ArkreqVocabulary.ACCEPTANCE_CRITERION, Node.fields()
-                                        .with(ArknetVocabulary.POSITION, integer(1))
-                                        .with(ArkreqVocabulary.CRITERION_TEXT, text("Works.", EN)).value()))),
-                new CodedType("UC", fixture -> fixture.created(role(fixture.created(actor("Architect")), "Modeller")),
-                        (role, label) -> document().create(Node.typed(ArkreqVocabulary.USE_CASE_TYPE)
-                                .with(DCT_TITLE, text(label, EN))
-                                .with(ArkreqVocabulary.USE_CASE_GOAL, text(label + " is done.", EN))
-                                .with(ArkreqVocabulary.PRIMARY_ROLE, iri(role))
-                                .with(ArkreqVocabulary.MAIN_STEP, Node.fields()
-                                        .with(ArknetVocabulary.POSITION, integer(1))
-                                        .with(ArkreqVocabulary.STEP_TEXT, text("Does it.", EN)).value()))));
+                new CodedType("MEMBER-", fixture -> null, SubmitCodeAssignmentRealStoreConcurrencyTest::reader,
+                        SubmitCodeAssignmentRealStoreConcurrencyTest::institution),
+                new CodedType("DESK-", fixture -> fixture.created(reader(null, "Ada")),
+                        SubmitCodeAssignmentRealStoreConcurrencyTest::desk),
+                new CodedType("SECTION-", fixture -> null, (neighbour, label) -> document().create(
+                        Node.typed(LibraryVocabulary.SECTION_TYPE)
+                                .with(LibraryVocabulary.NAME, text(label, EN))
+                                .with(LibraryVocabulary.PURPOSE, text("Keeps " + label + ".", EN)))),
+                new CodedType("TOPIC-", fixture -> null, (neighbour, label) -> document().create(
+                        Node.typed(LibraryVocabulary.TOPIC_TYPE)
+                                .with(LibraryVocabulary.WORD, text(label, EN))
+                                .with(LibraryVocabulary.MEANING, text("Means " + label + ".", EN)))),
+                new CodedType("BOOK-", fixture -> null, (neighbour, label) -> document().create(
+                        Node.typed(LibraryVocabulary.BOOK_TYPE)
+                                .with(LibraryVocabulary.TITLE, text(label, EN))
+                                .with(LibraryVocabulary.SUMMARY, text("Tells of " + label + ".", EN))
+                                .with(LibraryVocabulary.CHAPTER, Node.fields()
+                                        .with(LibraryVocabulary.POSITION, integer(1))
+                                        .with(LibraryVocabulary.HEADING, text("Loomings", EN)).value()))),
+                new CodedType("PLAN",
+                        fixture -> fixture.created(desk(fixture.created(reader(null, "Ada")), "Information")),
+                        (desk, label) -> document().create(Node.typed(LibraryVocabulary.READING_PLAN_TYPE)
+                                .with(LibraryVocabulary.TITLE, text(label, EN))
+                                .with(LibraryVocabulary.GOAL, text(label + " is read.", EN))
+                                .with(LibraryVocabulary.OFFERED_AT, iri(desk))
+                                .with(LibraryVocabulary.STEP, Node.fields()
+                                        .with(LibraryVocabulary.POSITION, integer(1))
+                                        .with(LibraryVocabulary.INSTRUCTION, text("Read it.", EN)).value()))));
     }
 
     @ParameterizedTest(name = "{0}")
@@ -97,7 +92,7 @@ class SubmitCodeAssignmentRealStoreConcurrencyTest {
 
         // when the racer read the highest running number and the concurrent create commits first
         SubmitRace.Outcome outcome = race.race(PausingBatch.Read.RUNNING_NUMBER, type.prefix(),
-                type.create().apply(neighbour, "Racer"), type.create().apply(neighbour, "Winner"));
+                type.racer().apply(neighbour, "Racer"), type.winner().apply(neighbour, "Winner"));
         SubmitResult racer = outcome.racerResult();
 
         // then
@@ -109,15 +104,20 @@ class SubmitCodeAssignmentRealStoreConcurrencyTest {
         assertFalse(race.reader().findByIdentifier(SubmitRealStoreTest.PROJECT, racerCode).isEmpty());
     }
 
-    private static Document actor(final String name) {
-        return document().create(Node.typed(ArkactVocabulary.HUMAN_ACTOR_TYPE)
-                .with(ArknetVocabulary.NAME, text(name, EN)));
+    private static Document reader(final String neighbour, final String name) {
+        return document().create(Node.typed(LibraryVocabulary.READER_TYPE)
+                .with(LibraryVocabulary.NAME, text(name, EN)));
     }
 
-    private static Document role(final String actor, final String name) {
-        return document().create(Node.typed(ArkactVocabulary.ROLE_TYPE)
-                .with(ArknetVocabulary.NAME, text(name, EN))
-                .with(ArkactVocabulary.FILLED_BY, iri(actor)));
+    private static Document institution(final String neighbour, final String name) {
+        return document().create(Node.typed(LibraryVocabulary.INSTITUTION_TYPE)
+                .with(LibraryVocabulary.NAME, text(name, EN)));
+    }
+
+    private static Document desk(final String member, final String name) {
+        return document().create(Node.typed(LibraryVocabulary.DESK_TYPE)
+                .with(LibraryVocabulary.NAME, text(name, EN))
+                .with(LibraryVocabulary.STAFFED_BY, iri(member)));
     }
 
     private static String code(final SubmitResult result) {
@@ -125,14 +125,21 @@ class SubmitCodeAssignmentRealStoreConcurrencyTest {
     }
 
     /**
-     * A type that draws its code from a running number.
+     * A code prefix whose running number two creates race for.
      *
      * @param prefix the code prefix
-     * @param given  the resource a create of the type needs, written before the race, or {@code null}
-     * @param create the document creating one resource of the type, from that resource and a label
+     * @param given  the resource the creates need, written before the race, or {@code null}
+     * @param racer  the paused create, from that resource and a label
+     * @param winner the concurrent create, from that resource and a label
      */
     record CodedType(String prefix, Function<SubmitRace, String> given,
-            BiFunction<String, String, Document> create) {
+            BiFunction<String, String, Document> racer, BiFunction<String, String, Document> winner) {
+
+        /** Both racers create the same type. */
+        CodedType(final String prefix, final Function<SubmitRace, String> given,
+                final BiFunction<String, String, Document> create) {
+            this(prefix, given, create, create);
+        }
 
         @Override
         public String toString() {

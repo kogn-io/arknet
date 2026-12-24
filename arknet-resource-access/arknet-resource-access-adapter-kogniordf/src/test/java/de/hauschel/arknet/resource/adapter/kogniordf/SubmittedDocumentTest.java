@@ -31,72 +31,67 @@ class SubmittedDocumentTest {
     private static final ResourceSchema SCHEMA = KognioRdfResourceRepositoryFactory.schema();
 
     @Test
-    void theShapesDeclareEveryResourceTypeAndOwnedField() {
+    void theShapesDeclareEveryResourceType() {
         assertEquals(Set.of(
-                "https://w3id.org/arknet/requirements#FunctionalRequirement",
-                "https://w3id.org/arknet/requirements#NonFunctionalRequirement",
-                "https://w3id.org/arknet/requirements#TechnicalConstraint",
-                "https://w3id.org/arknet/requirements#BusinessConstraint",
-                "https://w3id.org/arknet/requirements#RegulatoryConstraint",
-                "https://w3id.org/arknet/requirements#UseCase",
-                "http://www.w3.org/2004/02/skos/core#Concept",
-                "https://w3id.org/arknet/architecture#ADR",
-                "https://w3id.org/arknet/actor#HumanActor",
-                "https://w3id.org/arknet/actor#SystemActor",
-                "https://w3id.org/arknet/actor#LegalActor",
-                "https://w3id.org/arknet/actor#GroupActor",
-                "https://w3id.org/arknet/actor#Role",
-                "https://w3id.org/arknet/ddd#BoundedContext",
-                "https://w3id.org/arknet/ddd#ContextRelationship"), SCHEMA.resourceTypes());
+                "https://example.org/topics#Topic",
+                "https://example.org/library#Book",
+                "https://example.org/library#Magazine",
+                "https://example.org/library#Reader",
+                "https://example.org/library#Institution",
+                "https://example.org/library#Desk",
+                "https://example.org/library#Section",
+                "https://example.org/library#Transfer",
+                "https://example.org/library#ReadingPlan",
+                "https://example.org/library#Policy"), SCHEMA.resourceTypes());
     }
 
     @Test
     void aDocumentWithoutActivityIsRejected() {
-        assertRejected("no activity", "<https://w3id.org/arknet/id/x> skos:prefLabel \"A\"@en .");
+        assertRejected("no activity", "<https://example.org/id/x> top:word \"A\"@en .");
     }
 
     @Test
     void aCreateNamesANewBlankNodeOfOneResourceType() {
-        assertRejected("blank node", "[] a arkres:Create ; arkres:object <https://w3id.org/arknet/id/x> .");
+        assertRejected("blank node", "[] a arkres:Create ; arkres:object <https://example.org/id/x> .");
         assertRejected("one resource type",
-                "[] a arkres:Create ; arkres:object _:x .\n_:x a arkreq:Requirement ; dcterms:title \"A\"@en .");
+                "[] a arkres:Create ; arkres:object _:x .\n_:x a lib:Work ; lib:title \"A\"@en .");
     }
 
     @Test
     void aDeletedResourceIsNotChangedInTheSameDocument() {
         assertRejected("deleted and changed", """
-                [] a arkres:Delete ; arkres:object <https://w3id.org/arknet/id/x> .
-                [] a arkres:Update ; arkres:object <https://w3id.org/arknet/id/x> ; arkres:clear skos:definition .
+                [] a arkres:Delete ; arkres:object <https://example.org/id/x> .
+                [] a arkres:Update ; arkres:object <https://example.org/id/x> ; arkres:clear top:meaning .
                 """);
     }
 
     @Test
     void anOwnedChildIsRemovedByPositionAndAReferenceByValue() {
-        assertRejected("resource#position", "[] a arkres:RemoveFrom ; arkres:object <https://w3id.org/arknet/id/x> ;"
-                + " arkres:field arkreq:acceptanceCriterion ; arkres:value <https://w3id.org/arknet/id/y> .");
-        assertRejected("resource#value", "[] a arkres:RemoveFrom ; arkres:object <https://w3id.org/arknet/id/x> ;"
-                + " arkres:field arkreq:usesTerm ; arkres:position 1 .");
+        assertRejected("resource#position", "[] a arkres:RemoveFrom ; arkres:object <https://example.org/id/x> ;"
+                + " arkres:field lib:chapter ; arkres:value <https://example.org/id/y> .");
+        assertRejected("resource#value", "[] a arkres:RemoveFrom ; arkres:object <https://example.org/id/x> ;"
+                + " arkres:field lib:about ; arkres:position 1 .");
     }
 
     @Test
     void aCycleOfInlineBlankNodesIsRejected() {
         assertRejected("cycle", "[] a arkres:Create ; arkres:object _:t .\n"
-                + "_:t a skos:Concept ; skos:prefLabel \"A\"@en ; skos:note _:a .\n"
-                + "_:a skos:related _:b .\n_:b skos:related _:a .");
+                + "_:t a top:Topic ; top:word \"A\"@en ; top:related _:a .\n"
+                + "_:a top:related _:b .\n_:b top:related _:a .");
     }
 
     @Test
     void newResourcesMayReferToEachOtherInACycle() {
         assertEquals(2, SubmittedDocument.of(parse(SubmitRealStoreTest.PREFIXES
                 + "[] a arkres:Create ; arkres:object _:a .\n[] a arkres:Create ; arkres:object _:b .\n"
-                + "_:a a skos:Concept ; skos:prefLabel \"A\"@en ; skos:related _:b .\n"
-                + "_:b a skos:Concept ; skos:prefLabel \"B\"@en ; skos:related _:a ."), SCHEMA).creates().size());
+                + "_:a a top:Topic ; top:word \"A\"@en ; top:related _:b .\n"
+                + "_:b a top:Topic ; top:word \"B\"@en ; top:related _:a ."), SCHEMA).creates().size());
     }
 
     @Test
     void oneBlankNodeIsCreatedOnce() {
         assertRejected("two creates", "[] a arkres:Create ; arkres:object _:t .\n"
-                + "[] a arkres:Create ; arkres:object _:t .\n_:t a skos:Concept ; skos:prefLabel \"A\"@en .");
+                + "[] a arkres:Create ; arkres:object _:t .\n_:t a top:Topic ; top:word \"A\"@en .");
     }
 
     @Test

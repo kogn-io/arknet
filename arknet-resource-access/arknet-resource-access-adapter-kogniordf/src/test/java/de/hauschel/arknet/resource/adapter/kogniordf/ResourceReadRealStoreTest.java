@@ -11,7 +11,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
@@ -35,6 +34,7 @@ import io.kogn.rdf.terms.vocab.VocabRdf;
 
 import de.hauschel.arknet.kernel.DisplayLocale;
 import de.hauschel.arknet.persistence.StoreReader;
+import de.hauschel.arknet.persistence.testsupport.LibraryVocabulary;
 import de.hauschel.arknet.resource.application.ReadService;
 import de.hauschel.arknet.resource.application.SubmitService;
 import de.hauschel.arknet.resource.application.port.in.DescribeResourceType;
@@ -54,7 +54,7 @@ import de.hauschel.arknet.resource.domain.ResourceSchema;
 import de.hauschel.arknet.kernel.UuidResourceIdFactory;
 
 /**
- * The generic read against the shipped shapes and a real store: every resource type reads back what
+ * The generic read against the example shapes and a real store: every resource type reads back what
  * its {@code describe} example wrote, and the reader port answers each of its reads in one
  * transaction of the real store.
  */
@@ -64,10 +64,11 @@ class ResourceReadRealStoreTest {
             KognioRdfResourceRepositoryFactory.describer(DisplayLocale.DEFAULT);
     private static final ResourceSchema SCHEMA = KognioRdfResourceRepositoryFactory.schema();
     private static final SimpleRdf RDF = new SimpleRdf();
-    private static final String ARKARCH = "https://w3id.org/arknet/architecture#";
-    private static final String ADR_CLASS = ARKARCH + "ADR";
-    private static final String CONSEQUENCE = ARKARCH + "consequence";
-    private static final String RELATED_TO = ARKARCH + "relatedTo";
+    private static final String LIB = LibraryVocabulary.NAMESPACE;
+    private static final String TOP = LibraryVocabulary.TOPICS_NAMESPACE;
+    private static final String POLICY_CLASS = LIB + "Policy";
+    private static final String EFFECT = LIB + "effect";
+    private static final String SEE_ALSO = LIB + "seeAlso";
 
     @TempDir
     Path storageRoot;
@@ -137,54 +138,54 @@ class ResourceReadRealStoreTest {
     @Test
     void childrenComeInOrderAndASymmetricEdgeIsReadFromBothEnds() {
         // given
-        submit.submit(SubmitRealStoreTest.PROJECT, adr("\"Use RDF\"@en",
-                "arkarch:consequence " + consequence(2, "Second.") + " , " + consequence(1, "First.")));
-        submit.submit(SubmitRealStoreTest.PROJECT, adr("\"Use SHACL\"@en",
-                "arkarch:consequence " + consequence(1, "Only.") + " ; arkarch:relatedTo <ADR-1>"));
+        submit.submit(SubmitRealStoreTest.PROJECT, policy("\"Lend novels\"@en",
+                "lib:effect " + effect(2, "Second.") + " , " + effect(1, "First.")));
+        submit.submit(SubmitRealStoreTest.PROJECT, policy("\"Lend atlases\"@en",
+                "lib:effect " + effect(1, "Only.") + " ; lib:seeAlso <POLICY-1>"));
 
         // when
-        RenderedResource first = found("ADR-1");
+        RenderedResource first = found("POLICY-1");
 
         // then
-        assertEquals("Use RDF", first.displayLabel());
-        List<RenderedValue> consequences = values(first.fields(), CONSEQUENCE);
+        assertEquals("Lend novels", first.displayLabel());
+        List<RenderedValue> effects = values(first.fields(), EFFECT);
         assertEquals(List.of(Optional.of(1), Optional.of(2)),
-                consequences.stream().map(child -> ((RenderedValue.Child) child).position()).toList());
-        RenderedValue.Reference related = (RenderedValue.Reference) values(first.fields(), RELATED_TO).get(0);
-        assertEquals("ADR-2", related.handle());
-        assertEquals("Use SHACL", related.label());
-        assertTrue(first.incoming().stream().noneMatch(field -> field.iri().equals(RELATED_TO)));
+                effects.stream().map(child -> ((RenderedValue.Child) child).position()).toList());
+        RenderedValue.Reference related = (RenderedValue.Reference) values(first.fields(), SEE_ALSO).get(0);
+        assertEquals("POLICY-2", related.handle());
+        assertEquals("Lend atlases", related.label());
+        assertTrue(first.incoming().stream().noneMatch(field -> field.iri().equals(SEE_ALSO)));
     }
 
     @Test
     void aDeletedResourceAnswersWithItsDeletionAndHistory() {
         // given
-        submit.submit(SubmitRealStoreTest.PROJECT, adr("\"Use RDF\"@en", "arkarch:consequence "
-                + consequence(1, "Only.")));
-        submit.submit(SubmitRealStoreTest.PROJECT, "[] a arkres:Delete ; arkres:object <ADR-1> .");
+        submit.submit(SubmitRealStoreTest.PROJECT, policy("\"Lend novels\"@en", "lib:effect "
+                + effect(1, "Only.")));
+        submit.submit(SubmitRealStoreTest.PROJECT, "[] a arkres:Delete ; arkres:object <POLICY-1> .");
 
         // when
-        ResourceReading reading = read.read(SubmitRealStoreTest.PROJECT, List.of("ADR-1"), "en", false).get(0);
-        HistoryReading entries = history.history(SubmitRealStoreTest.PROJECT, "ADR-1", "en");
+        ResourceReading reading = read.read(SubmitRealStoreTest.PROJECT, List.of("POLICY-1"), "en", false).get(0);
+        HistoryReading entries = history.history(SubmitRealStoreTest.PROJECT, "POLICY-1", "en");
 
         // then
         ResourceReading.Deleted deleted = assertInstanceOf(ResourceReading.Deleted.class, reading);
         assertTrue(deleted.deletedAt().isPresent());
-        assertEquals(Optional.of("ADR-1"), deleted.code());
+        assertEquals(Optional.of("POLICY-1"), deleted.code());
         assertFalse(deleted.lastVersion().isEmpty());
-        assertOwnedConsequence(deleted);
+        assertOwnedEffect(deleted);
         assertEquals("DELETED", entries.publishState());
         assertTrue(entries.entries().get(entries.entries().size() - 1).tombstone());
-        assertOwnedConsequence(entries.deleted().orElseThrow());
+        assertOwnedEffect(entries.deleted().orElseThrow());
     }
 
     /** The last version shows the owned child under the resource's own IRI, with its content. */
-    private static void assertOwnedConsequence(final ResourceReading.Deleted deleted) {
-        List<RenderedValue> consequences = values(deleted.lastVersion(), CONSEQUENCE);
-        assertEquals(1, consequences.size(), consequences.toString());
-        RenderedValue.Child child = assertInstanceOf(RenderedValue.Child.class, consequences.get(0));
+    private static void assertOwnedEffect(final ResourceReading.Deleted deleted) {
+        List<RenderedValue> effects = values(deleted.lastVersion(), EFFECT);
+        assertEquals(1, effects.size(), effects.toString());
+        RenderedValue.Child child = assertInstanceOf(RenderedValue.Child.class, effects.get(0));
         assertTrue(child.iri().startsWith(deleted.iri() + "#"), child.iri());
-        assertEquals(List.of("Only."), values(child.fields(), ARKARCH + "statement").stream()
+        assertEquals(List.of("Only."), values(child.fields(), LIB + "statement").stream()
                 .map(value -> assertInstanceOf(RenderedValue.Text.class, value).text())
                 .toList());
     }
@@ -192,118 +193,132 @@ class ResourceReadRealStoreTest {
     @Test
     void theReaderListsATypeAndFindsLiteralsInTheSameStore() {
         // given
-        submit.submit(SubmitRealStoreTest.PROJECT, adr("\"Use RDF\"@en", "arkarch:consequence "
-                + consequence(1, "Links are first-class.")));
+        submit.submit(SubmitRealStoreTest.PROJECT, policy("\"Lend novels\"@en", "lib:effect "
+                + effect(1, "Fewer reminders are sent.")));
         KognioRdfResourceReader reader = new KognioRdfResourceReader(new StoreReader(lifecycle));
         SimpleRdf rdf = new SimpleRdf();
 
         // when
-        Set<IRI> adrs = reader.read(SubmitRealStoreTest.PROJECT,
-                snapshot -> snapshot.typedWith(Set.of(rdf.createIRI(ADR_CLASS))));
-        long hits = reader.read(SubmitRealStoreTest.PROJECT, snapshot -> snapshot.literalsContaining("FIRST-CLASS")
+        Set<IRI> policies = reader.read(SubmitRealStoreTest.PROJECT,
+                snapshot -> snapshot.typedWith(Set.of(rdf.createIRI(POLICY_CLASS))));
+        long hits = reader.read(SubmitRealStoreTest.PROJECT, snapshot -> snapshot.literalsContaining("FEWER REMINDERS")
                 .size());
 
         // then
-        assertEquals(1, adrs.size());
+        assertEquals(1, policies.size());
         assertEquals(1, hits);
     }
 
     @Test
-    void aTermShowsItsMappingsToAnExternalVocabularyAsFieldsWithTheExternalIri() {
+    void anEdgeOutOfTheStoreIsAFieldWithTheExternalIri() {
         // given
-        String skos = "http://www.w3.org/2004/02/skos/core#";
-        String exact = "https://vocab.example.org/commerce#Order";
-        String close = "https://vocab.example.org/commerce/PurchaseOrder";
+        String external = "https://vocab.example.org/commerce#Order";
         submit.submit(SubmitRealStoreTest.PROJECT, "[] a arkres:Create ; arkres:object _:t .\n"
-                + "_:t a skos:Concept ; skos:prefLabel \"Order\"@en ; skos:definition \"A request to buy.\"@en ;"
-                + " skos:exactMatch <" + exact + "> ; skos:closeMatch <" + close + "> .\n");
+                + "_:t a top:Topic ; top:word \"Order\"@en ; top:meaning \"A request to buy.\"@en ;"
+                + " top:sameAsIn <" + external + "> .\n");
 
         // when
-        RenderedResource term = found("TERM-1");
+        RenderedResource topic = found("TOPIC-1");
 
         // then
-        for (Map.Entry<String, String> mapping : Map.of(skos + "exactMatch", exact, skos + "closeMatch", close)
-                .entrySet()) {
-            RenderedValue.Reference target = assertInstanceOf(RenderedValue.Reference.class,
-                    values(term.fields(), mapping.getKey()).get(0));
-            assertEquals(mapping.getValue(), target.iri());
-            assertEquals(mapping.getValue(), target.handle());
-            assertEquals(mapping.getValue(), target.label());
-        }
-        assertTrue(term.otherStatements().stream().noneMatch(field -> field.iri().startsWith(skos)),
-                term.otherStatements().toString());
+        RenderedValue.Reference target = assertInstanceOf(RenderedValue.Reference.class,
+                values(topic.fields(), TOP + "sameAsIn").get(0));
+        assertEquals(external, target.iri());
+        assertEquals(external, target.handle());
+        assertEquals(external, target.label());
+        assertTrue(topic.otherStatements().stream().noneMatch(field -> field.iri().startsWith(TOP)),
+                topic.otherStatements().toString());
+    }
+
+    @Test
+    void anEdgeWithAnInverseLabelIsAFieldOfItsTargetUnderThatLabel() {
+        // given
+        submit.submit(SubmitRealStoreTest.PROJECT, "[] a arkres:Create ; arkres:object _:animals .\n"
+                + "_:animals a top:Topic ; top:word \"Animals\"@en ; top:meaning \"Living beings.\"@en .\n");
+        submit.submit(SubmitRealStoreTest.PROJECT, "[] a arkres:Create ; arkres:object _:whales .\n"
+                + "_:whales a top:Topic ; top:word \"Whales\"@en ; top:meaning \"Large sea mammals.\"@en ;"
+                + " top:broader <TOPIC-1> .\n");
+
+        // when
+        RenderedResource broader = found("TOPIC-1");
+
+        // then
+        RenderedField narrower = broader.fields().stream().filter(RenderedField::inverse).findFirst().orElseThrow();
+        assertEquals(TOP + "broader", narrower.iri());
+        assertEquals("narrower topics", narrower.label());
+        assertEquals("TOPIC-2", assertInstanceOf(RenderedValue.Reference.class, narrower.values().get(0)).handle());
+        assertTrue(broader.incoming().stream().noneMatch(field -> field.iri().equals(TOP + "broader")));
     }
 
     @Test
     void aFragmentNoOwnedFieldReachesIsRenderedInPlace() {
-        // given: a bounded context with a subdomain node, the form release 0.12.0 wrote before step 0510
-        String ddd = "https://w3id.org/arknet/ddd#";
+        // given: a section with a department node, which no shape describes
         SimpleRdf rdf = new SimpleRdf();
-        IRI context = rdf.createIRI("https://w3id.org/arknet/id/0b6c1b70-4a39-4f0e-9d1a-5a7c3e1f2d11");
-        IRI subdomain = rdf.createIRI(context.getIRIString() + "#Subdomain");
+        IRI section = rdf.createIRI("https://w3id.org/arknet/id/0b6c1b70-4a39-4f0e-9d1a-5a7c3e1f2d11");
+        IRI department = rdf.createIRI(section.getIRIString() + "#Department");
         Graph slice = rdf.createGraph();
-        slice.add(context, VocabRdf.TYPE, rdf.createIRI(ddd + "BoundedContext"));
-        slice.add(context, VocabDct.IDENTIFIER, rdf.createLiteral("BC-1"));
-        slice.add(context, rdf.createIRI("https://w3id.org/arknet/core#name"), rdf.createLiteral("Billing", "en"));
-        slice.add(context, rdf.createIRI(ddd + "domainVision"),
-                rdf.createLiteral("Bills every customer once a month.", "en"));
-        slice.add(context, rdf.createIRI(ddd + "partOf"), subdomain);
-        slice.add(subdomain, VocabRdf.TYPE, rdf.createIRI(ddd + "Subdomain"));
-        slice.add(subdomain, rdf.createIRI(ddd + "subdomainType"), rdf.createIRI(ddd + "CoreDomain"));
+        slice.add(section, VocabRdf.TYPE, rdf.createIRI(LIB + "Section"));
+        slice.add(section, VocabDct.IDENTIFIER, rdf.createLiteral("SECTION-1"));
+        slice.add(section, rdf.createIRI(LIB + "name"), rdf.createLiteral("Novels", "en"));
+        slice.add(section, rdf.createIRI(LIB + "purpose"),
+                rdf.createLiteral("Lends novels.", "en"));
+        slice.add(section, rdf.createIRI(LIB + "partOf"), department);
+        slice.add(department, VocabRdf.TYPE, rdf.createIRI(LIB + "Department"));
+        slice.add(department, rdf.createIRI(LIB + "size"), rdf.createIRI(LIB + "Large"));
         KognioRdfResourceRepositoryFactory.over(lifecycle, DisplayLocale.DEFAULT).writeAll(
                 SubmitRealStoreTest.PROJECT, Authorship.NONE,
-                batch -> batch.create(context, "BC-1", slice, rdf.createGraph()));
+                batch -> batch.create(section, "SECTION-1", slice, rdf.createGraph()));
 
         // when
-        RenderedResource resource = found("BC-1");
+        RenderedResource resource = found("SECTION-1");
 
         // then
         RenderedValue.Child part = assertInstanceOf(RenderedValue.Child.class, values(
                 Stream.concat(resource.fields().stream(), resource.otherStatements().stream()).toList(),
-                ddd + "partOf").get(0));
-        assertEquals(subdomain.getIRIString(), part.iri());
-        assertEquals(ddd + "CoreDomain", ((RenderedValue.Reference) values(
+                LIB + "partOf").get(0));
+        assertEquals(department.getIRIString(), part.iri());
+        assertEquals(LIB + "Large", ((RenderedValue.Reference) values(
                 Stream.concat(part.fields().stream(), part.otherStatements().stream()).toList(),
-                ddd + "subdomainType").get(0)).iri());
+                LIB + "size").get(0)).iri());
     }
 
     @Test
     void anIncomingEdgeFromABlankNodeIsAttributedToTheResourceHoldingIt() {
-        // given: BC-2 reaches BC-1 through a blank node of its own slice, BC-1 reaches itself through one
-        String ddd = "https://w3id.org/arknet/ddd#";
+        // given: SECTION-2 reaches SECTION-1 through a blank node of its own slice, SECTION-1 reaches
+        // itself through one
         IRI note = RDF.createIRI("https://example.org/fixture#note");
         IRI mentions = RDF.createIRI("https://example.org/fixture#mentions");
         IRI first = RDF.createIRI("https://w3id.org/arknet/id/1d8b8e52-0c4b-4b8e-9a51-6f0b8f5c1a01");
         IRI second = RDF.createIRI("https://w3id.org/arknet/id/2e9c9f63-1d5c-4c9f-8b62-7a1c9a6d2b02");
-        Graph firstSlice = context(first, "BC-1", ddd);
+        Graph firstSlice = section(first, "SECTION-1");
         BlankNode own = RDF.createBlankNode();
         firstSlice.add(first, note, own);
         firstSlice.add(own, mentions, first);
-        Graph secondSlice = context(second, "BC-2", ddd);
+        Graph secondSlice = section(second, "SECTION-2");
         BlankNode across = RDF.createBlankNode();
         secondSlice.add(second, note, across);
         secondSlice.add(across, mentions, first);
         KognioRdfResourceRepositoryFactory.over(lifecycle, DisplayLocale.DEFAULT).writeAll(
                 SubmitRealStoreTest.PROJECT, Authorship.NONE, batch -> {
-                    batch.create(first, "BC-1", firstSlice, RDF.createGraph());
-                    batch.create(second, "BC-2", secondSlice, RDF.createGraph());
+                    batch.create(first, "SECTION-1", firstSlice, RDF.createGraph());
+                    batch.create(second, "SECTION-2", secondSlice, RDF.createGraph());
                 });
 
         // when
-        RenderedResource resource = found("BC-1");
+        RenderedResource resource = found("SECTION-1");
 
         // then
-        assertEquals(List.of("BC-2"), values(resource.incoming(), mentions.getIRIString()).stream()
+        assertEquals(List.of("SECTION-2"), values(resource.incoming(), mentions.getIRIString()).stream()
                 .map(value -> assertInstanceOf(RenderedValue.Reference.class, value).handle())
                 .toList());
     }
 
-    private static Graph context(final IRI context, final String code, final String ddd) {
+    private static Graph section(final IRI section, final String code) {
         Graph slice = RDF.createGraph();
-        slice.add(context, VocabRdf.TYPE, RDF.createIRI(ddd + "BoundedContext"));
-        slice.add(context, VocabDct.IDENTIFIER, RDF.createLiteral(code));
-        slice.add(context, RDF.createIRI("https://w3id.org/arknet/core#name"), RDF.createLiteral(code, "en"));
-        slice.add(context, RDF.createIRI(ddd + "domainVision"), RDF.createLiteral("Holds one part of the model.", "en"));
+        slice.add(section, VocabRdf.TYPE, RDF.createIRI(LIB + "Section"));
+        slice.add(section, VocabDct.IDENTIFIER, RDF.createLiteral(code));
+        slice.add(section, RDF.createIRI(LIB + "name"), RDF.createLiteral(code, "en"));
+        slice.add(section, RDF.createIRI(LIB + "purpose"), RDF.createLiteral("Holds one part of the library.", "en"));
         return slice;
     }
 
@@ -312,15 +327,15 @@ class ResourceReadRealStoreTest {
                 read.read(SubmitRealStoreTest.PROJECT, List.of(handle), "en", false).get(0)).resource();
     }
 
-    private static String adr(final String name, final String more) {
-        return "[] a arkres:Create ; arkres:object _:adr .\n_:adr a arkarch:ADR ;"
-                + " arknet:name " + name + " ; arkarch:context \"Resources need identities.\"@en ;"
-                + " arkarch:decision \"Every resource is RDF.\"@en ; " + more + " .\n";
+    private static String policy(final String name, final String more) {
+        return "[] a arkres:Create ; arkres:object _:policy .\n_:policy a lib:Policy ;"
+                + " lib:name " + name + " ; lib:reason \"Novels are long.\"@en ;"
+                + " lib:rule \"A novel is lent for a month.\"@en ; " + more + " .\n";
     }
 
-    private static String consequence(final int position, final String text) {
-        return "[ arknet:position " + position + " ; arkarch:statement \"" + text + "\"@en ;"
-                + " arkarch:consequenceType arkarch:Positive ]";
+    private static String effect(final int position, final String text) {
+        return "[ lib:position " + position + " ; lib:statement \"" + text + "\"@en ;"
+                + " lib:tone lib:Welcome ]";
     }
 
     private static List<RenderedValue> values(final List<RenderedField> fields, final String property) {

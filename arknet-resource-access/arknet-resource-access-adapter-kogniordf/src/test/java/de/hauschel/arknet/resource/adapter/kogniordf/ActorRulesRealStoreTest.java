@@ -13,6 +13,7 @@ import java.util.stream.Stream;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -38,11 +39,12 @@ import de.hauschel.arknet.resource.domain.SubmitRejectedException;
  * The shape rules of the actor bounded context, driven through {@code submit} against a real
  * store: every violating document is rejected and leaves the store as it was.
  */
+@Tag(ShippedModelFixtures.TAG)
 class ActorRulesRealStoreTest {
 
     private static final ProjectId PROJECT = new ProjectId("test-project");
 
-    private static final String PREFIXES = SubmitRealStoreTest.PREFIXES;
+    private static final String PREFIXES = ShippedModelFixtures.PREFIXES;
 
     private static final String CREATE = "[] a arkres:Create ; arkres:object _:x .\n_:x ";
 
@@ -139,7 +141,7 @@ class ActorRulesRealStoreTest {
     @Test
     void aRoleFilledByAnActorIsAccepted() {
         // given
-        String actor = SubmitRealStoreTest.iriOf(submit.submit(PROJECT,
+        String actor = ShippedModelFixtures.iriOf(submit.submit(PROJECT,
                 PREFIXES + CREATE + "a arkact:HumanActor ; arknet:name \"Architect\"@en .\n"), "ACTOR-1");
 
         // when
@@ -153,7 +155,7 @@ class ActorRulesRealStoreTest {
     @Test
     void aRoleFilledByAResourceThatIsNoActorIsRejected() {
         // given
-        String term = SubmitRealStoreTest.iriOf(submit.submit(PROJECT, PREFIXES + CREATE
+        String term = ShippedModelFixtures.iriOf(submit.submit(PROJECT, PREFIXES + CREATE
                 + "a skos:Concept ; skos:prefLabel \"Term\"@en ; skos:definition \"A term.\"@en .\n"), "TERM-1");
 
         // when
@@ -170,7 +172,7 @@ class ActorRulesRealStoreTest {
         // given
         SubmitResult created = submit.submit(PROJECT,
                 PREFIXES + CREATE + "a arkact:HumanActor ; arknet:name \"Architect\"@en .\n");
-        String actor = SubmitRealStoreTest.iriOf(created, "ACTOR-1");
+        String actor = ShippedModelFixtures.iriOf(created, "ACTOR-1");
 
         // when
         SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class, () -> submit.submit(PROJECT,
@@ -200,9 +202,9 @@ class ActorRulesRealStoreTest {
     @Test
     void aRoleNamingAnActorThatBreaksTheActorShapesIsRejectedOnCreateAndOnUpdate() {
         // given
-        String actor = SubmitRealStoreTest.iriOf(submit.submit(PROJECT,
+        String actor = ShippedModelFixtures.iriOf(submit.submit(PROJECT,
                 PREFIXES + CREATE + "a arkact:HumanActor ; arknet:name \"Clerk\"@en .\n"), "ACTOR-1");
-        String role = SubmitRealStoreTest.iriOf(submit.submit(PROJECT,
+        String role = ShippedModelFixtures.iriOf(submit.submit(PROJECT,
                 PREFIXES + CREATE + "a arkact:Role ; arknet:name \"Reviewer\"@en .\n"), "ROLE-1");
         try (DatasetHandle handle = lifecycle.acquire(new DatasetId(PROJECT.value()))) {
             handle.transactor().inTransaction(tx -> {

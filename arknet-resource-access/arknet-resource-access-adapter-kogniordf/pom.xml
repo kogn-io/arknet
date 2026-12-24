@@ -59,8 +59,8 @@
         </dependency>
         <!-- The ontologies and shapes of the bounded contexts are found at runtime through their
              META-INF/arknet/ontology.index, never named in code and never on the compile
-             classpath (ADR-69, consequence 8); the tests put them on the classpath the way the
-             composition root does. -->
+             classpath (ADR-69, consequence 8). Only the tests tagged shipped-model see them, see the
+             surefire executions below. -->
         <dependency>
             <groupId>de.hauschel.arknet</groupId>
             <artifactId>arknet-product-requirements-ontology</artifactId>
@@ -91,12 +91,18 @@
             <version>${project.version}</version>
             <scope>test</scope>
         </dependency>
-        <!-- The concurrency tests build their submit documents from the IRI constants of the model
-             contexts, which live with model analysis; test scope only, never named in main code. -->
+        <!-- The IRI constants of the model contexts, for the tests tagged shipped-model; test scope
+             only, never named in main code. -->
         <dependency>
             <groupId>de.hauschel.arknet</groupId>
             <artifactId>arknet-model-analysis-shared</artifactId>
             <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <!-- The example vocabulary the engine is tested with. -->
+        <dependency>
+            <groupId>de.hauschel.arknet</groupId>
+            <artifactId>arknet-persistence-test-support</artifactId>
             <scope>test</scope>
         </dependency>
         <dependency>
@@ -105,4 +111,44 @@
             <scope>test</scope>
         </dependency>
     </dependencies>
+
+    <build>
+        <plugins>
+            <!-- The factory loads every ontology on the classpath, so what is on the classpath
+                 decides what a test proves. The engine tests run without any bounded context's
+                 ontology; the tests of the shipped model run without the example vocabulary. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>default-test</id>
+                        <configuration>
+                            <excludedGroups>shipped-model</excludedGroups>
+                            <classpathDependencyExcludes>
+                                <classpathDependencyExclude>de.hauschel.arknet:arknet-product-requirements-ontology</classpathDependencyExclude>
+                                <classpathDependencyExclude>de.hauschel.arknet:arknet-domain-modelling-ontology</classpathDependencyExclude>
+                                <classpathDependencyExclude>de.hauschel.arknet:arknet-architecture-decisions-ontology</classpathDependencyExclude>
+                                <classpathDependencyExclude>de.hauschel.arknet:arknet-actor-ontology</classpathDependencyExclude>
+                                <classpathDependencyExclude>de.hauschel.arknet:arknet-project-registry-ontology</classpathDependencyExclude>
+                                <classpathDependencyExclude>de.hauschel.arknet:arknet-model-analysis-shared</classpathDependencyExclude>
+                            </classpathDependencyExcludes>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>shipped-model</id>
+                        <goals>
+                            <goal>test</goal>
+                        </goals>
+                        <configuration>
+                            <groups>shipped-model</groups>
+                            <classpathDependencyExcludes>
+                                <classpathDependencyExclude>de.hauschel.arknet:arknet-persistence-test-support</classpathDependencyExclude>
+                            </classpathDependencyExcludes>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
 </project>

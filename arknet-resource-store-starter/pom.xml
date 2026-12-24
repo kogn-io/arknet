@@ -80,12 +80,11 @@
             <artifactId>spring-boot-starter-test</artifactId>
             <scope>test</scope>
         </dependency>
-        <!-- Nur im Test: ein Ressourcentyp (skos:Concept), an dem submit und resource_get ohne
-             Modellanalyse auf dem Classpath geprueft werden. -->
+        <!-- Nur im Test: das Beispielvokabular, an dem submit und resource_get ohne die Ontologie
+             eines Bounded Context und ohne Modellanalyse auf dem Classpath geprueft werden. -->
         <dependency>
             <groupId>de.hauschel.arknet</groupId>
-            <artifactId>arknet-domain-modelling-ontology</artifactId>
-            <version>${project.version}</version>
+            <artifactId>arknet-persistence-test-support</artifactId>
             <scope>test</scope>
         </dependency>
     </dependencies>

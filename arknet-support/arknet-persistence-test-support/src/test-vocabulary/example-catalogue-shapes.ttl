@@ -1,0 +1,18 @@
+##############################################################################
+#  Example vocabulary for tests: a shapes file outside generic resource access
+#
+#  Its index marks it "outside-generic-access". Were it read nonetheless, its
+#  resource type would join the ones generic access offers.
+##############################################################################
+
+@prefix arkres: <https://w3id.org/arknet/resource#> .
+@prefix cat:    <https://example.org/catalogue#> .
+@prefix cats:   <https://example.org/catalogue/shapes#> .
+@prefix sh:     <http://www.w3.org/ns/shacl#> .
+
+cat:Entry a arkres:ResourceType ; arkres:codePrefix "ENTRY-" .
+
+cats:EntryShape
+    a sh:NodeShape ;
+    sh:targetClass cat:Entry ;
+    sh:property [ sh:path cat:note ; sh:minCount 1 ] .

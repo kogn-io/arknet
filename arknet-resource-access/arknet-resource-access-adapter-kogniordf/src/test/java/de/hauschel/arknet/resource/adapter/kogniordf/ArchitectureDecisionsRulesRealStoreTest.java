@@ -16,6 +16,7 @@ import java.util.stream.Stream;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -48,6 +49,7 @@ import de.hauschel.arknet.resource.domain.SubmitRejectedException;
  * appended to an accepted decision) must keep passing: the transition rules hold only at the
  * transition. The day comes from a fixed clock.
  */
+@Tag(ShippedModelFixtures.TAG)
 class ArchitectureDecisionsRulesRealStoreTest {
 
     private static final ProjectId PROJECT = new ProjectId("test-project");
@@ -55,7 +57,8 @@ class ArchitectureDecisionsRulesRealStoreTest {
     private static final String STATUS = ARKARCH + "status";
     private static final String DECISION_DATE = ARKARCH + "decisionDate";
     private static final String TODAY = "2026-11-24";
-    private static final String PREFIXES = SubmitRealStoreTest.PREFIXES + "@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .\n";
+    private static final String PREFIXES = ShippedModelFixtures.PREFIXES
+            + "@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .\n";
     private static final String CONSEQUENCE_OK = "[ arknet:position 1 ; arkarch:statement \"Links are first-class.\"@en ;"
             + " arkarch:consequenceType arkarch:Positive ]";
     private static final String OPTION_OK = "[ arknet:position 1 ; arknet:name \"RDF\"@en ;"

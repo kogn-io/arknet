@@ -15,6 +15,7 @@ import java.util.stream.Stream;
 
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.TestInstance;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -42,12 +43,13 @@ import de.hauschel.arknet.resource.domain.SubmitRejectedException;
  *
  * <p>One store serves every case: a rejected document changes nothing, which each case checks.</p>
  */
+@Tag(ShippedModelFixtures.TAG)
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class EdgeAndRequiredFieldRulesRealStoreTest {
 
     private static final ProjectId PROJECT = new ProjectId("test-project");
 
-    private static final String PREFIXES = SubmitRealStoreTest.PREFIXES;
+    private static final String PREFIXES = ShippedModelFixtures.PREFIXES;
 
     private static final String REQ = "https://w3id.org/arknet/requirements#";
     private static final String DDD = "https://w3id.org/arknet/ddd#";
@@ -96,13 +98,13 @@ class EdgeAndRequiredFieldRulesRealStoreTest {
                 + "[] a arkres:Create ; arkres:object _:down .\n_:down " + CONTEXT + " .\n"
                 + "[] a arkres:Create ; arkres:object _:third .\n_:third " + CONTEXT + " .\n"
                 + "[] a arkres:Create ; arkres:object _:adr .\n_:adr " + DECISION + " .\n");
-        stored = Map.of("<TERM>", "<" + SubmitRealStoreTest.iriOf(fixtures, "TERM-1") + ">",
-                "<FR>", "<" + SubmitRealStoreTest.iriOf(fixtures, "FR-1") + ">",
-                "<ROLE>", "<" + SubmitRealStoreTest.iriOf(fixtures, "ROLE-1") + ">",
-                "<BC1>", "<" + SubmitRealStoreTest.iriOf(fixtures, "BC-1") + ">",
-                "<BC2>", "<" + SubmitRealStoreTest.iriOf(fixtures, "BC-2") + ">",
-                "<BC3>", "<" + SubmitRealStoreTest.iriOf(fixtures, "BC-3") + ">",
-                "<ADR>", "<" + SubmitRealStoreTest.iriOf(fixtures, "ADR-1") + ">");
+        stored = Map.of("<TERM>", "<" + ShippedModelFixtures.iriOf(fixtures, "TERM-1") + ">",
+                "<FR>", "<" + ShippedModelFixtures.iriOf(fixtures, "FR-1") + ">",
+                "<ROLE>", "<" + ShippedModelFixtures.iriOf(fixtures, "ROLE-1") + ">",
+                "<BC1>", "<" + ShippedModelFixtures.iriOf(fixtures, "BC-1") + ">",
+                "<BC2>", "<" + ShippedModelFixtures.iriOf(fixtures, "BC-2") + ">",
+                "<BC3>", "<" + ShippedModelFixtures.iriOf(fixtures, "BC-3") + ">",
+                "<ADR>", "<" + ShippedModelFixtures.iriOf(fixtures, "ADR-1") + ">");
     }
 
     @AfterAll

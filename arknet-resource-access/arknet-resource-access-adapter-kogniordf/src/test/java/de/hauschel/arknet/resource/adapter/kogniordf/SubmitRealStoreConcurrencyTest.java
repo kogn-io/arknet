@@ -90,49 +90,49 @@ class SubmitRealStoreConcurrencyTest {
     void aNeighbourDeletedAfterTheEngineReadItIsNotReferencedByTheCommit() throws Exception {
         // given
         SubmitService plain = service(repository);
-        String term = SubmitRealStoreTest.iriOf(plain.submit(SubmitRealStoreTest.PROJECT, SubmitRealStoreTest.PREFIXES
-                + "[] a arkres:Create ; arkres:object _:t .\n_:t a skos:Concept ; skos:prefLabel \"A\"@en ;"
-                + " skos:definition \"Defined.\"@en .\n"), "TERM-1");
-        CountDownLatch termRead = new CountDownLatch(1);
-        CountDownLatch termDeleted = new CountDownLatch(1);
+        String topic = SubmitRealStoreTest.iriOf(plain.submit(SubmitRealStoreTest.PROJECT, SubmitRealStoreTest.PREFIXES
+                + "[] a arkres:Create ; arkres:object _:t .\n_:t a top:Topic ; top:word \"A\"@en ;"
+                + " top:meaning \"Defined.\"@en .\n"), "TOPIC-1");
+        CountDownLatch topicRead = new CountDownLatch(1);
+        CountDownLatch topicDeleted = new CountDownLatch(1);
         AtomicBoolean firstRead = new AtomicBoolean(true);
         AtomicInteger attempts = new AtomicInteger();
         ResourceRepository pausing = (projectId, authorship, writes) -> {
             attempts.incrementAndGet();
             repository.writeAll(projectId, authorship, batch -> writes.accept(
-                    new PausingBatch(batch, PausingBatch.Read.SLICE, term, firstRead, termRead, termDeleted)));
+                    new PausingBatch(batch, PausingBatch.Read.SLICE, topic, firstRead, topicRead, topicDeleted)));
         };
 
         // when
         Future<SubmitResult> racer = executor.submit(() -> service(pausing).submit(SubmitRealStoreTest.PROJECT,
-                SubmitRealStoreTest.PREFIXES + "[] a arkres:Create ; arkres:object _:fr .\n"
-                        + "_:fr a arkreq:FunctionalRequirement ; dcterms:title \"Write\"@en ;"
-                        + " dcterms:description \"Writes it.\"@en ; arkreq:usesTerm <" + term + "> ;"
-                        + " arkreq:acceptanceCriterion [ arknet:position 1 ; arkreq:criterionText \"Works.\"@en ] .\n"));
-        assertTrue(termRead.await(WAIT_SECONDS, TimeUnit.SECONDS), "the engine never read the term");
+                SubmitRealStoreTest.PREFIXES + "[] a arkres:Create ; arkres:object _:book .\n"
+                        + "_:book a lib:Book ; lib:title \"Moby-Dick\"@en ;"
+                        + " lib:summary \"A captain hunts a whale.\"@en ; lib:about <" + topic + "> ;"
+                        + " lib:chapter [ lib:position 1 ; lib:heading \"Opens.\"@en ] .\n"));
+        assertTrue(topicRead.await(WAIT_SECONDS, TimeUnit.SECONDS), "the engine never read the topic");
         Future<SubmitResult> deleter = executor.submit(() -> plain.submit(SubmitRealStoreTest.PROJECT,
-                SubmitRealStoreTest.PREFIXES + "[] a arkres:Delete ; arkres:object <" + term + "> .\n"));
+                SubmitRealStoreTest.PREFIXES + "[] a arkres:Delete ; arkres:object <" + topic + "> .\n"));
         deleter.get(WAIT_SECONDS, TimeUnit.SECONDS);
-        termDeleted.countDown();
+        topicDeleted.countDown();
 
         // then
         ExecutionException failure = assertThrows(ExecutionException.class,
                 () -> racer.get(WAIT_SECONDS, TimeUnit.SECONDS));
         assertInstanceOf(SubmitRejectedException.class, failure.getCause());
-        assertTrue(failure.getCause().getMessage().contains("https://w3id.org/arknet/requirements#usesTerm"),
+        assertTrue(failure.getCause().getMessage().contains("https://example.org/library#about"),
                 failure.getCause().getMessage());
         assertEquals(2, attempts.get(), "the lost commit runs the document once more");
-        assertTrue(reader.findByIdentifier(SubmitRealStoreTest.PROJECT, "FR-1").isEmpty());
-        assertTrue(StoreReads.outgoing(reader, SubmitRealStoreTest.PROJECT, term).isEmpty());
+        assertTrue(reader.findByIdentifier(SubmitRealStoreTest.PROJECT, "BOOK-1").isEmpty());
+        assertTrue(StoreReads.outgoing(reader, SubmitRealStoreTest.PROJECT, topic).isEmpty());
     }
 
     @Test
     void anEdgeCommittedAfterTheDeleteReadTheEdgesKeepsTheResource() throws Exception {
         // given
         SubmitService plain = service(repository);
-        String term = SubmitRealStoreTest.iriOf(plain.submit(SubmitRealStoreTest.PROJECT, SubmitRealStoreTest.PREFIXES
-                + "[] a arkres:Create ; arkres:object _:t .\n_:t a skos:Concept ; skos:prefLabel \"A\"@en ;"
-                + " skos:definition \"Defined.\"@en .\n"), "TERM-1");
+        String topic = SubmitRealStoreTest.iriOf(plain.submit(SubmitRealStoreTest.PROJECT, SubmitRealStoreTest.PREFIXES
+                + "[] a arkres:Create ; arkres:object _:t .\n_:t a top:Topic ; top:word \"A\"@en ;"
+                + " top:meaning \"Defined.\"@en .\n"), "TOPIC-1");
         CountDownLatch edgesRead = new CountDownLatch(1);
         CountDownLatch edgeCommitted = new CountDownLatch(1);
         AtomicBoolean firstRead = new AtomicBoolean(true);
@@ -140,18 +140,18 @@ class SubmitRealStoreConcurrencyTest {
         ResourceRepository pausing = (projectId, authorship, writes) -> {
             attempts.incrementAndGet();
             repository.writeAll(projectId, authorship, batch -> writes.accept(
-                    new PausingBatch(batch, PausingBatch.Read.EDGES, term, firstRead, edgesRead, edgeCommitted)));
+                    new PausingBatch(batch, PausingBatch.Read.EDGES, topic, firstRead, edgesRead, edgeCommitted)));
         };
 
         // when
         Future<SubmitResult> deleter = executor.submit(() -> service(pausing).submit(SubmitRealStoreTest.PROJECT,
-                SubmitRealStoreTest.PREFIXES + "[] a arkres:Delete ; arkres:object <" + term + "> .\n"));
-        assertTrue(edgesRead.await(WAIT_SECONDS, TimeUnit.SECONDS), "the engine never read the edges to the term");
+                SubmitRealStoreTest.PREFIXES + "[] a arkres:Delete ; arkres:object <" + topic + "> .\n"));
+        assertTrue(edgesRead.await(WAIT_SECONDS, TimeUnit.SECONDS), "the engine never read the edges to the topic");
         Future<SubmitResult> writer = executor.submit(() -> plain.submit(SubmitRealStoreTest.PROJECT,
-                SubmitRealStoreTest.PREFIXES + "[] a arkres:Create ; arkres:object _:fr .\n"
-                        + "_:fr a arkreq:FunctionalRequirement ; dcterms:title \"Write\"@en ;"
-                        + " dcterms:description \"Writes it.\"@en ; arkreq:usesTerm <" + term + "> ;"
-                        + " arkreq:acceptanceCriterion [ arknet:position 1 ; arkreq:criterionText \"Works.\"@en ] .\n"));
+                SubmitRealStoreTest.PREFIXES + "[] a arkres:Create ; arkres:object _:book .\n"
+                        + "_:book a lib:Book ; lib:title \"Moby-Dick\"@en ;"
+                        + " lib:summary \"A captain hunts a whale.\"@en ; lib:about <" + topic + "> ;"
+                        + " lib:chapter [ lib:position 1 ; lib:heading \"Opens.\"@en ] .\n"));
         writer.get(WAIT_SECONDS, TimeUnit.SECONDS);
         edgeCommitted.countDown();
 
@@ -159,11 +159,11 @@ class SubmitRealStoreConcurrencyTest {
         ExecutionException failure = assertThrows(ExecutionException.class,
                 () -> deleter.get(WAIT_SECONDS, TimeUnit.SECONDS));
         assertInstanceOf(SubmitRejectedException.class, failure.getCause());
-        assertTrue(failure.getCause().getMessage().contains("https://w3id.org/arknet/requirements#usesTerm"),
+        assertTrue(failure.getCause().getMessage().contains("https://example.org/library#about"),
                 failure.getCause().getMessage());
         assertEquals(2, attempts.get(), "the lost commit runs the document once more");
-        assertFalse(reader.findByIdentifier(SubmitRealStoreTest.PROJECT, "TERM-1").isEmpty());
-        assertFalse(reader.findByIdentifier(SubmitRealStoreTest.PROJECT, "FR-1").isEmpty());
+        assertFalse(reader.findByIdentifier(SubmitRealStoreTest.PROJECT, "TOPIC-1").isEmpty());
+        assertFalse(reader.findByIdentifier(SubmitRealStoreTest.PROJECT, "BOOK-1").isEmpty());
     }
 
     @Test

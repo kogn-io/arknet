@@ -48,12 +48,12 @@ class KognioRdfResourceRepositoryFactoryTest {
     }
 
     /**
-     * The files their modules mark as outside generic access: the project registry lives in the system
-     * dataset, which generic access never writes, and no gate reasons over the provenance vocabulary.
+     * The files their modules mark as outside generic access: no gate reasons over the provenance
+     * vocabulary, and the example vocabulary carries a shapes file marked for this test.
      */
     @Test
     void theMarkedFilesAreLeftOutOfGenericAccess() {
-        assertEquals(Set.of("/arknet-project.ttl", "/arknet-provenance.ttl", "/project-shapes.ttl"), leftOut());
+        assertEquals(Set.of("/arknet-provenance.ttl", "/example-catalogue-shapes.ttl"), leftOut());
     }
 
     @Test

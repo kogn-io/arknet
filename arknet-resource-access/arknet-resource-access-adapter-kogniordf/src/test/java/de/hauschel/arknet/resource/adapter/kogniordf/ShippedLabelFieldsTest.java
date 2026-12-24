@@ -10,6 +10,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import de.hauschel.arknet.resource.domain.ResourceSchema;
@@ -20,6 +21,7 @@ import io.kogn.rdf.terms.SimpleRdf;
  * The shapes the four model contexts ship carry the label field rule datum: every resource type
  * with a text field names exactly one label path, the one without a text field names none.
  */
+@Tag(ShippedModelFixtures.TAG)
 class ShippedLabelFieldsTest {
 
     private static final String TITLE = "http://purl.org/dc/terms/title";
