@@ -40,9 +40,8 @@ import de.hauschel.arknet.kernel.LocalizedLiteral;
  *
  * <p><strong>Technology-neutral.</strong> Depends only on the {@code io.kogn.rdf.shacl} port
  * and {@code io.kogn.rdf.terms}, never on RDF4J: the concrete {@link ShaclValidation} and the
- * loaded shapes/axioms graphs are handed in by each adapter's repository factory, which stays
- * the only RDF4J-aware collaborator. That is why this module carries no RDF4J dependency even
- * though every one of its callers does.</p>
+ * loaded shapes/axioms graphs are handed in by each adapter's repository factory, which gets the
+ * validation from the storage backend the application includes.</p>
  *
  * <p><strong>One shape, several languages.</strong> A shape may carry {@code sh:message} once
  * per language, and since {@code io.kogn.rdf} 0.2.0 every one of them reaches the caller with

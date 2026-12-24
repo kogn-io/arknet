@@ -9,7 +9,6 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.UncheckedIOException;
 import java.net.URL;
-import java.nio.file.Path;
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import java.util.HashSet;
@@ -22,17 +21,10 @@ import java.util.TreeMap;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 
-import org.eclipse.rdf4j.model.Namespace;
-import org.eclipse.rdf4j.rio.RDFFormat;
-import org.eclipse.rdf4j.rio.Rio;
-
 import io.kogn.rdf.dataset.GraphImport;
 import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
-import io.kogn.rdf.dataset.hosting.DatasetStoreConfig;
 import io.kogn.rdf.dataset.hosting.DatasetStoreLockedException;
-import io.kogn.rdf.rdf4j.dataset.GraphImportRdf4j;
-import io.kogn.rdf.rdf4j.dataset.hosting.DatasetLifecycleRdf4j;
-import io.kogn.rdf.rdf4j.shacl.ShaclValidationRdf4j;
+import io.kogn.rdf.shacl.ShaclValidation;
 import io.kogn.rdf.shacl.ValidationOptions;
 import io.kogn.rdf.terms.Graph;
 import io.kogn.rdf.terms.ReadableGraph;
@@ -44,6 +36,7 @@ import de.hauschel.arknet.persistence.HandleResolver;
 import de.hauschel.arknet.persistence.Prefixes;
 import de.hauschel.arknet.persistence.ShaclWriteGate;
 import de.hauschel.arknet.persistence.StoreReader;
+import de.hauschel.arknet.persistence.TurtlePrefixes;
 import de.hauschel.arknet.persistence.VersionedWriteFunnel;
 import de.hauschel.arknet.resource.application.DescribeService;
 import de.hauschel.arknet.resource.application.ReadService;
@@ -58,8 +51,9 @@ import de.hauschel.arknet.resource.domain.PrefixBindings;
 import de.hauschel.arknet.resource.domain.ResourceSchema;
 
 /**
- * Assembles generic resource access against the kognio-rdf store - the only class of the component
- * that names RDF4J.
+ * Assembles generic resource access against the kognio-rdf store, over the ports of a storage backend
+ * the caller hands in: how shapes are validated and Turtle is read is the backend's business, and so
+ * is opening the store - the methods here take the opened {@link DatasetLifecycle} (ADR-74).
  *
  * <p><strong>One gate over every resource type.</strong> The shapes of all model files are
  * validated as one graph, with the model ontologies merged into the data and subclass reasoning on,
@@ -103,23 +97,20 @@ public final class KognioRdfResourceRepositoryFactory {
     public static final Predicate<RuntimeException> DEFAULT_LOCK_CONFLICT =
             DatasetStoreLockedException.class::isInstance;
 
-    private KognioRdfResourceRepositoryFactory() {
-    }
+    private final ShaclValidation validation;
+    private final GraphImport turtle;
+    private final TurtlePrefixes turtlePrefixes;
 
     /**
-     * Creates the shared persistent, RDF4J-backed kognio-rdf dataset lifecycle stored under
-     * {@code storageDir}, returning only the technology-neutral {@link DatasetLifecycle}.
-     *
-     * <p>The composition root calls it once and hands that one instance to every consumer of the
-     * store, so no second {@link DatasetLifecycleRdf4j} competes for the lock on the same
-     * directory.</p>
-     *
-     * @param storageDir the directory the embedded RDF store persists into
-     * @return the shared, technology-neutral dataset lifecycle
+     * @param validation     validates a write against the shapes
+     * @param turtle         reads the shapes and ontologies off the classpath
+     * @param turtlePrefixes reads the prefixes those files declare
      */
-    public static DatasetLifecycle persistentLifecycle(final Path storageDir) {
-        Objects.requireNonNull(storageDir, "storageDir");
-        return new DatasetLifecycleRdf4j(DatasetStoreConfig.persistentDefault(), storageDir);
+    public KognioRdfResourceRepositoryFactory(final ShaclValidation validation, final GraphImport turtle,
+            final TurtlePrefixes turtlePrefixes) {
+        this.validation = Objects.requireNonNull(validation, "validation");
+        this.turtle = Objects.requireNonNull(turtle, "turtle");
+        this.turtlePrefixes = Objects.requireNonNull(turtlePrefixes, "turtlePrefixes");
     }
 
     /**
@@ -129,7 +120,7 @@ public final class KognioRdfResourceRepositoryFactory {
      * @param displayLocale the language a rejected write is reported in
      * @return the repository
      */
-    public static ResourceRepository over(final DatasetLifecycle lifecycle, final DisplayLocale displayLocale) {
+    public ResourceRepository over(final DatasetLifecycle lifecycle, final DisplayLocale displayLocale) {
         Objects.requireNonNull(lifecycle, "lifecycle");
         Objects.requireNonNull(displayLocale, "displayLocale");
         return over(lifecycle, displayLocale, shapes(), union(ontologyResources()));
@@ -145,13 +136,13 @@ public final class KognioRdfResourceRepositoryFactory {
      * @param ontology      the model ontologies the gate reasons over
      * @return the repository
      */
-    static ResourceRepository over(final DatasetLifecycle lifecycle, final DisplayLocale displayLocale,
+    ResourceRepository over(final DatasetLifecycle lifecycle, final DisplayLocale displayLocale,
             final ReadableGraph shapes, final ReadableGraph ontology) {
-        ShaclWriteGate gate = new ShaclWriteGate(new ShaclValidationRdf4j(), shapes, ontology,
+        ShaclWriteGate gate = new ShaclWriteGate(validation, shapes, ontology,
                 new ValidationOptions(true), displayLocale);
         return new KognioRdfResourceRepository(new VersionedWriteFunnel(lifecycle, gate, ContentGraph.GRAPH_IRI,
                 VersionedWriteFunnel.DEFAULT_WRITE_CONFLICT),
-                new TransitionConditions(new ShaclValidationRdf4j(), shapes, ontology, displayLocale));
+                new TransitionConditions(validation, shapes, ontology, displayLocale));
     }
 
     /**
@@ -160,12 +151,20 @@ public final class KognioRdfResourceRepositoryFactory {
      * gate, for a caller that checks stored data against them rather than writing a submitted
      * document.
      *
+     * <p>Static, because it needs no prefixes: a caller that only checks hands in the two ports a
+     * check takes.</p>
+     *
+     * @param validation    validates the data against the shapes
+     * @param turtle        reads the shapes and ontologies off the classpath
      * @param displayLocale the language a violation is reported in
      * @return the gate
      */
-    public static ShaclWriteGate gate(final DisplayLocale displayLocale) {
+    public static ShaclWriteGate gate(final ShaclValidation validation, final GraphImport turtle,
+            final DisplayLocale displayLocale) {
+        Objects.requireNonNull(validation, "validation");
+        Objects.requireNonNull(turtle, "turtle");
         Objects.requireNonNull(displayLocale, "displayLocale");
-        return new ShaclWriteGate(new ShaclValidationRdf4j(), shapes(), union(ontologyResources()),
+        return new ShaclWriteGate(validation, union(turtle, shapeResources()), union(turtle, ontologyResources()),
                 new ValidationOptions(true), displayLocale);
     }
 
@@ -197,7 +196,7 @@ public final class KognioRdfResourceRepositoryFactory {
      * @return the read service, which is {@link ReadResources}, {@link ResourceHistory},
      *         {@link ListResources} and {@link FindText} at once
      */
-    public static ReadService reading(final DatasetLifecycle lifecycle, final DisplayLocale displayLocale) {
+    public ReadService reading(final DatasetLifecycle lifecycle, final DisplayLocale displayLocale) {
         Objects.requireNonNull(lifecycle, "lifecycle");
         Objects.requireNonNull(displayLocale, "displayLocale");
         ReadableGraph shapes = shapes();
@@ -214,17 +213,8 @@ public final class KognioRdfResourceRepositoryFactory {
      *
      * @return the schema
      */
-    public static ResourceSchema schema() {
+    public ResourceSchema schema() {
         return ResourceSchema.of(shapes(), union(ontologyResources()));
-    }
-
-    /**
-     * The Turtle reader the engine parses a submitted document with.
-     *
-     * @return the reader
-     */
-    public static GraphImport parser() {
-        return new GraphImportRdf4j();
     }
 
     /**
@@ -232,7 +222,7 @@ public final class KognioRdfResourceRepositoryFactory {
      *
      * @return the shapes
      */
-    static ReadableGraph shapes() {
+    ReadableGraph shapes() {
         return union(shapeResources());
     }
 
@@ -335,7 +325,7 @@ public final class KognioRdfResourceRepositoryFactory {
      * @param displayLocale the display language when a call names none
      * @return the describing in-port
      */
-    public static DescribeResourceType describer(final DisplayLocale displayLocale) {
+    public DescribeResourceType describer(final DisplayLocale displayLocale) {
         Objects.requireNonNull(displayLocale, "displayLocale");
         ReadableGraph shapes = shapes();
         return new DescribeService(shapes, union(describedOntologies()),
@@ -353,15 +343,15 @@ public final class KognioRdfResourceRepositoryFactory {
      *
      * @return the bindings
      */
-    public static PrefixBindings prefixes() {
+    public PrefixBindings prefixes() {
         Map<String, String> byPrefix = new LinkedHashMap<>();
         Set<String> namespaces = new HashSet<>();
         Stream.concat(describedOntologies().stream(), shapeResources().stream())
-                .flatMap(resource -> namespaces(resource).stream())
-                .filter(binding -> !binding.getPrefix().isEmpty())
-                .filter(binding -> !byPrefix.containsKey(binding.getPrefix()))
-                .filter(binding -> namespaces.add(binding.getName()))
-                .forEach(binding -> byPrefix.put(binding.getPrefix(), binding.getName()));
+                .flatMap(resource -> prefixesOf(resource).entrySet().stream())
+                .filter(binding -> !binding.getKey().isEmpty())
+                .filter(binding -> !byPrefix.containsKey(binding.getKey()))
+                .filter(binding -> namespaces.add(binding.getValue()))
+                .forEach(binding -> byPrefix.put(binding.getKey(), binding.getValue()));
         return new PrefixBindings(byPrefix);
     }
 
@@ -369,27 +359,31 @@ public final class KognioRdfResourceRepositoryFactory {
         return Stream.concat(ontologyResources().stream(), Stream.of(RESOURCE_ONTOLOGY)).toList();
     }
 
-    private static Set<Namespace> namespaces(final String classpathResource) {
+    private Map<String, String> prefixesOf(final String classpathResource) {
         URL resource = KognioRdfResourceRepositoryFactory.class.getResource(classpathResource);
         Objects.requireNonNull(resource, "missing classpath resource " + classpathResource);
         try (InputStream in = resource.openStream()) {
-            return Rio.parse(in, "", RDFFormat.TURTLE).getNamespaces();
+            return turtlePrefixes.read(in);
         } catch (IOException e) {
             throw new IllegalStateException("failed to load " + classpathResource, e);
         }
     }
 
-    private static Graph union(final List<String> resources) {
+    private Graph union(final List<String> resources) {
+        return union(turtle, resources);
+    }
+
+    private static Graph union(final GraphImport turtle, final List<String> resources) {
         Graph union = new SimpleRdf().createGraph();
-        resources.forEach(resource -> load(resource).stream().forEach(union::add));
+        resources.forEach(resource -> load(turtle, resource).stream().forEach(union::add));
         return union;
     }
 
-    private static Graph load(final String classpathResource) {
+    private static Graph load(final GraphImport turtle, final String classpathResource) {
         URL resource = KognioRdfResourceRepositoryFactory.class.getResource(classpathResource);
         Objects.requireNonNull(resource, "missing classpath resource " + classpathResource);
         try (InputStream in = resource.openStream()) {
-            return new GraphImportRdf4j().readTurtle(in);
+            return turtle.readTurtle(in);
         } catch (IOException e) {
             throw new IllegalStateException("failed to load " + classpathResource, e);
         }

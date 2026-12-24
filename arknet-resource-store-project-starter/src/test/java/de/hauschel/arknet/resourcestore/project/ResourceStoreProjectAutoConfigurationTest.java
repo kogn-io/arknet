@@ -37,16 +37,20 @@ import de.hauschel.arknet.persistence.Prefixes.Prefix;
 import de.hauschel.arknet.prj.application.ProjectService;
 import de.hauschel.arknet.prj.domain.Anchor;
 import de.hauschel.arknet.prj.domain.AnchorType;
-import de.hauschel.arknet.resource.adapter.kogniordf.KognioRdfResourceRepositoryFactory;
 import de.hauschel.arknet.resource.adapter.mcp.ResourceAccessMcpTools;
 import de.hauschel.arknet.resource.adapter.mcp.ResourceReadMcpTools;
 import de.hauschel.arknet.resourcestore.ResourceStoreAutoConfiguration;
+import de.hauschel.arknet.resourcestore.project.SubstituteBackend.Port;
+import de.hauschel.arknet.resourcestore.project.SubstituteBackend.Used;
+import de.hauschel.arknet.storebackend.rdf4j.Rdf4jStorageBackend;
+import de.hauschel.arknet.storebackend.rdf4j.Rdf4jStorageBackendAutoConfiguration;
 
 /**
  * The second resource store starter on top of the base: the two boot a working store with its MCP
  * tools while no module of model analysis is on the classpath, they step back where an application
- * declares its own bean for one of their defaults, and they refuse to start without the directories
- * they have no default for.
+ * declares its own bean for one of their defaults, they run on whatever implements the ports of a
+ * storage backend, and they refuse to start without one and without the directories they have no
+ * default for.
  *
  * <p>Uses {@link ApplicationContextRunner} rather than a Spring Boot test, so no context is cached
  * and the Spring AI MCP server with its HTTP transport stays out; the tool names are taken from the
@@ -83,9 +87,14 @@ class ResourceStoreProjectAutoConfigurationTest {
     @TempDir
     Path workspace;
 
-    private final ApplicationContextRunner contextRunner = new ApplicationContextRunner()
+    /** Both starters as they are shipped: they bring no storage backend. */
+    private final ApplicationContextRunner withoutBackend = new ApplicationContextRunner()
             .withConfiguration(AutoConfigurations.of(ResourceStoreAutoConfiguration.class,
                     ResourceStoreProjectAutoConfiguration.class));
+
+    /** Both starters in an application that includes the RDF4J backend. */
+    private final ApplicationContextRunner contextRunner = withoutBackend
+            .withConfiguration(AutoConfigurations.of(Rdf4jStorageBackendAutoConfiguration.class));
 
     @Test
     void noModuleOfModelAnalysisIsOnTheClasspath() {
@@ -147,7 +156,7 @@ class ResourceStoreProjectAutoConfigurationTest {
         contextRunner
                 .withPropertyValues("arknet.export.dir=" + exportDir)
                 .withBean(DatasetLifecycle.class,
-                        () -> KognioRdfResourceRepositoryFactory.persistentLifecycle(storageDir),
+                        () -> new Rdf4jStorageBackend().open(storageDir),
                         definition -> definition.setDestroyMethodName("shutDownAll"))
                 .run(context -> {
                     // given
@@ -166,6 +175,39 @@ class ResourceStoreProjectAutoConfigurationTest {
                             .containsExactlyInAnyOrder(new DatasetId(ProjectId.RESERVED_SYSTEM_DATASET),
                                     new DatasetId(project.value()));
                 });
+    }
+
+    /** Registering a project and writing into it go through every port, and through no other backend. */
+    @Test
+    void theWiringRunsOnASubstituteForEachPort() {
+        withoutBackend
+                .withPropertyValues("arknet.rdf.storage=" + storageDir, "arknet.export.dir=" + exportDir)
+                .withUserConfiguration(SubstituteBackend.class)
+                .run(context -> {
+                    // given
+                    assertThat(context).hasNotFailed();
+                    Used used = context.getBean(Used.class);
+                    String anchor = Files.createDirectories(workspace.resolve("checkout")).toString();
+
+                    // when the registry writes, the write is validated by the substitute
+                    assertThat(used.ports()).doesNotContain(Port.SHACL_VALIDATION);
+                    context.getBean(ProjectService.class).register("substitute", new Anchor(anchor, AnchorType.PATH),
+                            null, null, "en", null);
+                    assertThat(used.ports()).contains(Port.SHACL_VALIDATION);
+
+                    // then
+                    assertThat(code(context.getBean(ResourceAccessMcpTools.class).submit(null, TOPIC, anchor, null),
+                            "TOPIC")).isNotBlank();
+                    assertThat(used.ports()).containsExactlyInAnyOrder(Port.values());
+                });
+    }
+
+    @Test
+    void refusesToStartWithoutAStorageBackend() {
+        withoutBackend
+                .withPropertyValues("arknet.rdf.storage=" + storageDir, "arknet.export.dir=" + exportDir)
+                .run(context -> assertThat(context).getFailure()
+                        .hasMessageContaining("No complete storage backend"));
     }
 
     @Test

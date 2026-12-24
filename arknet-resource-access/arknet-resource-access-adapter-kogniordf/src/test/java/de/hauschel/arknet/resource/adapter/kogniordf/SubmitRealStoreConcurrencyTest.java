@@ -3,6 +3,8 @@
 
 package de.hauschel.arknet.resource.adapter.kogniordf;
 
+import static de.hauschel.arknet.resource.adapter.kogniordf.OnRdf4j.RESOURCES;
+import static de.hauschel.arknet.resource.adapter.kogniordf.OnRdf4j.TURTLE;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -75,7 +77,7 @@ class SubmitRealStoreConcurrencyTest {
     @BeforeEach
     void setUp() {
         lifecycle = new DatasetLifecycleRdf4j(DatasetStoreConfig.persistentDefault(), storageRoot);
-        repository = KognioRdfResourceRepositoryFactory.over(lifecycle, DisplayLocale.DEFAULT);
+        repository = RESOURCES.over(lifecycle, DisplayLocale.DEFAULT);
         reader = new StoreReader(lifecycle);
         executor = Executors.newFixedThreadPool(2);
     }
@@ -262,9 +264,9 @@ class SubmitRealStoreConcurrencyTest {
     }
 
     private SubmitService service(final ResourceRepository store) {
-        return new SubmitService(KognioRdfResourceRepositoryFactory.schema(), store,
-                KognioRdfResourceRepositoryFactory.parser(), new UuidResourceIdFactory(),
-                KognioRdfResourceRepositoryFactory.prefixes(), KognioRdfResourceRepositoryFactory.handles(lifecycle),
+        return new SubmitService(RESOURCES.schema(), store,
+                TURTLE, new UuidResourceIdFactory(),
+                RESOURCES.prefixes(), KognioRdfResourceRepositoryFactory.handles(lifecycle),
                 Clock.systemDefaultZone());
     }
 }

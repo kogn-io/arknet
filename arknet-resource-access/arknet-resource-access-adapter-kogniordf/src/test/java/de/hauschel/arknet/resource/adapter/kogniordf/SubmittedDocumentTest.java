@@ -3,6 +3,8 @@
 
 package de.hauschel.arknet.resource.adapter.kogniordf;
 
+import static de.hauschel.arknet.resource.adapter.kogniordf.OnRdf4j.RESOURCES;
+import static de.hauschel.arknet.resource.adapter.kogniordf.OnRdf4j.TURTLE;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -28,7 +30,7 @@ import de.hauschel.arknet.resource.domain.SubmittedDocument;
  */
 class SubmittedDocumentTest {
 
-    private static final ResourceSchema SCHEMA = KognioRdfResourceRepositoryFactory.schema();
+    private static final ResourceSchema SCHEMA = RESOURCES.schema();
 
     @Test
     void theShapesDeclareEveryResourceType() {
@@ -98,8 +100,8 @@ class SubmittedDocumentTest {
     void anUnparseableDocumentIsRejected() {
         SubmitService service = new SubmitService(SCHEMA, (projectId, authorship, writes) -> {
             throw new AssertionError("an unparseable document reaches the store");
-        }, KognioRdfResourceRepositoryFactory.parser(), new UuidResourceIdFactory(),
-                KognioRdfResourceRepositoryFactory.prefixes(), (projectId, handle) -> {
+        }, TURTLE, new UuidResourceIdFactory(),
+                RESOURCES.prefixes(), (projectId, handle) -> {
                     throw new AssertionError("an unparseable document names no handle");
                 }, Clock.systemDefaultZone());
 
@@ -121,7 +123,6 @@ class SubmittedDocumentTest {
     }
 
     private static ReadableGraph parse(final String document) {
-        return KognioRdfResourceRepositoryFactory.parser()
-                .readTurtle(new ByteArrayInputStream(document.getBytes(StandardCharsets.UTF_8)));
+        return TURTLE.readTurtle(new ByteArrayInputStream(document.getBytes(StandardCharsets.UTF_8)));
     }
 }

@@ -3,6 +3,7 @@
 
 package de.hauschel.arknet.prj.adapter.kogniordf;
 
+import static de.hauschel.arknet.prj.adapter.kogniordf.OnRdf4j.PROJECTS;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -90,7 +91,7 @@ class KognioRdfProjectDatasetsExportTest {
      */
     private void seedRequirement(String iri, String code, String title) {
         VersionedWriteFunnel funnel = new VersionedWriteFunnel(lifecycle,
-                KognioRdfProjectRepositoryFactory.buildGate(DisplayLocale.DEFAULT), ContentGraph.GRAPH_IRI,
+                PROJECTS.buildGate(DisplayLocale.DEFAULT), ContentGraph.GRAPH_IRI,
                 VersionedWriteFunnel.DEFAULT_WRITE_CONFLICT);
         RDF rdf = new SimpleRdf();
         funnel.writeAll(new DatasetId(PROJECT.value()), EntryDetails.NONE, conflict -> null,

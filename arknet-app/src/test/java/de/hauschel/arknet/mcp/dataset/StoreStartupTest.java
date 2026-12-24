@@ -3,6 +3,9 @@
 
 package de.hauschel.arknet.mcp.dataset;
 
+import static de.hauschel.arknet.mcp.OnRdf4j.STORAGE;
+import static de.hauschel.arknet.mcp.OnRdf4j.TURTLE;
+import static de.hauschel.arknet.mcp.OnRdf4j.VALIDATION;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -33,12 +36,11 @@ import de.hauschel.arknet.persistence.SchemaMigration;
 import de.hauschel.arknet.persistence.SchemaMigrationSteps;
 import de.hauschel.arknet.persistence.SchemaStateException;
 import de.hauschel.arknet.persistence.SchemaStateRefusingDatasetLifecycle;
-import de.hauschel.arknet.persistence.StorageFolderBackup;
 import de.hauschel.arknet.prj.adapter.kogniordf.KognioRdfProjectRepositoryFactory;
 import de.hauschel.arknet.prj.domain.Anchor;
 import de.hauschel.arknet.prj.domain.AnchorType;
 import de.hauschel.arknet.prj.domain.Project;
-import de.hauschel.arknet.resource.adapter.kogniordf.KognioRdfResourceRepositoryFactory;
+import de.hauschel.arknet.storebackend.rdf4j.StorageFolderBackup;
 
 /**
  * How {@link StoreStartup} puts the layers together: the migration runs with the backup handed in,
@@ -81,12 +83,12 @@ class StoreStartupTest {
         seedDatasetWithDueSteps();
 
         // when
-        opened = StoreStartup.open(storageDir, DisplayLocale.DEFAULT, "test", CLOCK, steps);
+        opened = StoreStartup.open(STORAGE, VALIDATION, TURTLE, storageDir, DisplayLocale.DEFAULT, "test", CLOCK, steps);
 
         // then
         assertThat(appliedSteps(opened, DATASET)).containsAll(steps.ids());
         Path backup = onlyBackupOf(DATASET);
-        DatasetLifecycle copy = KognioRdfResourceRepositoryFactory.persistentLifecycle(backup);
+        DatasetLifecycle copy = STORAGE.open(backup);
         try {
             assertThat(appliedSteps(copy, DATASET)).isEqualTo(steps.retired()).doesNotContainAnyElementsOf(steps.ids());
         } finally {
@@ -97,7 +99,7 @@ class StoreStartupTest {
     @Test
     void theSchemaStateGuardIsTheOutermostLayer() {
         // given
-        DatasetLifecycle store = KognioRdfResourceRepositoryFactory.persistentLifecycle(storageDir);
+        DatasetLifecycle store = STORAGE.open(storageDir);
         try (DatasetHandle handle = store.acquire(FROM_A_LATER_VERSION)) {
             handle.transactor().inTransaction(tx -> {
                 SchemaMigration.stamp(tx, List.of(LATER_STEP), CLOCK.instant());
@@ -108,7 +110,7 @@ class StoreStartupTest {
         }
 
         // when
-        opened = StoreStartup.open(storageDir, DisplayLocale.DEFAULT, "test", CLOCK);
+        opened = StoreStartup.open(STORAGE, VALIDATION, TURTLE, storageDir, DisplayLocale.DEFAULT, "test", CLOCK);
 
         // then
         assertThat(opened).isInstanceOf(SchemaStateRefusingDatasetLifecycle.class);
@@ -125,7 +127,7 @@ class StoreStartupTest {
     @Test
     void aProjectHoldingOnlyItsSelfDescriptionIsStampedAndHandedOut() {
         // given
-        DatasetLifecycle store = KognioRdfResourceRepositoryFactory.persistentLifecycle(storageDir);
+        DatasetLifecycle store = STORAGE.open(storageDir);
         try {
             describeProject(store);
         } finally {
@@ -133,7 +135,7 @@ class StoreStartupTest {
         }
 
         // when
-        opened = StoreStartup.open(storageDir, DisplayLocale.DEFAULT, "test", CLOCK, steps);
+        opened = StoreStartup.open(STORAGE, VALIDATION, TURTLE, storageDir, DisplayLocale.DEFAULT, "test", CLOCK, steps);
 
         // then
         assertThat(appliedSteps(opened, DATASET)).containsAll(steps.retired()).containsAll(steps.ids());
@@ -144,7 +146,7 @@ class StoreStartupTest {
     void theBackupNoteNamesTheProject() throws IOException {
         // given
         seedDatasetWithDueSteps();
-        DatasetLifecycle store = KognioRdfResourceRepositoryFactory.persistentLifecycle(storageDir);
+        DatasetLifecycle store = STORAGE.open(storageDir);
         try {
             describeProject(store);
         } finally {
@@ -152,7 +154,7 @@ class StoreStartupTest {
         }
 
         // when
-        opened = StoreStartup.open(storageDir, DisplayLocale.DEFAULT, "test", CLOCK, steps);
+        opened = StoreStartup.open(STORAGE, VALIDATION, TURTLE, storageDir, DisplayLocale.DEFAULT, "test", CLOCK, steps);
 
         // then
         assertThat(onlyBackupOf(DATASET).resolve(StorageFolderBackup.NOTE_FILE)).content()
@@ -161,14 +163,15 @@ class StoreStartupTest {
 
     /** Writes the project's self-description the way registering a project does. */
     private static void describeProject(final DatasetLifecycle store) {
-        KognioRdfProjectRepositoryFactory.selfDescriptionOver(store, DisplayLocale.DEFAULT).describe(new Project(PROJECT,
-                "Startup project", List.of(new Anchor("/tmp/startup-project", AnchorType.PATH))));
+        new KognioRdfProjectRepositoryFactory(VALIDATION, TURTLE).selfDescriptionOver(store, DisplayLocale.DEFAULT)
+                .describe(new Project(PROJECT, "Startup project",
+                        List.of(new Anchor("/tmp/startup-project", AnchorType.PATH))));
     }
 
     /** A dataset with data that recorded every retired step and none of the steps that still run. */
     private void seedDatasetWithDueSteps() {
         assertThat(steps.ids()).as("a running step to be due").isNotEmpty();
-        DatasetLifecycle store = KognioRdfResourceRepositoryFactory.persistentLifecycle(storageDir);
+        DatasetLifecycle store = STORAGE.open(storageDir);
         try {
             new SubmitSeed(store).submit(PROJECT, """
                     [] a arkres:Create ; arkres:object _:adr .

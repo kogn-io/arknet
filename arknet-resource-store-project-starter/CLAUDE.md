@@ -8,7 +8,7 @@ Klassendetails stehen im Javadoc von `ResourceStoreProjectAutoConfiguration`.
 ## Grenzen
 
 - Kein Modul der Modellanalyse, weder im POM noch im Code (ArchUnit-Regel 25); `ResourceStoreProjectAutoConfigurationTest` bootet beide Starter ohne sie auf dem Classpath und haelt die Werkzeugflaeche fest.
-- Kein RDF4J (Regel 5).
+- Kein RDF4J (Regel 1) und kein Speicher-Backend (Regel 27); das bringt die Anwendung mit, die Basis prueft es.
 - Das Modul oeffnet keinen Store: die Registry arbeitet auf dem `DatasetLifecycle` der Basis, eine dort ersetzte Speicheroeffnung gilt also auch hier.
 - Registriert ueber `META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports`, geordnet nach der Auto-Configuration der Basis.
 

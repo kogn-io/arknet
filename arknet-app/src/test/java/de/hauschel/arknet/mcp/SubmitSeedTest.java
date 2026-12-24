@@ -3,6 +3,7 @@
 
 package de.hauschel.arknet.mcp;
 
+import static de.hauschel.arknet.mcp.OnRdf4j.STORAGE;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -18,7 +19,6 @@ import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
 
 import de.hauschel.arknet.kernel.ProjectId;
 import de.hauschel.arknet.persistence.StoreReader;
-import de.hauschel.arknet.resource.adapter.kogniordf.KognioRdfResourceRepositoryFactory;
 import de.hauschel.arknet.resource.application.port.in.SubmitResult;
 
 /** The seed helper writes through submit into a real store, and the store reads it back. */
@@ -34,7 +34,7 @@ class SubmitSeedTest {
 
     @BeforeEach
     void setUp() {
-        lifecycle = KognioRdfResourceRepositoryFactory.persistentLifecycle(storageDir);
+        lifecycle = STORAGE.open(storageDir);
         seed = new SubmitSeed(lifecycle);
     }
 

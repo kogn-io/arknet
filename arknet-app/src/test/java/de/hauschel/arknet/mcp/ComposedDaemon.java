@@ -8,13 +8,13 @@ import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 
 import de.hauschel.arknet.resourcestore.ResourceStoreAutoConfiguration;
 import de.hauschel.arknet.resourcestore.project.ResourceStoreProjectAutoConfiguration;
+import de.hauschel.arknet.storebackend.rdf4j.Rdf4jStorageBackendAutoConfiguration;
 
 /**
  * The bean wiring of the daemon as {@link ArknetMcpApplication} composes it: the
- * auto-configurations of the two resource store starters, the daemon's own
+ * auto-configurations of its storage backend and of the two resource store starters, the daemon's own
  * {@link ArknetMcpConfiguration} replacing their defaults, and {@link ModelAnalysisConfiguration}.
- * Without the Spring AI MCP server
- * auto-configuration and its HTTP transport, which the context-runner tests leave out.
+ * Without the Spring AI MCP server auto-configuration and its HTTP transport, which the context-runner tests leave out.
  */
 public final class ComposedDaemon {
 
@@ -29,6 +29,12 @@ public final class ComposedDaemon {
      * @return a context runner over the daemon's wiring, to which a test adds its properties
      */
     public static ApplicationContextRunner contextRunner() {
+        return withoutBackend()
+                .withConfiguration(AutoConfigurations.of(Rdf4jStorageBackendAutoConfiguration.class));
+    }
+
+    /** @return the same wiring as if arknet-app had no storage backend among its dependencies */
+    static ApplicationContextRunner withoutBackend() {
         return new ApplicationContextRunner()
                 .withConfiguration(AutoConfigurations.of(ResourceStoreAutoConfiguration.class,
                         ResourceStoreProjectAutoConfiguration.class))

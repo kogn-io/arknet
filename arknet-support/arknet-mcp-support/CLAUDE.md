@@ -6,7 +6,7 @@ Das ist die Abgrenzung zum Shared Kernel (ADR-56): dort nur Modellbegriffe, die 
 Die Kante zeigt in eine Richtung -- dieses Modul kennt den Kernel (`ProjectId`, `LanguageTag`), der Kernel kennt dieses Modul nicht, und `arknet-architecture-tests` (`DependencyRulesTest`, Regeln 11/12) haelt beides fest.
 Keine Abhaengigkeit auf `arknet-persistence-support`: nichts hier fasst einen Store an, alle Store-Zugriffe laufen ueber Ports, die der Composition Root bedient.
 
-Das Package heisst `mcpsupport` und nicht `mcp.support`, weil `de.hauschel.arknet.mcp..` in `DependencyRulesTest` den Composition Root bezeichnet (Regel 5) und ein Unterpackage davon als Composition Root mitgelesen wuerde.
+Das Package heisst `mcpsupport` und nicht `mcp.support`, weil `de.hauschel.arknet.mcp..` in `DependencyRulesTest` den Composition Root bezeichnet (Regel 17 und 24) und ein Unterpackage davon als Composition Root mitgelesen wuerde.
 
 **Anker-Aufloesung.**
 `ProjectResolver` (`String anchor -> ResolvedProject`, Konstante `ANCHOR_KEY`) ist der Port, ueber den jeder `@McpTool`-Adapter pro Aufruf ermittelt, welches Projekt der Aufruf trifft.

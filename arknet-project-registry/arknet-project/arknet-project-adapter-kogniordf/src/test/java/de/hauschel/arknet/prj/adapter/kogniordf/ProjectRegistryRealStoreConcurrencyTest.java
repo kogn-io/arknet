@@ -3,6 +3,7 @@
 
 package de.hauschel.arknet.prj.adapter.kogniordf;
 
+import static de.hauschel.arknet.prj.adapter.kogniordf.OnRdf4j.PROJECTS;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -154,7 +155,7 @@ class ProjectRegistryRealStoreConcurrencyTest {
     @BeforeEach
     void setUp() {
         realLifecycle = new DatasetLifecycleRdf4j(DatasetStoreConfig.persistentDefault(), storageRoot);
-        straightThrough = KognioRdfProjectRepositoryFactory.registryOver(realLifecycle, DisplayLocale.DEFAULT);
+        straightThrough = PROJECTS.registryOver(realLifecycle, DisplayLocale.DEFAULT);
     }
 
     @AfterEach
@@ -311,7 +312,7 @@ class ProjectRegistryRealStoreConcurrencyTest {
     void aLostCommitNoRuleExplainsSurfacesAsAnUnattributedRegistrationConflict() {
         ConcurrencyConflictException storeConflict = new ConcurrencyConflictException("lost the commit", null);
         ProjectRegistry failingCommits =
-                KognioRdfProjectRepositoryFactory.registryOver(new GuardedLifecycle(realLifecycle,
+                PROJECTS.registryOver(new GuardedLifecycle(realLifecycle,
                         tx -> tx, storeConflict), DisplayLocale.DEFAULT);
         Project project = new Project(freshId(), "free-label", List.of(pathAnchor("/home/dev/free")));
 
@@ -608,7 +609,7 @@ class ProjectRegistryRealStoreConcurrencyTest {
             }
             return tx;
         }, null);
-        return KognioRdfProjectRepositoryFactory.registryOver(guarded, DisplayLocale.DEFAULT);
+        return PROJECTS.registryOver(guarded, DisplayLocale.DEFAULT);
     }
 
     // ---- synchronisation helpers ---------------------------------------------------------

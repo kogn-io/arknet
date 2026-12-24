@@ -34,31 +34,24 @@
             <groupId>io.kogn.rdf</groupId>
             <artifactId>rdf-dataset</artifactId>
         </dependency>
-        <dependency>
-            <groupId>io.kogn.rdf</groupId>
-            <artifactId>rdf-dataset-rdf4j</artifactId>
-        </dependency>
         <!-- DatasetLifecycle/DatasetHandle/DatasetId live in this dedicated hosting port module since
-             kognio-rdf 0.2.x (#173). The lifecycle comes from whoever wires this adapter; only the
-             tests open a store themselves, hence the RDF4J implementation at test scope. -->
+             kognio-rdf 0.2.x (#173). The lifecycle comes from whoever wires this adapter. -->
         <dependency>
             <groupId>io.kogn.rdf</groupId>
             <artifactId>rdf-dataset-hosting</artifactId>
         </dependency>
         <dependency>
             <groupId>io.kogn.rdf</groupId>
-            <artifactId>rdf-dataset-hosting-rdf4j</artifactId>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>io.kogn.rdf</groupId>
             <artifactId>rdf-shacl</artifactId>
         </dependency>
+        <!-- Test scope only: the tests run against a real store. The adapter gets the ports of a
+             backend handed in and names none (ADR-74). -->
         <dependency>
-            <groupId>io.kogn.rdf</groupId>
-            <artifactId>rdf-shacl-rdf4j</artifactId>
+            <groupId>de.hauschel.arknet</groupId>
+            <artifactId>arknet-resource-store-backend-rdf4j</artifactId>
+            <scope>test</scope>
         </dependency>
-        <!-- Explizit statt nur transitiv (ueber rdf4j) - #81: WARN-Log bei mehrwertigen,
+        <!-- Explizit statt nur transitiv - #81: WARN-Log bei mehrwertigen,
              stillschweigend auf den ersten Wert reduzierten Feldern. Version aus dem
              rdf4j-bom gemanaged. -->
         <dependency>

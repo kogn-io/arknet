@@ -3,6 +3,7 @@
 
 package de.hauschel.arknet.mcp.trace;
 
+import static de.hauschel.arknet.mcp.OnRdf4j.STORAGE;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Path;
@@ -34,7 +35,6 @@ import de.hauschel.arknet.mcp.StoreReaders;
 import de.hauschel.arknet.mcp.SubmitSeed;
 import de.hauschel.arknet.persistence.ContentGraph;
 import de.hauschel.arknet.persistence.StoreSnapshot;
-import de.hauschel.arknet.resource.adapter.kogniordf.KognioRdfResourceRepositoryFactory;
 
 /**
  * Lower-level, pure-graph tests: a real kognio-rdf store, seeded through {@code submit} the way
@@ -159,7 +159,7 @@ class TraceabilityGraphTest {
 
         @BeforeAll
         void setUp(@TempDir Path storageDir) {
-            lifecycle = KognioRdfResourceRepositoryFactory.persistentLifecycle(storageDir);
+            lifecycle = STORAGE.open(storageDir);
             seed = new SubmitSeed(lifecycle);
             graph = buildBaseFixture(seed, lifecycle);
         }
@@ -492,7 +492,7 @@ class TraceabilityGraphTest {
 
         @BeforeEach
         void setUp() {
-            lifecycle = KognioRdfResourceRepositoryFactory.persistentLifecycle(storageDir);
+            lifecycle = STORAGE.open(storageDir);
             seed = new SubmitSeed(lifecycle);
             graph = buildBaseFixture(seed, lifecycle);
         }

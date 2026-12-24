@@ -3,6 +3,9 @@
 
 package de.hauschel.arknet.mcp;
 
+import static de.hauschel.arknet.mcp.OnRdf4j.RESOURCES;
+import static de.hauschel.arknet.mcp.OnRdf4j.TURTLE;
+
 import java.time.Clock;
 import java.util.List;
 import java.util.Objects;
@@ -38,10 +41,10 @@ public final class SubmitSeed {
      */
     public SubmitSeed(final DatasetLifecycle lifecycle) {
         this.lifecycle = Objects.requireNonNull(lifecycle, "lifecycle");
-        final var repository = KognioRdfResourceRepositoryFactory.over(lifecycle, DisplayLocale.DEFAULT);
-        this.submit = new SubmitService(KognioRdfResourceRepositoryFactory.schema(), repository,
-                KognioRdfResourceRepositoryFactory.parser(), new UuidResourceIdFactory(),
-                KognioRdfResourceRepositoryFactory.prefixes(), KognioRdfResourceRepositoryFactory.handles(lifecycle),
+        final var repository = RESOURCES.over(lifecycle, DisplayLocale.DEFAULT);
+        this.submit = new SubmitService(RESOURCES.schema(), repository,
+                TURTLE, new UuidResourceIdFactory(),
+                RESOURCES.prefixes(), KognioRdfResourceRepositoryFactory.handles(lifecycle),
                 Clock.systemDefaultZone());
     }
 
@@ -88,6 +91,6 @@ public final class SubmitSeed {
      * @return the read service
      */
     public ReadService reading(final DisplayLocale locale) {
-        return KognioRdfResourceRepositoryFactory.reading(lifecycle, locale);
+        return RESOURCES.reading(lifecycle, locale);
     }
 }

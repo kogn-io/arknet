@@ -12,10 +12,11 @@
 
     <artifactId>arknet-support</artifactId>
     <packaging>pom</packaging>
-    <description>Technical support libraries: aggregates arknet-mcp-support, arknet-persistence-support and arknet-persistence-test-support, none of which carries a bounded-context model</description>
+    <description>Technical support libraries: aggregates arknet-mcp-support, arknet-persistence-support, arknet-persistence-test-support and the storage backend arknet-resource-store-backend-rdf4j, none of which carries a bounded-context model</description>
 
     <modules>
         <module>arknet-persistence-support</module>
+        <module>arknet-resource-store-backend-rdf4j</module>
         <module>arknet-mcp-support</module>
         <module>arknet-persistence-test-support</module>
     </modules>

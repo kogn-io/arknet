@@ -10,9 +10,18 @@ Klassendetails stehen im Javadoc von `ResourceStoreAutoConfiguration`.
 ## Grenzen
 
 - Weder Projekt-Registry noch MCP-Support, MCP-Adapter oder Spring AI, weder im POM noch im Code (ArchUnit-Regel 26); `ResourceStoreAutoConfigurationTest` bootet das Modul ohne sie auf dem Classpath.
-- Kein Modul der Modellanalyse (Regel 25), kein RDF4J (Regel 5).
+- Kein Modul der Modellanalyse (Regel 25), kein RDF4J (Regel 1), keine Klasse eines Speicher-Backends (Regel 27).
 - Regel 26 gilt fuer `de.hauschel.arknet.resourcestore` samt Unterpackages, ausser `de.hauschel.arknet.resourcestore.project`: das gehoert dem Modul darueber.
 - Registriert ueber `META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports`.
+
+## Speicher-Backend
+
+Der Starter bringt kein Speicher-Backend mit (ADR-75): die Anwendung nimmt genau eines selbst in ihre Abhaengigkeiten auf, im Scope `runtime`, etwa `arknet-resource-store-backend-rdf4j`; in der POM des Starters steht es nur im Test-Scope.
+Gearbeitet wird allein gegen dessen vier Ports `StorageBackend`, `TurtlePrefixes`, `ShaclValidation` und `GraphImport`.
+`ExactlyOneStorageBackend` bricht den Start ab, wenn einer der Ports keinen oder mehr als einen Bean hat, mit einer Meldung, die sagt, was zu tun ist.
+Die Pruefung liest die Bean-Definitionen, bevor ein Bean entsteht, also vor jeder Speicheroeffnung, auch vor der einer Anwendung, die ihren Store selbst oeffnet.
+Sie ist noetig, weil Spring bei zwei Beans still den waehlt, der wie der Parameter heisst oder `@Primary` traegt; `@Primary` loest den Konflikt darum auch hier nicht.
+`ResourceStoreAutoConfigurationTest` prueft beide Faelle und startet die Verdrahtung ausserdem mit einem Ersatz je Port, ohne Backend.
 
 ## Konfiguration
 
@@ -24,6 +33,6 @@ Erklaert die Anwendung einen eigenen `DatasetLifecycle`, wird die Property nicht
 
 Drei Beans treten per `@ConditionalOnMissingBean` zurueck, sobald die Anwendung einen eigenen Bean desselben Typs erklaert:
 
-- `DatasetLifecycle`: die Speicheroeffnung, auch fuer das Modul darueber die einzige Stelle, die einen Store oeffnet; der Default ist der blanke persistente Store ohne Sperre ueber den Speicherort, Schema-Migration und Schema-Waechter -- diese drei bringt arknet-app (`StoreStartup`).
+- `DatasetLifecycle`: die Speicheroeffnung, auch fuer das Modul darueber die einzige Stelle, die einen Store oeffnet; der Default ist der blanke persistente Store des eingebundenen Backends ohne Sperre ueber den Speicherort, Schema-Migration und Schema-Waechter -- diese drei bringt arknet-app (`StoreStartup`).
 - `ResourceIdFactory`: der Default vergibt UUIDs.
 - `DisplayLocale`: der Default liest `arknet.locale.requested` und `arknet.locale.default`, beide mit Default Englisch.

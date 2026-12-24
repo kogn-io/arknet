@@ -9,9 +9,9 @@ import java.net.URL;
 import java.util.Objects;
 import java.util.Set;
 
+import io.kogn.rdf.dataset.GraphImport;
 import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
-import io.kogn.rdf.rdf4j.dataset.GraphImportRdf4j;
-import io.kogn.rdf.rdf4j.shacl.ShaclValidationRdf4j;
+import io.kogn.rdf.shacl.ShaclValidation;
 import io.kogn.rdf.shacl.ValidationOptions;
 import io.kogn.rdf.terms.ReadableGraph;
 import io.kogn.rdf.terms.SimpleRdf;
@@ -27,23 +27,25 @@ import de.hauschel.arknet.prj.application.port.out.ProjectSelfDescription;
  * Assembles {@link KognioRdfProjectRegistry} and {@link KognioRdfProjectSelfDescription} over the
  * dataset lifecycle the caller hands in; this factory opens no store.
  *
- * <p>This factory is the single place that names RDF4J-backed types: the SHACL validation
- * implementation ({@link ShaclValidationRdf4j}) and the Turtle import ({@link GraphImportRdf4j})
- * used to load the project SHACL shapes off the classpath. It lets whoever wires the project
- * component do so without itself depending on {@code io.kogn.rdf.rdf4j.*} -
- * keeping RDF4J out of the wiring modules and preserving the port-neutrality of
- * {@link KognioRdfProjectRegistry}, {@link KognioRdfProjectSelfDescription} and
- * {@link ShaclWriteGate}, which only know technology-neutral kognio-rdf ports. This naming
- * discipline is also an ArchUnit rule (see {@code arknet-architecture-tests}'s
- * {@code DependencyRulesTest}): only a class whose simple name ends in {@code RepositoryFactory}
- * may reference an RDF4J/kognio-rdf-rdf4j type, which is why this class keeps that suffix even
- * though it assembles two ports, not one repository.</p>
+ * <p>It names no storage technology either: validating the project shapes and reading them off the
+ * classpath go through the ports of a storage backend the caller hands in (ADR-74). The class
+ * assembles two ports, not one repository; what the registry knows without a store - which graphs it
+ * keeps, where a name and a language are recorded - is static.</p>
  */
 public final class KognioRdfProjectRepositoryFactory {
 
     private static final String SHAPES_RESOURCE = "/project-shapes.ttl";
 
-    private KognioRdfProjectRepositoryFactory() {
+    private final ShaclValidation validation;
+    private final GraphImport turtle;
+
+    /**
+     * @param validation validates a write against the project shapes
+     * @param turtle     reads the project shapes off the classpath
+     */
+    public KognioRdfProjectRepositoryFactory(ShaclValidation validation, GraphImport turtle) {
+        this.validation = Objects.requireNonNull(validation, "validation");
+        this.turtle = Objects.requireNonNull(turtle, "turtle");
     }
 
     /**
@@ -54,7 +56,7 @@ public final class KognioRdfProjectRepositoryFactory {
      * @param displayLocale the display-language preference for SHACL violation messages
      * @return a ready-to-use {@link ProjectRegistry}
      */
-    public static ProjectRegistry registryOver(DatasetLifecycle lifecycle, DisplayLocale displayLocale) {
+    public ProjectRegistry registryOver(DatasetLifecycle lifecycle, DisplayLocale displayLocale) {
         Objects.requireNonNull(lifecycle, "lifecycle");
         Objects.requireNonNull(displayLocale, "displayLocale");
         return new KognioRdfProjectRegistry(lifecycle, displayLocale,
@@ -69,7 +71,7 @@ public final class KognioRdfProjectRepositoryFactory {
      * @param displayLocale the display-language preference for SHACL violation messages
      * @return a ready-to-use {@link ProjectSelfDescription}
      */
-    public static ProjectSelfDescription selfDescriptionOver(DatasetLifecycle lifecycle, DisplayLocale displayLocale) {
+    public ProjectSelfDescription selfDescriptionOver(DatasetLifecycle lifecycle, DisplayLocale displayLocale) {
         Objects.requireNonNull(lifecycle, "lifecycle");
         Objects.requireNonNull(displayLocale, "displayLocale");
         return new KognioRdfProjectSelfDescription(lifecycle, buildGate(displayLocale));
@@ -131,18 +133,18 @@ public final class KognioRdfProjectRepositoryFactory {
      * @param displayLocale the language a rejected write is reported in
      * @return the assembled project SHACL write-gate
      */
-    static ShaclWriteGate buildGate(DisplayLocale displayLocale) {
+    ShaclWriteGate buildGate(DisplayLocale displayLocale) {
         ReadableGraph shapes = loadGraph(SHAPES_RESOURCE);
         ReadableGraph axioms = new SimpleRdf().createGraph();
-        return new ShaclWriteGate(new ShaclValidationRdf4j(), shapes, axioms, ValidationOptions.defaults(),
+        return new ShaclWriteGate(validation, shapes, axioms, ValidationOptions.defaults(),
                 displayLocale);
     }
 
-    private static ReadableGraph loadGraph(String classpathResource) {
+    private ReadableGraph loadGraph(String classpathResource) {
         URL resource = KognioRdfProjectRepositoryFactory.class.getResource(classpathResource);
         Objects.requireNonNull(resource, "missing classpath resource " + classpathResource);
         try (InputStream in = resource.openStream()) {
-            return new GraphImportRdf4j().readTurtle(in);
+            return turtle.readTurtle(in);
         } catch (IOException e) {
             throw new IllegalStateException("failed to load " + classpathResource, e);
         }

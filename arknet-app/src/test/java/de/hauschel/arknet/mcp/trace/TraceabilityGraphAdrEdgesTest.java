@@ -3,6 +3,7 @@
 
 package de.hauschel.arknet.mcp.trace;
 
+import static de.hauschel.arknet.mcp.OnRdf4j.STORAGE;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Path;
@@ -23,7 +24,6 @@ import de.hauschel.arknet.mcp.SeededResources;
 import de.hauschel.arknet.mcp.StoreReaders;
 import de.hauschel.arknet.mcp.SubmitSeed;
 import de.hauschel.arknet.persistence.StoreSnapshot;
-import de.hauschel.arknet.resource.adapter.kogniordf.KognioRdfResourceRepositoryFactory;
 import de.hauschel.arknet.resource.application.port.in.SubmitResult;
 
 /**
@@ -61,7 +61,7 @@ class TraceabilityGraphAdrEdgesTest {
 
     @BeforeEach
     void setUp() {
-        lifecycle = KognioRdfResourceRepositoryFactory.persistentLifecycle(storageDir);
+        lifecycle = STORAGE.open(storageDir);
         SubmitSeed seed = new SubmitSeed(lifecycle);
 
         // TERM-2 (issue #406): never usesTerm'd by anything - mentioned only in ADR prose, once

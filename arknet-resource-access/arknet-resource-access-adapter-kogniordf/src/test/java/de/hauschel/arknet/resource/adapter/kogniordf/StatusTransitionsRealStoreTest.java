@@ -3,6 +3,8 @@
 
 package de.hauschel.arknet.resource.adapter.kogniordf;
 
+import static de.hauschel.arknet.resource.adapter.kogniordf.OnRdf4j.RESOURCES;
+import static de.hauschel.arknet.resource.adapter.kogniordf.OnRdf4j.TURTLE;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -321,20 +323,20 @@ class StatusTransitionsRealStoreTest {
     }
 
     private SubmitService service(final DisplayLocale displayLocale) {
-        return service(lifecycle, KognioRdfResourceRepositoryFactory.over(lifecycle, displayLocale, turtle(SHAPES),
+        return service(lifecycle, RESOURCES.over(lifecycle, displayLocale, turtle(SHAPES),
                 turtle(ONTOLOGY)));
     }
 
     /** The engine over the ticket fixture's rule data and the given store side. */
     static SubmitService service(final DatasetLifecycle lifecycle, final ResourceRepository repository) {
         return new SubmitService(ResourceSchema.of(turtle(SHAPES), turtle(ONTOLOGY)), repository,
-                KognioRdfResourceRepositoryFactory.parser(), new UuidResourceIdFactory(), BINDINGS,
+                TURTLE, new UuidResourceIdFactory(), BINDINGS,
                 KognioRdfResourceRepositoryFactory.handles(lifecycle), Clock.systemDefaultZone());
     }
 
     /** The store side over the ticket fixture's rule data. */
     static ResourceRepository repository(final DatasetLifecycle lifecycle) {
-        return KognioRdfResourceRepositoryFactory.over(lifecycle, DisplayLocale.DEFAULT, turtle(SHAPES),
+        return RESOURCES.over(lifecycle, DisplayLocale.DEFAULT, turtle(SHAPES),
                 turtle(ONTOLOGY));
     }
 
@@ -354,7 +356,6 @@ class StatusTransitionsRealStoreTest {
     }
 
     static Graph turtle(final String text) {
-        return KognioRdfResourceRepositoryFactory.parser()
-                .readTurtle(new ByteArrayInputStream(text.getBytes(StandardCharsets.UTF_8)));
+        return TURTLE.readTurtle(new ByteArrayInputStream(text.getBytes(StandardCharsets.UTF_8)));
     }
 }

@@ -14,6 +14,8 @@ import java.util.TreeSet;
 
 import org.junit.jupiter.api.Test;
 
+import io.kogn.rdf.rdf4j.dataset.GraphImportRdf4j;
+import io.kogn.rdf.rdf4j.shacl.ShaclValidationRdf4j;
 import io.kogn.rdf.terms.IRI;
 import io.kogn.rdf.terms.RDF;
 import io.kogn.rdf.terms.SimpleRdf;
@@ -21,6 +23,7 @@ import io.kogn.rdf.terms.SimpleRdf;
 import de.hauschel.arknet.analysis.domain.TraceabilityGraph;
 import de.hauschel.arknet.resource.adapter.kogniordf.KognioRdfResourceRepositoryFactory;
 import de.hauschel.arknet.resource.domain.ResourceSchema;
+import de.hauschel.arknet.storebackend.rdf4j.Rdf4jTurtlePrefixes;
 
 /**
  * Nails down that the tool asked "what breaks if I change this" never contradicts the one that
@@ -80,7 +83,8 @@ class ImpactAnalysisFollowsEveryDeleteGuardEdgeTest {
     @Test
     void everyPredicateADeleteGuardBlocksOnIsTraversedByImpactAnalysis() {
         // given
-        ResourceSchema schema = KognioRdfResourceRepositoryFactory.schema();
+        ResourceSchema schema = new KognioRdfResourceRepositoryFactory(new ShaclValidationRdf4j(),
+                new GraphImportRdf4j(), new Rdf4jTurtlePrefixes()).schema();
         Set<String> traversed = traversedPredicates();
 
         // when

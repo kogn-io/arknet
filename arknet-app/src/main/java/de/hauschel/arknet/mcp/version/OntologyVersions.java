@@ -28,10 +28,9 @@ import java.util.regex.Pattern;
  * where they come from.</p>
  *
  * <p><strong>Why a scan and not a parser.</strong> arknet-app is barred from RDF4J (see
- * {@code DependencyRulesTest}'s composition-root rule). kognio-rdf's neutral {@code GraphImport}
- * port is a parser, but its implementation {@code GraphImportRdf4j} may only be named by an
- * out-adapter's repository factory, and none of them owns "all ontology modules". Rather than
- * widen an architecture rule or hand-maintain a table of version constants that would drift
+ * {@code DependencyRulesTest} rule 1). kognio-rdf's neutral {@code GraphImport} port is a parser,
+ * but its implementation comes with the storage backend as a bean, and this class is called
+ * statically, without one. Rather than hand-maintain a table of version constants that would drift
  * silently, this reads the shipped files with a deliberately narrow scan of the exact two-line
  * header shape every {@code arknet-*.ttl} of the ontology modules uses. It is not a Turtle
  * parser and must never be mistaken for one: it recognises the ontology header of arknet's own

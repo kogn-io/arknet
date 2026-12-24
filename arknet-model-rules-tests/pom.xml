@@ -33,6 +33,12 @@
             <version>${project.version}</version>
             <scope>test</scope>
         </dependency>
+        <!-- The storage backend the engine runs on here; its ports are handed to the engine. -->
+        <dependency>
+            <groupId>de.hauschel.arknet</groupId>
+            <artifactId>arknet-resource-store-backend-rdf4j</artifactId>
+            <scope>test</scope>
+        </dependency>
         <!-- The model under test, found at runtime through META-INF/arknet/ontology.index. -->
         <dependency>
             <groupId>de.hauschel.arknet</groupId>

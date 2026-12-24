@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Fred Hauschel
 
-package de.hauschel.arknet.persistence;
+package de.hauschel.arknet.storebackend.rdf4j;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -28,6 +28,10 @@ import io.kogn.rdf.dataset.hosting.DatasetId;
 import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
 import io.kogn.rdf.dataset.hosting.DatasetShutdownOutcome;
 
+import de.hauschel.arknet.persistence.DatasetNameLookup;
+import de.hauschel.arknet.persistence.MigrationBackup;
+import de.hauschel.arknet.persistence.MigrationBackupException;
+
 /**
  * Backs a project dataset up as a byte-exact copy of its directory under the storage root.
  *
@@ -50,6 +54,9 @@ import io.kogn.rdf.dataset.hosting.DatasetShutdownOutcome;
  * <p>The directory name is the library's: the dataset id, UTF-8, Base64url without padding. The
  * neutral lifecycle port does not name it, so this class repeats the encoding, and a test against
  * the library keeps the two equal.</p>
+ *
+ * <p>It lives with the backend because it knows how RDF4J's datasets lie on disk; for another
+ * backend it would copy the wrong thing (ADR-74).</p>
  */
 public final class StorageFolderBackup implements MigrationBackup {
 

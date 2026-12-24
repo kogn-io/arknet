@@ -139,6 +139,14 @@
                 <artifactId>arknet-persistence-support</artifactId>
                 <version>${project.version}</version>
             </dependency>
+            <!-- Das Speicher-Backend auf RDF4J (ADR-74), einziger Produktivcode mit RDF4J. Nur eine
+                 Anwendung bindet es ein (ADR-75), arknet-app mit Scope runtime; Adapter und
+                 Starter nennen es hoechstens im Test-Scope. -->
+            <dependency>
+                <groupId>de.hauschel.arknet</groupId>
+                <artifactId>arknet-resource-store-backend-rdf4j</artifactId>
+                <version>${project.version}</version>
+            </dependency>
             <!-- Test-Support fuer dieselben kognio-rdf-Out-Adapter: die DatasetLifecycle-/
                  DatasetHandle-/DatasetTx-Dekoratoren, mit denen die *RealStoreConcurrencyTest
                  der BCs eine Verschraenkung zweier Schreiber gegen den echten Store festnageln.

@@ -39,23 +39,18 @@
         </dependency>
         <dependency>
             <groupId>io.kogn.rdf</groupId>
-            <artifactId>rdf-dataset-rdf4j</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>io.kogn.rdf</groupId>
             <artifactId>rdf-dataset-hosting</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>io.kogn.rdf</groupId>
-            <artifactId>rdf-dataset-hosting-rdf4j</artifactId>
         </dependency>
         <dependency>
             <groupId>io.kogn.rdf</groupId>
             <artifactId>rdf-shacl</artifactId>
         </dependency>
+        <!-- Test scope only: the tests run against a real store. The adapter gets the ports of a
+             backend handed in and names none (ADR-74). -->
         <dependency>
-            <groupId>io.kogn.rdf</groupId>
-            <artifactId>rdf-shacl-rdf4j</artifactId>
+            <groupId>de.hauschel.arknet</groupId>
+            <artifactId>arknet-resource-store-backend-rdf4j</artifactId>
+            <scope>test</scope>
         </dependency>
         <!-- The example vocabulary the engine is tested with. -->
         <dependency>
