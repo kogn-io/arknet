@@ -654,14 +654,15 @@ class DependencyRulesTest {
      *
      * <p>An application that writes and reads resources from Java gets neither of them nor their
      * technology line (ADR-73); the second starter, one package below, adds both. The base's own test
-     * proves the same for its Maven dependencies. The package is named without its subpackages on
-     * purpose: the second starter lives in one and is the module that does name them. Naming that
-     * package is ruled out too, or the base would depend on what is built on top of it.</p>
+     * proves the same for its Maven dependencies. The rule covers every subpackage but
+     * {@code project}: the second starter lives there and is the module that does name them. Naming
+     * that package is ruled out too, or the base would depend on what is built on top of it.</p>
      */
     @ArchTest
     static final ArchRule resource_store_base_names_neither_project_registry_nor_mcp =
             noClasses()
-                    .that().resideInAPackage("de.hauschel.arknet.resourcestore")
+                    .that().resideInAPackage("de.hauschel.arknet.resourcestore..")
+                    .and().resideOutsideOfPackage("de.hauschel.arknet.resourcestore.project..")
                     .should().dependOnClassesThat().resideInAnyPackage(
                             "de.hauschel.arknet.prj..", "de.hauschel.arknet.mcpsupport..",
                             "de.hauschel.arknet.resource.adapter.mcp..",

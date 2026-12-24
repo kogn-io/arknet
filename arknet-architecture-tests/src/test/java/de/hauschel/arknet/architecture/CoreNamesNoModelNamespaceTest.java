@@ -137,6 +137,19 @@ class CoreNamesNoModelNamespaceTest {
                 "no class of arknet-project-adapter-mcp seen: " + packages);
     }
 
+    /** Both resource store starters are on the classpath, or the scan of their package proves nothing. */
+    @Test
+    void theScanSeesAClassOfBothResourceStoreStarters() {
+        final Set<String> packages = productionClassesOf("de.hauschel.arknet.resourcestore").stream()
+                .map(JavaClass::getPackageName)
+                .collect(Collectors.toSet());
+
+        assertTrue(packages.contains("de.hauschel.arknet.resourcestore"),
+                "no class of arknet-resource-store-starter seen: " + packages);
+        assertTrue(packages.contains("de.hauschel.arknet.resourcestore.project"),
+                "no class of arknet-resource-store-project-starter seen: " + packages);
+    }
+
     /**
      * The derived lists reach the model contexts, forbid {@code arknet:} in the core, and leave
      * {@code arkprj:} to the project registry alone. Without this a broken derivation -- an

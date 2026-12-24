@@ -11,7 +11,7 @@ Klassendetails stehen im Javadoc von `ResourceStoreAutoConfiguration`.
 
 - Weder Projekt-Registry noch MCP-Support, MCP-Adapter oder Spring AI, weder im POM noch im Code (ArchUnit-Regel 26); `ResourceStoreAutoConfigurationTest` bootet das Modul ohne sie auf dem Classpath.
 - Kein Modul der Modellanalyse (Regel 25), kein RDF4J (Regel 5).
-- Regel 26 gilt fuer das Package `de.hauschel.arknet.resourcestore` ohne Unterpackages: `de.hauschel.arknet.resourcestore.project` gehoert dem Modul darueber.
+- Regel 26 gilt fuer `de.hauschel.arknet.resourcestore` samt Unterpackages, ausser `de.hauschel.arknet.resourcestore.project`: das gehoert dem Modul darueber.
 - Registriert ueber `META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports`.
 
 ## Konfiguration
