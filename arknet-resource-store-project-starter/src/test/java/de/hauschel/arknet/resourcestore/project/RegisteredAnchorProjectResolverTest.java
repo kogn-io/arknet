@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Fred Hauschel
 
-package de.hauschel.arknet.resourcestore;
+package de.hauschel.arknet.resourcestore.project;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -66,7 +66,7 @@ class RegisteredAnchorProjectResolverTest {
     void aMissingAnchorFailsRatherThanRoutingAnywhere() {
         assertThatThrownBy(() -> resolver.resolve(null))
                 .isInstanceOf(UnresolvedProjectAnchorException.class)
-                .hasMessageContaining(ResourceStoreAutoConfiguration.ANCHOR_HEADER)
+                .hasMessageContaining(ResourceStoreProjectAutoConfiguration.ANCHOR_HEADER)
                 .hasMessageContaining("projectAnchor")
                 .satisfies(e -> assertThat(((UnresolvedProjectAnchorException) e).anchor()).isNull());
         assertThatThrownBy(() -> resolver.resolve("   "))
@@ -84,7 +84,7 @@ class RegisteredAnchorProjectResolverTest {
         final String unknown = failureMessage(() -> resolver.resolve("/home/c/arknet"));
 
         assertThat(missing).isNotEqualTo(unknown);
-        assertThat(unknown).doesNotContain(ResourceStoreAutoConfiguration.ANCHOR_HEADER);
+        assertThat(unknown).doesNotContain(ResourceStoreProjectAutoConfiguration.ANCHOR_HEADER);
     }
 
     /**

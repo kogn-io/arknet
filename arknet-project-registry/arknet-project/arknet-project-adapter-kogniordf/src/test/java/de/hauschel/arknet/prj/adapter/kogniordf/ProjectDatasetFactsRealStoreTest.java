@@ -17,6 +17,8 @@ import org.junit.jupiter.api.io.TempDir;
 import io.kogn.rdf.dataset.hosting.DatasetHandle;
 import io.kogn.rdf.dataset.hosting.DatasetId;
 import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
+import io.kogn.rdf.dataset.hosting.DatasetStoreConfig;
+import io.kogn.rdf.rdf4j.dataset.hosting.DatasetLifecycleRdf4j;
 
 import de.hauschel.arknet.kernel.ProjectId;
 
@@ -39,7 +41,7 @@ class ProjectDatasetFactsRealStoreTest {
 
     @BeforeEach
     void setUp() {
-        lifecycle = KognioRdfProjectRepositoryFactory.persistentLifecycle(storageDir);
+        lifecycle = new DatasetLifecycleRdf4j(DatasetStoreConfig.persistentDefault(), storageDir);
     }
 
     @AfterEach

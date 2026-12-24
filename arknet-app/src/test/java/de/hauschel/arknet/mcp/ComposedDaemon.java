@@ -7,11 +7,13 @@ import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 
 import de.hauschel.arknet.resourcestore.ResourceStoreAutoConfiguration;
+import de.hauschel.arknet.resourcestore.project.ResourceStoreProjectAutoConfiguration;
 
 /**
- * The bean wiring of the daemon as {@link ArknetMcpApplication} composes it: the resource store
- * starter's auto-configuration, the daemon's own {@link ArknetMcpConfiguration} replacing the
- * starter's defaults, and {@link ModelAnalysisConfiguration}. Without the Spring AI MCP server
+ * The bean wiring of the daemon as {@link ArknetMcpApplication} composes it: the
+ * auto-configurations of the two resource store starters, the daemon's own
+ * {@link ArknetMcpConfiguration} replacing their defaults, and {@link ModelAnalysisConfiguration}.
+ * Without the Spring AI MCP server
  * auto-configuration and its HTTP transport, which the context-runner tests leave out.
  */
 public final class ComposedDaemon {
@@ -19,10 +21,18 @@ public final class ComposedDaemon {
     private ComposedDaemon() {
     }
 
-    /** @return a context runner over the daemon's wiring, to which a test adds its properties */
+    /**
+     * The export directory is set here because no starter has a default for it and a context runner does
+     * not read {@code application.properties}; nothing is created there until {@code project_export}
+     * runs, so a test that calls it sets its own.
+     *
+     * @return a context runner over the daemon's wiring, to which a test adds its properties
+     */
     public static ApplicationContextRunner contextRunner() {
         return new ApplicationContextRunner()
-                .withConfiguration(AutoConfigurations.of(ResourceStoreAutoConfiguration.class))
+                .withConfiguration(AutoConfigurations.of(ResourceStoreAutoConfiguration.class,
+                        ResourceStoreProjectAutoConfiguration.class))
+                .withPropertyValues("arknet.export.dir=target/unused-export")
                 .withUserConfiguration(ArknetMcpConfiguration.class, ModelAnalysisConfiguration.class);
     }
 }

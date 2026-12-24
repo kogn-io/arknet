@@ -4,11 +4,11 @@ Komponente fuer den generischen Zugriff auf die Ressourcen aller Bounded Context
 Maven-Parent `arknet-resource-access` (`packaging=pom`) direkt unter dem Root, ohne Kontext-Parent darueber; ihre drei Module `arknet-resource-access-core`, `arknet-resource-access-adapter-kogniordf`, `arknet-resource-access-adapter-mcp`.
 Package `de.hauschel.arknet.resource`.
 Kein `api`-Modul (ADR-58), kein Vokabularmodul, keine Ausbaustufe `bom` oder `adapter-events` -- kein Ausloeser dafuer vorhanden.
-Einen eigenen `starter` hat die Komponente nicht: verdrahtet wird sie zusammen mit der Projekt-Registry von `arknet-resource-store-starter` (ausserhalb jedes BC, kein ADR dahinter).
+Verdrahtet wird sie ausserhalb jedes BC (ADR-73): von `arknet-resource-store-starter` allein, von `arknet-resource-store-project-starter` darauf ihre MCP-Tools zusammen mit der Projekt-Registry.
 
 Sie liest jeden Ressourcentyp zur Laufzeit aus Ontologie und Shapes und nennt in ihrem Code keine Klasse und keine Property aus dem Namespace eines Bounded Context, auch nicht aus dem geteilten Utility-Vokabular `arknet:` (`core#`).
 Was sie selbst nennt, bedeutet in jedem Kontext dasselbe und steht im eigenen Namespace `arkres:` (`https://w3id.org/arknet/resource#`).
-Verdrahtet wird sie von `arknet-resource-store-starter`, den die Composition Root zusammensetzt; beide tragen keine Anwendungslogik (ADR-70).
+Die beiden Starter setzt die Composition Root zusammen; keiner der drei traegt Anwendungslogik (ADR-70, ADR-73).
 
 ## Was fuer diese Komponente anders gilt
 
@@ -21,7 +21,7 @@ Kein Konstruktor eines Domaenentyps prueft die Invarianten einer ueber sie gesch
 Ihr Produktivcode haengt zur Build-Zeit an keinem Modul eines Bounded Context, auch an keinem Ontologiemodul eines Kontexts (ADR-69, Folge 8): deren Ontologien und Shapes findet sie zur Laufzeit ueber den Index `META-INF/arknet/ontology.index`, den jedes Ontologiemodul ausliefert.
 Im Test-Scope zieht das Adaptermodul das Beispielvokabular aus `arknet-persistence-test-support`, kein Ontologiemodul und kein sonstiges Modul eines Bounded Context.
 Was die ausgelieferten Ontologien und Shapes braucht, prueft das reine Testmodul `arknet-model-rules-tests`: es zieht im Test-Scope Core und Out-Adapter dieser Komponente, die fuenf Ontologiemodule und `arknet-model-analysis-shared`, nicht das Beispielvokabular.
-Von den Klassen anderer Module duerfen sie nur die Composition Root, der Ressourcen-Store-Starter (`de.hauschel.arknet.resourcestore`) und, als benannte Ausnahme, der Out-Adapter `report.adapter.resourceaccess` des Store-Berichts nennen (Regel 17), dieser allein ueber die Lesetypen aus `resource.application.port.in` (Regel 22: `ListResources`, `ResourceListing`, `ResourceReading`, `RenderedResource`, `RenderedField`, `RenderedValue`; der Schreibweg `SubmitDocument` samt `Submitter`, `SubmitResult`, `SubmittedChange` liegt im selben Paket und ist ihm verboten); auf Maven-Ebene haengen an ihren Modulen nur `arknet-resource-store-starter`, `arknet-store-report-adapter-resource-access` (am `-core`) und, im Test-Scope, `arknet-architecture-tests` und `arknet-model-rules-tests`.
+Von den Klassen anderer Module duerfen sie nur die Composition Root, die beiden Ressourcen-Store-Starter (`de.hauschel.arknet.resourcestore..`) und, als benannte Ausnahme, der Out-Adapter `report.adapter.resourceaccess` des Store-Berichts nennen (Regel 17), dieser allein ueber die Lesetypen aus `resource.application.port.in` (Regel 22: `ListResources`, `ResourceListing`, `ResourceReading`, `RenderedResource`, `RenderedField`, `RenderedValue`; der Schreibweg `SubmitDocument` samt `Submitter`, `SubmitResult`, `SubmittedChange` liegt im selben Paket und ist ihm verboten); auf Maven-Ebene haengen an ihren Modulen nur `arknet-resource-store-starter` (an `-core` und `-adapter-kogniordf`), `arknet-resource-store-project-starter` (an `-core` und `-adapter-mcp`), `arknet-store-report-adapter-resource-access` (am `-core`) und, im Test-Scope, `arknet-architecture-tests` und `arknet-model-rules-tests`.
 
 ## Module
 

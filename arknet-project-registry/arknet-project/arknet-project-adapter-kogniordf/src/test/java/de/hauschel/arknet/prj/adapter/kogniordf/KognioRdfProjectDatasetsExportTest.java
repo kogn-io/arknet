@@ -25,6 +25,8 @@ import org.junit.jupiter.api.io.TempDir;
 import io.kogn.rdf.dataset.hosting.DatasetHandle;
 import io.kogn.rdf.dataset.hosting.DatasetId;
 import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
+import io.kogn.rdf.dataset.hosting.DatasetStoreConfig;
+import io.kogn.rdf.rdf4j.dataset.hosting.DatasetLifecycleRdf4j;
 import io.kogn.rdf.terms.BlankNode;
 import io.kogn.rdf.terms.Graph;
 import io.kogn.rdf.terms.RDF;
@@ -71,7 +73,7 @@ class KognioRdfProjectDatasetsExportTest {
 
     @BeforeEach
     void setUp() {
-        lifecycle = KognioRdfProjectRepositoryFactory.persistentLifecycle(storageDir);
+        lifecycle = new DatasetLifecycleRdf4j(DatasetStoreConfig.persistentDefault(), storageDir);
         seedRequirement(FR_1_IRI, "FR-1", "Login");
         exporter = ExportFixtures.exporterOver(lifecycle);
     }
@@ -207,7 +209,8 @@ class KognioRdfProjectDatasetsExportTest {
     void exportOfADatasetLockedByAnotherLifecycleThrows() {
         DatasetHandle heldOpen = lifecycle.acquire(new DatasetId(PROJECT.value()));
         try {
-            DatasetLifecycle competingLifecycle = KognioRdfProjectRepositoryFactory.persistentLifecycle(storageDir);
+            DatasetLifecycle competingLifecycle =
+                    new DatasetLifecycleRdf4j(DatasetStoreConfig.persistentDefault(), storageDir);
             KognioRdfProjectDatasets competing = ExportFixtures.exporterOver(competingLifecycle);
 
             assertThatThrownBy(() -> competing.export(PROJECT, new ByteArrayOutputStream()))

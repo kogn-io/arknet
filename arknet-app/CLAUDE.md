@@ -2,23 +2,24 @@
 
 MCP-Server (Streamable HTTP, Spring AI 2.1 `spring-ai-starter-mcp-server-webmvc`) und Composition Root (Spring Boot).
 ADR-70 laesst dem Composition Root nur die Verdrahtung der Komponenten, keine Anwendungslogik; Klassendetails stehen im Javadoc.
-Die Verdrahtung liegt in drei Teilen: `arknet-resource-store-starter` (Auto-Configuration `ResourceStoreAutoConfiguration`) bringt generischen Ressourcenzugriff und Projekt-Registry mit, `ModelAnalysisConfiguration` verdrahtet die Modellanalyse, `ArknetMcpConfiguration` die Daemon-Belange (Speicher-Sperre, Startup-Migration, Version, Domaenen-Praefixe aus `DomainPrefixes`, Label-Praedikat aus `DomainLabelPredicates`); den HTTP-Transport setzt `AnchorHttpTransportConfiguration`.
-`ArknetMcpConfiguration` ersetzt die Defaults des Starters fuer `DatasetLifecycle`, `Prefixes`, `LabelPredicates` und `ExportMetadata`; der Starter tritt per `@ConditionalOnMissingBean` zurueck.
+Die Verdrahtung liegt in vier Teilen: `arknet-resource-store-starter` (Auto-Configuration `ResourceStoreAutoConfiguration`) bringt den generischen Ressourcenzugriff mit, `arknet-resource-store-project-starter` (`ResourceStoreProjectAutoConfiguration`) darauf Projekt-Registry und MCP-Tools (ADR-73), `ModelAnalysisConfiguration` verdrahtet die Modellanalyse, `ArknetMcpConfiguration` die Daemon-Belange (Speicher-Sperre, Startup-Migration, Version, Domaenen-Praefixe aus `DomainPrefixes`, Label-Praedikat aus `DomainLabelPredicates`); den HTTP-Transport setzt `AnchorHttpTransportConfiguration`.
+`ArknetMcpConfiguration` ersetzt die Defaults der Starter fuer `DatasetLifecycle`, `Prefixes`, `LabelPredicates` und `ExportMetadata`; die Starter treten per `@ConditionalOnMissingBean` zurueck.
+`arknet.rdf.storage` und `arknet.export.dir` setzt `application.properties`, weil die Starter fuer beide keinen Default haben; `StoreLocationPropertiesTest` haelt die Werte fest.
 Von den vier Modellkontexten zieht das Modul nur die Ontologie-Module, deren Ressourcentypen der generische Zugriff zur Laufzeit liest.
 
 ## Was hier verdrahtet wird
 
 | Komponente | Werkzeuge | Massgebliche Beschreibung |
 |---|---|---|
-| Generischer Ressourcenzugriff (ADR-69), ueber den Starter | `describe`, `submit`, `resource_get`, `resource_history`, `resource_list`, `text_search` | `arknet-resource-access/CLAUDE.md` |
+| Generischer Ressourcenzugriff (ADR-69), ueber die Starter | `describe`, `submit`, `resource_get`, `resource_history`, `resource_list`, `text_search` | `arknet-resource-access/CLAUDE.md` |
 | Modellanalyse: Auswertungen (BC-6, ADR-54) | `store_check`, `trace_matrix`, `orphan_check`, `impact_analysis`, `role_usecase_matrix`, `term_cooccurrence`, `adr_check` | `arknet-model-analysis/arknet-model-evaluation/CLAUDE.md` |
 | Modellanalyse: Store-Bericht | `store_overview`, `GET /report`, `GET /specification` | `arknet-model-analysis/arknet-store-report/CLAUDE.md` |
-| Projekt-Registry (BC-5), ueber den Starter | `project_*` | `arknet-project-registry/arknet-project/CLAUDE.md` |
+| Projekt-Registry (BC-5), ueber die Starter | `project_*` | `arknet-project-registry/arknet-project/CLAUDE.md` |
 | Store-Lesepfad (`StoreReader`), Migration, Export-Metadaten | -- | `arknet-support/arknet-persistence-support/CLAUDE.md` |
 
 Die Modell-Komponenten teilen `DatasetLifecycle`, `DisplayLocale`, `ResourceIdFactory` und `ProjectResolver` als je einen Bean (zur Ausnahme project-Hexagon siehe unten).
 Die `ProjectId` wird pro Tool-Aufruf aufgeloest, nicht als Singleton injiziert, damit ein Prozess alle Projekte bedient.
-Bedingt sind nur die drei ersetzbaren Defaults des Starters; eine Property, die `describe`/`submit` abschaltet, gibt es nicht.
+Bedingt sind nur die ersetzbaren Defaults der Starter; eine Property, die `describe`/`submit` abschaltet, gibt es nicht.
 `ResourceAccessWiringTest` haelt die Werkzeugflaeche fest (jedes Werkzeug genau einmal); die Kontext-Tests bauen die Verdrahtung ueber `ComposedDaemon` so zusammen wie die Anwendung; `ActorHeaderEndToEndTest` startet als einziger Test des Moduls die ganze Anwendung auf einem Port.
 `StoreReaderTest` und `HandleResolverTest` leben hier statt in arknet-persistence-support, weil sie ihre Fixtures ueber `submit` bauen.
 
@@ -58,7 +59,7 @@ Ein in einer laufenden Client-Session schon geladenes Tool-Schema kann nach dem 
 ## Anker
 
 Welches Projekt ein Aufruf trifft, entscheidet der **Anker**: eine opake Zeichenkette, die der Client mitschickt und die der Server ausschliesslich nachschlaegt.
-Sie kommt pro Aufruf aus dem `.mcp.json`-Header `X-Arknet-Project-Anchor: ${PWD}`; `AnchorHttpTransportConfiguration` legt ihn ueber einen `contextExtractor` unter `ProjectResolver.ANCHOR_KEY` in den `McpTransportContext`, die `*McpTools` loesen ihn je Aufruf ueber `RegisteredAnchorProjectResolver` (im Starter, -> `ResolveProject` des project-BC) auf.
+Sie kommt pro Aufruf aus dem `.mcp.json`-Header `X-Arknet-Project-Anchor: ${PWD}`; `AnchorHttpTransportConfiguration` legt ihn ueber einen `contextExtractor` unter `ProjectResolver.ANCHOR_KEY` in den `McpTransportContext`, die `*McpTools` loesen ihn je Aufruf ueber `RegisteredAnchorProjectResolver` (in `arknet-resource-store-project-starter`, -> `ResolveProject` des project-BC) auf.
 Alternativ nimmt jedes projekt-adressierende Tool einen optionalen `projectAnchor`-Parameter, damit ein Client ohne Header-Kontrolle nicht ausgesperrt ist.
 Der Header bleibt Primaerweg: ein per Parameter uebergebener Anker stammt vom Sprachmodell, und ein geratener, zufaellig existierender traefe still das falsche Projekt.
 Fehlender oder unbekannter Anker ist bei jedem modell-adressierenden Tool ein Fehler mit nach Aufrufstelle getrennter Meldung -- **kein** Default, **kein** Rueckfall auf das Daemon-Arbeitsverzeichnis.

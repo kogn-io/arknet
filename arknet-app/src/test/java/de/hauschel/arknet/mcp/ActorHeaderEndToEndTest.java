@@ -71,6 +71,9 @@ class ActorHeaderEndToEndTest {
     static Path storage;
 
     @TempDir
+    static Path exportDir;
+
+    @TempDir
     Path workspace;
 
     @LocalServerPort
@@ -89,6 +92,7 @@ class ActorHeaderEndToEndTest {
     @DynamicPropertySource
     static void storage(final DynamicPropertyRegistry registry) {
         registry.add("arknet.rdf.storage", () -> storage.toString());
+        registry.add("arknet.export.dir", () -> exportDir.toString());
     }
 
     @BeforeEach

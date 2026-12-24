@@ -34,9 +34,13 @@
             <groupId>io.kogn.rdf</groupId>
             <artifactId>rdf-dataset</artifactId>
         </dependency>
-        <!-- DatasetLifecycle/DatasetHandle/DatasetId/DatasetStoreConfig and their RDF4J
-             implementation live in these dedicated hosting port/adapter modules since
-             kognio-rdf 0.2.x (#173). -->
+        <dependency>
+            <groupId>io.kogn.rdf</groupId>
+            <artifactId>rdf-dataset-rdf4j</artifactId>
+        </dependency>
+        <!-- DatasetLifecycle/DatasetHandle/DatasetId live in this dedicated hosting port module since
+             kognio-rdf 0.2.x (#173). The lifecycle comes from whoever wires this adapter; only the
+             tests open a store themselves, hence the RDF4J implementation at test scope. -->
         <dependency>
             <groupId>io.kogn.rdf</groupId>
             <artifactId>rdf-dataset-hosting</artifactId>
@@ -44,6 +48,7 @@
         <dependency>
             <groupId>io.kogn.rdf</groupId>
             <artifactId>rdf-dataset-hosting-rdf4j</artifactId>
+            <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>io.kogn.rdf</groupId>

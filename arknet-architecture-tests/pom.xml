@@ -157,8 +157,14 @@
             <scope>test</scope>
         </dependency>
 
-        <!-- Regeln 5, 17, 25: der Ressourcen-Store-Starter, das zweite Modul, das den
-             generischen Ressourcenzugriff nennen darf. -->
+        <!-- Regeln 5, 17, 25, 26: die beiden Ressourcen-Store-Starter (ADR-73), die neben der
+             Composition Root den generischen Ressourcenzugriff nennen duerfen. -->
+        <dependency>
+            <groupId>de.hauschel.arknet</groupId>
+            <artifactId>arknet-resource-store-project-starter</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
         <dependency>
             <groupId>de.hauschel.arknet</groupId>
             <artifactId>arknet-resource-store-starter</artifactId>
