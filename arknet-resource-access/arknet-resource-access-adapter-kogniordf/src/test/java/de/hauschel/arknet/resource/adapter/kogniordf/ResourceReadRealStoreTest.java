@@ -136,6 +136,20 @@ class ResourceReadRealStoreTest {
     }
 
     @Test
+    void theLabelIsTheFieldTheShapeOfTheTypeMarks() {
+        // given
+        submit.submit(SubmitRealStoreTest.PROJECT, "[] a arkres:Create ; arkres:object _:book .\n"
+                + "_:book a lib:Book ; lib:title \"Moby-Dick\"@en ; lib:summary \"A captain hunts a whale.\"@en ;"
+                + " lib:chapter [ lib:position 1 ; lib:heading \"Loomings\"@en ] .\n");
+
+        // when
+        RenderedResource book = found("BOOK-1");
+
+        // then
+        assertEquals("Moby-Dick", book.displayLabel());
+    }
+
+    @Test
     void childrenComeInOrderAndASymmetricEdgeIsReadFromBothEnds() {
         // given
         submit.submit(SubmitRealStoreTest.PROJECT, policy("\"Lend novels\"@en",
