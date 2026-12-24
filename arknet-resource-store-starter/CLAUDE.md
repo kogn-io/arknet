@@ -16,7 +16,7 @@ Klassendetails stehen im Javadoc von `ResourceStoreAutoConfiguration`.
 
 ## Speicher-Backend
 
-Der Starter bringt kein Speicher-Backend mit (ADR-75): die Anwendung nimmt genau eines selbst in ihre Abhaengigkeiten auf, im Scope `runtime`, etwa `arknet-resource-store-backend-rdf4j`; in der POM des Starters steht es nur im Test-Scope.
+Der Starter bringt kein Speicher-Backend mit (ADR-75): die Anwendung nimmt genau eines selbst in ihre Abhaengigkeiten auf, im Scope `runtime`, etwa `arknet-resource-store-backend-rdf4j`; in der POM des Starters steht es nur im Test-Scope, gehalten von `StartersBringNoStorageBackendTest`.
 Gearbeitet wird allein gegen dessen vier Ports `StorageBackend`, `TurtlePrefixes`, `ShaclValidation` und `GraphImport`.
 `ExactlyOneStorageBackend` bricht den Start ab, wenn einer der Ports keinen oder mehr als einen Bean hat, mit einer Meldung, die sagt, was zu tun ist.
 Die Pruefung liest die Bean-Definitionen, bevor ein Bean entsteht, also vor jeder Speicheroeffnung, auch vor der einer Anwendung, die ihren Store selbst oeffnet.

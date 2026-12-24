@@ -176,9 +176,10 @@ class DependencyRulesTest {
      * <p>Everything that works on the store -- the out-adapters, the persistence support with its
      * write gate, the resource store starters, the composition root -- gets the technology-neutral
      * ports handed in: kognio-rdf's own, and {@code StorageBackend} and {@code TurtlePrefixes} where
-     * kognio-rdf has none. Bound to every production class rather than to a list of packages, so a
-     * module that does not exist yet is covered as well. There is no exception list; a class that needs
-     * RDF4J belongs into the backend, behind a port.</p>
+     * kognio-rdf has none. Bound to every production class on the classpath of this module
+     * rather than to a list of packages: a new module is covered as soon as this module's POM depends
+     * on it, without a change to the rule. There is no exception list; a class that needs RDF4J belongs
+     * into the backend, behind a port.</p>
      *
      * <p>Maven keeps RDF4J off the compile classpath of those modules today, but one dependency in a
      * POM changes that, and no test would answer.</p>
