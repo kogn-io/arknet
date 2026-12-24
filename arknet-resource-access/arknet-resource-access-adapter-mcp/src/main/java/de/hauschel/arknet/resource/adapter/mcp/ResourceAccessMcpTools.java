@@ -52,8 +52,8 @@ public final class ResourceAccessMcpTools {
     /** Key under which the transport puts the {@value #ACTOR_HEADER} header into the call's context. */
     public static final String ACTOR_KEY = "arknet.resource-access.actor";
 
-    static final String ACTOR_DESCRIPTION = "Optional: business code (ACTOR-N) of the actor this write comes"
-            + " from in this project's actor register, recorded as the creator of its history entries;"
+    static final String ACTOR_DESCRIPTION = "Optional: business code of the actor (a prov:Agent resource of this"
+            + " project) this write comes from, recorded as the creator of its history entries;"
             + " overrides the " + ACTOR_HEADER + " request header. Omit unless you know your own actor's code in"
             + " this project: never guess one and never create an actor for this. A code counts only in the"
             + " project that assigned it, so do not set it where it would apply to several projects. A code that"
@@ -134,7 +134,7 @@ public final class ResourceAccessMcpTools {
                     + " transaction. Each activity is a node typed with an activity class (describe without a"
                     + " type lists them) whose arkres:object is the resource it acts on: a new resource as a"
                     + " blank node with its type and fields, an existing one by its IRI or by its business"
-                    + " code as a relative IRI such as <FR-12>. The prefixes describe lists need no"
+                    + " code as a relative IRI such as <ITEM-12>. The prefixes describe lists need no"
                     + " declaration; declare any other prefix the document uses. A document writes only the"
                     + " fields describe lists for a type; a stored value outside them can still be cleared."
                     + " Text in a multilingual field carries a language tag. UpdateIn changes a child of a"

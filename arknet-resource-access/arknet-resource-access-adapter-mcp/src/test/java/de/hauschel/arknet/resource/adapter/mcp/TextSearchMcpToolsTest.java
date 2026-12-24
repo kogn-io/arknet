@@ -121,7 +121,7 @@ class TextSearchMcpToolsTest {
     }
 
     @Test
-    void declaresExactlyOneReadOnlyToolThatSaysWhatItSeesImpactAnalysisDoesNot() {
+    void declaresExactlyOneReadOnlyToolThatSaysItFindsWhatNoEdgeRecords() {
         List<McpTool> declared = Arrays.stream(TextSearchMcpTools.class.getDeclaredMethods())
                 .map((Method method) -> method.getAnnotation(McpTool.class))
                 .filter(annotation -> annotation != null)
@@ -130,6 +130,6 @@ class TextSearchMcpToolsTest {
         assertEquals(1, declared.size());
         assertEquals("text_search", declared.get(0).name());
         assertTrue(declared.get(0).annotations().readOnlyHint());
-        assertTrue(declared.get(0).description().contains("impact_analysis"));
+        assertTrue(declared.get(0).description().contains("a mention that no edge records"));
     }
 }

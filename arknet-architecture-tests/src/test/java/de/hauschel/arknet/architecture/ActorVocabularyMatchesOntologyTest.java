@@ -25,7 +25,7 @@ import de.hauschel.arknet.modelanalysis.ArkactVocabulary;
  * Nails down that arknet's actor vocabulary has one meaning, not two.
  *
  * <p>The same terms are written down twice, in two modules that do not depend on each other:
- * {@link ArkactVocabulary} in {@code arknet-persistence-support} is what the traceability read
+ * {@link ArkactVocabulary} in {@code arknet-model-analysis-shared} is what the traceability read
  * path ({@code TraceabilityGraph}) traverses out of the store (actors are written through
  * {@code submit} in {@code arknet-resource-access}, which reads its rules from the shapes),
  * {@code arknet-actor.ttl} in {@code arknet-actor-ontology} is what arknet ships as the documented
