@@ -16,10 +16,10 @@ package de.hauschel.arknet.prj.adapter.kogniordf;
  * project is written twice, deliberately:</p>
  *
  * <ul>
- *   <li>{@link #REGISTRY_GRAPH} in the reserved system dataset holds the registry - the index
+ *   <li>{@link RegistryIris#registryGraph()} in the reserved system dataset holds the registry - the index
  *       every anchor resolution looks up, and the place where a concurrently registered duplicate
  *       anchor collides instead of overwriting.</li>
- *   <li>{@link #IDENTITY_GRAPH} in the project's <em>own</em> dataset holds the same project's
+ *   <li>{@link RegistryIris#identityGraph()} in the project's <em>own</em> dataset holds the same project's
  *       self-description, so the registry stays a rebuildable index rather than a single point of
  *       failure and a restored backup carries its identity with it.</li>
  * </ul>
@@ -30,7 +30,7 @@ package de.hauschel.arknet.prj.adapter.kogniordf;
  * {@code store_overview}/{@code resource_get} read. It is infrastructure, not model: without the
  * exclusion, every project's store report would open with its own routing record. {@code StoreReader}
  * reads the content graph alone, which leaves this graph out;
- * {@link KognioRdfProjectRepositoryFactory#infrastructureGraphs()} names it to the startup migration
+ * {@link RegistryIris#infrastructureGraphs()} names it to the startup migration
  * as a graph that is no model.</p>
  *
  * <p>The reserved dataset id itself is deliberately <em>not</em> here but in the project core
@@ -41,15 +41,6 @@ public final class ArkprjVocabulary {
 
     /** The {@code arkprj:} namespace. */
     public static final String NAMESPACE = "https://w3id.org/arknet/project#";
-
-    /** Named graph of the registry, inside the reserved system dataset. */
-    public static final String REGISTRY_GRAPH = "https://w3id.org/arknet/model/project-registry";
-
-    /**
-     * Named graph of a project's self-description, inside that project's own dataset. Excluded
-     * from the generic read path - see the class javadoc.
-     */
-    public static final String IDENTITY_GRAPH = "https://w3id.org/arknet/model/project-identity";
 
     /** {@code arkprj:Project} - the registered project itself. */
     public static final String PROJECT_TYPE = NAMESPACE + "Project";

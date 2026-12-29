@@ -2,7 +2,7 @@
 
 DDD Shared Kernel -- technologieneutrale, von mehreren Bausteinen geteilte Domain-Bausteine, bewusst winzig.
 - `ProjectId` (siehe unten) sowie die opake Ressourcen-Identitaet `ResourceId` (sealed, `of(String)` wrapt eine bestehende `https://`-IRI und validiert im Konstruktor vollstaendig: `https://`-Prefix, keine Whitespace UND keine der IRIREF-verbotenen Zeichen `<>"{}|^\`\`+Steuerzeichen -- dieselbe Zeichenregel wie `SparqlTerms.isValidIriReference` in `arknet-persistence-support`, notwendig dupliziert, da der Kernel nicht am Support haengen darf).
-- `ResourceIdFactory`-Port und `UuidResourceIdFactory` (mintet flach unter `https://w3id.org/arknet/id/<uuid>`, kein BC-/Typ-Segment -- der Typ lebt in `rdf:type`).
+- `ResourceIdFactory`-Port und `UuidResourceIdFactory` (mintet flach unter `<Basis><uuid>`; die Basis gibt die Anwendung vor, einen Default gibt es nicht (ADR-76); kein BC-/Typ-Segment -- der Typ lebt in `rdf:type`).
 - `DisplayLocale` (Record `requested`/`systemDefault: Locale`, statische `DEFAULT`-Instanz, Methode `select(Collection<LocalizedLiteral>)`) und `LocalizedLiteral` (Record `value`/`languageTag`, technologieneutrale Projektion eines sprachgetaggten RDF-Literals): die Anzeige-Sprachauswahl fuer mehrsprachige Literale ueber eine vierstufige Fallback-Kette -- angefordertes Locale, System-Default, ungetaggtes Literal, deterministischer Fallback ueber eine stabile Sortierung (nie ein hartes `FILTER`, das eine Ressource ohne Label in der angeforderten Sprache stumm verschluckt).
   `DisplayLocale`/`LocalizedLiteral` liegen im Kernel, weil sie ein Wert pro Prozess sind, einmal im Composition Root konfiguriert und in die Module injiziert.
 - `CodeCounter` und `LanguageTag` (unten).

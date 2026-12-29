@@ -91,7 +91,7 @@ final class RegistryWrites {
             if (!tx.contains(rdf.createIRI(graphIri), rdf.createIRI(subjectIri), null, null)) {
                 throw notFound.get();
             }
-            if (!stateToken(tx::select, subjectIri).equals(expectedToken)) {
+            if (!stateToken(graphIri, tx::select, subjectIri).equals(expectedToken)) {
                 throw stale.get();
             }
             body.accept(tx);
@@ -114,13 +114,14 @@ final class RegistryWrites {
      * anchors in the registry graph, rendered and sorted. Two reads return the same token exactly
      * when the record did not change in between.
      *
+     * @param graphIri   the registry graph
      * @param select     runs a {@code SELECT} - a transaction's or a plain query's
      * @param subjectIri the project's IRI
      * @return the token
      */
-    static String stateToken(Function<String, Stream<BindingSet>> select, String subjectIri) {
+    static String stateToken(String graphIri, Function<String, Stream<BindingSet>> select, String subjectIri) {
         String subject = SparqlTerms.iriRef(subjectIri);
-        String query = "SELECT ?s ?p ?o WHERE { GRAPH <" + ArkprjVocabulary.REGISTRY_GRAPH + "> { "
+        String query = "SELECT ?s ?p ?o WHERE { GRAPH <" + graphIri + "> { "
                 + "{ " + subject + " ?p ?o . BIND(" + subject + " AS ?s) } UNION "
                 + "{ " + subject + " <" + ArkprjVocabulary.ANCHOR + "> ?s . ?s ?p ?o } } }";
         return select.apply(query)

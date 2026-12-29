@@ -5,6 +5,8 @@ package de.hauschel.arknet.resourcestore.project;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.io.ByteArrayOutputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
@@ -17,6 +19,8 @@ import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.ai.mcp.annotation.McpTool;
 import org.springframework.ai.mcp.annotation.provider.tool.SyncMcpToolProvider;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
@@ -26,19 +30,26 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.util.ClassUtils;
 
+import io.kogn.rdf.dataset.RdfFormat;
+import io.kogn.rdf.dataset.hosting.DatasetHandle;
 import io.kogn.rdf.dataset.hosting.DatasetId;
 import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
 
 import de.hauschel.arknet.kernel.ProjectId;
+import de.hauschel.arknet.persistence.ExportIris;
 import de.hauschel.arknet.persistence.ExportMetadata;
 import de.hauschel.arknet.persistence.LabelPredicates;
 import de.hauschel.arknet.persistence.Prefixes;
 import de.hauschel.arknet.persistence.Prefixes.Prefix;
+import de.hauschel.arknet.persistence.StoreReader;
+import de.hauschel.arknet.persistence.StoreSnapshot;
 import de.hauschel.arknet.prj.application.ProjectService;
+import de.hauschel.arknet.prj.application.port.out.ProjectDatasets;
 import de.hauschel.arknet.prj.domain.Anchor;
 import de.hauschel.arknet.prj.domain.AnchorType;
 import de.hauschel.arknet.resource.adapter.mcp.ResourceAccessMcpTools;
 import de.hauschel.arknet.resource.adapter.mcp.ResourceReadMcpTools;
+import de.hauschel.arknet.resource.application.port.in.SubmitDocument;
 import de.hauschel.arknet.resourcestore.ResourceStoreAutoConfiguration;
 import de.hauschel.arknet.resourcestore.project.SubstituteBackend.Port;
 import de.hauschel.arknet.resourcestore.project.SubstituteBackend.Used;
@@ -77,6 +88,12 @@ class ResourceStoreProjectAutoConfigurationTest {
             + "[] a arkres:Create ; arkres:object _:t .\n"
             + "_:t a top:Topic ; top:word \"Order\"@en ; top:meaning \"A request to buy.\"@en .\n";
 
+    /** An IRI below arknet's namespace that is no vocabulary term such as {@code arkprj:Project}. */
+    private static final Pattern ARKNET_INSTANCE = Pattern.compile("https://w3id\\.org/arknet/(?![a-z]+#)");
+
+    /** SHA-256 of {@code /home/test/project}. */
+    private static final String ANCHOR_DIGEST = "aaf5a165cf1a324660a2eadef9c6d95138459b8bf70cfcc6109129c89bf96433";
+
     @TempDir
     Path storageDir;
 
@@ -87,10 +104,20 @@ class ResourceStoreProjectAutoConfigurationTest {
     @TempDir
     Path workspace;
 
-    /** Both starters as they are shipped: they bring no storage backend. */
-    private final ApplicationContextRunner withoutBackend = new ApplicationContextRunner()
+    private static final String REGISTRY_BASE = "arknet.iri.registry-base";
+    private static final String SERVER_AGENT = "arknet.iri.server-agent";
+
+    /** Both starters as they are shipped: no storage backend; the settings of this starter are missing. */
+    private final ApplicationContextRunner withoutSettings = new ApplicationContextRunner()
             .withConfiguration(AutoConfigurations.of(ResourceStoreAutoConfiguration.class,
-                    ResourceStoreProjectAutoConfiguration.class));
+                    ResourceStoreProjectAutoConfiguration.class))
+            .withPropertyValues("arknet.iri.resource-base=https://example.org/id/",
+                    "arknet.iri.graph-base=https://example.org/graph/");
+
+    /** Both starters in an application that names its IRIs. */
+    private final ApplicationContextRunner withoutBackend = withoutSettings
+            .withPropertyValues(REGISTRY_BASE + "=https://example.org/registry/",
+                    SERVER_AGENT + "=https://example.org/agent/example");
 
     /** Both starters in an application that includes the RDF4J backend. */
     private final ApplicationContextRunner contextRunner = withoutBackend
@@ -224,6 +251,101 @@ class ResourceStoreProjectAutoConfigurationTest {
                         .hasMessageContaining("arknet.export.dir is not set"));
     }
 
+    /** Registry, model, deletion and export of an application that is not arknet: no name of arknet anywhere. */
+    @Test
+    void everythingWrittenLiesUnderTheBasesOfTheApplication() {
+        contextRunner
+                .withPropertyValues("arknet.rdf.storage=" + storageDir, "arknet.export.dir=" + exportDir)
+                .run(context -> {
+                    // given
+                    ProjectId project = context.getBean(ProjectService.class).register("example",
+                            new Anchor("/home/test/project", AnchorType.PATH), "An example", "en", "en", null).id();
+                    SubmitDocument submit = context.getBean(SubmitDocument.class);
+                    String iri = submit.submit(project, TOPIC).changes().getFirst().iri();
+
+                    // when
+                    submit.submit(project, "@prefix arkres: <https://w3id.org/arknet/resource#> .\n"
+                            + "[] a arkres:Delete ; arkres:object <" + iri + "> .\n");
+                    submit.submit(project, TOPIC);
+
+                    // then
+                    ByteArrayOutputStream export = new ByteArrayOutputStream();
+                    context.getBean(ProjectDatasets.class).export(project, export);
+                    assertThat(export.toString(StandardCharsets.UTF_8))
+                            .contains("https://example.org/graph/content", "https://example.org/graph/project-identity",
+                                    "https://example.org/graph/export-metadata", "https://example.org/registry/export/",
+                                    "https://example.org/registry/project/" + project.value(),
+                                    "https://example.org/registry/anchor/" + ANCHOR_DIGEST,
+                                    "https://example.org/agent/example")
+                            .doesNotContainPattern(ARKNET_INSTANCE);
+                    assertThat(dump(context, ProjectId.RESERVED_SYSTEM_DATASET))
+                            .contains("https://example.org/graph/project-registry",
+                                    "https://example.org/registry/project/" + project.value())
+                            .doesNotContainPattern(ARKNET_INSTANCE);
+                });
+    }
+
+    /** The reference is written past {@code submit}, which refuses it. */
+    @Test
+    void aReferenceBelowTheBaseOfTheApplicationThatLeadsNowhereIsReported() {
+        contextRunner
+                .withPropertyValues("arknet.rdf.storage=" + storageDir, "arknet.export.dir=" + exportDir)
+                .run(context -> {
+                    // given
+                    ProjectId project = new ProjectId("dangling");
+                    try (DatasetHandle handle = context.getBean(DatasetLifecycle.class)
+                            .acquire(new DatasetId(project.value()))) {
+                        handle.transactor().inTransaction(tx -> {
+                            tx.update("INSERT DATA { GRAPH <https://example.org/graph/content> {"
+                                    + " <https://example.org/id/a> <https://example.org/topics#next>"
+                                    + " <https://example.org/id/gone> , <https://example.org/elsewhere/gone> } }");
+                            return null;
+                        });
+                    }
+
+                    // when
+                    StoreSnapshot snapshot = context.getBean(StoreReader.class).readSnapshot(project);
+
+                    // then
+                    assertThat(snapshot.danglingReferences()).extracting(StoreSnapshot.DanglingRef::target)
+                            .containsExactly("https://example.org/id/gone");
+                });
+    }
+
+    @Test
+    void refusesToStartWithoutARegistryBase() {
+        withoutSettings
+                .withConfiguration(AutoConfigurations.of(Rdf4jStorageBackendAutoConfiguration.class))
+                .withPropertyValues("arknet.rdf.storage=" + storageDir, "arknet.export.dir=" + exportDir,
+                        SERVER_AGENT + "=https://example.org/agent/example")
+                .run(context -> assertThat(context).getFailure().rootCause()
+                        .hasMessageContaining(REGISTRY_BASE + " is not set")
+                        .hasMessageContaining("an absolute https IRI that ends in \"/\""));
+    }
+
+    @Test
+    void refusesToStartWithoutAServerAgent() {
+        withoutSettings
+                .withConfiguration(AutoConfigurations.of(Rdf4jStorageBackendAutoConfiguration.class))
+                .withPropertyValues("arknet.rdf.storage=" + storageDir, "arknet.export.dir=" + exportDir,
+                        REGISTRY_BASE + "=https://example.org/registry/")
+                .run(context -> assertThat(context).getFailure().rootCause()
+                        .hasMessageContaining(SERVER_AGENT + " is not set")
+                        .hasMessageContaining("an absolute https IRI"));
+    }
+
+    @ParameterizedTest
+    @CsvSource({REGISTRY_BASE + ",https://example.org/registry#", REGISTRY_BASE + ",https://example.org/registry",
+            SERVER_AGENT + ",urn:example:agent", SERVER_AGENT + ",https://example.org/<agent>"})
+    void refusesToStartWithAnInvalidSetting(final String setting, final String value) {
+        contextRunner
+                .withPropertyValues("arknet.rdf.storage=" + storageDir, "arknet.export.dir=" + exportDir,
+                        setting + "=" + value)
+                .run(context -> assertThat(context).getFailure()
+                        .hasStackTraceContaining(setting + " is invalid: \"" + value + "\". Set it to an absolute"
+                                + " https IRI"));
+    }
+
     /** An application that registers its own namespaces and label predicate and states its own build. */
     @Configuration(proxyBeanMethods = false)
     static class ApplicationDefaults {
@@ -235,7 +357,9 @@ class ResourceStoreProjectAutoConfigurationTest {
                 LabelPredicates.generic().with(List.of("https://example.org/app#name"));
 
         static final ExportMetadata EXPORT_METADATA =
-                new ExportMetadata("1.2.3", Optional.empty(), Map.of(), Clock.systemUTC());
+                new ExportMetadata(new ExportIris("https://example.org/graph/export-metadata",
+                        "https://example.org/registry/export/", "https://example.org/agent/own"), "1.2.3",
+                        Optional.empty(), Map.of(), Clock.systemUTC());
 
         @Bean
         Prefixes prefixes() {
@@ -262,6 +386,14 @@ class ResourceStoreProjectAutoConfigurationTest {
         return new SyncMcpToolProvider(toolBeans).getToolSpecifications().stream()
                 .map(specification -> specification.tool().name())
                 .toList();
+    }
+
+    private static String dump(final AssertableApplicationContext context, final String dataset) {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        try (DatasetHandle handle = context.getBean(DatasetLifecycle.class).acquire(new DatasetId(dataset))) {
+            handle.datasetExport().export(out, RdfFormat.TRIG);
+        }
+        return out.toString(StandardCharsets.UTF_8);
     }
 
     private static String code(final String submitted, final String prefix) {

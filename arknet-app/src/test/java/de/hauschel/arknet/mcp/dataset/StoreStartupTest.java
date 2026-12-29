@@ -30,6 +30,7 @@ import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
 
 import de.hauschel.arknet.kernel.DisplayLocale;
 import de.hauschel.arknet.kernel.ProjectId;
+import de.hauschel.arknet.mcp.ArknetIris;
 import de.hauschel.arknet.mcp.SubmitSeed;
 import de.hauschel.arknet.persistence.MappingTableStep;
 import de.hauschel.arknet.persistence.SchemaMigration;
@@ -83,7 +84,8 @@ class StoreStartupTest {
         seedDatasetWithDueSteps();
 
         // when
-        opened = StoreStartup.open(STORAGE, VALIDATION, TURTLE, storageDir, DisplayLocale.DEFAULT, "test", CLOCK, steps);
+        opened = StoreStartup.open(STORAGE, VALIDATION, TURTLE, storageDir, ArknetIris.STORE, ArknetIris.REGISTRY,
+                DisplayLocale.DEFAULT, "test", CLOCK, steps);
 
         // then
         assertThat(appliedSteps(opened, DATASET)).containsAll(steps.ids());
@@ -102,7 +104,7 @@ class StoreStartupTest {
         DatasetLifecycle store = STORAGE.open(storageDir);
         try (DatasetHandle handle = store.acquire(FROM_A_LATER_VERSION)) {
             handle.transactor().inTransaction(tx -> {
-                SchemaMigration.stamp(tx, List.of(LATER_STEP), CLOCK.instant());
+                SchemaMigration.stamp(ArknetIris.STORE, tx, List.of(LATER_STEP), CLOCK.instant());
                 return null;
             });
         } finally {
@@ -110,7 +112,8 @@ class StoreStartupTest {
         }
 
         // when
-        opened = StoreStartup.open(STORAGE, VALIDATION, TURTLE, storageDir, DisplayLocale.DEFAULT, "test", CLOCK);
+        opened = StoreStartup.open(STORAGE, VALIDATION, TURTLE, storageDir, ArknetIris.STORE, ArknetIris.REGISTRY,
+                DisplayLocale.DEFAULT, "test", CLOCK);
 
         // then
         assertThat(opened).isInstanceOf(SchemaStateRefusingDatasetLifecycle.class);
@@ -135,7 +138,8 @@ class StoreStartupTest {
         }
 
         // when
-        opened = StoreStartup.open(STORAGE, VALIDATION, TURTLE, storageDir, DisplayLocale.DEFAULT, "test", CLOCK, steps);
+        opened = StoreStartup.open(STORAGE, VALIDATION, TURTLE, storageDir, ArknetIris.STORE, ArknetIris.REGISTRY,
+                DisplayLocale.DEFAULT, "test", CLOCK, steps);
 
         // then
         assertThat(appliedSteps(opened, DATASET)).containsAll(steps.retired()).containsAll(steps.ids());
@@ -154,7 +158,8 @@ class StoreStartupTest {
         }
 
         // when
-        opened = StoreStartup.open(STORAGE, VALIDATION, TURTLE, storageDir, DisplayLocale.DEFAULT, "test", CLOCK, steps);
+        opened = StoreStartup.open(STORAGE, VALIDATION, TURTLE, storageDir, ArknetIris.STORE, ArknetIris.REGISTRY,
+                DisplayLocale.DEFAULT, "test", CLOCK, steps);
 
         // then
         assertThat(onlyBackupOf(DATASET).resolve(StorageFolderBackup.NOTE_FILE)).content()
@@ -163,7 +168,8 @@ class StoreStartupTest {
 
     /** Writes the project's self-description the way registering a project does. */
     private static void describeProject(final DatasetLifecycle store) {
-        new KognioRdfProjectRepositoryFactory(VALIDATION, TURTLE).selfDescriptionOver(store, DisplayLocale.DEFAULT)
+        new KognioRdfProjectRepositoryFactory(VALIDATION, TURTLE, ArknetIris.REGISTRY)
+                .selfDescriptionOver(store, DisplayLocale.DEFAULT)
                 .describe(new Project(PROJECT, "Startup project",
                         List.of(new Anchor("/tmp/startup-project", AnchorType.PATH))));
     }
@@ -181,7 +187,7 @@ class StoreStartupTest {
                     """);
             try (DatasetHandle handle = store.acquire(DATASET)) {
                 handle.transactor().inTransaction(tx -> {
-                    SchemaMigration.stamp(tx, steps.retired(), CLOCK.instant());
+                    SchemaMigration.stamp(ArknetIris.STORE, tx, steps.retired(), CLOCK.instant());
                     return null;
                 });
             }
@@ -202,7 +208,7 @@ class StoreStartupTest {
 
     private static Set<String> appliedSteps(final DatasetLifecycle lifecycle, final DatasetId id) {
         try (DatasetHandle handle = lifecycle.acquire(id)) {
-            return SchemaMigration.appliedSteps(handle.sparqlQuery());
+            return SchemaMigration.appliedSteps(ArknetIris.STORE, handle.sparqlQuery());
         }
     }
 }

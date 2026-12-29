@@ -11,7 +11,7 @@ import io.kogn.rdf.terms.Graph;
  * from the form an earlier ontology gave it to the form of a later one.
  *
  * <p>A step is identified by its {@link #id()}, which a dataset records once the step ran on it (the
- * dataset's schema state, {@link SchemaMigration#SCHEMA_GRAPH}). An id that once reached a release
+ * dataset's schema state, {@link StoreIris#schemaGraph()}). An id that once reached a release
  * is frozen: a correction is a new step, never a changed one. A step carries the vocabulary it reads
  * itself - an IRI it renames away is spelled out in the step, never taken from a live
  * {@code Ark*Vocabulary} constant, which already names the new IRI.</p>

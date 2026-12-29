@@ -3,11 +3,6 @@
 
 package de.hauschel.arknet.prj.adapter.kogniordf;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.util.HexFormat;
-
 import io.kogn.rdf.terms.Graph;
 import io.kogn.rdf.terms.IRI;
 import io.kogn.rdf.terms.RDF;
@@ -18,11 +13,10 @@ import io.kogn.rdf.terms.vocab.VocabRdf;
 import de.hauschel.arknet.prj.domain.Anchor;
 import de.hauschel.arknet.prj.domain.AnchorType;
 import de.hauschel.arknet.prj.domain.Project;
-import de.hauschel.arknet.kernel.ProjectId;
 
 /**
- * Shared serialisation of a {@link Project} to RDF triples, and the two IRI mappings that
- * serialisation is built on. The single place both {@link KognioRdfProjectRegistry} (the
+ * Shared serialisation of a {@link Project} to RDF triples, over the IRI mappings of
+ * {@link RegistryIris}. The single place both {@link KognioRdfProjectRegistry} (the
  * registry, in the reserved system dataset) and {@link KognioRdfProjectSelfDescription} (the
  * self-description, in the project's own dataset) build the identical triple shape from - so the
  * two write paths the anchor model deliberately keeps separate cannot drift apart
@@ -31,9 +25,10 @@ import de.hauschel.arknet.kernel.ProjectId;
  *
  * <p><strong>Deterministic anchor identity is the load-bearing decision of this adapter.</strong>
  * An anchor's subject IRI is not minted (no {@code ResourceIdFactory}, no
- * {@code UUID.randomUUID()}) but derived, deterministically, as {@link #ANCHOR_IRI_BASE} followed
- * by the SHA-256 hex digest of the anchor's opaque value - the value <em>alone</em>; the anchor's
- * {@code AnchorType} plays no part in {@link #anchorIri}. This is not an oversight: it is exactly
+ * {@code UUID.randomUUID()}) but derived, deterministically, as the application's registry
+ * base and {@code anchor/}, followed by the SHA-256 hex digest of the anchor's opaque value -
+ * the value <em>alone</em>; the anchor's
+ * {@code AnchorType} plays no part in {@link RegistryIris#anchorIri}. This is not an oversight: it is exactly
  * why {@link Anchor#equals} and {@link Anchor#hashCode} are likewise overridden to compare the
  * value alone (see that record's javadoc). Storage identity here and domain equality there must
  * stay cut the same way - if the domain ever considered the same value under two different types
@@ -61,57 +56,21 @@ import de.hauschel.arknet.kernel.ProjectId;
  *       mapping from an arbitrary opaque string (a filesystem path can contain spaces or
  *       characters such as {@code <}/{@code >} that are not IRIREF-safe) onto an IRIREF-safe
  *       suffix - nothing about the hash is meant to hide or authenticate the anchor value, which
- *       is why {@link #anchorIri} hashes it in the clear and {@link ArkprjVocabulary#ANCHOR_VALUE}
+ *       is why {@link RegistryIris#anchorIri} hashes it in the clear and {@link ArkprjVocabulary#ANCHOR_VALUE}
  *       still stores the original string in full, unhashed.</li>
  * </ul>
  *
- * <p>A {@link ProjectId} becomes a subject IRI the same way {@code ResourceId} does elsewhere in
+ * <p>A {@code ProjectId} becomes a subject IRI the same way {@code ResourceId} does elsewhere in
  * this codebase, but the mapping is adapter-only serialisation, not domain knowledge: the project
- * core never sees an IRI at all (its identity is opaque, see {@link ProjectId}'s own javadoc), so
- * both {@link #projectIri} and its inverse {@link #projectIdOf} live here, not in the core.</p>
+ * core never sees an IRI at all (its identity is opaque, see {@code ProjectId}'s own javadoc), so
+ * both {@link RegistryIris#projectIri} and its inverse {@link RegistryIris#projectIdOf} live in this adapter, not in
+ * the core.</p>
  */
 final class ProjectGraphs {
 
-    static final String PROJECT_IRI_BASE = "https://w3id.org/arknet/project/";
-    static final String ANCHOR_IRI_BASE = "https://w3id.org/arknet/anchor/";
-
     private static final RDF RDF_FACTORY = new SimpleRdf();
-    private static final HexFormat HEX = HexFormat.of();
 
     private ProjectGraphs() {
-    }
-
-    /** Maps a project's opaque identity to the subject IRI both write paths persist it under. */
-    static String projectIri(ProjectId id) {
-        return PROJECT_IRI_BASE + id.value();
-    }
-
-    /** Inverse of {@link #projectIri}: strips the base prefix to recover the opaque identity. */
-    static ProjectId projectIdOf(String iri) {
-        if (!iri.startsWith(PROJECT_IRI_BASE)) {
-            throw new IllegalStateException(
-                    "not a project IRI (missing prefix " + PROJECT_IRI_BASE + "): " + iri);
-        }
-        return new ProjectId(iri.substring(PROJECT_IRI_BASE.length()));
-    }
-
-    /**
-     * Maps an anchor's opaque value to its deterministic subject IRI - see the class javadoc for
-     * why this is a hash rather than a minted identity.
-     */
-    static String anchorIri(Anchor anchor) {
-        return ANCHOR_IRI_BASE + HEX.formatHex(sha256(anchor.value()));
-    }
-
-    private static byte[] sha256(String value) {
-        try {
-            return MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8));
-        } catch (NoSuchAlgorithmException e) {
-            // SHA-256 is part of the algorithm set every JDK's default security providers are
-            // required to offer (JCA baseline) - this can only fail if the runtime itself is
-            // misconfigured, never as a function of the anchor value.
-            throw new IllegalStateException("SHA-256 must be available on every JVM", e);
-        }
     }
 
     /**
@@ -125,13 +84,13 @@ final class ProjectGraphs {
      * different named graphs of different datasets by its two callers, but never differs in
      * shape - both simply hand this graph to {@code tx.add}.</p>
      */
-    static Graph buildGraph(Project project) {
+    static Graph buildGraph(RegistryIris iris, Project project) {
         Graph graph = RDF_FACTORY.createGraph();
-        IRI projectIri = RDF_FACTORY.createIRI(projectIri(project.id()));
+        IRI projectIri = RDF_FACTORY.createIRI(iris.projectIri(project.id()));
         graph.add(projectIri, VocabRdf.TYPE, RDF_FACTORY.createIRI(ArkprjVocabulary.PROJECT_TYPE));
         graph.add(projectIri, VocabDct.IDENTIFIER, RDF_FACTORY.createLiteral(project.label()));
         for (Anchor anchor : project.anchors()) {
-            IRI anchorIri = RDF_FACTORY.createIRI(anchorIri(anchor));
+            IRI anchorIri = RDF_FACTORY.createIRI(iris.anchorIri(anchor));
             graph.add(projectIri, RDF_FACTORY.createIRI(ArkprjVocabulary.ANCHOR), anchorIri);
             graph.add(anchorIri, VocabRdf.TYPE, RDF_FACTORY.createIRI(ArkprjVocabulary.ANCHOR_CLASS));
             graph.add(anchorIri, RDF_FACTORY.createIRI(ArkprjVocabulary.ANCHOR_VALUE),

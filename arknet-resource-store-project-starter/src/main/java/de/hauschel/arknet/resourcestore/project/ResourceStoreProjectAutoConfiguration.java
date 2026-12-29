@@ -21,13 +21,17 @@ import de.hauschel.arknet.kernel.DisplayLocale;
 import de.hauschel.arknet.kernel.ProjectId;
 import de.hauschel.arknet.mcpsupport.ProjectResolver;
 import de.hauschel.arknet.mcpsupport.StaleTranslationHint;
+import de.hauschel.arknet.persistence.ExportIris;
 import de.hauschel.arknet.persistence.ExportMetadata;
+import de.hauschel.arknet.persistence.IriSettings;
 import de.hauschel.arknet.persistence.LabelPredicates;
 import de.hauschel.arknet.persistence.Prefixes;
+import de.hauschel.arknet.persistence.StoreIris;
 import de.hauschel.arknet.persistence.StoreReader;
 import de.hauschel.arknet.prj.adapter.kogniordf.KognioRdfDatasetInventory;
 import de.hauschel.arknet.prj.adapter.kogniordf.KognioRdfProjectDatasets;
 import de.hauschel.arknet.prj.adapter.kogniordf.KognioRdfProjectRepositoryFactory;
+import de.hauschel.arknet.prj.adapter.kogniordf.RegistryIris;
 import de.hauschel.arknet.prj.adapter.mcp.ProjectExportMcpTools;
 import de.hauschel.arknet.prj.adapter.mcp.ProjectMcpTools;
 import de.hauschel.arknet.prj.application.ProjectService;
@@ -82,6 +86,11 @@ import de.hauschel.arknet.resourcestore.ResourceStoreAutoConfiguration;
  * opens no store. The registry validates and reads its shapes through the ports of the same storage
  * backend, the one the application includes (ADR-75).</p>
  *
+ * <p><strong>What an application has to name</strong>, on top of the bases of
+ * {@link ResourceStoreAutoConfiguration}: {@code arknet.iri.registry-base}, the base of the IRIs of
+ * projects, anchors and exports, and {@code arknet.iri.server-agent}, the IRI an export names the
+ * exporting software by. Neither has a default; a missing or invalid one stops the start.</p>
+ *
  * <p><strong>Defaults an application replaces.</strong> {@link #prefixes}, {@link #labelPredicates}
  * and {@link #exportMetadata} step back when the application declares its own bean of that type:
  * arknet's daemon registers the namespaces of its bounded contexts and their label predicate, and
@@ -97,6 +106,39 @@ public class ResourceStoreProjectAutoConfiguration {
      * as the remedy, so both take it from here.
      */
     public static final String ANCHOR_HEADER = "X-Arknet-Project-Anchor";
+
+    private static final String REGISTRY_BASE = "arknet.iri.registry-base";
+    private static final String SERVER_AGENT = "arknet.iri.server-agent";
+
+    // --- What the application has to name ----------------------------------------------
+
+    /**
+     * The IRIs of projects and anchors and the graphs their records lie in.
+     *
+     * @param registryBase the base of the IRIs of projects, anchors and exports, {@code null} when it
+     *                     is not set
+     * @param storeIris    names the base of the internal graphs
+     * @throws IllegalStateException if {@code arknet.iri.registry-base} is missing or no base for IRIs
+     */
+    @Bean
+    RegistryIris registryIris(@Value("${" + REGISTRY_BASE + ":#{null}}") final String registryBase,
+            final StoreIris storeIris) {
+        return new RegistryIris(IriSettings.requireBase(REGISTRY_BASE, registryBase), storeIris.graphBase());
+    }
+
+    /**
+     * The IRIs of the envelope every export carries. Required even if the application declares its own
+     * {@link ExportMetadata}, which takes them from here.
+     *
+     * @param serverAgent the IRI of the exporting software, {@code null} when it is not set
+     * @throws IllegalStateException if {@code arknet.iri.server-agent} is missing or no absolute https IRI
+     */
+    @Bean
+    ExportIris exportIris(@Value("${" + SERVER_AGENT + ":#{null}}") final String serverAgent,
+            final StoreIris storeIris, final RegistryIris registryIris) {
+        return new ExportIris(storeIris.exportMetadataGraph(), registryIris.exportBase(),
+                IriSettings.requireIri(SERVER_AGENT, serverAgent));
+    }
 
     // --- Shared beans of the tools ---------------------------------------------------
 
@@ -139,8 +181,9 @@ public class ResourceStoreProjectAutoConfiguration {
     }
 
     @Bean
-    StoreReader storeReader(final DatasetLifecycle datasetLifecycle, final LabelPredicates labelPredicates) {
-        return new StoreReader(datasetLifecycle, labelPredicates);
+    StoreReader storeReader(final DatasetLifecycle datasetLifecycle, final StoreIris storeIris,
+            final LabelPredicates labelPredicates) {
+        return new StoreReader(datasetLifecycle, storeIris, labelPredicates);
     }
 
     /**
@@ -155,9 +198,10 @@ public class ResourceStoreProjectAutoConfiguration {
      * does.</p>
      */
     @Bean
-    StaleTranslationHint staleTranslationHint(final StoreReader storeReader) {
-        return new StaleTranslationHint(new StoreFieldLanguageLookup(storeReader,
-                KognioRdfProjectRepositoryFactory.registryGraph()));
+    StaleTranslationHint staleTranslationHint(final StoreReader storeReader, final StoreIris storeIris,
+            final RegistryIris registryIris) {
+        return new StaleTranslationHint(new StoreFieldLanguageLookup(storeReader, storeIris.contentGraph(),
+                registryIris.registryGraph()));
     }
 
     /**
@@ -167,8 +211,8 @@ public class ResourceStoreProjectAutoConfiguration {
      */
     @Bean
     @ConditionalOnMissingBean
-    ExportMetadata exportMetadata() {
-        return new ExportMetadata("unknown", Optional.empty(), Map.of(), Clock.systemUTC());
+    ExportMetadata exportMetadata(final ExportIris exportIris) {
+        return new ExportMetadata(exportIris, "unknown", Optional.empty(), Map.of(), Clock.systemUTC());
     }
 
     // --- Project registry --------------------------------------------------------------
@@ -187,8 +231,9 @@ public class ResourceStoreProjectAutoConfiguration {
     @Bean
     ProjectRegistry projectRegistry(
             final DatasetLifecycle datasetLifecycle, final DisplayLocale displayLocale,
-            final ShaclValidation shaclValidation, final GraphImport graphImport) {
-        return new KognioRdfProjectRepositoryFactory(shaclValidation, graphImport)
+            final ShaclValidation shaclValidation, final GraphImport graphImport,
+            final RegistryIris registryIris) {
+        return new KognioRdfProjectRepositoryFactory(shaclValidation, graphImport, registryIris)
                 .registryOver(datasetLifecycle, displayLocale);
     }
 
@@ -203,8 +248,9 @@ public class ResourceStoreProjectAutoConfiguration {
     @Bean
     ProjectSelfDescription projectSelfDescription(
             final DatasetLifecycle datasetLifecycle, final DisplayLocale displayLocale,
-            final ShaclValidation shaclValidation, final GraphImport graphImport) {
-        return new KognioRdfProjectRepositoryFactory(shaclValidation, graphImport)
+            final ShaclValidation shaclValidation, final GraphImport graphImport,
+            final RegistryIris registryIris) {
+        return new KognioRdfProjectRepositoryFactory(shaclValidation, graphImport, registryIris)
                 .selfDescriptionOver(datasetLifecycle, displayLocale);
     }
 
@@ -227,9 +273,9 @@ public class ResourceStoreProjectAutoConfiguration {
      * the one every such lease is taken from.
      */
     @Bean
-    ProjectDatasets projectDatasets(final DatasetLifecycle datasetLifecycle, final ExportMetadata exportMetadata,
-            final Prefixes prefixes) {
-        return new KognioRdfProjectDatasets(datasetLifecycle, exportMetadata, prefixes);
+    ProjectDatasets projectDatasets(final DatasetLifecycle datasetLifecycle, final StoreIris storeIris,
+            final ExportMetadata exportMetadata, final Prefixes prefixes) {
+        return new KognioRdfProjectDatasets(datasetLifecycle, storeIris, exportMetadata, prefixes);
     }
 
     @Bean

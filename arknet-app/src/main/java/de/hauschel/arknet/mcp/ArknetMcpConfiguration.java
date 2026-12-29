@@ -27,10 +27,13 @@ import de.hauschel.arknet.mcp.dataset.StoreStartup;
 import de.hauschel.arknet.mcp.version.OntologyVersions;
 import de.hauschel.arknet.mcp.version.ServerVersion;
 import de.hauschel.arknet.mcp.version.ToolErrorVersionStamp;
+import de.hauschel.arknet.persistence.ExportIris;
 import de.hauschel.arknet.persistence.ExportMetadata;
 import de.hauschel.arknet.persistence.LabelPredicates;
 import de.hauschel.arknet.persistence.Prefixes;
 import de.hauschel.arknet.persistence.StorageBackend;
+import de.hauschel.arknet.persistence.StoreIris;
+import de.hauschel.arknet.prj.adapter.kogniordf.RegistryIris;
 
 /**
  * Daemon wiring of the arknet MCP composition root: what only the one long-running server needs on
@@ -83,8 +86,13 @@ public class ArknetMcpConfiguration {
      * instead of migrating and backing up the same storage folder at the same time as the winner -
      * see {@link DaemonStorageLock}. Released via {@code destroyMethod = "close"} when the context
      * shuts down, so a subsequent daemon start against the same root succeeds again.
+     *
+     * <p>It depends on the {@link ExportIris} bean, whose creation checks every {@code arknet.iri.*}
+     * setting: a daemon that will not start for a wrong one must neither take the lock nor migrate a
+     * dataset first.</p>
      */
     @Bean(destroyMethod = "close")
+    @DependsOn("exportIris")
     DaemonStorageLock daemonStorageLock(@Value(STORAGE_DIR) final Path storageDir) {
         return DaemonStorageLock.acquire(storageDir);
     }
@@ -116,9 +124,10 @@ public class ArknetMcpConfiguration {
     @DependsOn("daemonStorageLock")
     DatasetLifecycle datasetLifecycle(@Value(STORAGE_DIR) final Path storageDir,
             final StorageBackend storageBackend, final ShaclValidation shaclValidation,
-            final GraphImport graphImport, final DisplayLocale displayLocale, final ServerVersion serverVersion) {
-        return StoreStartup.open(storageBackend, shaclValidation, graphImport, storageDir, displayLocale,
-                serverVersion.version(), Clock.systemUTC());
+            final GraphImport graphImport, final StoreIris storeIris, final RegistryIris registryIris,
+            final DisplayLocale displayLocale, final ServerVersion serverVersion) {
+        return StoreStartup.open(storageBackend, shaclValidation, graphImport, storageDir, storeIris,
+                registryIris, displayLocale, serverVersion.version(), Clock.systemUTC());
     }
 
     /**
@@ -185,8 +194,8 @@ public class ArknetMcpConfiguration {
      * any other context's ontology.
      */
     @Bean
-    ExportMetadata exportMetadata(final ServerVersion serverVersion) {
-        return new ExportMetadata(serverVersion.version(), serverVersion.buildTime(),
+    ExportMetadata exportMetadata(final ExportIris exportIris, final ServerVersion serverVersion) {
+        return new ExportMetadata(exportIris, serverVersion.version(), serverVersion.buildTime(),
                 OntologyVersions.onClasspath(), Clock.systemUTC());
     }
 

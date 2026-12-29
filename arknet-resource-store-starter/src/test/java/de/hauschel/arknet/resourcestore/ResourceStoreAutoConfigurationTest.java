@@ -5,9 +5,13 @@ package de.hauschel.arknet.resourcestore;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.io.ByteArrayOutputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -22,6 +26,8 @@ import org.springframework.context.annotation.Primary;
 import org.springframework.util.ClassUtils;
 
 import io.kogn.rdf.dataset.GraphImport;
+import io.kogn.rdf.dataset.RdfFormat;
+import io.kogn.rdf.dataset.hosting.DatasetHandle;
 import io.kogn.rdf.dataset.hosting.DatasetId;
 import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
 import io.kogn.rdf.rdf4j.dataset.GraphImportRdf4j;
@@ -63,9 +69,18 @@ class ResourceStoreAutoConfigurationTest {
     @TempDir
     Path storageDir;
 
-    /** The starter as it is shipped: it brings no storage backend. */
-    private final ApplicationContextRunner withoutBackend = new ApplicationContextRunner()
+    private static final String RESOURCE_BASE = "arknet.iri.resource-base";
+    private static final String GRAPH_BASE = "arknet.iri.graph-base";
+
+    private static final Map<String, String> BASES = Map.of(RESOURCE_BASE, "https://example.org/id/",
+            GRAPH_BASE, "https://example.org/graph/");
+
+    /** The starter as it is shipped: it brings no storage backend, and no base for any IRI. */
+    private final ApplicationContextRunner withoutSettings = new ApplicationContextRunner()
             .withConfiguration(AutoConfigurations.of(ResourceStoreAutoConfiguration.class));
+
+    /** The starter in an application that names its IRIs. */
+    private final ApplicationContextRunner withoutBackend = withoutSettings.withPropertyValues(pairs(BASES));
 
     /** The starter in an application that includes the RDF4J backend. */
     private final ApplicationContextRunner contextRunner = withoutBackend
@@ -125,6 +140,73 @@ class ResourceStoreAutoConfigurationTest {
                     assertThat(context).hasSingleBean(DisplayLocale.class);
                     assertThat(context.getBean(DisplayLocale.class)).isSameAs(ApplicationDefaults.LANGUAGE);
                 });
+    }
+
+    /** Creating and deleting a resource touches every graph of a dataset; none may carry a name of arknet. */
+    @Test
+    void everythingWrittenLiesUnderTheBasesOfTheApplication() {
+        contextRunner
+                .withPropertyValues("arknet.rdf.storage=" + storageDir)
+                .run(context -> {
+                    // given
+                    String iri = context.getBean(SubmitDocument.class).submit(PROJECT, TOPIC)
+                            .changes().getFirst().iri();
+                    assertThat(iri).startsWith("https://example.org/id/");
+
+                    // when
+                    context.getBean(SubmitDocument.class).submit(PROJECT,
+                            "@prefix arkres: <https://w3id.org/arknet/resource#> .\n"
+                                    + "[] a arkres:Delete ; arkres:object <" + iri + "> .\n");
+                    submitTopic(context);
+
+                    // then
+                    assertThat(dump(context))
+                            .contains("https://example.org/id/", "https://example.org/graph/content",
+                                    "https://example.org/graph/retained-codes")
+                            .doesNotContain("w3id.org/arknet/");
+                });
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {RESOURCE_BASE, GRAPH_BASE})
+    void refusesToStartWithoutABase(final String setting) {
+        Map<String, String> others = new HashMap<>(BASES);
+        others.remove(setting);
+
+        withoutSettings
+                .withConfiguration(AutoConfigurations.of(Rdf4jStorageBackendAutoConfiguration.class))
+                .withPropertyValues("arknet.rdf.storage=" + storageDir)
+                .withPropertyValues(pairs(others))
+                .run(context -> assertThat(context).getFailure().rootCause()
+                        .isInstanceOf(IllegalStateException.class)
+                        .hasMessageContaining(setting + " is not set")
+                        .hasMessageContaining("https://example.org/id/"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {RESOURCE_BASE, GRAPH_BASE})
+    void aBlankBaseCountsAsNotSet(final String setting) {
+        contextRunner.withPropertyValues("arknet.rdf.storage=" + storageDir, setting + "=")
+                .run(context -> assertThat(context).getFailure().rootCause()
+                        .hasMessageContaining(setting + " is not set"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {RESOURCE_BASE, GRAPH_BASE})
+    void refusesToStartWithABaseThatIsNone(final String setting) {
+        contextRunner.withPropertyValues("arknet.rdf.storage=" + storageDir, setting + "=https://example.org/id#")
+                .run(context -> assertThat(context).getFailure()
+                        .hasStackTraceContaining(setting + " is invalid: \"https://example.org/id#\"")
+                        .hasStackTraceContaining("an absolute https IRI that ends in \"/\""));
+    }
+
+    /** The base is needed beyond minting, so an identifier factory of the application does not replace it. */
+    @Test
+    void refusesToStartWithoutAResourceBaseAlsoWhenTheApplicationMintsTheIdentifiers() {
+        contextRunner.withPropertyValues("arknet.rdf.storage=" + storageDir, RESOURCE_BASE + "=")
+                .withUserConfiguration(ApplicationDefaults.class)
+                .run(context -> assertThat(context).getFailure().rootCause()
+                        .hasMessageContaining(RESOURCE_BASE + " is not set"));
     }
 
     @Test
@@ -216,6 +298,20 @@ class ResourceStoreAutoConfigurationTest {
                         .hasMessageNotContaining("GraphImport"));
     }
 
+    private static String[] pairs(final Map<String, String> settings) {
+        return settings.entrySet().stream().map(setting -> setting.getKey() + "=" + setting.getValue())
+                .toArray(String[]::new);
+    }
+
+    /** Every graph of the project's dataset as TriG. */
+    private static String dump(final AssertableApplicationContext context) {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        try (DatasetHandle handle = context.getBean(DatasetLifecycle.class).acquire(new DatasetId(PROJECT.value()))) {
+            handle.datasetExport().export(out, RdfFormat.TRIG);
+        }
+        return out.toString(StandardCharsets.UTF_8);
+    }
+
     private static String submitTopic(final AssertableApplicationContext context) {
         return context.getBean(SubmitDocument.class).submit(PROJECT, TOPIC).changes().getFirst().code();
     }
@@ -261,7 +357,7 @@ class ResourceStoreAutoConfigurationTest {
     @Configuration(proxyBeanMethods = false)
     static class ApplicationDefaults {
 
-        static final ResourceIdFactory IDS = new UuidResourceIdFactory();
+        static final ResourceIdFactory IDS = new UuidResourceIdFactory("https://example.org/own/");
 
         static final DisplayLocale LANGUAGE = new DisplayLocale(Locale.GERMAN, Locale.ENGLISH);
 

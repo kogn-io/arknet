@@ -29,10 +29,15 @@ Sie ist noetig, weil Spring bei zwei Beans still den waehlt, der wie der Paramet
 Ein Default liesse zwei Anwendungen unbemerkt in denselben Store schreiben.
 Erklaert die Anwendung einen eigenen `DatasetLifecycle`, wird die Property nicht gelesen.
 
+`arknet.iri.resource-base` (Basis der IRIs neuer Ressourcen, ADR-76) und `arknet.iri.graph-base` (Basis der Namen der internen Graphen) sind Pflicht ohne Default, die Ressourcenbasis auch dann, wenn die Anwendung eine eigene `ResourceIdFactory` stellt: an ihr erkennt der Lesepfad haengende Verweise.
+Gueltig ist eine absolute https-IRI, die auf `/` endet und weder `#` noch `?` enthaelt; `#` scheidet aus, weil Teilressourcen Fragmente ihrer Eltern-IRI sind (ADR-64).
+Fehlt eine Angabe oder ist sie ungueltig, bricht der Start mit einer Meldung ab, die Property und erwartete Form nennt (`IriSettings`).
+Eine geaenderte Basis zieht keine Daten um: neue Ressourcen liegen dann unter einer anderen Basis als bestehende, und Graphen unter der alten Basis werden nicht mehr gelesen.
+
 ## Defaults, die eine Anwendung ersetzt
 
 Drei Beans treten per `@ConditionalOnMissingBean` zurueck, sobald die Anwendung einen eigenen Bean desselben Typs erklaert:
 
 - `DatasetLifecycle`: die Speicheroeffnung, auch fuer das Modul darueber die einzige Stelle, die einen Store oeffnet; der Default ist der blanke persistente Store des eingebundenen Backends ohne Sperre ueber den Speicherort, Schema-Migration und Schema-Waechter -- diese drei bringt arknet-app (`StoreStartup`).
-- `ResourceIdFactory`: der Default vergibt UUIDs.
+- `ResourceIdFactory`: der Default vergibt UUIDs unter `arknet.iri.resource-base`.
 - `DisplayLocale`: der Default liest `arknet.locale.requested` und `arknet.locale.default`, beide mit Default Englisch.

@@ -58,8 +58,8 @@ import de.hauschel.arknet.prj.domain.UnknownProjectException;
  *
  * <p><strong>Identity is minted here, not via a {@code ResourceIdFactory}.</strong> Every other
  * bounded context's application service mints its aggregate's identity through the shared-kernel
- * {@code ResourceIdFactory}, which produces a subject IRI under {@code
- * https://w3id.org/arknet/id/} - an identity meant to live <em>inside</em> a dataset. A
+ * {@code ResourceIdFactory}, which produces a subject IRI under the base the application names
+ * (ADR-76) - an identity meant to live <em>inside</em> a dataset. A
  * {@link ProjectId} instead becomes a dataset id; minting it via that
  * factory would tie a project's identity to the id scheme of resources that live inside
  * datasets, which is the wrong direction of dependency for something that has to exist before

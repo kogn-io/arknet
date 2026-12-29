@@ -30,10 +30,10 @@ import io.kogn.rdf.terms.SimpleRdf;
 import de.hauschel.arknet.analysis.domain.TraceabilityGraph;
 import de.hauschel.arknet.kernel.DisplayLocale;
 import de.hauschel.arknet.kernel.ProjectId;
+import de.hauschel.arknet.mcp.ArknetIris;
 import de.hauschel.arknet.mcp.SeededResources;
 import de.hauschel.arknet.mcp.StoreReaders;
 import de.hauschel.arknet.mcp.SubmitSeed;
-import de.hauschel.arknet.persistence.ContentGraph;
 import de.hauschel.arknet.persistence.StoreSnapshot;
 
 /**
@@ -766,7 +766,7 @@ class TraceabilityGraphTest {
                     rdf.createLiteral(labelB, languageB));
             try (DatasetHandle handle = lifecycle.acquire(new DatasetId(PROJECT.value()))) {
                 handle.transactor().inTransaction(tx -> {
-                    tx.add(rdf.createIRI(ContentGraph.GRAPH_IRI), graph);
+                    tx.add(rdf.createIRI(ArknetIris.STORE.contentGraph()), graph);
                     return null;
                 });
             }
@@ -794,7 +794,7 @@ class TraceabilityGraphTest {
             }
             try (DatasetHandle handle = lifecycle.acquire(new DatasetId(PROJECT.value()))) {
                 handle.transactor().inTransaction(tx -> {
-                    tx.add(rdf.createIRI(ContentGraph.GRAPH_IRI), graph);
+                    tx.add(rdf.createIRI(ArknetIris.STORE.contentGraph()), graph);
                     return null;
                 });
             }
@@ -821,7 +821,7 @@ class TraceabilityGraphTest {
             }
             try (DatasetHandle handle = lifecycle.acquire(new DatasetId(PROJECT.value()))) {
                 handle.transactor().inTransaction(tx -> {
-                    tx.add(rdf.createIRI(ContentGraph.GRAPH_IRI), graph);
+                    tx.add(rdf.createIRI(ArknetIris.STORE.contentGraph()), graph);
                     return null;
                 });
             }
@@ -876,7 +876,7 @@ class TraceabilityGraphTest {
                     rdf.createLiteral(description));
             try (DatasetHandle handle = lifecycle.acquire(new DatasetId(PROJECT.value()))) {
                 handle.transactor().inTransaction(tx -> {
-                    tx.add(rdf.createIRI(ContentGraph.GRAPH_IRI), graph);
+                    tx.add(rdf.createIRI(ArknetIris.STORE.contentGraph()), graph);
                     return null;
                 });
             }
@@ -1111,7 +1111,7 @@ class TraceabilityGraphTest {
                     rdf.createLiteral("Approver"));
             try (DatasetHandle handle = lifecycle.acquire(new DatasetId(PROJECT.value()))) {
                 handle.transactor().inTransaction(tx -> {
-                    tx.add(rdf.createIRI(ContentGraph.GRAPH_IRI), graph);
+                    tx.add(rdf.createIRI(ArknetIris.STORE.contentGraph()), graph);
                     return null;
                 });
             }

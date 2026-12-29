@@ -60,8 +60,8 @@ class ResourceListRealStoreTest {
         lifecycle = new DatasetLifecycleRdf4j(DatasetStoreConfig.persistentDefault(), storageRoot);
         submit = new SubmitService(RESOURCES.schema(),
                 RESOURCES.over(lifecycle, DisplayLocale.DEFAULT),
-                TURTLE, new UuidResourceIdFactory(),
-                RESOURCES.prefixes(), KognioRdfResourceRepositoryFactory.handles(lifecycle),
+                TURTLE, new UuidResourceIdFactory(ExampleIris.STORE.resourceBase()),
+                RESOURCES.prefixes(), KognioRdfResourceRepositoryFactory.handles(lifecycle, ExampleIris.STORE),
                 Clock.systemDefaultZone());
         reading = RESOURCES.reading(lifecycle, DisplayLocale.DEFAULT);
     }

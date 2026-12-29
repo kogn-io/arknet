@@ -137,7 +137,7 @@ class HtmlReportRendererTest {
         final String ac = ID + "ac-1";
         final ModelSection section = new ModelSection("Requirements", "requirements", "", List.of(
                 new ModelCard("FR-1", "Bestellen", FR_1, List.of(), List.of())));
-        final StoreSnapshot snapshot = StoreSnapshot.of(List.of(
+        final StoreSnapshot snapshot = StoreSnapshot.of(ID, List.of(
                 iri(FR_1, RDF_TYPE, ARKREQ + "Requirement"),
                 iri(FR_1, ARKREQ + "acceptanceCriterion", ac),
                 iri(ac, RDF_TYPE, ARKREQ + "AcceptanceCriterion"),
@@ -158,7 +158,7 @@ class HtmlReportRendererTest {
     @Test
     void keepsAcceptanceCriteriaInOtherResourcesWhenTheRequirementsSectionItselfFailed() {
         final String ac = ID + "ac-1";
-        final StoreSnapshot snapshot = StoreSnapshot.of(List.of(
+        final StoreSnapshot snapshot = StoreSnapshot.of(ID, List.of(
                 iri(FR_1, RDF_TYPE, ARKREQ + "Requirement"),
                 iri(FR_1, ARKREQ + "acceptanceCriterion", ac),
                 iri(ac, RDF_TYPE, ARKREQ + "AcceptanceCriterion"),
@@ -185,7 +185,7 @@ class HtmlReportRendererTest {
         final String option = ID + "option-1";
         final ModelSection section = new ModelSection("Architecture Decisions", "architecture-decisions", "",
                 List.of(new ModelCard("ADR-1", "Store first", adr, List.of(), List.of())));
-        final StoreSnapshot snapshot = StoreSnapshot.of(List.of(
+        final StoreSnapshot snapshot = StoreSnapshot.of(ID, List.of(
                 iri(adr, RDF_TYPE, ARKARCH + "ADR"),
                 iri(adr, ARKARCH + "consequence", consequence),
                 iri(consequence, RDF_TYPE, ARKARCH + "Consequence"),
@@ -213,7 +213,7 @@ class HtmlReportRendererTest {
         final String adr = ID + "adr-1";
         final String consequence = ID + "consequence-1";
         final String option = ID + "option-1";
-        final StoreSnapshot snapshot = StoreSnapshot.of(List.of(
+        final StoreSnapshot snapshot = StoreSnapshot.of(ID, List.of(
                 iri(adr, RDF_TYPE, ARKARCH + "ADR"),
                 iri(adr, ARKARCH + "consequence", consequence),
                 iri(consequence, RDF_TYPE, ARKARCH + "Consequence"),
@@ -247,7 +247,7 @@ class HtmlReportRendererTest {
         final ModelSection section = new ModelSection("Bounded Contexts", "bounded-contexts", "", List.of(
                 new ModelCard("BC-1", "Ordering", bc1, List.of(), List.of()),
                 new ModelCard("BC-2", "Catalog", bc2, List.of(), List.of())));
-        final StoreSnapshot snapshot = StoreSnapshot.of(List.of(
+        final StoreSnapshot snapshot = StoreSnapshot.of(ID, List.of(
                 iri(bc1, RDF_TYPE, ARKDDD + "BoundedContext"),
                 iri(bc2, RDF_TYPE, ARKDDD + "BoundedContext"),
                 iri(relationship, RDF_TYPE, ARKDDD + "ContextRelationship"),
@@ -271,7 +271,7 @@ class HtmlReportRendererTest {
         final String bc1 = ID + "bc-1";
         final String bc2 = ID + "bc-2";
         final String relationship = ID + "relationship-1";
-        final StoreSnapshot snapshot = StoreSnapshot.of(List.of(
+        final StoreSnapshot snapshot = StoreSnapshot.of(ID, List.of(
                 iri(bc1, RDF_TYPE, ARKDDD + "BoundedContext"),
                 iri(bc2, RDF_TYPE, ARKDDD + "BoundedContext"),
                 iri(relationship, RDF_TYPE, ARKDDD + "ContextRelationship"),
@@ -292,7 +292,7 @@ class HtmlReportRendererTest {
     @Test
     void keepsAStepNoUseCaseReferences() {
         final String orphan = ID + "step-orphan";
-        final StoreSnapshot snapshot = StoreSnapshot.of(List.of(
+        final StoreSnapshot snapshot = StoreSnapshot.of(ID, List.of(
                 iri(orphan, RDF_TYPE, ARKREQ + "Step"),
                 literal(orphan, ARKREQ + "stepText", "Ein Schritt ohne Use Case")));
 
@@ -311,7 +311,7 @@ class HtmlReportRendererTest {
     void givesTwoIrisThatSanitizeToTheSameTextDifferentAnchors() {
         final String dotted = ID + "a.b";
         final String dashed = ID + "a-b";
-        final StoreSnapshot snapshot = StoreSnapshot.of(List.of(
+        final StoreSnapshot snapshot = StoreSnapshot.of(ID, List.of(
                 iri(dotted, RDF_TYPE, ARKREQ + "Step"),
                 literal(dotted, ARKREQ + "stepText", "Erster"),
                 iri(dashed, RDF_TYPE, ARKREQ + "Step"),
@@ -337,7 +337,7 @@ class HtmlReportRendererTest {
         final String first = ID + "a.!b";
         final String second = ID + "a-@b";
         assertThat(first.hashCode()).isEqualTo(second.hashCode());
-        final StoreSnapshot snapshot = StoreSnapshot.of(List.of(
+        final StoreSnapshot snapshot = StoreSnapshot.of(ID, List.of(
                 iri(first, RDF_TYPE, ARKREQ + "Step"),
                 literal(first, ARKREQ + "stepText", "Erster"),
                 iri(second, RDF_TYPE, ARKREQ + "Step"),
@@ -371,7 +371,7 @@ class HtmlReportRendererTest {
         final String term = ID + "term-1";
         final ModelSection section = new ModelSection("Glossary", "glossary", "", List.of(
                 new ModelCard("TERM-1", "Kunde", term, List.of(), List.of())));
-        final StoreSnapshot snapshot = StoreSnapshot.of(List.of(
+        final StoreSnapshot snapshot = StoreSnapshot.of(ID, List.of(
                 iri(term, RDF_TYPE, "http://www.w3.org/2004/02/skos/core#Concept"),
                 literal(term, "http://purl.org/dc/terms/identifier", "TERM-1"),
                 iri(FR_1, RDF_TYPE, ARKREQ + "Requirement"),
@@ -392,7 +392,7 @@ class HtmlReportRendererTest {
     void omitsReferencedByWhenNothingPointsAtTheResource() {
         final ModelSection section = new ModelSection("Requirements", "requirements", "", List.of(
                 new ModelCard("FR-1", "Bestellen", FR_1, List.of(), List.of())));
-        final StoreSnapshot snapshot = StoreSnapshot.of(List.of(
+        final StoreSnapshot snapshot = StoreSnapshot.of(ID, List.of(
                 iri(FR_1, RDF_TYPE, ARKREQ + "Requirement"),
                 literal(FR_1, "http://purl.org/dc/terms/identifier", "FR-1")));
 
@@ -487,7 +487,8 @@ class HtmlReportRendererTest {
     /** With nothing in the store at all, the report says so and names the way in. */
     @Test
     void tellsTheReaderWhereToStartWhenTheProjectIsEmpty() {
-        final String html = renderer.render(PROJECT, Optional.empty(), Optional.empty(), StoreSnapshot.of(List.of()), "digest", views(), DisplayLocale.DEFAULT);
+        final String html = renderer.render(PROJECT, Optional.empty(), Optional.empty(),
+                StoreSnapshot.of(ID, List.of()), "digest", views(), DisplayLocale.DEFAULT);
 
         assertThat(html).contains("holds no model yet").contains("<code>submit</code>");
     }
@@ -665,7 +666,7 @@ class HtmlReportRendererTest {
     void offersEveryLanguageVariantOfACardTitle() {
         final ModelSection section = new ModelSection("Requirements", "requirements", "", List.of(
                 new ModelCard("FR-1", "Bestellen", FR_1, List.of(), List.of())));
-        final StoreSnapshot snapshot = StoreSnapshot.of(List.of(
+        final StoreSnapshot snapshot = StoreSnapshot.of(ID, List.of(
                 literalLang(FR_1, "http://purl.org/dc/terms/title", "Bestellen", "de"),
                 literalLang(FR_1, "http://purl.org/dc/terms/title", "Order", "en")));
 
@@ -687,7 +688,7 @@ class HtmlReportRendererTest {
         final ModelSection section = new ModelSection("Requirements", "requirements", "", List.of(
                 new ModelCard("FR-1", "Bestellen", FR_1, List.of(),
                         List.of(Block.Prose.plain("Description", "Der Kunde bestellt.")))));
-        final StoreSnapshot snapshot = StoreSnapshot.of(List.of(
+        final StoreSnapshot snapshot = StoreSnapshot.of(ID, List.of(
                 literalLang(FR_1, "http://purl.org/dc/terms/description", "Der Kunde bestellt.", "de"),
                 literalLang(FR_1, "http://purl.org/dc/terms/description", "The customer orders.", "en")));
 
@@ -711,7 +712,7 @@ class HtmlReportRendererTest {
         final ModelSection section = new ModelSection("Requirements", "requirements", "", List.of(
                 new ModelCard("FR-1", "Bestellen", FR_1, List.of(),
                         List.of(ProseMarkdown.prose("Description", "Der **Kunde** bestellt.", RichText::plain)))));
-        final StoreSnapshot snapshot = StoreSnapshot.of(List.of(
+        final StoreSnapshot snapshot = StoreSnapshot.of(ID, List.of(
                 literalLang(FR_1, "http://purl.org/dc/terms/description", "Der **Kunde** bestellt.", "de"),
                 literalLang(FR_1, "http://purl.org/dc/terms/description", "The **customer** orders.", "en")));
 
@@ -731,7 +732,7 @@ class HtmlReportRendererTest {
     void keysALowerCaseStoredRegionTagUnderItsCanonicalForm() {
         final ModelSection section = new ModelSection("Requirements", "requirements", "", List.of(
                 new ModelCard("FR-1", "Bestellen", FR_1, List.of(), List.of())));
-        final StoreSnapshot snapshot = StoreSnapshot.of(List.of(
+        final StoreSnapshot snapshot = StoreSnapshot.of(ID, List.of(
                 literalLang(FR_1, "http://purl.org/dc/terms/title", "Bestellen", "de-ch"),
                 literalLang(FR_1, "http://purl.org/dc/terms/title", "Order", "en")));
 
@@ -747,7 +748,7 @@ class HtmlReportRendererTest {
     void leavesATitleUnwrappedWhenOnlyOneLanguageExists() {
         final ModelSection section = new ModelSection("Requirements", "requirements", "", List.of(
                 new ModelCard("FR-1", "Bestellen", FR_1, List.of(), List.of())));
-        final StoreSnapshot snapshot = StoreSnapshot.of(List.of(
+        final StoreSnapshot snapshot = StoreSnapshot.of(ID, List.of(
                 literalLang(FR_1, "http://purl.org/dc/terms/title", "Bestellen", "de")));
 
         final String html = renderer.render(
@@ -767,7 +768,7 @@ class HtmlReportRendererTest {
     void includesAnUntaggedLiteralAsALanguageVariant() {
         final ModelSection section = new ModelSection("Glossary", "glossary", "", List.of(
                 new ModelCard("TERM-1", "Customer", FR_1, List.of(), List.of())));
-        final StoreSnapshot snapshot = StoreSnapshot.of(List.of(
+        final StoreSnapshot snapshot = StoreSnapshot.of(ID, List.of(
                 literal(FR_1, "http://purl.org/dc/terms/title", "Customer"),
                 literalLang(FR_1, "http://purl.org/dc/terms/title", "Kunde", "de")));
 
@@ -790,7 +791,7 @@ class HtmlReportRendererTest {
     void doesNotMixLanguageVariantsWhenAnotherFieldSharesTheDisplayedText() {
         final ModelSection section = new ModelSection("Requirements", "requirements", "", List.of(
                 new ModelCard("FR-1", "Bestellen", FR_1, List.of(), List.of())));
-        final StoreSnapshot snapshot = StoreSnapshot.of(List.of(
+        final StoreSnapshot snapshot = StoreSnapshot.of(ID, List.of(
                 literalLang(FR_1, ARKREQ + "acceptanceCriterion", "Bestellen", "de"),
                 literalLang(FR_1, ARKREQ + "acceptanceCriterion", "Zustimmung", "en"),
                 literalLang(FR_1, "http://purl.org/dc/terms/title", "Bestellen", "de"),
@@ -814,7 +815,7 @@ class HtmlReportRendererTest {
     void prefersATaggedSystemDefaultLiteralOverAnUntaggedLegacyOneInTheLanguageSwitch() {
         final ModelSection section = new ModelSection("Requirements", "requirements", "", List.of(
                 new ModelCard("FR-1", "Hallo", FR_1, List.of(), List.of())));
-        final StoreSnapshot snapshot = StoreSnapshot.of(List.of(
+        final StoreSnapshot snapshot = StoreSnapshot.of(ID, List.of(
                 literal(FR_1, "http://purl.org/dc/terms/title", "Legacy title"),
                 literalLang(FR_1, "http://purl.org/dc/terms/title", "Hello", "en"),
                 literalLang(FR_1, "http://purl.org/dc/terms/title", "Hallo", "de")));
@@ -845,7 +846,7 @@ class HtmlReportRendererTest {
                 new ModelCard("UC1", "Bestellen", UC_1, List.of(), List.of(
                         new Block.Flow("Main flow", List.of(
                                 new FlowStep(1, RichText.plain("Der Kunde legt Artikel in den Warenkorb."), List.of())))))));
-        final StoreSnapshot snapshot = StoreSnapshot.of(List.of(
+        final StoreSnapshot snapshot = StoreSnapshot.of(ID, List.of(
                 iri(UC_1, ARKREQ + "mainStep", STEP_1),
                 iri(STEP_1, RDF_TYPE, ARKREQ + "Step"),
                 literal(STEP_1, ArknetVocabulary.POSITION, "1"),
@@ -874,7 +875,7 @@ class HtmlReportRendererTest {
                         new Block.Flow("Main flow", List.of(
                                 new FlowStep(1, RichText.plain("Der Caller beendet seinen Zugriff."), List.of()),
                                 new FlowStep(2, RichText.plain("Der Caller beendet seinen Zugriff."), List.of())))))));
-        final StoreSnapshot snapshot = StoreSnapshot.of(List.of(
+        final StoreSnapshot snapshot = StoreSnapshot.of(ID, List.of(
                 iri(UC_1, ARKREQ + "mainStep", STEP_1),
                 iri(UC_1, ARKREQ + "mainStep", STEP_2),
                 literal(STEP_1, ArknetVocabulary.POSITION, "1"),
@@ -905,7 +906,7 @@ class HtmlReportRendererTest {
         final ModelSection section = new ModelSection("Use Cases", "use-cases", "", List.of(
                 new ModelCard("UC1", "Bestellen", UC_1, List.of(), List.of(
                         Block.Bullets.plain("Extensions", List.of("Der Kunde bricht ab."))))));
-        final StoreSnapshot snapshot = StoreSnapshot.of(List.of(
+        final StoreSnapshot snapshot = StoreSnapshot.of(ID, List.of(
                 iri(UC_1, ARKREQ + "extensionStep", STEP_1),
                 literal(STEP_1, ArknetVocabulary.POSITION, "1"),
                 literalLang(STEP_1, ARKREQ + "stepText", "Der Kunde bricht ab.", "de"),
@@ -933,7 +934,7 @@ class HtmlReportRendererTest {
                 new ModelCard("FR-1", "Bestellen", FR_1, List.of(), List.of(
                         new Block.Bullets("Acceptance criteria",
                                 List.of(new BulletItem(1, RichText.plain("Die Bestellung ist gespeichert."))))))));
-        final StoreSnapshot snapshot = StoreSnapshot.of(List.of(
+        final StoreSnapshot snapshot = StoreSnapshot.of(ID, List.of(
                 iri(FR_1, ARKREQ + "acceptanceCriterion", CRITERION_1),
                 literal(CRITERION_1, ArknetVocabulary.POSITION, "1"),
                 literalLang(CRITERION_1, ARKREQ + "criterionText", "Die Bestellung ist gespeichert.", "de"),
@@ -965,7 +966,7 @@ class HtmlReportRendererTest {
                                 List.of(new BulletItem(1, RichText.plain("Der Kunde bricht ab.")))),
                         new Block.Bullets(CardLabels.ACCEPTANCE_CRITERIA,
                                 List.of(new BulletItem(1, RichText.plain("Die Bestellung ist gespeichert."))))))));
-        final StoreSnapshot snapshot = StoreSnapshot.of(List.of(
+        final StoreSnapshot snapshot = StoreSnapshot.of(ID, List.of(
                 iri(UC_1, ARKREQ + "extensionStep", STEP_1),
                 literal(STEP_1, ArknetVocabulary.POSITION, "1"),
                 literalLang(STEP_1, ARKREQ + "stepText", "Der Kunde bricht ab.", "de"),
@@ -1000,7 +1001,7 @@ class HtmlReportRendererTest {
                 new ModelCard("UC1", "Bestellen", UC_1, List.of(), List.of(
                         new Block.Flow("Main flow", List.of(
                                 new FlowStep(1, RichText.plain("Der Kunde bestellt."), List.of())))))));
-        final StoreSnapshot snapshot = StoreSnapshot.of(List.of(
+        final StoreSnapshot snapshot = StoreSnapshot.of(ID, List.of(
                 iri(UC_1, ARKREQ + "mainStep", STEP_1),
                 iri(UC_1, ARKREQ + "mainStep", STEP_2),
                 literal(STEP_1, ArknetVocabulary.POSITION, "1"),
@@ -1029,7 +1030,7 @@ class HtmlReportRendererTest {
         final ModelSection section = new ModelSection("Use Cases", "use-cases", "", List.of(
                 new ModelCard("UC1", "Bestellen", UC_1, List.of(), List.of(
                         Block.Bullets.plain("Extensions", List.of("Der Kunde bricht ab."))))));
-        final StoreSnapshot snapshot = StoreSnapshot.of(List.of(
+        final StoreSnapshot snapshot = StoreSnapshot.of(ID, List.of(
                 iri(UC_1, ARKREQ + "extensionStep", STEP_1),
                 literal(STEP_1, ArknetVocabulary.POSITION, "1"),
                 literalLang(STEP_1, ARKREQ + "stepText", "Die Zahlung schlaegt fehl.", "de"),
@@ -1058,7 +1059,8 @@ class HtmlReportRendererTest {
                                         new Badge(Badge.Kind.Known.OUTCOME, "Rejected"), "Option A")))))));
 
         final String html = renderer.render(
-                PROJECT, Optional.empty(), Optional.empty(), StoreSnapshot.of(List.of()), "digest", views(section),
+                PROJECT, Optional.empty(), Optional.empty(),
+                StoreSnapshot.of(ID, List.of()), "digest", views(section),
                 DisplayLocale.DEFAULT);
 
         assertThat(html).contains("<li><span class=\"pill outcome v-rejected\">Rejected</span> "
@@ -1084,7 +1086,7 @@ class HtmlReportRendererTest {
                         List.of(new Block.Bullets(CardLabels.CONSEQUENCES, List.of(
                                 new BulletItem(1, RichText.plain("Weniger Boilerplate."),
                                         new Badge(Badge.Kind.Known.CONSEQUENCE, "Positive"), null)))))));
-        final StoreSnapshot snapshot = StoreSnapshot.of(List.of(
+        final StoreSnapshot snapshot = StoreSnapshot.of(ID, List.of(
                 iri(adr1, arkarch + "consequence", consequence1),
                 literal(consequence1, arknetCore + "position", "1"),
                 literalLang(consequence1, arkarch + "statement", "Weniger Boilerplate.", "de"),
@@ -1116,7 +1118,7 @@ class HtmlReportRendererTest {
                         List.of(new Block.Bullets(CardLabels.CONSIDERED_OPTIONS, List.of(
                                 new BulletItem(1, RichText.plain("Weniger Boilerplate."),
                                         new Badge(Badge.Kind.Known.OUTCOME, "Rejected"), "Option A")))))));
-        final StoreSnapshot snapshot = StoreSnapshot.of(List.of(
+        final StoreSnapshot snapshot = StoreSnapshot.of(ID, List.of(
                 iri(adr1, arkarch + "consideredOption", option1),
                 literal(option1, arknetCore + "position", "1"),
                 literalLang(option1, arknetCore + "name", "Variante A", "de"),
@@ -1170,7 +1172,7 @@ class HtmlReportRendererTest {
      * use case's own role reference.
      */
     private static StoreSnapshot snapshot() {
-        return StoreSnapshot.of(List.of(
+        return StoreSnapshot.of(ID, List.of(
                 iri(UC_1, RDF_TYPE, ARKREQ + "UseCase"),
                 literal(UC_1, "http://purl.org/dc/terms/identifier", "UC1"),
                 iri(UC_1, ARKREQ + "mainStep", STEP_1),

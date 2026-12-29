@@ -15,7 +15,8 @@ Klassendetails stehen im Javadoc von `ResourceStoreProjectAutoConfiguration`.
 ## Konfiguration
 
 `arknet.export.dir`, der Zielordner von `project_export`, ist Pflicht und hat keinen Default: ohne den Wert bricht der Start mit einer Meldung ab, die die Property nennt.
-`arknet.rdf.storage` verlangt die Basis.
+`arknet.iri.registry-base` (Basis der IRIs von Projekten, Ankern und Exporten) und `arknet.iri.server-agent` (IRI, unter der ein Export die exportierende Software nennt) sind ebenso Pflicht, die zweite auch dann, wenn die Anwendung einen eigenen `ExportMetadata`-Bean stellt.
+`arknet.rdf.storage`, `arknet.iri.resource-base` und `arknet.iri.graph-base` verlangt die Basis.
 `arknet.export.host-dir` ist optional.
 
 ## Defaults, die eine Anwendung ersetzt

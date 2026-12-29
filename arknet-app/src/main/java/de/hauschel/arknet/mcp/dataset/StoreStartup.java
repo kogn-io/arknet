@@ -12,15 +12,16 @@ import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
 import io.kogn.rdf.shacl.ShaclValidation;
 
 import de.hauschel.arknet.kernel.DisplayLocale;
-import de.hauschel.arknet.persistence.ContentGraph;
 import de.hauschel.arknet.persistence.MigrationBackup;
 import de.hauschel.arknet.persistence.SchemaMigration;
 import de.hauschel.arknet.persistence.SchemaMigrationSteps;
 import de.hauschel.arknet.persistence.SchemaStateRefusingDatasetLifecycle;
 import de.hauschel.arknet.persistence.ShaclWriteGate;
 import de.hauschel.arknet.persistence.StorageBackend;
+import de.hauschel.arknet.persistence.StoreIris;
 import de.hauschel.arknet.persistence.VersionedWriteFunnel;
 import de.hauschel.arknet.prj.adapter.kogniordf.KognioRdfProjectRepositoryFactory;
+import de.hauschel.arknet.prj.adapter.kogniordf.RegistryIris;
 import de.hauschel.arknet.resource.adapter.kogniordf.KognioRdfResourceRepositoryFactory;
 
 /**
@@ -70,16 +71,19 @@ public final class StoreStartup {
      * @param shaclValidation validates the end state of a migration
      * @param graphImport     reads the current shapes and ontologies the end state is checked against
      * @param storageDir      the storage root the {@link DaemonStorageLock} guards
+     * @param storeIris       names the graphs of every project dataset
+     * @param registryIris    names the graphs and records of the project registry
      * @param displayLocale   the display language the gate over the current shapes is built with
      * @param serverVersion   the version recorded in each backup's note
      * @param clock           the clock that stamps the migration and the schema-state check
      * @return the migrated, schema-checked lifecycle; closing it closes every dataset it opened
      */
     public static DatasetLifecycle open(final StorageBackend storageBackend, final ShaclValidation shaclValidation,
-            final GraphImport graphImport, final Path storageDir, final DisplayLocale displayLocale,
-            final String serverVersion, final Clock clock) {
-        return open(storageBackend, shaclValidation, graphImport, storageDir, displayLocale, serverVersion, clock,
-                SchemaMigrationSteps.fromClasspath(StoreStartup.class.getClassLoader()));
+            final GraphImport graphImport, final Path storageDir, final StoreIris storeIris,
+            final RegistryIris registryIris, final DisplayLocale displayLocale, final String serverVersion,
+            final Clock clock) {
+        return open(storageBackend, shaclValidation, graphImport, storageDir, storeIris, registryIris, displayLocale,
+                serverVersion, clock, SchemaMigrationSteps.fromClasspath(StoreStartup.class.getClassLoader()));
     }
 
     /**
@@ -89,20 +93,22 @@ public final class StoreStartup {
      * @param steps the steps that run and the retired ids the guard knows
      */
     static DatasetLifecycle open(final StorageBackend storageBackend, final ShaclValidation shaclValidation,
-            final GraphImport graphImport, final Path storageDir, final DisplayLocale displayLocale,
-            final String serverVersion, final Clock clock, final SchemaMigrationSteps steps) {
+            final GraphImport graphImport, final Path storageDir, final StoreIris storeIris,
+            final RegistryIris registryIris, final DisplayLocale displayLocale, final String serverVersion,
+            final Clock clock, final SchemaMigrationSteps steps) {
         final LockConflictReportingDatasetLifecycle store = new LockConflictReportingDatasetLifecycle(
                 storageBackend.open(storageDir), storageDir,
                 KognioRdfResourceRepositoryFactory.DEFAULT_LOCK_CONFLICT);
-        final Set<String> registryGraphs = KognioRdfProjectRepositoryFactory.infrastructureGraphs();
+        final Set<String> registryGraphs = registryIris.infrastructureGraphs();
         final MigrationBackup backup = storageBackend.migrationBackup(store.storageDir(), serverVersion,
-                KognioRdfProjectRepositoryFactory.names());
+                KognioRdfProjectRepositoryFactory.names(registryIris));
         final ShaclWriteGate currentRules = KognioRdfResourceRepositoryFactory.gate(
                 shaclValidation, graphImport, displayLocale);
         final VersionedWriteFunnel migrationFunnel = new VersionedWriteFunnel(store, currentRules,
-                ContentGraph.GRAPH_IRI, VersionedWriteFunnel.DEFAULT_WRITE_CONFLICT);
-        new SchemaMigration(steps, migrationFunnel, currentRules, backup,
-                KognioRdfProjectRepositoryFactory.defaultLanguages(), registryGraphs, clock).migrateAll(store);
-        return new SchemaStateRefusingDatasetLifecycle(store, steps, serverVersion, registryGraphs, clock);
+                storeIris, VersionedWriteFunnel.DEFAULT_WRITE_CONFLICT);
+        new SchemaMigration(storeIris, steps, migrationFunnel, currentRules, backup,
+                KognioRdfProjectRepositoryFactory.defaultLanguages(registryIris), registryGraphs, clock)
+                .migrateAll(store);
+        return new SchemaStateRefusingDatasetLifecycle(store, storeIris, steps, serverVersion, registryGraphs, clock);
     }
 }

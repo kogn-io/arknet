@@ -11,6 +11,8 @@ import java.nio.file.Path;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 
 import io.kogn.rdf.dataset.hosting.DatasetHandle;
@@ -23,7 +25,6 @@ import de.hauschel.arknet.mcpsupport.ProjectResolver;
 import de.hauschel.arknet.mcpsupport.UnresolvedProjectAnchorException;
 import de.hauschel.arknet.persistence.StorageBackend;
 import de.hauschel.arknet.persistence.StoreReader;
-import de.hauschel.arknet.prj.adapter.kogniordf.ArkprjVocabulary;
 import de.hauschel.arknet.resource.adapter.mcp.ResourceReadMcpTools;
 import de.hauschel.arknet.prj.adapter.mcp.ProjectMcpTools;
 import de.hauschel.arknet.prj.application.ProjectService;
@@ -65,6 +66,27 @@ class ArknetMcpConfigurationTest {
                 .withPropertyValues("arknet.rdf.storage=" + storageDir)
                 .run(context -> {
                     assertThat(context).getFailure().hasMessageContaining("No complete storage backend");
+                    assertThat(storageDir).isEmptyDirectory();
+                });
+    }
+
+    /**
+     * Every IRI setting is checked before the storage lock is taken, and so before the startup migration
+     * can rewrite a dataset for a daemon that then does not start.
+     */
+    @ParameterizedTest
+    @CsvSource({
+            "arknet.iri.resource-base, ''", "arknet.iri.resource-base, urn:x",
+            "arknet.iri.graph-base, ''", "arknet.iri.graph-base, urn:x",
+            "arknet.iri.registry-base, ''", "arknet.iri.registry-base, urn:x",
+            "arknet.iri.server-agent, ''", "arknet.iri.server-agent, urn:x"})
+    void refusesToStartOnAMissingOrInvalidIriSettingBeforeTouchingTheStorageLocation(
+            final String setting, final String value) {
+        contextRunner
+                .withPropertyValues("arknet.rdf.storage=" + storageDir, setting + "=" + value)
+                .run(context -> {
+                    assertThat(context).getFailure()
+                            .hasStackTraceContaining(setting + (value.isEmpty() ? " is not set" : " is invalid"));
                     assertThat(storageDir).isEmptyDirectory();
                 });
     }
@@ -126,7 +148,7 @@ class ArknetMcpConfigurationTest {
 
                     DatasetLifecycle lifecycle = context.getBean(DatasetLifecycle.class);
                     assertThat(graphSize(lifecycle, ProjectId.RESERVED_SYSTEM_DATASET,
-                            ArkprjVocabulary.REGISTRY_GRAPH))
+                            ArknetIris.REGISTRY.registryGraph()))
                             .as("the registry belongs in the reserved system dataset")
                             .isPositive();
                 });
@@ -154,7 +176,7 @@ class ArknetMcpConfigurationTest {
 
                     DatasetLifecycle lifecycle = context.getBean(DatasetLifecycle.class);
                     assertThat(graphSize(lifecycle, registered.id().value(),
-                            ArkprjVocabulary.IDENTITY_GRAPH))
+                            ArknetIris.REGISTRY.identityGraph()))
                             .as("the self-description belongs in the project's own dataset, "
                                     + "so a restored backup carries its identity with it")
                             .isPositive();
@@ -177,7 +199,7 @@ class ArknetMcpConfigurationTest {
 
                     DatasetLifecycle lifecycle = context.getBean(DatasetLifecycle.class);
                     assertThat(graphSize(lifecycle, registered.id().value(),
-                            ArkprjVocabulary.REGISTRY_GRAPH))
+                            ArknetIris.REGISTRY.registryGraph()))
                             .as("the registry must not be duplicated into the project's dataset")
                             .isZero();
                 });

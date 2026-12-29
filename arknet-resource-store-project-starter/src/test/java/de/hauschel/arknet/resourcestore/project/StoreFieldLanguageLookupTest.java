@@ -14,8 +14,9 @@ import org.junit.jupiter.api.io.TempDir;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 
+import de.hauschel.arknet.persistence.StoreIris;
 import de.hauschel.arknet.persistence.StoreReader;
-import de.hauschel.arknet.prj.adapter.kogniordf.KognioRdfProjectRepositoryFactory;
+import de.hauschel.arknet.prj.adapter.kogniordf.RegistryIris;
 import de.hauschel.arknet.prj.application.ProjectService;
 import de.hauschel.arknet.prj.domain.Anchor;
 import de.hauschel.arknet.prj.domain.AnchorType;
@@ -46,7 +47,11 @@ class StoreFieldLanguageLookupTest {
     private final ApplicationContextRunner contextRunner =
             new ApplicationContextRunner()
                     .withConfiguration(AutoConfigurations.of(Rdf4jStorageBackendAutoConfiguration.class,
-                            ResourceStoreAutoConfiguration.class, ResourceStoreProjectAutoConfiguration.class));
+                            ResourceStoreAutoConfiguration.class, ResourceStoreProjectAutoConfiguration.class))
+                    .withPropertyValues("arknet.iri.resource-base=https://example.org/id/",
+                            "arknet.iri.graph-base=https://example.org/graph/",
+                            "arknet.iri.registry-base=https://example.org/registry/",
+                            "arknet.iri.server-agent=https://example.org/agent/example");
 
     @Test
     void aRegistrationDescribedInGermanAndThenEnglishCarriesBothTagsOnItsDescription() {
@@ -58,7 +63,8 @@ class StoreFieldLanguageLookupTest {
                     AnchorType.PATH), "Ein Projekt", "de", "de", null);
             projects.update(project.id(), "A project", "en", null, null);
             StoreFieldLanguageLookup lookup = new StoreFieldLanguageLookup(context.getBean(StoreReader.class),
-                    KognioRdfProjectRepositoryFactory.registryGraph());
+                    context.getBean(StoreIris.class).contentGraph(),
+                    context.getBean(RegistryIris.class).registryGraph());
 
             // when
             Map<String, Set<String>> byField = lookup.ofProjectRegistration(LABEL);

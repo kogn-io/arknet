@@ -48,7 +48,8 @@ class SchemaStateRefusingDatasetLifecycleTest {
     @BeforeEach
     void setUp() {
         store = new DatasetLifecycleRdf4j(DatasetStoreConfig.persistentDefault(), storageRoot);
-        guard = new SchemaStateRefusingDatasetLifecycle(store, STEPS, "9.9.9", Set.of(FOREIGN_GRAPH), CLOCK);
+        guard = new SchemaStateRefusingDatasetLifecycle(store, ExampleIris.STORE, STEPS, "9.9.9",
+                Set.of(FOREIGN_GRAPH), CLOCK);
     }
 
     @AfterEach
@@ -131,7 +132,7 @@ class SchemaStateRefusingDatasetLifecycleTest {
     }
 
     private void withData() {
-        insert(ContentGraph.GRAPH_IRI);
+        insert(ExampleIris.STORE.contentGraph());
     }
 
     private void insert(String graph) {
@@ -146,7 +147,7 @@ class SchemaStateRefusingDatasetLifecycleTest {
     private void stamp(String... ids) {
         try (DatasetHandle handle = store.acquire(PROJECT)) {
             handle.transactor().inTransaction(tx -> {
-                SchemaMigration.stamp(tx, List.of(ids), CLOCK.instant());
+                SchemaMigration.stamp(ExampleIris.STORE, tx, List.of(ids), CLOCK.instant());
                 return null;
             });
         }
@@ -154,7 +155,7 @@ class SchemaStateRefusingDatasetLifecycleTest {
 
     private Set<String> applied() {
         try (DatasetHandle handle = store.acquire(PROJECT)) {
-            return SchemaMigration.appliedSteps(handle.sparqlQuery());
+            return SchemaMigration.appliedSteps(ExampleIris.STORE, handle.sparqlQuery());
         }
     }
 }

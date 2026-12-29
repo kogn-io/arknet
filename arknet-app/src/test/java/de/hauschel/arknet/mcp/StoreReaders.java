@@ -17,6 +17,6 @@ public final class StoreReaders {
      * @return a reader with the label predicates {@link ArknetMcpConfiguration} wires
      */
     public static StoreReader over(final DatasetLifecycle lifecycle) {
-        return new StoreReader(lifecycle, new ArknetMcpConfiguration().labelPredicates());
+        return new StoreReader(lifecycle, ArknetIris.STORE, new ArknetMcpConfiguration().labelPredicates());
     }
 }

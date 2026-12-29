@@ -17,7 +17,7 @@ class StoreSnapshotTest {
 
     private static final String REQ = "https://w3id.org/arknet/model/requirement/";
     private static final String TERM = "https://w3id.org/arknet/model/term/";
-    private static final String ID = "https://w3id.org/arknet/id/";
+    private static final String ID = "https://example.org/id/";
     private static final String ARKREQ = "https://w3id.org/arknet/requirements#";
     private static final String ARKPROC = "https://w3id.org/arknet/actor#";
     private static final String SKOS = "http://www.w3.org/2004/02/skos/core#";
@@ -25,7 +25,7 @@ class StoreSnapshotTest {
 
     @Test
     void groupsSubjectsAndCounts() {
-        StoreSnapshot snapshot = StoreSnapshot.of(List.of(
+        StoreSnapshot snapshot = StoreSnapshot.of(ID, List.of(
                 iri(REQ + "FR-1", RDF_TYPE, ARKREQ + "FunctionalRequirement"),
                 iri(REQ + "FR-2", RDF_TYPE, ARKREQ + "FunctionalRequirement"),
                 iri(TERM + "login", RDF_TYPE, SKOS + "Concept")));
@@ -41,7 +41,7 @@ class StoreSnapshotTest {
     void picksAlphabeticallySmallestTypeAsPrimarySoMultiTypedResourceIsCountedOnce() {
         // A term that is also an actor: skos:Concept (http) sorts before arkact (https),
         // so it lands in the skos:Concept bucket and is counted exactly once.
-        StoreSnapshot snapshot = StoreSnapshot.of(List.of(
+        StoreSnapshot snapshot = StoreSnapshot.of(ID, List.of(
                 iri(TERM + "nutzer", RDF_TYPE, SKOS + "Concept"),
                 iri(TERM + "nutzer", RDF_TYPE, ARKPROC + "HumanActor")));
 
@@ -54,7 +54,7 @@ class StoreSnapshotTest {
     void detectsDanglingInstanceReferenceButNotVocabularyObjects() {
         // arkreq:refinesTerm is deliberately declared by no shipped ontology, here and below: the
         // snapshot must follow an edge without knowing the vocabulary it comes from.
-        StoreSnapshot snapshot = StoreSnapshot.of(List.of(
+        StoreSnapshot snapshot = StoreSnapshot.of(ID, List.of(
                 iri(ID + "fr-3", RDF_TYPE, ARKREQ + "FunctionalRequirement"),
                 iri(ID + "fr-3", ARKREQ + "status", ARKREQ + "Proposed"),
                 iri(ID + "fr-3", ARKREQ + "refinesTerm", ID + "rezept")));
@@ -67,32 +67,21 @@ class StoreSnapshotTest {
 
     @Test
     void noDanglingWhenTargetIsPresent() {
-        StoreSnapshot snapshot = StoreSnapshot.of(List.of(
+        StoreSnapshot snapshot = StoreSnapshot.of(ID, List.of(
                 iri(ID + "fr-3", ARKREQ + "refinesTerm", ID + "rezept"),
                 iri(ID + "rezept", RDF_TYPE, SKOS + "Concept")));
 
         assertThat(snapshot.danglingReferences()).isEmpty();
     }
 
-    /**
-     * Regression: {@code UuidResourceIdFactory} (arknet-shared-kernel) has minted
-     * every instance identity flat under {@code https://w3id.org/arknet/id/<uuid>} - no
-     * {@code /model/...} segment - since the opaque-{@code ResourceId} refactor.
-     * {@code detectDangling()} must recognize that current base, or a real dangling edge (e.g.
-     * a {@code arkreq:realises} pointing at a deleted use case) silently goes unreported.
-     */
+    /** A reference below any other base is none of the application's resources, whether it resolves or not. */
     @Test
-    void detectsDanglingReferenceAgainstCurrentOpaqueIdBase() {
-        String existingUseCase = ID + "11111111-1111-1111-1111-111111111111";
-        String deletedRequirement = ID + "22222222-2222-2222-2222-222222222222";
-        StoreSnapshot snapshot = StoreSnapshot.of(List.of(
-                iri(existingUseCase, RDF_TYPE, ARKREQ + "UseCase"),
-                iri(existingUseCase, ARKREQ + "realises", deletedRequirement)));
+    void onlyAReferenceBelowTheConfiguredBaseCanDangle() {
+        StoreSnapshot snapshot = StoreSnapshot.of(ID, List.of(
+                iri(ID + "fr-3", RDF_TYPE, ARKREQ + "FunctionalRequirement"),
+                iri(ID + "fr-3", ARKREQ + "refinesTerm", "https://w3id.org/arknet/id/rezept")));
 
-        assertThat(snapshot.danglingReferences()).hasSize(1);
-        StoreSnapshot.DanglingRef dangling = snapshot.danglingReferences().get(0);
-        assertThat(dangling.subject()).isEqualTo(existingUseCase);
-        assertThat(dangling.target()).isEqualTo(deletedRequirement);
+        assertThat(snapshot.danglingReferences()).isEmpty();
     }
 
     private static Triple iri(String subject, String predicate, String objectIri) {

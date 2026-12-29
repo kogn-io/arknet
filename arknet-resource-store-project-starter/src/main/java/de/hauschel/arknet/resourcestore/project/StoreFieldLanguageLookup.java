@@ -11,7 +11,6 @@ import io.kogn.rdf.dataset.hosting.DatasetId;
 
 import de.hauschel.arknet.kernel.ProjectId;
 import de.hauschel.arknet.mcpsupport.FieldLanguageLookup;
-import de.hauschel.arknet.persistence.ContentGraph;
 import de.hauschel.arknet.persistence.StoreReader;
 
 /**
@@ -31,15 +30,19 @@ public final class StoreFieldLanguageLookup implements FieldLanguageLookup {
     private static final DatasetId SYSTEM_DATASET = new DatasetId(ProjectId.RESERVED_SYSTEM_DATASET);
 
     private final StoreReader reader;
+    private final String contentGraph;
     private final String registryGraph;
 
     /**
      * @param reader the generic store read path (must not be {@code null})
+     * @param contentGraph the absolute IRI of the content graph of a project dataset (must not be
+     *                     {@code null})
      * @param registryGraph the absolute IRI of the graph the registry records lie in, inside the
      *                      reserved system dataset (must not be {@code null})
      */
-    public StoreFieldLanguageLookup(final StoreReader reader, final String registryGraph) {
+    public StoreFieldLanguageLookup(final StoreReader reader, final String contentGraph, final String registryGraph) {
         this.reader = Objects.requireNonNull(reader, "reader");
+        this.contentGraph = Objects.requireNonNull(contentGraph, "contentGraph");
         this.registryGraph = Objects.requireNonNull(registryGraph, "registryGraph");
     }
 
@@ -47,7 +50,7 @@ public final class StoreFieldLanguageLookup implements FieldLanguageLookup {
     public Map<String, Set<String>> ofResource(final ProjectId projectId, final String code) {
         Objects.requireNonNull(projectId, "projectId");
         Objects.requireNonNull(code, "code");
-        return reader.languageTagsByField(new DatasetId(projectId.value()), ContentGraph.GRAPH_IRI, code);
+        return reader.languageTagsByField(new DatasetId(projectId.value()), contentGraph, code);
     }
 
     @Override

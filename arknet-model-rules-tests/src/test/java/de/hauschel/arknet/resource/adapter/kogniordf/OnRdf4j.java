@@ -17,7 +17,7 @@ final class OnRdf4j {
 
     /** Assembles generic resource access over RDF4J. */
     static final KognioRdfResourceRepositoryFactory RESOURCES = new KognioRdfResourceRepositoryFactory(
-            new ShaclValidationRdf4j(), new GraphImportRdf4j(), new Rdf4jTurtlePrefixes());
+            new ShaclValidationRdf4j(), new GraphImportRdf4j(), new Rdf4jTurtlePrefixes(), ArknetIris.STORE);
 
     /** Reads a submitted document, and any Turtle a test writes. */
     static final GraphImport TURTLE = new GraphImportRdf4j();

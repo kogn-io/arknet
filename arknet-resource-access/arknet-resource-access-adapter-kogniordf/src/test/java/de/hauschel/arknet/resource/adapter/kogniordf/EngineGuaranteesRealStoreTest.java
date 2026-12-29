@@ -73,10 +73,10 @@ class EngineGuaranteesRealStoreTest {
         lifecycle = new DatasetLifecycleRdf4j(DatasetStoreConfig.persistentDefault(), storageRoot);
         submit = new SubmitService(RESOURCES.schema(),
                 RESOURCES.over(lifecycle, DisplayLocale.DEFAULT),
-                TURTLE, new UuidResourceIdFactory(),
-                RESOURCES.prefixes(), KognioRdfResourceRepositoryFactory.handles(lifecycle),
+                TURTLE, new UuidResourceIdFactory(ExampleIris.STORE.resourceBase()),
+                RESOURCES.prefixes(), KognioRdfResourceRepositoryFactory.handles(lifecycle, ExampleIris.STORE),
                 Clock.systemDefaultZone());
-        reader = new StoreReader(lifecycle);
+        reader = new StoreReader(lifecycle, ExampleIris.STORE);
     }
 
     @AfterEach
@@ -267,7 +267,7 @@ class EngineGuaranteesRealStoreTest {
                 + " top:word \"Order\"@en ; top:meaning \"A request to buy.\"@en .\n"), "TOPIC-1");
         try (DatasetHandle handle = lifecycle.acquire(new DatasetId(PROJECT.value()))) {
             handle.transactor().inTransaction(tx -> {
-                tx.update("INSERT DATA { GRAPH <https://w3id.org/arknet/model/content> { <" + topic
+                tx.update("INSERT DATA { GRAPH <https://example.org/graph/content> { <" + topic
                         + "> <" + TOP + "meaning> \"A request, untagged\" } }");
                 return null;
             });

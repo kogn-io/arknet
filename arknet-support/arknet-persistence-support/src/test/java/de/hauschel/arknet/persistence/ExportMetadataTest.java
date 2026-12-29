@@ -37,9 +37,9 @@ class ExportMetadataTest {
     void statesTheServerVersionItsBuildTimeAndTheExportTime() {
         final Model metadata = parse(ExportFixtures.metadata().trigBlock());
 
-        assertThat(objectsOf(metadata, ExportMetadataVocabulary.SERVER_AGENT,
+        assertThat(objectsOf(metadata, ExampleIris.EXPORT.serverAgent(),
                 ExportMetadataVocabulary.OWL_VERSION_INFO)).containsExactly(ExportFixtures.TEST_VERSION);
-        assertThat(objectsOf(metadata, ExportMetadataVocabulary.SERVER_AGENT,
+        assertThat(objectsOf(metadata, ExampleIris.EXPORT.serverAgent(),
                 ExportMetadataVocabulary.DCTERMS_CREATED)).containsExactly(ExportFixtures.FIXED_INSTANT.toString());
         assertThat(metadata.filter(null, Values.iri(ExportMetadataVocabulary.PROV_ENDED_AT_TIME), null)
                 .objects().iterator().next().stringValue())
@@ -56,7 +56,7 @@ class ExportMetadataTest {
         final Model metadata = parse(ExportFixtures.metadata().trigBlock());
 
         assertThat(metadata.contexts())
-                .containsExactly(Values.iri(ExportMetadataVocabulary.EXPORT_METADATA_GRAPH));
+                .containsExactly(Values.iri(ExampleIris.EXPORT.graph()));
     }
 
     /**
@@ -82,12 +82,12 @@ class ExportMetadataTest {
      */
     @Test
     void anUnknownBuildClaimsNoBuildTime() {
-        final ExportMetadata metadata = new ExportMetadata(
+        final ExportMetadata metadata = new ExportMetadata(ExampleIris.EXPORT,
                 UNKNOWN_VERSION, Optional.empty(), Map.of(), ExportFixtures.EXPORT_CLOCK);
 
         final Model parsed = parse(metadata.trigBlock());
 
-        assertThat(objectsOf(parsed, ExportMetadataVocabulary.SERVER_AGENT,
+        assertThat(objectsOf(parsed, ExampleIris.EXPORT.serverAgent(),
                 ExportMetadataVocabulary.OWL_VERSION_INFO)).containsExactly(UNKNOWN_VERSION);
         assertThat(parsed.filter(null, Values.iri(ExportMetadataVocabulary.DCTERMS_CREATED), null)).isEmpty();
     }
@@ -115,7 +115,7 @@ class ExportMetadataTest {
     }
 
     private static ExportMetadata metadataOver(final Map<String, String> ontologyVersions) {
-        return new ExportMetadata(
+        return new ExportMetadata(ExampleIris.EXPORT,
                 ExportFixtures.TEST_VERSION, Optional.of(ExportFixtures.FIXED_INSTANT),
                 ontologyVersions, ExportFixtures.EXPORT_CLOCK);
     }

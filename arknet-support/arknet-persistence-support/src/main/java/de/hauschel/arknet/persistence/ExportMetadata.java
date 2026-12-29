@@ -21,7 +21,7 @@ import java.util.UUID;
  *
  * <p><strong>Output, not state.</strong> These triples are never written into a dataset and never
  * validated by the SHACL write gate. They exist in the serialised text only, in the single named
- * graph {@link ExportMetadataVocabulary#EXPORT_METADATA_GRAPH}, appended after the dataset's own
+ * graph {@link ExportIris#graph()}, appended after the dataset's own
  * graphs. Keeping them in a graph of their own is what makes the dump honest in both directions: a
  * reader wanting the store alone drops one graph, and no model or provenance graph is handed a
  * statement the store never held. The dump is a product of the store, never a merge basis (see
@@ -47,12 +47,14 @@ import java.util.UUID;
  */
 public final class ExportMetadata {
 
+    private final ExportIris iris;
     private final String serverVersion;
     private final Optional<Instant> buildTime;
     private final Map<String, String> ontologyVersions;
     private final Clock clock;
 
     /**
+     * @param iris             the graph, the exports and the exporting software, named by the application
      * @param serverVersion    the version of the build this daemon is running, already resolved
      *                         to a placeholder by the caller when no build named one; must not be
      *                         blank
@@ -64,8 +66,9 @@ public final class ExportMetadata {
      *                         {@code VersionedWriteFunnel}'s is: it is the one value of the envelope that
      *                         does not follow from its inputs
      */
-    public ExportMetadata(final String serverVersion, final Optional<Instant> buildTime,
-            final Map<String, String> ontologyVersions, final Clock clock) {
+    public ExportMetadata(final ExportIris iris, final String serverVersion,
+            final Optional<Instant> buildTime, final Map<String, String> ontologyVersions, final Clock clock) {
+        this.iris = Objects.requireNonNull(iris, "iris");
         this.serverVersion = Objects.requireNonNull(serverVersion, "serverVersion");
         if (serverVersion.isBlank()) {
             throw new IllegalArgumentException("serverVersion must not be blank");
@@ -85,12 +88,12 @@ public final class ExportMetadata {
      * @return the {@code <graph> { ... }} block, newline-terminated
      */
     public String trigBlock() {
-        final String exportIri = ExportMetadataVocabulary.EXPORT_IRI_BASE + UUID.randomUUID();
+        final String exportIri = iris.exportBase() + UUID.randomUUID();
         final List<String> modules = writableModuleIris();
 
         final StringBuilder trig = new StringBuilder(512);
         trig.append(System.lineSeparator())
-                .append(SparqlTerms.iriRef(ExportMetadataVocabulary.EXPORT_METADATA_GRAPH))
+                .append(SparqlTerms.iriRef(iris.graph()))
                 .append(" {").append(System.lineSeparator());
 
         appendExportActivity(trig, exportIri, modules);
@@ -108,7 +111,7 @@ public final class ExportMetadata {
         appendPredicate(trig, ExportMetadataVocabulary.PROV_ENDED_AT_TIME,
                 dateTime(Instant.now(clock)), " ;");
         appendPredicate(trig, ExportMetadataVocabulary.PROV_WAS_ASSOCIATED_WITH,
-                SparqlTerms.iriRef(ExportMetadataVocabulary.SERVER_AGENT), modules.isEmpty() ? " ." : " ;");
+                SparqlTerms.iriRef(iris.serverAgent()), modules.isEmpty() ? " ." : " ;");
         if (!modules.isEmpty()) {
             appendPredicate(trig, ExportMetadataVocabulary.PROV_USED,
                     String.join(" , ", modules.stream().map(SparqlTerms::iriRef).toList()), " .");
@@ -117,7 +120,7 @@ public final class ExportMetadata {
     }
 
     private void appendServerAgent(final StringBuilder trig) {
-        trig.append("    ").append(SparqlTerms.iriRef(ExportMetadataVocabulary.SERVER_AGENT))
+        trig.append("    ").append(SparqlTerms.iriRef(iris.serverAgent()))
                 .append(System.lineSeparator());
         appendPredicate(trig, ExportMetadataVocabulary.RDF_TYPE,
                 SparqlTerms.iriRef(ExportMetadataVocabulary.PROV_SOFTWARE_AGENT), " ;");

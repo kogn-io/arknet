@@ -51,8 +51,8 @@ class SubmitSeedTest {
 
         // then
         assertNotNull(code);
-        assertTrue(new StoreReader(lifecycle).readSnapshot(PROJECT).resourceCount() > 0);
-        assertEquals(1, new StoreReader(lifecycle).findByIdentifier(PROJECT, code).size());
+        assertTrue(new StoreReader(lifecycle, ArknetIris.STORE).readSnapshot(PROJECT).resourceCount() > 0);
+        assertEquals(1, new StoreReader(lifecycle, ArknetIris.STORE).findByIdentifier(PROJECT, code).size());
     }
 
     @Test
@@ -84,7 +84,8 @@ class SubmitSeedTest {
             final String code = seed.create(PROJECT, properties);
 
             // then
-            assertEquals(1, new StoreReader(lifecycle).findByIdentifier(PROJECT, code).size(), properties);
+            assertEquals(1, new StoreReader(lifecycle, ArknetIris.STORE).findByIdentifier(PROJECT, code).size(),
+                    properties);
         }
     }
 }

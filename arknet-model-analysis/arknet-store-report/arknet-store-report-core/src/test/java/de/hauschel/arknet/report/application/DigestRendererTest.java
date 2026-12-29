@@ -42,7 +42,7 @@ class DigestRendererTest {
 
     @Test
     void rendersHeaderCountersPrefixLegendAndResourceLines() {
-        StoreSnapshot snapshot = StoreSnapshot.of(List.of(
+        StoreSnapshot snapshot = StoreSnapshot.of(OPAQUE, List.of(
                 iri(REQ + "FR-1", RDF_TYPE, ARKREQ + "FunctionalRequirement"),
                 lit(REQ + "FR-1", TITLE, "Login"),
                 iri(REQ + "FR-1", ARKREQ + "status", ARKREQ + "Proposed"),
@@ -72,7 +72,7 @@ class DigestRendererTest {
      */
     @Test
     void handleOfALegacyIriIsItsCodeNotTheInstancePrefixedName() {
-        StoreSnapshot snapshot = StoreSnapshot.of(List.of(
+        StoreSnapshot snapshot = StoreSnapshot.of(OPAQUE, List.of(
                 iri(REQ + "FR-1", RDF_TYPE, ARKREQ + "FunctionalRequirement"),
                 lit(REQ + "FR-1", TITLE, "Login"),
                 lit(REQ + "FR-1", IDENTIFIER, "FR-1")));
@@ -89,7 +89,7 @@ class DigestRendererTest {
      */
     @Test
     void aBlankNodeSubjectGetsNoDrillDown() {
-        StoreSnapshot snapshot = StoreSnapshot.of(List.of(
+        StoreSnapshot snapshot = StoreSnapshot.of(OPAQUE, List.of(
                 iri("_:b1", RDF_TYPE, SKOS + "Concept"),
                 lit("_:b1", SKOS + "prefLabel", "Lose")));
 
@@ -109,7 +109,7 @@ class DigestRendererTest {
     @Test
     void handleFallsBackToDctermsIdentifierWhenTheSubjectIriHasNoCurie() {
         String opaqueIri = OPAQUE + "11111111-1111-1111-1111-111111111111";
-        StoreSnapshot snapshot = StoreSnapshot.of(List.of(
+        StoreSnapshot snapshot = StoreSnapshot.of(OPAQUE, List.of(
                 iri(opaqueIri, RDF_TYPE, ARKREQ + "FunctionalRequirement"),
                 lit(opaqueIri, TITLE, "Login"),
                 lit(opaqueIri, IDENTIFIER, "FR-1")));
@@ -131,7 +131,7 @@ class DigestRendererTest {
     void handleFallsBackToTheFullIriWhenTheDctermsIdentifierIsSharedByAnotherResource() {
         String first = OPAQUE + "11111111-1111-1111-1111-111111111111";
         String second = OPAQUE + "22222222-2222-2222-2222-222222222222";
-        StoreSnapshot snapshot = StoreSnapshot.of(List.of(
+        StoreSnapshot snapshot = StoreSnapshot.of(OPAQUE, List.of(
                 iri(first, RDF_TYPE, ARKREQ + "FunctionalRequirement"),
                 lit(first, TITLE, "Login"),
                 lit(first, IDENTIFIER, "FR-1"),
@@ -154,7 +154,7 @@ class DigestRendererTest {
     @Test
     void rendersTheArknetNamePredicateAsALabel() {
         String actorIri = "https://w3id.org/arknet/id/store-overview-test-actor-1";
-        StoreSnapshot snapshot = StoreSnapshot.of(List.of(
+        StoreSnapshot snapshot = StoreSnapshot.of(OPAQUE, List.of(
                 iri(actorIri, RDF_TYPE, "https://w3id.org/arknet/actor#Actor"),
                 lit(actorIri, ARKNET_NAME, "Product Owner"),
                 lit(actorIri, IDENTIFIER, "ACTOR-1")), WITH_ARKNET_NAME);
@@ -174,7 +174,7 @@ class DigestRendererTest {
         String adr = OPAQUE + "store-overview-test-adr-1";
         String option = adr + "#Option-1";
         String orphan = OPAQUE + "store-overview-test-gone#Option-1";
-        StoreSnapshot snapshot = StoreSnapshot.of(List.of(
+        StoreSnapshot snapshot = StoreSnapshot.of(OPAQUE, List.of(
                 iri(adr, RDF_TYPE, "https://w3id.org/arknet/architecture#ArchitectureDecision"),
                 lit(adr, ARKNET_NAME, "Use a store"),
                 lit(adr, IDENTIFIER, "ADR-1"),
@@ -204,7 +204,7 @@ class DigestRendererTest {
         String uc1 = "https://w3id.org/arknet/id/store-overview-test-uc-1";
         String step1 = "https://w3id.org/arknet/id/store-overview-test-step-1";
         String step2 = "https://w3id.org/arknet/id/store-overview-test-step-2";
-        StoreSnapshot snapshot = StoreSnapshot.of(List.of(
+        StoreSnapshot snapshot = StoreSnapshot.of(OPAQUE, List.of(
                 iri(uc1, RDF_TYPE, ARKREQ + "UseCase"),
                 lit(uc1, TITLE, "Login"),
                 lit(uc1, IDENTIFIER, "UC-1"),
@@ -231,7 +231,7 @@ class DigestRendererTest {
         String danglingTarget = OPAQUE + "22222222-2222-2222-2222-222222222222";
         // arkreq:refinesTerm is deliberately declared by no shipped ontology: the renderer must
         // report the dangling target without knowing the predicate.
-        StoreSnapshot snapshot = StoreSnapshot.of(List.of(
+        StoreSnapshot snapshot = StoreSnapshot.of(OPAQUE, List.of(
                 iri(subject, RDF_TYPE, ARKREQ + "FunctionalRequirement"),
                 lit(subject, TITLE, "Export"),
                 iri(subject, ARKREQ + "refinesTerm", danglingTarget)));
@@ -249,7 +249,7 @@ class DigestRendererTest {
      */
     @Test
     void headerNamesTheRegisteredLabelAlongsideTheId() {
-        StoreSnapshot snapshot = StoreSnapshot.of(List.of());
+        StoreSnapshot snapshot = StoreSnapshot.of(OPAQUE, List.of());
 
         String digest = renderer.render(
                 new ProjectId("ff92cedd-a76a-4f1d-acc5-7aad9ccb1ac8"), Optional.of("arknet-demo"),
@@ -261,7 +261,7 @@ class DigestRendererTest {
     /** issue #110: a project's optional description is shown right below the header line when present. */
     @Test
     void headerShowsTheProjectDescriptionWhenPresent() {
-        StoreSnapshot snapshot = StoreSnapshot.of(List.of());
+        StoreSnapshot snapshot = StoreSnapshot.of(OPAQUE, List.of());
 
         String digest = renderer.render(new ProjectId("p-1"), Optional.of("arknet-demo"),
                 Optional.of("A demo project for arknet."), snapshot, DisplayLocale.DEFAULT);
@@ -273,7 +273,7 @@ class DigestRendererTest {
     /** No description is simply omitted - unchanged from before issue #110. */
     @Test
     void headerOmitsTheDescriptionLineWhenAbsent() {
-        StoreSnapshot snapshot = StoreSnapshot.of(List.of());
+        StoreSnapshot snapshot = StoreSnapshot.of(OPAQUE, List.of());
 
         String digest = renderer.render(new ProjectId("p-1"), Optional.of("arknet-demo"), Optional.empty(),
                 snapshot, DisplayLocale.DEFAULT);
@@ -287,7 +287,7 @@ class DigestRendererTest {
      */
     @Test
     void headerFallsBackToTheRawIdWhenNoLabelIsAvailable() {
-        StoreSnapshot snapshot = StoreSnapshot.of(List.of());
+        StoreSnapshot snapshot = StoreSnapshot.of(OPAQUE, List.of());
 
         String digest = renderer.render(new ProjectId("chat-app-project"), Optional.empty(), Optional.empty(), snapshot, DisplayLocale.DEFAULT);
 

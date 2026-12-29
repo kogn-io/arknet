@@ -83,7 +83,7 @@ class SubmitRealStoreTest {
         lifecycle = new DatasetLifecycleRdf4j(DatasetStoreConfig.persistentDefault(), storageRoot);
         repository = RESOURCES.over(lifecycle, DisplayLocale.DEFAULT);
         submit = service(repository);
-        reader = new StoreReader(lifecycle);
+        reader = new StoreReader(lifecycle, ExampleIris.STORE);
     }
 
     @AfterEach
@@ -93,8 +93,8 @@ class SubmitRealStoreTest {
 
     SubmitService service(final ResourceRepository store) {
         return new SubmitService(RESOURCES.schema(), store,
-                TURTLE, new UuidResourceIdFactory(),
-                RESOURCES.prefixes(), KognioRdfResourceRepositoryFactory.handles(lifecycle),
+                TURTLE, new UuidResourceIdFactory(ExampleIris.STORE.resourceBase()),
+                RESOURCES.prefixes(), KognioRdfResourceRepositoryFactory.handles(lifecycle, ExampleIris.STORE),
                 Clock.systemDefaultZone());
     }
 
@@ -666,7 +666,7 @@ class SubmitRealStoreTest {
     private static void assertChildTextRejected(final SubmitRejectedException rejected, final String fragmentKind,
             final String textProperty) {
         String message = rejected.getMessage();
-        assertTrue(message.matches("(?s).*focusNode=https://w3id\\.org/arknet/id/[^,#]+" + fragmentKind
+        assertTrue(message.matches("(?s).*focusNode=https://example\\.org/id/[^,#]+" + fragmentKind
                 + "[^,]*, path=<?" + java.util.regex.Pattern.quote(textProperty) + ".*"), message);
     }
 

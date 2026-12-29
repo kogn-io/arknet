@@ -37,7 +37,7 @@ import de.hauschel.arknet.kernel.ProjectId;
 
 /**
  * The single generic read path into a project dataset: one {@code SELECT ?s ?p ?o} over the
- * project's {@link ContentGraph content graph} on the kognio-rdf substrate.
+ * project's {@link StoreIris#contentGraph() content graph} on the kognio-rdf substrate.
  *
  * <p>Domain-agnostic by construction - it never mentions a requirement, term or any type,
  * so it feeds the store report for every bounded context alike. It is also the only class on
@@ -52,8 +52,8 @@ import de.hauschel.arknet.kernel.ProjectId;
  * {@link #readSnapshot}, {@link #findByIdentifier}, {@link #literalContaining} and {@link #draft}
  * read it and nothing else. Every other graph of the dataset is machinery, not model: the
  * published view and the history the library keeps, the retained codes of deleted resources
- * (listed in {@link InfrastructureGraphs}) and whatever graph another component keeps there. Naming the content
- * graph in every model query is what keeps a published copy of a resource from showing up
+ * (listed in {@link StoreIris#infrastructureGraphs()}) and whatever graph another component keeps there.
+ * Naming the content graph in every model query is what keeps a published copy of a resource from showing up
  * twice.</p>
  *
  * <p><strong>Three deliberate exceptions</strong> read outside a project's content graph:
@@ -66,25 +66,29 @@ public final class StoreReader {
 
     private final DatasetLifecycle lifecycle;
     private final LabelPredicates labelPredicates;
-    private final ResourceVersioning versioning =
-            new ResourceVersioningNamedGraphs(new SimpleRdf().createIRI(ContentGraph.GRAPH_IRI));
+    private final StoreIris iris;
+    private final ResourceVersioning versioning;
 
     /**
      * A reader whose snapshots label resources by the {@linkplain LabelPredicates#generic() generic}
      * predicates only.
      *
      * @param lifecycle the shared kognio-rdf dataset lifecycle (must not be {@code null})
+     * @param iris      names the graphs to read and the base the application's resources lie under
      */
-    public StoreReader(DatasetLifecycle lifecycle) {
-        this(lifecycle, LabelPredicates.generic());
+    public StoreReader(DatasetLifecycle lifecycle, StoreIris iris) {
+        this(lifecycle, iris, LabelPredicates.generic());
     }
 
     /**
      * @param lifecycle       the shared kognio-rdf dataset lifecycle (must not be {@code null})
+     * @param iris            names the graphs to read and the base the application's resources lie under
      * @param labelPredicates the predicates the resources of a snapshot read their label from
      */
-    public StoreReader(DatasetLifecycle lifecycle, LabelPredicates labelPredicates) {
+    public StoreReader(DatasetLifecycle lifecycle, StoreIris iris, LabelPredicates labelPredicates) {
         this.lifecycle = Objects.requireNonNull(lifecycle, "lifecycle");
+        this.iris = Objects.requireNonNull(iris, "iris");
+        this.versioning = new ResourceVersioningNamedGraphs(new SimpleRdf().createIRI(iris.contentGraph()));
         this.labelPredicates = Objects.requireNonNull(labelPredicates, "labelPredicates");
     }
 
@@ -103,7 +107,7 @@ public final class StoreReader {
                     .filter(Optional::isPresent)
                     .map(Optional::get)
                     .toList();
-            return StoreSnapshot.of(triples, labelPredicates);
+            return StoreSnapshot.of(iris.resourceBase(), triples, labelPredicates);
         }
     }
 
@@ -232,7 +236,7 @@ public final class StoreReader {
      * not want; the extra keys are inert, because a caller asks only for the fields it wrote and
      * never writes a neighbour through this tool.</p>
      *
-     * <p><strong>One graph.</strong> For a model resource the caller names the {@link ContentGraph
+     * <p><strong>One graph.</strong> For a model resource the caller names the {@link StoreIris#contentGraph()
      * content graph} - a published copy of a resource can carry an
      * older set of languages than its draft, and the draft is what a write just changed.</p>
      *
@@ -417,7 +421,7 @@ public final class StoreReader {
     public Optional<String> findDeletedByCode(SparqlQuery query, String code) {
         Objects.requireNonNull(query, "query");
         Objects.requireNonNull(code, "code");
-        String select = "SELECT DISTINCT ?holder ?s WHERE { GRAPH <" + VersionedWriteFunnel.RETAINED_CODES_GRAPH
+        String select = "SELECT DISTINCT ?holder ?s WHERE { GRAPH <" + iris.retainedCodesGraph()
                 + "> { ?holder <" + VocabDct.IDENTIFIER.getIRIString() + "> \"" + SparqlTerms.escape(code) + "\" }"
                 + " OPTIONAL { GRAPH <" + VersioningGraphs.HISTORY.getIRIString() + "> { ?s <"
                 + VocabVersioning.ENTRY.getIRIString() + "> ?holder } } }";
@@ -433,13 +437,13 @@ public final class StoreReader {
      * no tombstone entry of the history graph, so the startup migration recorded it for a deletion
      * of which nothing else survives.
      */
-    private static Optional<DeletedResource> retainedBeforeVersioning(DatasetTx tx, String iri) {
+    private Optional<DeletedResource> retainedBeforeVersioning(DatasetTx tx, String iri) {
         SimpleRdf rdf = new SimpleRdf();
         IRI subject = rdf.createIRI(iri);
         if (tx.snapshot(VersioningGraphs.HISTORY).stream(null, VocabVersioning.ENTRY, subject).findAny().isPresent()) {
             return Optional.empty();
         }
-        return tx.snapshot(rdf.createIRI(VersionedWriteFunnel.RETAINED_CODES_GRAPH))
+        return tx.snapshot(rdf.createIRI(iris.retainedCodesGraph()))
                 .stream(subject, VocabDct.IDENTIFIER, null)
                 .map(statement -> statement.getObject())
                 .filter(Literal.class::isInstance)
@@ -491,8 +495,8 @@ public final class StoreReader {
      * @param pattern a triple pattern
      * @return the pattern inside {@code GRAPH <content graph>}
      */
-    private static String inContentGraph(String pattern) {
-        return "GRAPH " + ContentGraph.SPARQL_IRIREF + " { " + pattern + " }";
+    private String inContentGraph(String pattern) {
+        return "GRAPH " + SparqlTerms.iriRef(iris.contentGraph()) + " { " + pattern + " }";
     }
 
     private static Optional<Triple> toTriple(BindingSet row) {

@@ -4,12 +4,20 @@
 package de.hauschel.arknet.architecture;
 
 import static de.hauschel.arknet.architecture.support.OntologyFixtures.parse;
+import static de.hauschel.arknet.architecture.support.OntologyFixtures.reactorRoot;
 import static de.hauschel.arknet.architecture.support.OntologyFixtures.shippedOntologyResources;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.IOException;
+import java.io.Reader;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Properties;
 import java.util.TreeMap;
 import java.util.regex.Pattern;
 
@@ -19,22 +27,24 @@ import org.eclipse.rdf4j.model.vocabulary.SHACL;
 import org.eclipse.rdf4j.model.vocabulary.SKOS;
 import org.junit.jupiter.api.Test;
 
-import de.hauschel.arknet.persistence.Prefixes;
-
 /**
- * Holds every shipped {@code sh:pattern} that names an arknet IRI against {@link Prefixes#INSTANCE_BASE},
- * the base under which every store mints its resources.
+ * Holds every shipped {@code sh:pattern} that names an arknet IRI against {@code arknet.iri.resource-base} in the
+ * {@code application.properties} of arknet-app, the base under which the daemon mints its resources.
  *
  * <p>The guards on {@code skos:exactMatch} and {@code skos:closeMatch} keep out every resource of an
  * arknet store by matching that base as a literal regex in the shapes. Nothing else ties the literal to
- * the constant: if the base changed, the pattern would no longer match a minted IRI and the guard would
+ * the setting: if the base changed, the pattern would no longer match a minted IRI and the guard would
  * open silently, with every other test still green. Hence an exact comparison, so a changed base or a
  * changed pattern breaks the build.</p>
  */
-class InstanceBasePatternMatchesPrefixesTest {
+class InstanceBasePatternMatchesSettingsTest {
+
+    private static final Path SETTINGS = Path.of("arknet-app", "src", "main", "resources", "application.properties");
+
+    private static final String INSTANCE_BASE = configuredInstanceBase();
 
     /** The only arknet IRIs a shipped pattern may name: the instance base, anchored at the start. */
-    private static final String EXPECTED = "^" + Prefixes.INSTANCE_BASE.replace(".", "\\.");
+    private static final String EXPECTED = "^" + INSTANCE_BASE.replace(".", "\\.");
 
     @Test
     void everyPatternNamingAnArknetIriIsTheAnchoredInstanceBase() {
@@ -48,7 +58,7 @@ class InstanceBasePatternMatchesPrefixesTest {
     void theAnchoredInstanceBaseMatchesAMintedResourceAndNoOntologyClass() {
         Pattern guard = Pattern.compile(EXPECTED);
 
-        assertTrue(guard.matcher(Prefixes.INSTANCE_BASE + "0f8e2c4a-1b3d-4e5f-8a9b-0c1d2e3f4a5b").find());
+        assertTrue(guard.matcher(INSTANCE_BASE + "0f8e2c4a-1b3d-4e5f-8a9b-0c1d2e3f4a5b").find());
         assertFalse(guard.matcher("https://w3id.org/arknet/ddd#BoundedContext").find());
         assertFalse(guard.matcher("https://w3idXorg/arknet/id/x").find(), "the dots must be escaped");
     }
@@ -63,6 +73,19 @@ class InstanceBasePatternMatchesPrefixesTest {
                 patterns.toString());
     }
 
+    /** Reads the source file: arknet-app is packaged as an executable jar and no dependency of this module. */
+    private static String configuredInstanceBase() {
+        Path file = reactorRoot().resolve(SETTINGS);
+        Properties settings = new Properties();
+        try (Reader in = Files.newBufferedReader(file)) {
+            settings.load(in);
+        } catch (IOException e) {
+            throw new UncheckedIOException("failed to read " + file, e);
+        }
+        return Objects.requireNonNull(settings.getProperty("arknet.iri.resource-base"),
+                "arknet.iri.resource-base is not set in " + file);
+    }
+
     /**
      * Every {@code sh:pattern} of the shipped ontologies whose regex names {@code w3id.org/arknet}, keyed
      * by file, the path of the property shape holding it (directly or through {@code sh:not}) and the
@@ -71,7 +94,7 @@ class InstanceBasePatternMatchesPrefixesTest {
     private static Map<String, String> arknetPatterns() {
         Map<String, String> patterns = new TreeMap<>();
         for (String resource : shippedOntologyResources()) {
-            Model model = parse(resource, InstanceBasePatternMatchesPrefixesTest.class);
+            Model model = parse(resource, InstanceBasePatternMatchesSettingsTest.class);
             for (Statement statement : model.filter(null, SHACL.PATTERN, null)) {
                 String pattern = statement.getObject().stringValue();
                 if (pattern.replace("\\", "").contains("w3id.org/arknet")) {

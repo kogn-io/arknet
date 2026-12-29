@@ -19,7 +19,7 @@ import java.util.stream.Collectors;
  * <p>Built purely from a flat {@code List<Triple>} (one generic {@code SELECT ?s ?p ?o}),
  * so it works identically for requirements, glossary terms or any future bounded context.
  * It groups statements by subject into {@link StoreResource}s, indexes resources by their
- * primary {@code rdf:type}, and detects dangling references to arknet instance resources.</p>
+ * primary {@code rdf:type}, and detects dangling references below the application's resource base.</p>
  *
  * <p><strong>Primary type.</strong> A resource may carry several {@code rdf:type}s (e.g. a
  * glossary term that is also an actor). To place each resource under exactly one heading -
@@ -46,33 +46,38 @@ public final class StoreSnapshot {
     private final Map<String, List<StoreResource>> byPrimaryType;
     private final List<DanglingRef> danglingReferences;
 
-    private StoreSnapshot(List<Triple> triples, LabelPredicates labelPredicates) {
+    private StoreSnapshot(String resourceBase, List<Triple> triples, LabelPredicates labelPredicates) {
         this.triples = List.copyOf(triples);
         this.resources = groupBySubject(this.triples, labelPredicates);
         this.byPrimaryType = indexByPrimaryType(this.resources);
-        this.danglingReferences = detectDangling(this.triples, this.resources);
+        this.danglingReferences = detectDangling(resourceBase, this.triples, this.resources);
     }
 
     /**
      * Builds a snapshot whose resources are labelled by the {@linkplain LabelPredicates#generic()
      * generic} predicates only.
      *
-     * @param triples the flat statement list (must not be {@code null})
+     * @param resourceBase the base the application's resources lie under, see {@link StoreIris#resourceBase()}
+     * @param triples      the flat statement list (must not be {@code null})
      * @return the assembled snapshot
      */
-    public static StoreSnapshot of(List<Triple> triples) {
-        return of(triples, LabelPredicates.generic());
+    public static StoreSnapshot of(String resourceBase, List<Triple> triples) {
+        return of(resourceBase, triples, LabelPredicates.generic());
     }
 
     /**
      * Builds a snapshot from all statements of a project.
      *
+     * @param resourceBase    the base the application's resources lie under: only a reference below it
+     *                        can be {@linkplain #danglingReferences() dangling}
      * @param triples         the flat statement list (must not be {@code null})
      * @param labelPredicates the predicates every resource of the snapshot reads its label from
      * @return the assembled snapshot
      */
-    public static StoreSnapshot of(List<Triple> triples, LabelPredicates labelPredicates) {
-        return new StoreSnapshot(Objects.requireNonNull(triples, "triples"),
+    public static StoreSnapshot of(String resourceBase, List<Triple> triples,
+            LabelPredicates labelPredicates) {
+        return new StoreSnapshot(Objects.requireNonNull(resourceBase, "resourceBase"),
+                Objects.requireNonNull(triples, "triples"),
                 Objects.requireNonNull(labelPredicates, "labelPredicates"));
     }
 
@@ -108,7 +113,7 @@ public final class StoreSnapshot {
         return counts;
     }
 
-    /** @return references to arknet instance IRIs that carry no statements of their own. */
+    /** @return references to IRIs below the application's resource base that carry no statements of their own. */
     public List<DanglingRef> danglingReferences() {
         return danglingReferences;
     }
@@ -142,7 +147,8 @@ public final class StoreSnapshot {
         return resource.types().stream().min(Comparator.naturalOrder()).orElse(UNTYPED);
     }
 
-    private static List<DanglingRef> detectDangling(List<Triple> triples, List<StoreResource> resources) {
+    private static List<DanglingRef> detectDangling(String resourceBase, List<Triple> triples,
+            List<StoreResource> resources) {
         Set<String> subjects = resources.stream().map(StoreResource::iri).collect(Collectors.toSet());
         List<DanglingRef> dangling = new ArrayList<>();
         for (Triple triple : triples) {
@@ -150,7 +156,7 @@ public final class StoreSnapshot {
                 continue;
             }
             if (triple.object() instanceof RdfNode.Resource resource
-                    && resource.iri().startsWith(Prefixes.INSTANCE_BASE)
+                    && resource.iri().startsWith(resourceBase)
                     && !subjects.contains(resource.iri())) {
                 dangling.add(new DanglingRef(triple.subject(), triple.predicate(), resource.iri()));
             }

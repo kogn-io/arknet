@@ -78,7 +78,7 @@ class SubmitRealStoreConcurrencyTest {
     void setUp() {
         lifecycle = new DatasetLifecycleRdf4j(DatasetStoreConfig.persistentDefault(), storageRoot);
         repository = RESOURCES.over(lifecycle, DisplayLocale.DEFAULT);
-        reader = new StoreReader(lifecycle);
+        reader = new StoreReader(lifecycle, ExampleIris.STORE);
         executor = Executors.newFixedThreadPool(2);
     }
 
@@ -265,8 +265,8 @@ class SubmitRealStoreConcurrencyTest {
 
     private SubmitService service(final ResourceRepository store) {
         return new SubmitService(RESOURCES.schema(), store,
-                TURTLE, new UuidResourceIdFactory(),
-                RESOURCES.prefixes(), KognioRdfResourceRepositoryFactory.handles(lifecycle),
+                TURTLE, new UuidResourceIdFactory(ExampleIris.STORE.resourceBase()),
+                RESOURCES.prefixes(), KognioRdfResourceRepositoryFactory.handles(lifecycle, ExampleIris.STORE),
                 Clock.systemDefaultZone());
     }
 }

@@ -46,7 +46,7 @@ import io.kogn.rdf.terms.vocab.VocabXsd;
  * migration steps a dataset has not recorded yet run on it, once, in order.
  *
  * <p><strong>Schema state.</strong> Each project dataset records the ids of the steps that ran on it
- * in {@link #SCHEMA_GRAPH}, one resource per step with its id ({@code dcterms:identifier}) and the
+ * in {@link StoreIris#schemaGraph()}, one resource per step with its id ({@code dcterms:identifier}) and the
  * time it was recorded ({@code dcterms:created}). A step recorded there never runs on the dataset
  * again, so a second start does nothing. A dataset that holds no data at all - none outside the
  * infrastructure graphs - gets the due steps recorded without running them: whatever is written into it later is written in the current form. A dataset that
@@ -76,12 +76,6 @@ import io.kogn.rdf.terms.vocab.VocabXsd;
  */
 public final class SchemaMigration {
 
-    /** The named graph of each project dataset that records the steps that ran on it. */
-    public static final String SCHEMA_GRAPH = "https://w3id.org/arknet/model/schema";
-
-    /** The prefix of the IRI each recorded step is named by, followed by the step id. */
-    public static final String STEP_IRI_PREFIX = SCHEMA_GRAPH + "/step/";
-
     /** The start of the comment of the history entry a migrated resource gets. */
     public static final String MIGRATION_COMMENT_PREFIX = "schema migration: ";
 
@@ -97,6 +91,7 @@ public final class SchemaMigration {
     private static final DatasetId SYSTEM_DATASET = new DatasetId(ProjectId.RESERVED_SYSTEM_DATASET);
     private static final RDF RDF_FACTORY = new SimpleRdf();
 
+    private final StoreIris iris;
     private final SchemaMigrationSteps steps;
     private final VersionedWriteFunnel funnel;
     private final ShaclWriteGate gate;
@@ -106,6 +101,7 @@ public final class SchemaMigration {
     private final Clock clock;
 
     /**
+     * @param iris     names the content graph, the graph of the recorded steps and the other internal graphs
      * @param steps    the steps this daemon knows
      * @param funnel   the funnel a changed resource is published through; any funnel over the
      *                 content graph, its own gate is not used
@@ -116,9 +112,10 @@ public final class SchemaMigration {
      *                 project dataset that are no model, see {@link #holdsData}
      * @param clock  the clock the recorded steps are stamped from
      */
-    public SchemaMigration(SchemaMigrationSteps steps, VersionedWriteFunnel funnel, ShaclWriteGate gate,
-            MigrationBackup backup, DefaultLanguageLookup defaultLanguages, Set<String> foreignInfrastructureGraphs,
-            Clock clock) {
+    public SchemaMigration(StoreIris iris, SchemaMigrationSteps steps, VersionedWriteFunnel funnel,
+            ShaclWriteGate gate, MigrationBackup backup, DefaultLanguageLookup defaultLanguages,
+            Set<String> foreignInfrastructureGraphs, Clock clock) {
+        this.iris = Objects.requireNonNull(iris, "iris");
         this.steps = Objects.requireNonNull(steps, "steps");
         this.funnel = Objects.requireNonNull(funnel, "funnel");
         this.gate = Objects.requireNonNull(gate, "gate");
@@ -180,7 +177,7 @@ public final class SchemaMigration {
     private Plan plan(DatasetLifecycle lifecycle, DatasetId id) {
         try (DatasetHandle handle = lifecycle.acquire(id)) {
             SparqlQuery query = handle.sparqlQuery();
-            Set<String> applied = appliedSteps(query);
+            Set<String> applied = appliedSteps(iris, query);
             Set<String> unknown = steps.unknown(applied);
             if (!unknown.isEmpty()) {
                 return new Plan.Done(SchemaMigrationReport.of(id.value(), SchemaMigrationReport.Outcome.UNKNOWN_STEPS,
@@ -191,7 +188,7 @@ public final class SchemaMigration {
                 return new Plan.Done(SchemaMigrationReport.of(id.value(), SchemaMigrationReport.Outcome.NOT_NEEDED,
                         null));
             }
-            boolean holdsData = holdsData(query, foreignInfrastructureGraphs);
+            boolean holdsData = holdsData(iris, query, foreignInfrastructureGraphs);
             Set<String> retiredMissing = steps.missingRetired(applied);
             if (holdsData && !retiredMissing.isEmpty()) {
                 return new Plan.Done(SchemaMigrationReport.of(id.value(),
@@ -210,7 +207,7 @@ public final class SchemaMigration {
     private SchemaMigrationReport stamp(DatasetLifecycle lifecycle, DatasetId id, List<String> ids) {
         try (DatasetHandle handle = lifecycle.acquire(id)) {
             handle.transactor().inTransaction(tx -> {
-                stamp(tx, ids, clock.instant());
+                stamp(iris, tx, ids, clock.instant());
                 return null;
             });
         } catch (RuntimeException e) {
@@ -246,12 +243,12 @@ public final class SchemaMigration {
 
     private SchemaMigrationReport migrate(DatasetTx tx, String dataset, List<SchemaMigrationStep> due,
             Optional<String> defaultLanguage) {
-        IRI contentGraph = RDF_FACTORY.createIRI(ContentGraph.GRAPH_IRI);
+        IRI contentGraph = RDF_FACTORY.createIRI(iris.contentGraph());
         Graph stored = Slices.copyOf(tx.snapshot(contentGraph));
         Graph working = Slices.copyOf(stored);
         List<String> notes = new ArrayList<>();
         for (SchemaMigrationStep step : due) {
-            step.apply(new StepWork(working, new ContentGraphWriteGuardTx(tx), defaultLanguage,
+            step.apply(new StepWork(working, new ContentGraphWriteGuardTx(tx, iris.contentGraph()), defaultLanguage,
                     line -> notes.add(step.id() + ": " + line)));
         }
 
@@ -274,7 +271,7 @@ public final class SchemaMigration {
         for (String resource : changed) {
             funnel.migratePublished(tx, resource, sliceOf(working, resource), comment);
         }
-        stamp(tx, ids, clock.instant());
+        stamp(iris, tx, ids, clock.instant());
         return new SchemaMigrationReport(dataset, SchemaMigrationReport.Outcome.MIGRATED, ids, changed, violations,
                 notes, null);
     }
@@ -319,13 +316,14 @@ public final class SchemaMigration {
     }
 
     /**
-     * The ids recorded in a dataset's {@link #SCHEMA_GRAPH}.
+     * The ids recorded in a dataset's {@link StoreIris#schemaGraph()}.
      *
+     * @param iris  names the internal graphs of the dataset
      * @param query the dataset's query port
      * @return the recorded ids
      */
-    public static Set<String> appliedSteps(SparqlQuery query) {
-        return query.select("SELECT ?id WHERE { GRAPH <" + SCHEMA_GRAPH + "> { ?step <"
+    public static Set<String> appliedSteps(StoreIris iris, SparqlQuery query) {
+        return query.select("SELECT ?id WHERE { GRAPH <" + iris.schemaGraph() + "> { ?step <"
                         + VocabDct.IDENTIFIER.getIRIString() + "> ?id } }")
                 .map(row -> ((Literal) row.getValue("id").orElseThrow()).getLexicalForm())
                 .collect(Collectors.toCollection(TreeSet::new));
@@ -333,15 +331,16 @@ public final class SchemaMigration {
 
     /**
      * Whether a dataset holds data: a triple in any graph that is neither one of the
-     * {@link InfrastructureGraphs} nor one of the given ones.
+     * {@link StoreIris#infrastructureGraphs() infrastructure graphs} nor one of the given ones.
      *
+     * @param iris  names the internal graphs of the dataset
      * @param query the dataset's query port
      * @param foreignInfrastructureGraphs the absolute IRIs of the graphs other components keep in the
      *              dataset that are no model
      * @return {@code false} for a dataset only ever set up, never written
      */
-    public static boolean holdsData(SparqlQuery query, Set<String> foreignInfrastructureGraphs) {
-        String excluded = Stream.concat(InfrastructureGraphs.IRIS.stream(), foreignInfrastructureGraphs.stream())
+    public static boolean holdsData(StoreIris iris, SparqlQuery query, Set<String> foreignInfrastructureGraphs) {
+        String excluded = Stream.concat(iris.infrastructureGraphs().stream(), foreignInfrastructureGraphs.stream())
                 .map(SparqlTerms::iriRef)
                 .collect(Collectors.joining(", "));
         return query.ask("ASK { GRAPH ?g { ?s ?p ?o } FILTER(?g NOT IN (" + excluded + ")) }");
@@ -350,19 +349,20 @@ public final class SchemaMigration {
     /**
      * Records steps as run on a dataset, inside the caller's transaction.
      *
+     * @param iris names the graph the steps are recorded in
      * @param tx  the dataset's open write transaction
      * @param ids the step ids
      * @param at  the time recorded with them
      */
-    public static void stamp(DatasetTx tx, Collection<String> ids, Instant at) {
+    public static void stamp(StoreIris iris, DatasetTx tx, Collection<String> ids, Instant at) {
         Graph state = RDF_FACTORY.createGraph();
         Literal time = RDF_FACTORY.createLiteral(at.truncatedTo(ChronoUnit.SECONDS).toString(), VocabXsd.DATETIME);
         for (String id : ids) {
-            IRI step = RDF_FACTORY.createIRI(STEP_IRI_PREFIX + id);
+            IRI step = RDF_FACTORY.createIRI(iris.schemaStep(id));
             state.add(step, VocabDct.IDENTIFIER, RDF_FACTORY.createLiteral(id));
             state.add(step, VocabDct.CREATED, time);
         }
-        tx.add(RDF_FACTORY.createIRI(SCHEMA_GRAPH), state);
+        tx.add(RDF_FACTORY.createIRI(iris.schemaGraph()), state);
     }
 
     private static Map<String, Set<String>> keysByResource(ReadableGraph graph) {

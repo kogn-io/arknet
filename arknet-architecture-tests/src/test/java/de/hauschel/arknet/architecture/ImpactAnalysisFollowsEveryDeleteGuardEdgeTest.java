@@ -21,6 +21,7 @@ import io.kogn.rdf.terms.RDF;
 import io.kogn.rdf.terms.SimpleRdf;
 
 import de.hauschel.arknet.analysis.domain.TraceabilityGraph;
+import de.hauschel.arknet.persistence.StoreIris;
 import de.hauschel.arknet.resource.adapter.kogniordf.KognioRdfResourceRepositoryFactory;
 import de.hauschel.arknet.resource.domain.ResourceSchema;
 import de.hauschel.arknet.storebackend.rdf4j.Rdf4jTurtlePrefixes;
@@ -84,7 +85,8 @@ class ImpactAnalysisFollowsEveryDeleteGuardEdgeTest {
     void everyPredicateADeleteGuardBlocksOnIsTraversedByImpactAnalysis() {
         // given
         ResourceSchema schema = new KognioRdfResourceRepositoryFactory(new ShaclValidationRdf4j(),
-                new GraphImportRdf4j(), new Rdf4jTurtlePrefixes()).schema();
+                new GraphImportRdf4j(), new Rdf4jTurtlePrefixes(),
+                new StoreIris("https://example.org/id/", "https://example.org/graph/")).schema();
         Set<String> traversed = traversedPredicates();
 
         // when
