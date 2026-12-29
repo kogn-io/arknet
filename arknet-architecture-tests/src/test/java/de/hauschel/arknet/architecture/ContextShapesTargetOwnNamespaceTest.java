@@ -44,6 +44,9 @@ class ContextShapesTargetOwnNamespaceTest {
 
     @Test
     void everyModuleShapesOnlyClassesOfItsOwnNamespace() {
+        assertTrue(ontologyModules().values().stream().flatMap(files -> targetClasses(files).stream())
+                        .anyMatch(target -> target.stringValue().startsWith(ARKNET_BASE)),
+                "no shapes file on the classpath targets a class under " + ARKNET_BASE);
         ontologyModules().forEach((index, files) -> {
             Set<String> own = ownNamespaces(files);
             for (IRI target : targetClasses(files)) {

@@ -1,0 +1,133 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Fred Hauschel
+
+package de.hauschel.arknet.architecture;
+
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.lang.reflect.Field;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.function.Predicate;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
+import org.junit.jupiter.api.Named;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.FieldSource;
+import org.junit.jupiter.params.provider.MethodSource;
+
+import com.tngtech.archunit.core.domain.Dependency;
+import com.tngtech.archunit.core.domain.JavaClass;
+import com.tngtech.archunit.core.domain.JavaClasses;
+import com.tngtech.archunit.junit.ArchTest;
+import com.tngtech.archunit.lang.ArchRule;
+
+import de.hauschel.arknet.architecture.support.ProductionCode;
+import de.hauschel.arknet.architecture.support.ReactorModules;
+
+/**
+ * Every package and every class a rule of {@link DependencyRulesTest} names is there. ArchUnit fails a
+ * rule whose {@code that()} clause matches no class, but it does not look at the rest: a renamed
+ * package in {@code should().dependOnClassesThat()}, in an exception or as one of several in a list
+ * matches nothing any more, and the rule stays green while it guards nothing.
+ *
+ * <p>The names are read off the description of the rule, where ArchUnit puts each of them in quotes; a
+ * predicate written in {@link DependencyRulesTest} quotes its names the same way. A new rule is covered
+ * without an entry here. What ArchUnit does not quote is the method of {@code callMethod}, so that one
+ * has a test of its own.</p>
+ *
+ * <p>A name of arknet must match an analysed production class. A name of a library is matched against
+ * what the production classes depend on as well.</p>
+ */
+class DependencyRulesNameRealCodeTest {
+
+    /** A name in quotes: dotted, without a space, so that an apostrophe in a reason is none. */
+    private static final Pattern QUOTED_NAME = Pattern.compile("'([\\w$]*\\.[\\w.$]*)'");
+
+    private static final String SUBPACKAGES = "..";
+
+    private static final String JAVA_SOURCES = "src/main/java/";
+
+    private static final JavaClasses CLASSES = ProductionCode.classes();
+
+    private static final Set<JavaClass> DEPENDED_ON = CLASSES.stream()
+            .flatMap(javaClass -> javaClass.getDirectDependenciesFromSelf().stream())
+            .map(Dependency::getTargetClass)
+            .collect(Collectors.toSet());
+
+    @ParameterizedTest
+    @MethodSource("rules")
+    void everyPackageAndClassARuleNamesMatchesAClass(final ArchRule rule) {
+        final Set<String> names = QUOTED_NAME.matcher(rule.getDescription()).results()
+                .map(quoted -> quoted.group(1))
+                .collect(Collectors.toCollection(TreeSet::new));
+        assertFalse(names.isEmpty(), "no quoted package or class found in: " + rule.getDescription());
+
+        final List<String> dead = names.stream().filter(name -> !matchesAClass(name)).toList();
+        assertTrue(dead.isEmpty(), "matches no class, so the rule guards nothing there: " + dead);
+    }
+
+    /** Rule 19 forbids a call; ArchUnit does not say when the called method does not exist. */
+    @Test
+    void theMethodRule19ForbidsExists() {
+        assertTrue(CLASSES.contain(DependencyRulesTest.STORE_RESOURCE)
+                        && CLASSES.get(DependencyRulesTest.STORE_RESOURCE).tryGetMethod(
+                                DependencyRulesTest.LABEL_METHOD, DependencyRulesTest.DISPLAY_LOCALE).isPresent(),
+                "no method " + DependencyRulesTest.STORE_RESOURCE + "#" + DependencyRulesTest.LABEL_METHOD
+                        + "(" + DependencyRulesTest.DISPLAY_LOCALE + ")");
+    }
+
+    @ParameterizedTest
+    @FieldSource("de.hauschel.arknet.architecture.support.ProductionCode#ROOTS")
+    void everyRootHoldsAProductionClass(final String root) {
+        assertTrue(CLASSES.stream().anyMatch(resideInAPackage(root + SUBPACKAGES)), "no class under " + root);
+    }
+
+    /** A module outside every root would be invisible to every rule that names no package of it. */
+    @Test
+    void everyProductionPackageOfTheBuildLiesBelowARoot() {
+        final Set<String> packages = ReactorModules.files(file -> file.toString().endsWith(".java")).stream()
+                .map(file -> file.getParent().toString().replace('\\', '/') + "/")
+                .filter(directory -> directory.contains(JAVA_SOURCES))
+                .map(directory -> directory.substring(directory.lastIndexOf(JAVA_SOURCES) + JAVA_SOURCES.length()))
+                .map(directory -> directory.replace('/', '.'))
+                .collect(Collectors.toCollection(TreeSet::new));
+        assertFalse(packages.isEmpty(), "no production source found in the build");
+
+        packages.removeIf(name -> ProductionCode.ROOTS.stream().anyMatch(root -> name.startsWith(root + ".")));
+        assertTrue(packages.isEmpty(), "packages outside " + ProductionCode.ROOTS + ": " + packages);
+    }
+
+    private static boolean matchesAClass(final String name) {
+        final Predicate<JavaClass> named = name.contains(SUBPACKAGES)
+                ? resideInAPackage(name)
+                : javaClass -> javaClass.getName().equals(name) || javaClass.getPackageName().equals(name);
+        if (CLASSES.stream().anyMatch(named)) {
+            return true;
+        }
+        final boolean ofArknet = name.startsWith(SUBPACKAGES)
+                || ProductionCode.ROOTS.stream().anyMatch(root -> name.startsWith(root + "."));
+        return !ofArknet && DEPENDED_ON.stream().anyMatch(named);
+    }
+
+    private static Stream<Named<ArchRule>> rules() {
+        return Arrays.stream(DependencyRulesTest.class.getDeclaredFields())
+                .filter(field -> field.isAnnotationPresent(ArchTest.class))
+                .map(field -> Named.of(field.getName(), ruleIn(field)));
+    }
+
+    private static ArchRule ruleIn(final Field field) {
+        try {
+            return (ArchRule) field.get(null);
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException("cannot read the rule " + field.getName(), e);
+        }
+    }
+}

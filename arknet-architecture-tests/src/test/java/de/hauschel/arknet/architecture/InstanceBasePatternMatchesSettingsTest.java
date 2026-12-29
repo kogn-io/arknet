@@ -4,8 +4,10 @@
 package de.hauschel.arknet.architecture;
 
 import static de.hauschel.arknet.architecture.support.OntologyFixtures.parse;
-import static de.hauschel.arknet.architecture.support.OntologyFixtures.reactorRoot;
 import static de.hauschel.arknet.architecture.support.OntologyFixtures.shippedOntologyResources;
+import static de.hauschel.arknet.architecture.support.ReactorModules.APPLICATION;
+import static de.hauschel.arknet.architecture.support.ReactorModules.directoryOf;
+import static de.hauschel.arknet.architecture.support.ReactorModules.mainResourcesOf;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -39,7 +41,7 @@ import org.junit.jupiter.api.Test;
  */
 class InstanceBasePatternMatchesSettingsTest {
 
-    private static final Path SETTINGS = Path.of("arknet-app", "src", "main", "resources", "application.properties");
+    private static final String SETTINGS = "application.properties";
 
     private static final String INSTANCE_BASE = configuredInstanceBase();
 
@@ -75,7 +77,7 @@ class InstanceBasePatternMatchesSettingsTest {
 
     /** Reads the source file: arknet-app is packaged as an executable jar and no dependency of this module. */
     private static String configuredInstanceBase() {
-        Path file = reactorRoot().resolve(SETTINGS);
+        Path file = mainResourcesOf(directoryOf(APPLICATION)).resolve(SETTINGS);
         Properties settings = new Properties();
         try (Reader in = Files.newBufferedReader(file)) {
             settings.load(in);

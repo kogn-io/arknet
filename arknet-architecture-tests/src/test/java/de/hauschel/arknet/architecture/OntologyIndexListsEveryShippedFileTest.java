@@ -3,25 +3,26 @@
 
 package de.hauschel.arknet.architecture;
 
+import static de.hauschel.arknet.architecture.support.OntologyFixtures.ONTOLOGY_INDEX;
 import static de.hauschel.arknet.architecture.support.OntologyFixtures.ontologyModules;
-import static de.hauschel.arknet.architecture.support.OntologyFixtures.reactorRoot;
 import static de.hauschel.arknet.architecture.support.OntologyFixtures.rootTurtleFiles;
+import static de.hauschel.arknet.architecture.support.ReactorModules.directories;
+import static de.hauschel.arknet.architecture.support.ReactorModules.mainResourcesOf;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
+import java.io.File;
 import java.net.URISyntaxException;
 import java.net.URL;
-import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.SimpleFileVisitor;
-import java.nio.file.attribute.BasicFileAttributes;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.Test;
@@ -64,40 +65,40 @@ class OntologyIndexListsEveryShippedFileTest {
      */
     @Test
     void everyOntologyModuleOfTheBuildIsOnTheTestClasspath() {
-        Set<String> inSources = new TreeSet<>();
-        Path reactorRoot = reactorRoot();
-        try {
-            Files.walkFileTree(reactorRoot, new SimpleFileVisitor<>() {
-                @Override
-                public FileVisitResult preVisitDirectory(final Path dir, final BasicFileAttributes attrs) {
-                    String name = String.valueOf(dir.getFileName());
-                    return !dir.equals(reactorRoot) && ("target".equals(name) || name.startsWith("."))
-                            ? FileVisitResult.SKIP_SUBTREE
-                            : FileVisitResult.CONTINUE;
-                }
-
-                @Override
-                public FileVisitResult visitFile(final Path file, final BasicFileAttributes attrs) {
-                    if (file.endsWith(INDEX_IN_SOURCES)) {
-                        inSources.add(file.getParent().getParent().getParent().getParent().getParent().getParent()
-                                .getFileName().toString());
-                    }
-                    return FileVisitResult.CONTINUE;
-                }
-            });
-        } catch (IOException e) {
-            throw new UncheckedIOException("failed to walk " + reactorRoot, e);
-        }
         Set<String> onClasspath = ontologyModules().keySet().stream()
                 .map(OntologyIndexListsEveryShippedFileTest::moduleOf)
                 .collect(Collectors.toCollection(TreeSet::new));
-        assertEquals(inSources, onClasspath,
+        assertEquals(modulesWithAnIndex(), onClasspath,
                 "every ontology module of the build, and only those, must be on the test classpath of "
                         + "arknet-architecture-tests");
     }
 
-    private static final Path INDEX_IN_SOURCES = Path.of("src", "main", "resources", "META-INF", "arknet",
-            "ontology.index");
+    /**
+     * Every module that ships a {@code .ttl} at the root of its resources has an index under the name this
+     * test looks for. Without this, a module whose index moved to another place would drop out of
+     * the source tree side and the classpath side at once, and out of every cross-check with them.
+     */
+    @Test
+    void everyModuleThatShipsAnOntologyHasAnIndex() {
+        Set<String> shipping = modulesWith(module -> {
+            File[] files = mainResourcesOf(module).toFile().listFiles();
+            return files != null && Arrays.stream(files).anyMatch(file -> file.getName().endsWith(".ttl"));
+        });
+        assertFalse(shipping.isEmpty(), "no module ships a .ttl at the root of its resources");
+        assertEquals(shipping, modulesWithAnIndex(),
+                "every module that ships a .ttl must list it in " + ONTOLOGY_INDEX);
+    }
+
+    private static Set<String> modulesWithAnIndex() {
+        return modulesWith(module -> Files.isRegularFile(mainResourcesOf(module).resolve(ONTOLOGY_INDEX)));
+    }
+
+    private static Set<String> modulesWith(final Predicate<Path> property) {
+        return directories().entrySet().stream()
+                .filter(module -> property.test(module.getValue()))
+                .map(Map.Entry::getKey)
+                .collect(Collectors.toCollection(TreeSet::new));
+    }
 
     private static String moduleOf(final URL index) {
         String path = index.getPath();
