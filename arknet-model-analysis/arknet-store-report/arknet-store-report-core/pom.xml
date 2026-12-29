@@ -15,8 +15,8 @@
 
     <dependencies>
         <dependency>
-            <groupId>de.hauschel.arknet</groupId>
-            <artifactId>arknet-shared-kernel</artifactId>
+            <groupId>io.kogn.resourceengine</groupId>
+            <artifactId>resource-engine-kernel</artifactId>
         </dependency>
         <!-- Like arknet-model-evaluation-core, this core names the persistence support module: the
              report shows the published language itself. The type-agnostic read model (Triple,
@@ -25,8 +25,8 @@
              kognio-rdf is used here; the architecture rules pin that (arknet-architecture-tests,
              rule 3). -->
         <dependency>
-            <groupId>de.hauschel.arknet</groupId>
-            <artifactId>arknet-persistence-support</artifactId>
+            <groupId>io.kogn.resourceengine</groupId>
+            <artifactId>resource-engine-persistence</artifactId>
         </dependency>
         <!-- The vocabulary module of model analysis: the IRIs the published language of the
              model contexts is read under. -->

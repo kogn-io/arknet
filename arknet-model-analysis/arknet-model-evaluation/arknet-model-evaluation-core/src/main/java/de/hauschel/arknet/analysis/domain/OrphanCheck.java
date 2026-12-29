@@ -7,7 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-import de.hauschel.arknet.persistence.StoreResource;
+import io.kogn.resourceengine.persistence.StoreResource;
 
 /**
  * Finds every orphaned artifact of a project (kogn-io/arknet#473, folding {@code orphan_check}
@@ -17,7 +17,7 @@ import de.hauschel.arknet.persistence.StoreResource;
  *
  * <p>Unlike {@link LanguageGapCheck}/{@link RoleTermDuplicateCheck}/{@link StepAcceptanceCheck},
  * this check runs over an already-built {@link TraceabilityGraph} rather than a raw {@link
- * de.hauschel.arknet.persistence.StoreSnapshot}: the traversal it needs (which term is referenced
+ * io.kogn.resourceengine.persistence.StoreSnapshot}: the traversal it needs (which term is referenced
  * by which edge, which prose mentions a term without the backing edge) is exactly what {@link
  * TraceabilityGraph} already provides for {@code trace_matrix}/{@code impact_analysis} - so this
  * class calls those methods rather than re-deriving the same traversal against raw triples.</p>

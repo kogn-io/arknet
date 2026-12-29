@@ -27,7 +27,7 @@ import de.hauschel.arknet.modelanalysis.ArkdddVocabulary;
  * <p>The same terms are written down twice, in two modules that do not depend on each other:
  * {@link ArkdddVocabulary} in {@code arknet-model-analysis-shared} is what model analysis reads
  * out of the store (the model is written through {@code submit} in
- * {@code arknet-resource-access}, which reads its rules from the shapes),
+ * {@code resource-engine-access}, which reads its rules from the shapes),
  * {@code arknet-ddd.ttl} in {@code arknet-domain-modelling-ontology} is what arknet ships
  * as the documented meaning of those statements. Nothing connects them.
  *

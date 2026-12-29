@@ -6,7 +6,7 @@ package de.hauschel.arknet.report.application.port.in;
 import java.util.Objects;
 import java.util.function.Supplier;
 
-import de.hauschel.arknet.kernel.ProjectId;
+import io.kogn.resourceengine.kernel.ProjectId;
 
 /**
  * The report of one project, from one read of the store.

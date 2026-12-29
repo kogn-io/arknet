@@ -3,7 +3,7 @@
 
 package de.hauschel.arknet.analysis.application.port.in;
 
-import de.hauschel.arknet.kernel.ProjectId;
+import io.kogn.resourceengine.kernel.ProjectId;
 
 /**
  * Resolves the handle a caller names a resource by - a CURIE, a full IRI or a bare business code

@@ -14,10 +14,10 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 
-import de.hauschel.arknet.persistence.RdfNode;
-import de.hauschel.arknet.persistence.StoreResource;
-import de.hauschel.arknet.persistence.StoreSnapshot;
-import de.hauschel.arknet.persistence.Triple;
+import io.kogn.resourceengine.persistence.RdfNode;
+import io.kogn.resourceengine.persistence.StoreResource;
+import io.kogn.resourceengine.persistence.StoreSnapshot;
+import io.kogn.resourceengine.persistence.Triple;
 
 /**
  * Finds the fields of a project's model that do not carry every language the project undertakes to

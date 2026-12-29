@@ -17,9 +17,9 @@ import org.junit.jupiter.api.io.TempDir;
 
 import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
 
-import de.hauschel.arknet.kernel.ProjectId;
-import de.hauschel.arknet.persistence.StoreReader;
-import de.hauschel.arknet.resource.application.port.in.SubmitResult;
+import io.kogn.resourceengine.kernel.ProjectId;
+import io.kogn.resourceengine.persistence.StoreReader;
+import io.kogn.resourceengine.resource.application.port.in.SubmitResult;
 
 /** The seed helper writes through submit into a real store, and the store reads it back. */
 class SubmitSeedTest {

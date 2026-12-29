@@ -25,12 +25,12 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import io.modelcontextprotocol.server.transport.DefaultServerTransportSecurityValidator;
 
-import de.hauschel.arknet.kernel.ProjectId;
-import de.hauschel.arknet.mcpsupport.ProjectResolver;
-import de.hauschel.arknet.mcpsupport.ResolvedProject;
-import de.hauschel.arknet.mcpsupport.UnresolvedProjectAnchorException;
 import de.hauschel.arknet.report.application.port.in.RenderStoreReport;
 import de.hauschel.arknet.report.application.port.in.StoreReport;
+import io.kogn.resourceengine.kernel.ProjectId;
+import io.kogn.resourceengine.mcpsupport.ProjectResolver;
+import io.kogn.resourceengine.mcpsupport.ResolvedProject;
+import io.kogn.resourceengine.mcpsupport.UnresolvedProjectAnchorException;
 
 /**
  * Pins {@code GET /report} (issue #391): the loopback Host check the endpoint must not skip

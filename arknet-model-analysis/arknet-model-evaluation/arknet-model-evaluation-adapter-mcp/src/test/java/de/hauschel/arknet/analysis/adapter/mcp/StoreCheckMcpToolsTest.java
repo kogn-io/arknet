@@ -20,13 +20,13 @@ import de.hauschel.arknet.analysis.application.port.in.ReadModelSnapshot;
 import de.hauschel.arknet.analysis.application.port.in.ReadTraceabilityGraph;
 import de.hauschel.arknet.analysis.domain.StoreCheckKind;
 import de.hauschel.arknet.analysis.domain.TraceabilityGraph;
-import de.hauschel.arknet.kernel.DisplayLocale;
-import de.hauschel.arknet.kernel.ProjectId;
-import de.hauschel.arknet.mcpsupport.ResolvedProject;
-import de.hauschel.arknet.persistence.Prefixes;
-import de.hauschel.arknet.persistence.RdfNode;
-import de.hauschel.arknet.persistence.StoreSnapshot;
-import de.hauschel.arknet.persistence.Triple;
+import io.kogn.resourceengine.kernel.DisplayLocale;
+import io.kogn.resourceengine.kernel.ProjectId;
+import io.kogn.resourceengine.mcpsupport.ResolvedProject;
+import io.kogn.resourceengine.persistence.Prefixes;
+import io.kogn.resourceengine.persistence.RdfNode;
+import io.kogn.resourceengine.persistence.StoreSnapshot;
+import io.kogn.resourceengine.persistence.Triple;
 
 /**
  * Unit tests for {@code store_check}'s tool surface: which checks a {@code checks} argument

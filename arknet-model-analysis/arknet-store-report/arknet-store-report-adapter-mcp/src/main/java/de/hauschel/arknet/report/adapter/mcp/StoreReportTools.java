@@ -15,13 +15,13 @@ import org.springframework.ai.mcp.annotation.McpTool;
 import org.springframework.ai.mcp.annotation.McpToolParam;
 import org.springframework.ai.mcp.annotation.context.McpSyncRequestContext;
 
-import de.hauschel.arknet.kernel.ProjectId;
-import de.hauschel.arknet.mcpsupport.FileNameSanitizer;
-import de.hauschel.arknet.mcpsupport.ProjectResolver;
-import de.hauschel.arknet.mcpsupport.ResolvedProject;
-import de.hauschel.arknet.mcpsupport.ToolParameterDescriptions;
 import de.hauschel.arknet.report.application.port.in.RenderStoreReport;
 import de.hauschel.arknet.report.application.port.in.StoreReport;
+import io.kogn.resourceengine.kernel.ProjectId;
+import io.kogn.resourceengine.mcpsupport.FileNameSanitizer;
+import io.kogn.resourceengine.mcpsupport.ProjectResolver;
+import io.kogn.resourceengine.mcpsupport.ResolvedProject;
+import io.kogn.resourceengine.mcpsupport.ToolParameterDescriptions;
 
 /**
  * The read-only store overview exposed over MCP: {@code store_overview}. It returns the

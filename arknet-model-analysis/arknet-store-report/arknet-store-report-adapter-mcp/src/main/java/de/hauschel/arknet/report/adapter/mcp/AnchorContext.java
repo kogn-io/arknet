@@ -9,8 +9,8 @@ import org.springframework.ai.mcp.annotation.context.McpSyncRequestContext;
 
 import io.modelcontextprotocol.common.McpTransportContext;
 
-import de.hauschel.arknet.mcpsupport.ProjectResolver;
-import de.hauschel.arknet.mcpsupport.ResolvedProject;
+import io.kogn.resourceengine.mcpsupport.ProjectResolver;
+import io.kogn.resourceengine.mcpsupport.ResolvedProject;
 
 /**
  * Resolves the project an MCP tool call targets from its anchor: the explicit
@@ -31,7 +31,7 @@ final class AnchorContext {
      * @param projectAnchor the raw tool argument, may be {@code null} or blank
      * @param projects      the resolver that maps an anchor to its project
      * @return the resolved project, with its configured default display language
-     * @throws de.hauschel.arknet.mcpsupport.UnresolvedProjectAnchorException if neither path yielded a
+     * @throws io.kogn.resourceengine.mcpsupport.UnresolvedProjectAnchorException if neither path yielded a
      *                                                                   registered anchor
      */
     static ResolvedProject resolveResolvedProject(

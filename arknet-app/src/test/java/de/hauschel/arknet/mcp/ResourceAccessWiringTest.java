@@ -20,19 +20,19 @@ import org.springframework.ai.mcp.annotation.provider.tool.SyncMcpToolProvider;
 import org.springframework.boot.test.context.assertj.AssertableApplicationContext;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 
-import de.hauschel.arknet.prj.application.ProjectService;
-import de.hauschel.arknet.prj.domain.Anchor;
-import de.hauschel.arknet.prj.domain.AnchorType;
-import de.hauschel.arknet.resource.adapter.mcp.ResourceAccessMcpTools;
-import de.hauschel.arknet.resource.adapter.mcp.ResourceListMcpTools;
-import de.hauschel.arknet.resource.adapter.mcp.ResourceReadMcpTools;
-import de.hauschel.arknet.resource.adapter.mcp.TextSearchMcpTools;
-import de.hauschel.arknet.resource.application.ReadService;
-import de.hauschel.arknet.resource.application.port.in.ChangeExample;
-import de.hauschel.arknet.resource.application.port.in.FindText;
-import de.hauschel.arknet.resource.application.port.in.ListResources;
-import de.hauschel.arknet.resource.application.port.in.ReadResources;
-import de.hauschel.arknet.resource.application.port.in.ResourceHistory;
+import io.kogn.resourceengine.project.application.ProjectService;
+import io.kogn.resourceengine.project.domain.Anchor;
+import io.kogn.resourceengine.project.domain.AnchorType;
+import io.kogn.resourceengine.resource.adapter.mcp.ResourceAccessMcpTools;
+import io.kogn.resourceengine.resource.adapter.mcp.ResourceListMcpTools;
+import io.kogn.resourceengine.resource.adapter.mcp.ResourceReadMcpTools;
+import io.kogn.resourceengine.resource.adapter.mcp.TextSearchMcpTools;
+import io.kogn.resourceengine.resource.application.ReadService;
+import io.kogn.resourceengine.resource.application.port.in.ChangeExample;
+import io.kogn.resourceengine.resource.application.port.in.FindText;
+import io.kogn.resourceengine.resource.application.port.in.ListResources;
+import io.kogn.resourceengine.resource.application.port.in.ReadResources;
+import io.kogn.resourceengine.resource.application.port.in.ResourceHistory;
 import de.hauschel.arknet.analysis.adapter.mcp.AdrCheckMcpTools;
 
 /**

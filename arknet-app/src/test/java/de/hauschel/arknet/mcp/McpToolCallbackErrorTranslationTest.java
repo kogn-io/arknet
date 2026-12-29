@@ -24,10 +24,10 @@ import io.kogn.rdf.dataset.hosting.DatasetId;
 import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
 
 import de.hauschel.arknet.mcp.dataset.LockConflictReportingDatasetLifecycle;
-import de.hauschel.arknet.prj.application.port.in.ResolveProject;
-import de.hauschel.arknet.prj.domain.UnknownAnchorException;
-import de.hauschel.arknet.resource.adapter.kogniordf.KognioRdfResourceRepositoryFactory;
-import de.hauschel.arknet.resourcestore.project.RegisteredAnchorProjectResolver;
+import io.kogn.resourceengine.project.application.port.in.ResolveProject;
+import io.kogn.resourceengine.project.domain.UnknownAnchorException;
+import io.kogn.resourceengine.resource.adapter.kogniordf.KognioRdfResourceRepositoryFactory;
+import io.kogn.resourceengine.starter.project.RegisteredAnchorProjectResolver;
 
 /**
  * Reproduces #137 at the layer the bug actually lived in: Spring AI's
@@ -58,7 +58,7 @@ class McpToolCallbackErrorTranslationTest {
 
         final String text = onlyText(result);
         assertThat(text).contains("project_add", "project_adopt", "project_list");
-        // Distinguishes the composed remedy from arknet-project's own raw UnknownAnchorException
+        // Distinguishes the composed remedy from resource-engine-project's own raw UnknownAnchorException
         // message, which names project_attach_anchor instead - the exact text that used to win.
         assertThat(text).doesNotContain("project_attach_anchor");
     }

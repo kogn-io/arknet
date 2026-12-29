@@ -28,20 +28,20 @@ import io.kogn.rdf.dataset.hosting.DatasetHandle;
 import io.kogn.rdf.dataset.hosting.DatasetId;
 import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
 
-import de.hauschel.arknet.kernel.DisplayLocale;
-import de.hauschel.arknet.kernel.ProjectId;
 import de.hauschel.arknet.mcp.ArknetIris;
 import de.hauschel.arknet.mcp.SubmitSeed;
-import de.hauschel.arknet.persistence.MappingTableStep;
-import de.hauschel.arknet.persistence.SchemaMigration;
-import de.hauschel.arknet.persistence.SchemaMigrationSteps;
-import de.hauschel.arknet.persistence.SchemaStateException;
-import de.hauschel.arknet.persistence.SchemaStateRefusingDatasetLifecycle;
-import de.hauschel.arknet.prj.adapter.kogniordf.KognioRdfProjectRepositoryFactory;
-import de.hauschel.arknet.prj.domain.Anchor;
-import de.hauschel.arknet.prj.domain.AnchorType;
-import de.hauschel.arknet.prj.domain.Project;
-import de.hauschel.arknet.storebackend.rdf4j.StorageFolderBackup;
+import io.kogn.resourceengine.kernel.DisplayLocale;
+import io.kogn.resourceengine.kernel.ProjectId;
+import io.kogn.resourceengine.persistence.MappingTableStep;
+import io.kogn.resourceengine.persistence.SchemaMigration;
+import io.kogn.resourceengine.persistence.SchemaMigrationSteps;
+import io.kogn.resourceengine.persistence.SchemaStateException;
+import io.kogn.resourceengine.persistence.SchemaStateRefusingDatasetLifecycle;
+import io.kogn.resourceengine.project.adapter.kogniordf.KognioRdfProjectRepositoryFactory;
+import io.kogn.resourceengine.project.domain.Anchor;
+import io.kogn.resourceengine.project.domain.AnchorType;
+import io.kogn.resourceengine.project.domain.Project;
+import io.kogn.resourceengine.storebackend.rdf4j.StorageFolderBackup;
 
 /**
  * How {@link StoreStartup} puts the layers together: the migration runs with the backup handed in,

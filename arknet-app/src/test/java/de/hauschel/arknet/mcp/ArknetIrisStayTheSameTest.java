@@ -18,15 +18,15 @@ import io.kogn.rdf.dataset.hosting.DatasetHandle;
 import io.kogn.rdf.dataset.hosting.DatasetId;
 import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
 
-import de.hauschel.arknet.kernel.ProjectId;
-import de.hauschel.arknet.persistence.ExportIris;
-import de.hauschel.arknet.persistence.StoreIris;
-import de.hauschel.arknet.prj.adapter.kogniordf.RegistryIris;
-import de.hauschel.arknet.prj.application.ProjectService;
-import de.hauschel.arknet.prj.application.port.out.ProjectDatasets;
-import de.hauschel.arknet.prj.domain.Anchor;
-import de.hauschel.arknet.prj.domain.AnchorType;
-import de.hauschel.arknet.resource.application.port.in.SubmitDocument;
+import io.kogn.resourceengine.kernel.ProjectId;
+import io.kogn.resourceengine.persistence.ExportIris;
+import io.kogn.resourceengine.persistence.StoreIris;
+import io.kogn.resourceengine.project.adapter.kogniordf.RegistryIris;
+import io.kogn.resourceengine.project.application.ProjectService;
+import io.kogn.resourceengine.project.application.port.out.ProjectDatasets;
+import io.kogn.resourceengine.project.domain.Anchor;
+import io.kogn.resourceengine.project.domain.AnchorType;
+import io.kogn.resourceengine.resource.application.port.in.SubmitDocument;
 
 /**
  * Pins every IRI the daemon writes under the settings of its {@code application.properties} against

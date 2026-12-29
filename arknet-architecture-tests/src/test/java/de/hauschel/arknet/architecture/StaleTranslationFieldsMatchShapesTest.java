@@ -28,8 +28,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
-import de.hauschel.arknet.prj.adapter.kogniordf.ArkprjVocabulary;
-import de.hauschel.arknet.prj.adapter.mcp.ProjectMcpTools;
+import io.kogn.resourceengine.project.adapter.kogniordf.ArkprjVocabulary;
+import io.kogn.resourceengine.project.adapter.mcp.ProjectMcpTools;
 
 /**
  * Nails down that the stale-translation signal (kogn-io/arknet#474) names its fields the way the

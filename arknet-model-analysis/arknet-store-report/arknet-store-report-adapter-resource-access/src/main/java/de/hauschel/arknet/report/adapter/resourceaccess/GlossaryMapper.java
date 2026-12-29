@@ -5,9 +5,9 @@ package de.hauschel.arknet.report.adapter.resourceaccess;
 
 import java.util.List;
 
-import de.hauschel.arknet.kernel.ResourceId;
 import de.hauschel.arknet.report.domain.Glossary;
-import de.hauschel.arknet.resource.application.port.in.RenderedResource;
+import io.kogn.resourceengine.kernel.ResourceId;
+import io.kogn.resourceengine.resource.application.port.in.RenderedResource;
 
 /**
  * Reads the entries of the report's {@link Glossary}, and so of the glossary section, from the

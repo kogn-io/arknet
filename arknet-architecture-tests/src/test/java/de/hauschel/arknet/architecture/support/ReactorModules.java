@@ -3,6 +3,7 @@
 
 package de.hauschel.arknet.architecture.support;
 
+import java.io.File;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.FileVisitResult;
@@ -12,6 +13,7 @@ import java.nio.file.SimpleFileVisitor;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.function.Predicate;
@@ -25,12 +27,25 @@ public final class ReactorModules {
 
     public static final String APPLICATION = "arknet-app";
 
+    /** The parent of the generic core; every module of the core lies below its directory. */
+    public static final String CORE = "resource-engine";
+
+    /** The test support of the core, a module with production sources that is used in tests alone. */
+    public static final String PERSISTENCE_TEST = CORE + "-persistence-test";
+
+    /** The base of the two resource store starters. */
+    public static final String BASE_STARTER = CORE + "-starter";
+
     /** The two resource store starters (ADR-73). */
     public static final List<String> STARTERS =
-            List.of("arknet-resource-store-starter", "arknet-resource-store-project-starter");
+            List.of(BASE_STARTER, CORE + "-project-starter");
 
     /** What the name of every storage backend module starts with (ADR-75). */
-    public static final String STORAGE_BACKEND_PREFIX = "arknet-resource-store-backend-";
+    public static final String STORAGE_BACKEND_PREFIX = CORE + "-backend-";
+
+    private static final Path MAIN_SOURCES = Path.of("src", "main", "java");
+
+    private static final Path MAIN_CLASSES = Path.of("target", "classes");
 
     private static final Path MAIN_RESOURCES = Path.of("src", "main", "resources");
 
@@ -63,6 +78,45 @@ public final class ReactorModules {
             modules.put(pom.getParent().getFileName().toString(), pom.getParent());
         }
         return modules;
+    }
+
+    /**
+     * The reactor root.
+     *
+     * @return its absolute directory
+     */
+    public static Path root() {
+        return OntologyFixtures.reactorRoot();
+    }
+
+    /**
+     * The packages each module has production sources in, read off the source tree: a module that is not
+     * on the classpath of this one is in it too.
+     *
+     * @return the package names by the absolute directory of the module; a module without any is left out
+     */
+    public static Map<Path, Set<String>> productionPackages() {
+        final Map<Path, Set<String>> packages = new TreeMap<>();
+        final List<Path> sources = files(file -> file.toString().endsWith(".java"));
+        for (final Path module : directories().values()) {
+            final Path root = module.resolve(MAIN_SOURCES);
+            sources.stream()
+                    .filter(file -> file.startsWith(root))
+                    .map(file -> root.relativize(file.getParent()).toString().replace(File.separatorChar, '.'))
+                    .forEach(name -> packages.computeIfAbsent(module, key -> new TreeSet<>()).add(name));
+        }
+        return packages;
+    }
+
+    /**
+     * The build directory of the production classes of a module. It is up to date if the module is built
+     * before this one, which takes a dependency in the POM.
+     *
+     * @param name the name of the module
+     * @return the absolute directory, whether it exists or not
+     */
+    public static Path classesOf(final String name) {
+        return directoryOf(name).resolve(MAIN_CLASSES);
     }
 
     /**

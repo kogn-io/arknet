@@ -24,15 +24,15 @@ import de.hauschel.arknet.analysis.application.port.out.DecisionRecords;
 import de.hauschel.arknet.analysis.domain.DecisionCorpus;
 import de.hauschel.arknet.analysis.domain.DecisionRecord;
 import de.hauschel.arknet.analysis.domain.SkippedDecision;
-import de.hauschel.arknet.kernel.DisplayLocale;
-import de.hauschel.arknet.kernel.LocalizedLiteral;
-import de.hauschel.arknet.kernel.ProjectId;
 import de.hauschel.arknet.modelanalysis.ArkarchVocabulary;
 import de.hauschel.arknet.modelanalysis.ArknetVocabulary;
-import de.hauschel.arknet.persistence.RdfNode;
-import de.hauschel.arknet.persistence.StoreReader;
-import de.hauschel.arknet.persistence.StoreResource;
-import de.hauschel.arknet.persistence.Triple;
+import io.kogn.resourceengine.kernel.DisplayLocale;
+import io.kogn.resourceengine.kernel.LocalizedLiteral;
+import io.kogn.resourceengine.kernel.ProjectId;
+import io.kogn.resourceengine.persistence.RdfNode;
+import io.kogn.resourceengine.persistence.StoreReader;
+import io.kogn.resourceengine.persistence.StoreResource;
+import io.kogn.resourceengine.persistence.Triple;
 
 /**
  * Serves {@link DecisionRecords} out of the project's dataset: one snapshot read through the shared

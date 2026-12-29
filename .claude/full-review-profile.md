@@ -5,10 +5,10 @@ the skill's generic methodology.
 
 ## Module weighting
 
-- Port/contract modules first: `arknet-shared-kernel`, `arknet-persistence-support`, and each
+- Port/contract modules first: `resource-engine-kernel`, `resource-engine-persistence`, and each
   `*-core`'s `application/port/*` packages carry the promises other modules build on. Weight
   these above domain value objects and above adapters.
-- `arknet-shared-kernel` is deliberately tiny (see its own `CLAUDE.md`: "Bewusst winzig"). A full
+- `resource-engine-kernel` is deliberately tiny (see its own `CLAUDE.md`: "Bewusst winzig"). A full
   read at this size is realistic in one sitting — don't sample, and don't expect a high finding
   yield; see the calibration example below.
 - `arknet-architecture-tests` (`DependencyRulesTest`) encodes structural invariants Maven cannot
@@ -26,16 +26,16 @@ the skill's generic methodology.
   the two components of `arknet-model-analysis` (`arknet-model-evaluation`,
   `arknet-store-report`) -- a contract hole there distorts all six hexagons at once. Weight
   them above the individual BC modules.
-- `StoreReader` (`arknet-support/arknet-persistence-support/.../persistence/StoreReader.java`) is the single highest
+- `StoreReader` (`resource-engine/resource-engine-persistence/.../persistence/StoreReader.java`) is the single highest
   priority file: `store_overview`, the model analysis tools (`trace_matrix`, `orphan_check`,
   `impact_analysis`, ...) and the HTML report read through the same `readSnapshot` snapshot. A
   filtering bug there (see #136, blank-node subjects) distorts all of them at once, not just one.
   `resource_get`/`resource_history` read one resource in a read transaction instead (`draft`,
   `history`, `publishState`, `findDeleted`): the history comes from the library versioning's
   history of one resource - the graphs the content-graph snapshot never reads.
-- The wiring classes (`ResourceStoreAutoConfiguration` in arknet-resource-store-starter, `ResourceStoreProjectAutoConfiguration` in arknet-resource-store-project-starter, `ModelAnalysisConfiguration` and `ArknetMcpConfiguration` in arknet-app) don't deserve a craftsmanship
+- The wiring classes (`ResourceStoreAutoConfiguration` in resource-engine-starter, `ResourceStoreProjectAutoConfiguration` in resource-engine-project-starter, `ModelAnalysisConfiguration` and `ArknetMcpConfiguration` in arknet-app) don't deserve a craftsmanship
   deduction in this skill — that's `/clean-code-review`'s job. For Full Review the only thing
-  that matters: is every project-scoped component's bean family (all except `arknet-project`,
+  that matters: is every project-scoped component's bean family (all except `resource-engine-project`,
   which resolves the raw anchor itself) actually wired per-call rather than as
   a singleton with `ProjectId`, and is there no fallback path without an anchor -- no default,
   no silent fallback to the daemon's own working directory? Both held up cleanly on the
@@ -45,19 +45,19 @@ the skill's generic methodology.
 
 Feeds the skill's `next` mode (pick the module due for review without anyone having to decide).
 Priority: 1 = port/contract-carrying and cross-cutting (weighted above the rest per the module
-weighting above), 2 = the components (one row each), 3 = self-check/meta module. `arknet-ontology` and the
-five context ontology modules (`arknet-project-registry-ontology`, `arknet-product-requirements-ontology`, `arknet-domain-modelling-ontology`,
+weighting above), 2 = the components (one row each), 3 = self-check/meta module. `arknet-ontology`, `resource-engine-ontology` and the
+five context ontology modules (`resource-engine-project-ontology`, `arknet-product-requirements-ontology`, `arknet-domain-modelling-ontology`,
 `arknet-architecture-decisions-ontology`, `arknet-actor-ontology`) carry no Java ports (`.ttl` resources only)
 and are out of scope for this skill entirely — not listed.
 
 | Module | Path | Priority | Last reviewed commit | Date |
 |---|---|---|---|---|
 | `arknet-app` | `arknet-app` | 1 | `f7ad8db8` | 2026-08-06 |
-| `arknet-shared-kernel` | `arknet-shared-kernel` | 1 | `e157bc5` | 2026-08-01 |
-| `arknet-persistence-support` | `arknet-support/arknet-persistence-support` | 1 | `8a579e5` | 2026-08-01 |
-| `arknet-project` | `arknet-project-registry/arknet-project` | 2 | `ae218d2` | 2026-08-01 |
+| `resource-engine-kernel` | `resource-engine/resource-engine-kernel` | 1 | `e157bc5` | 2026-08-01 |
+| `resource-engine-persistence` | `resource-engine/resource-engine-persistence` | 1 | `8a579e5` | 2026-08-01 |
+| `resource-engine-project` | `resource-engine/resource-engine-project` | 2 | `ae218d2` | 2026-08-01 |
 | `arknet-model-evaluation` | `arknet-model-analysis/arknet-model-evaluation` | 2 | — | never reviewed |
-| `arknet-resource-access` | `arknet-resource-access` | 2 | — | never reviewed |
+| `resource-engine-access` | `resource-engine/resource-engine-access` | 2 | — | never reviewed |
 | `arknet-store-report` | `arknet-model-analysis/arknet-store-report` | 2 | — | never reviewed |
 | `arknet-architecture-tests` | `arknet-architecture-tests` | 3 | `e228741` | 2026-08-01 |
 
@@ -73,7 +73,7 @@ The traps below name modules, classes and tools of the six typed model component
   real implementation entirely.
 - **Intentional duplication is flagged in the owning module's `CLAUDE.md`, not as a TODO.**
   Example: `ResourceId`'s forbidden-character check duplicates
-  `SparqlTerms.isValidIriReference` (`arknet-persistence-support`) byte-for-byte, because the
+  `SparqlTerms.isValidIriReference` (`resource-engine-persistence`) byte-for-byte, because the
   kernel must not depend on that module (RDF-free core rule). Verify the two character sets still
   match rather than filing the duplication itself as a finding — the module's `CLAUDE.md` already
   documents why it exists and won't be resolved.
@@ -91,7 +91,7 @@ The traps below name modules, classes and tools of the six typed model component
   accepting it -- don't take a comment's word for it.
 - **Anchor/Project routing is the one recurring hot spot.** `ProjectId`,
   `ProjectResolver`, `UnresolvedProjectAnchorException` (mcp-support) plus `RegisteredAnchorProjectResolver`
-  (`arknet-resource-store-project-starter`) together implement "no default, no fallback, registry lookup only". Any future
+  (`resource-engine-project-starter`) together implement "no default, no fallback, registry lookup only". Any future
   change touching project routing should be re-checked against that invariant specifically: no
   default anchor, and no migration of legacy opaque ids onto it.
   **Extension found (2026-08-01, issue #149):** the "no call without an anchor" wording is
@@ -106,9 +106,9 @@ The traps below name modules, classes and tools of the six typed model component
   project and an anchor silently dropped there would hand the caller the opposite of what it asked
   for.
 - **`CodeAssignment`'s retry loop is duplicated logic made generic, not a shared implementation
-  detail.** It exists in the kernel (not `arknet-persistence-support`) because the calling
+  detail.** It exists in the kernel (not `resource-engine-persistence`) because the calling
   `*-core` services must stay free of `io.kogn.rdf` (ArchUnit rule 3), while
-  `arknet-persistence-support` carries that dependency. When reviewing any of the eight call
+  `resource-engine-persistence` carries that dependency. When reviewing any of the eight call
   sites (`req`/`constraint`/`ul`/`uc`/`bc`/`adr`/`actor`/`role` application services), confirm the caller's
   `Duplicate<Type>CodeException` is the actual collision signal passed to
   `createRetryingOnCodeCollision`, not a coincidentally-matching supertype.
@@ -277,7 +277,7 @@ The traps below name modules, classes and tools of the six typed model component
 - Shared daemon, per-call resolution — the reason `ProjectResolver` resolves per call
   rather than injecting a singleton.
 - Shared SHACL write gate as its own module — the reason
-  `arknet-persistence-support` exists separately from the kernel despite both being "shared
+  `resource-engine-persistence` exists separately from the kernel despite both being "shared
   technique".
 - Write funnel, library draft token as concurrency token — relevant whenever a review
   touches a write path's transaction/concurrency behavior (Phase 2).
@@ -285,7 +285,7 @@ The traps below name modules, classes and tools of the six typed model component
   relevant whenever a review touches `arknet-store-report` or `arknet-model-evaluation`:
   both read through the same generic store read path (`StoreReader` via
   `KognioRdfStoreSnapshots`/`KognioRdfModelSnapshots`), and the store report reads its cards
-  through the in-ports of `arknet-resource-access`.
+  through the in-ports of `resource-engine-access`.
 
 ## Calibration log
 

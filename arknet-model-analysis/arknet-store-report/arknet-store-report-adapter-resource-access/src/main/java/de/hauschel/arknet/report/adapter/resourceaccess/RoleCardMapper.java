@@ -16,8 +16,8 @@ import de.hauschel.arknet.report.domain.ModelSection;
 import de.hauschel.arknet.report.domain.ProseMarkdown;
 import de.hauschel.arknet.report.domain.RichText;
 import de.hauschel.arknet.report.domain.SectionTitles;
-import de.hauschel.arknet.resource.application.port.in.RenderedResource;
-import de.hauschel.arknet.resource.application.port.in.RenderedValue;
+import io.kogn.resourceengine.resource.application.port.in.RenderedResource;
+import io.kogn.resourceengine.resource.application.port.in.RenderedValue;
 
 /**
  * The role cards, built from rendered {@code arkact:Role} resources.

@@ -4,8 +4,8 @@
 package de.hauschel.arknet.analysis.application.port.in;
 
 import de.hauschel.arknet.analysis.domain.DecisionRecordCheck;
-import de.hauschel.arknet.kernel.DisplayLocale;
-import de.hauschel.arknet.kernel.ProjectId;
+import io.kogn.resourceengine.kernel.DisplayLocale;
+import io.kogn.resourceengine.kernel.ProjectId;
 
 /**
  * Reads every recorded decision of a project and reports what is mechanically decidable about it:

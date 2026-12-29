@@ -15,10 +15,10 @@ import de.hauschel.arknet.analysis.domain.OrphanCheck.MentionFinding;
 import de.hauschel.arknet.analysis.domain.OrphanCheck.ResourceFinding;
 import de.hauschel.arknet.analysis.domain.OrphanCheck.WeakMention;
 import de.hauschel.arknet.analysis.domain.TraceabilityGraph.WeakReason;
-import de.hauschel.arknet.kernel.DisplayLocale;
-import de.hauschel.arknet.persistence.RdfNode;
-import de.hauschel.arknet.persistence.StoreSnapshot;
-import de.hauschel.arknet.persistence.Triple;
+import io.kogn.resourceengine.kernel.DisplayLocale;
+import io.kogn.resourceengine.persistence.RdfNode;
+import io.kogn.resourceengine.persistence.StoreSnapshot;
+import io.kogn.resourceengine.persistence.Triple;
 
 /**
  * Unit tests for {@link OrphanCheck} (kogn-io/arknet#473): the rule behind {@code store_check

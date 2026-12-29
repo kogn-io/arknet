@@ -5,9 +5,9 @@ package de.hauschel.arknet.report.application.port.out;
 
 import java.util.List;
 
-import de.hauschel.arknet.kernel.ProjectId;
 import de.hauschel.arknet.report.domain.Glossary;
 import de.hauschel.arknet.report.domain.ModelSection;
+import io.kogn.resourceengine.kernel.ProjectId;
 
 /**
  * The model of a project as the cards of the report, one section per resource type. The report

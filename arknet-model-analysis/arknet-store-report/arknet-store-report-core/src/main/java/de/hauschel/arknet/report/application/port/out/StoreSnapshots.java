@@ -3,8 +3,8 @@
 
 package de.hauschel.arknet.report.application.port.out;
 
-import de.hauschel.arknet.kernel.ProjectId;
-import de.hauschel.arknet.persistence.StoreSnapshot;
+import io.kogn.resourceengine.kernel.ProjectId;
+import io.kogn.resourceengine.persistence.StoreSnapshot;
 
 /**
  * Every statement of a project's model, read in one go. The digest and the raw view of the HTML

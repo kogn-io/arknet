@@ -12,7 +12,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-import de.hauschel.arknet.kernel.ResourceId;
+import io.kogn.resourceengine.kernel.ResourceId;
 import de.hauschel.arknet.report.domain.BusinessCodes;
 import de.hauschel.arknet.report.domain.Glossary;
 import de.hauschel.arknet.report.domain.UnmentionedTerms;
@@ -25,9 +25,9 @@ import de.hauschel.arknet.report.domain.ModelSection;
 import de.hauschel.arknet.report.domain.ProseMarkdown;
 import de.hauschel.arknet.report.domain.Ref;
 import de.hauschel.arknet.report.domain.SectionTitles;
-import de.hauschel.arknet.resource.application.port.in.RenderedField;
-import de.hauschel.arknet.resource.application.port.in.RenderedResource;
-import de.hauschel.arknet.resource.application.port.in.RenderedValue;
+import io.kogn.resourceengine.resource.application.port.in.RenderedField;
+import io.kogn.resourceengine.resource.application.port.in.RenderedResource;
+import io.kogn.resourceengine.resource.application.port.in.RenderedValue;
 
 /**
  * The decision-record cards, built from rendered {@code arkarch:ADR} resources.

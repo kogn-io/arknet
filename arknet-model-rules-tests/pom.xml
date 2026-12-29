@@ -22,24 +22,24 @@
     <dependencies>
         <!-- The engine under which the rules are checked. -->
         <dependency>
-            <groupId>de.hauschel.arknet</groupId>
-            <artifactId>arknet-resource-access-core</artifactId>
+            <groupId>io.kogn.resourceengine</groupId>
+            <artifactId>resource-engine-access-core</artifactId>
             <version>${project.version}</version>
             <scope>test</scope>
         </dependency>
         <dependency>
-            <groupId>de.hauschel.arknet</groupId>
-            <artifactId>arknet-resource-access-adapter-kogniordf</artifactId>
+            <groupId>io.kogn.resourceengine</groupId>
+            <artifactId>resource-engine-access-adapter-kogniordf</artifactId>
             <version>${project.version}</version>
             <scope>test</scope>
         </dependency>
         <!-- The storage backend the engine runs on here; its ports are handed to the engine. -->
         <dependency>
-            <groupId>de.hauschel.arknet</groupId>
-            <artifactId>arknet-resource-store-backend-rdf4j</artifactId>
+            <groupId>io.kogn.resourceengine</groupId>
+            <artifactId>resource-engine-backend-rdf4j</artifactId>
             <scope>test</scope>
         </dependency>
-        <!-- The model under test, found at runtime through META-INF/arknet/ontology.index. -->
+        <!-- The model under test, found at runtime through META-INF/resource-engine/ontology.index. -->
         <dependency>
             <groupId>de.hauschel.arknet</groupId>
             <artifactId>arknet-product-requirements-ontology</artifactId>
@@ -65,8 +65,15 @@
             <scope>test</scope>
         </dependency>
         <dependency>
+            <groupId>io.kogn.resourceengine</groupId>
+            <artifactId>resource-engine-project-ontology</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <!-- The core vocabulary the model ontologies build on. -->
+        <dependency>
             <groupId>de.hauschel.arknet</groupId>
-            <artifactId>arknet-project-registry-ontology</artifactId>
+            <artifactId>arknet-ontology</artifactId>
             <version>${project.version}</version>
             <scope>test</scope>
         </dependency>

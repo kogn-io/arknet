@@ -43,7 +43,7 @@ import org.eclipse.rdf4j.rio.Rio;
 public final class OntologyFixtures {
 
     /** The classpath name under which every ontology module lists its live files, one per line. */
-    public static final String ONTOLOGY_INDEX = "META-INF/arknet/ontology.index";
+    public static final String ONTOLOGY_INDEX = "META-INF/resource-engine/ontology.index";
 
     private OntologyFixtures() {
     }
@@ -83,8 +83,8 @@ public final class OntologyFixtures {
     }
 
     /**
-     * Every live {@code .ttl} the ontology modules on the classpath ship -- {@code arknet-ontology}
-     * and the ontology module of each bounded context --, as their indices name them. The
+     * Every live {@code .ttl} the ontology modules on the classpath ship -- {@code arknet-ontology},
+     * {@code resource-engine-ontology} and the ontology module of each bounded context --, as their indices name them. The
      * {@code parked/} subdirectories are never indexed.
      *
      * <p>Read off the indices rather than listed in a test: a hand-kept list would be the very kind

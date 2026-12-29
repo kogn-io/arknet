@@ -4,8 +4,8 @@
 package de.hauschel.arknet.analysis.application.port.in;
 
 import de.hauschel.arknet.analysis.domain.TraceabilityGraph;
-import de.hauschel.arknet.kernel.DisplayLocale;
-import de.hauschel.arknet.kernel.ProjectId;
+import io.kogn.resourceengine.kernel.DisplayLocale;
+import io.kogn.resourceengine.kernel.ProjectId;
 
 /**
  * Reads the whole traced model of one project as a graph: the in-port behind {@code

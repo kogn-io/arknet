@@ -11,18 +11,18 @@ import io.kogn.rdf.dataset.GraphImport;
 import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
 import io.kogn.rdf.shacl.ShaclValidation;
 
-import de.hauschel.arknet.kernel.DisplayLocale;
-import de.hauschel.arknet.persistence.MigrationBackup;
-import de.hauschel.arknet.persistence.SchemaMigration;
-import de.hauschel.arknet.persistence.SchemaMigrationSteps;
-import de.hauschel.arknet.persistence.SchemaStateRefusingDatasetLifecycle;
-import de.hauschel.arknet.persistence.ShaclWriteGate;
-import de.hauschel.arknet.persistence.StorageBackend;
-import de.hauschel.arknet.persistence.StoreIris;
-import de.hauschel.arknet.persistence.VersionedWriteFunnel;
-import de.hauschel.arknet.prj.adapter.kogniordf.KognioRdfProjectRepositoryFactory;
-import de.hauschel.arknet.prj.adapter.kogniordf.RegistryIris;
-import de.hauschel.arknet.resource.adapter.kogniordf.KognioRdfResourceRepositoryFactory;
+import io.kogn.resourceengine.kernel.DisplayLocale;
+import io.kogn.resourceengine.persistence.MigrationBackup;
+import io.kogn.resourceengine.persistence.SchemaMigration;
+import io.kogn.resourceengine.persistence.SchemaMigrationSteps;
+import io.kogn.resourceengine.persistence.SchemaStateRefusingDatasetLifecycle;
+import io.kogn.resourceengine.persistence.ShaclWriteGate;
+import io.kogn.resourceengine.persistence.StorageBackend;
+import io.kogn.resourceengine.persistence.StoreIris;
+import io.kogn.resourceengine.persistence.VersionedWriteFunnel;
+import io.kogn.resourceengine.project.adapter.kogniordf.KognioRdfProjectRepositoryFactory;
+import io.kogn.resourceengine.project.adapter.kogniordf.RegistryIris;
+import io.kogn.resourceengine.resource.adapter.kogniordf.KognioRdfResourceRepositoryFactory;
 
 /**
  * The startup sequence of the one shared store: opens the persistent lifecycle over the storage
@@ -54,11 +54,11 @@ import de.hauschel.arknet.resource.adapter.kogniordf.KognioRdfResourceRepository
  * {@link #open}: the migration and the backup run over the lifecycle without any other guard.</p>
  *
  * <p><strong>Why this lives in the composition root.</strong> The logic - migration and guard in
- * arknet-persistence-support, backup in the storage backend - lives elsewhere; this class only fixes
+ * resource-engine-persistence, backup in the storage backend - lives elsewhere; this class only fixes
  * how it is put together, which is wiring in the sense of ADR-70. It cannot move to
- * arknet-persistence-support: it takes the gate from {@link KognioRdfResourceRepositoryFactory} and
+ * resource-engine-persistence: it takes the gate from {@link KognioRdfResourceRepositoryFactory} and
  * the project's facts from {@link KognioRdfProjectRepositoryFactory}, adapters that themselves depend
- * on arknet-persistence-support (a Maven cycle). Worth revisiting only once a second caller of
+ * on resource-engine-persistence (a Maven cycle). Worth revisiting only once a second caller of
  * the startup sequence appears, such as a CLI.</p>
  */
 public final class StoreStartup {

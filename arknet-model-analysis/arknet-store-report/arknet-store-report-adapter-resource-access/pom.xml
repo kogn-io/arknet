@@ -22,8 +22,8 @@
              cards are read through. The architecture rules hold this module to the package
              resource.application.port.in of that core (arknet-architecture-tests, DependencyRulesTest). -->
         <dependency>
-            <groupId>de.hauschel.arknet</groupId>
-            <artifactId>arknet-resource-access-core</artifactId>
+            <groupId>io.kogn.resourceengine</groupId>
+            <artifactId>resource-engine-access-core</artifactId>
             <version>${project.version}</version>
         </dependency>
         <!-- The Ark*Vocabulary constants the mapper names the fields of a resource type with;

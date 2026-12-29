@@ -24,17 +24,17 @@ import io.kogn.rdf.terms.Graph;
 import io.kogn.rdf.terms.RDF;
 import io.kogn.rdf.terms.SimpleRdf;
 
-import de.hauschel.arknet.kernel.ProjectId;
-import de.hauschel.arknet.mcpsupport.ProjectResolver;
-import de.hauschel.arknet.mcpsupport.UnresolvedProjectAnchorException;
-import de.hauschel.arknet.prj.application.ProjectService;
-import de.hauschel.arknet.prj.domain.Anchor;
-import de.hauschel.arknet.prj.domain.AnchorType;
-import de.hauschel.arknet.resource.adapter.mcp.ResourceListMcpTools;
-import de.hauschel.arknet.resource.adapter.mcp.ResourceReadMcpTools;
-import de.hauschel.arknet.resource.adapter.mcp.TextSearchMcpTools;
-import de.hauschel.arknet.resource.application.port.in.SubmitResult;
-import de.hauschel.arknet.resource.application.port.in.SubmittedChange;
+import io.kogn.resourceengine.kernel.ProjectId;
+import io.kogn.resourceengine.mcpsupport.ProjectResolver;
+import io.kogn.resourceengine.mcpsupport.UnresolvedProjectAnchorException;
+import io.kogn.resourceengine.project.application.ProjectService;
+import io.kogn.resourceengine.project.domain.Anchor;
+import io.kogn.resourceengine.project.domain.AnchorType;
+import io.kogn.resourceengine.resource.adapter.mcp.ResourceListMcpTools;
+import io.kogn.resourceengine.resource.adapter.mcp.ResourceReadMcpTools;
+import io.kogn.resourceengine.resource.adapter.mcp.TextSearchMcpTools;
+import io.kogn.resourceengine.resource.application.port.in.SubmitResult;
+import io.kogn.resourceengine.resource.application.port.in.SubmittedChange;
 
 /**
  * {@code resource_get}, {@code resource_history}, {@code resource_list} and {@code text_search} over

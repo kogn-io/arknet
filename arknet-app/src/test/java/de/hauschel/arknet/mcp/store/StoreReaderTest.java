@@ -30,14 +30,14 @@ import io.kogn.rdf.versioning.PublishState;
 import io.kogn.rdf.versioning.VersioningGraphs;
 import io.kogn.rdf.versioning.VocabVersioning;
 
-import de.hauschel.arknet.kernel.ProjectId;
+import io.kogn.resourceengine.kernel.ProjectId;
 import de.hauschel.arknet.mcp.ArknetIris;
-import de.hauschel.arknet.prj.adapter.kogniordf.ArkprjVocabulary;
-import de.hauschel.arknet.persistence.RdfNode;
-import de.hauschel.arknet.persistence.VersionEntry;
-import de.hauschel.arknet.persistence.StoreReader;
-import de.hauschel.arknet.persistence.StoreSnapshot;
-import de.hauschel.arknet.persistence.Triple;
+import io.kogn.resourceengine.project.adapter.kogniordf.ArkprjVocabulary;
+import io.kogn.resourceengine.persistence.RdfNode;
+import io.kogn.resourceengine.persistence.VersionEntry;
+import io.kogn.resourceengine.persistence.StoreReader;
+import io.kogn.resourceengine.persistence.StoreSnapshot;
+import io.kogn.resourceengine.persistence.Triple;
 import de.hauschel.arknet.mcp.SubmitSeed;
 
 /**

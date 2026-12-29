@@ -8,9 +8,9 @@ import java.util.Optional;
 
 import de.hauschel.arknet.modelanalysis.ArkdddVocabulary;
 import de.hauschel.arknet.modelanalysis.ArkreqVocabulary;
-import de.hauschel.arknet.resource.application.port.in.RenderedField;
-import de.hauschel.arknet.resource.application.port.in.RenderedResource;
-import de.hauschel.arknet.resource.application.port.in.RenderedValue;
+import io.kogn.resourceengine.resource.application.port.in.RenderedField;
+import io.kogn.resourceengine.resource.application.port.in.RenderedResource;
+import io.kogn.resourceengine.resource.application.port.in.RenderedValue;
 
 /**
  * Builds the rendered resources the mapper tests feed in, spelled the way the generic read path

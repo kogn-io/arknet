@@ -19,7 +19,6 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
-import de.hauschel.arknet.kernel.DisplayLocale;
 import de.hauschel.arknet.report.domain.Badge;
 import de.hauschel.arknet.report.domain.Block;
 import de.hauschel.arknet.report.domain.BulletItem;
@@ -33,6 +32,7 @@ import de.hauschel.arknet.report.domain.ReportSections;
 import de.hauschel.arknet.report.domain.RichText;
 import de.hauschel.arknet.report.domain.SectionTitles;
 import de.hauschel.arknet.report.domain.Span;
+import io.kogn.resourceengine.kernel.DisplayLocale;
 
 /**
  * Renders the project model as a business-reader specification: numbered chapters, prose instead

@@ -19,11 +19,11 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 
-import de.hauschel.arknet.kernel.DisplayLocale;
-import de.hauschel.arknet.persistence.RdfNode;
-import de.hauschel.arknet.persistence.StoreResource;
-import de.hauschel.arknet.persistence.StoreSnapshot;
-import de.hauschel.arknet.persistence.Triple;
+import io.kogn.resourceengine.kernel.DisplayLocale;
+import io.kogn.resourceengine.persistence.RdfNode;
+import io.kogn.resourceengine.persistence.StoreResource;
+import io.kogn.resourceengine.persistence.StoreSnapshot;
+import io.kogn.resourceengine.persistence.Triple;
 import de.hauschel.arknet.modelanalysis.ArkarchVocabulary;
 import de.hauschel.arknet.modelanalysis.ArknetVocabulary;
 import de.hauschel.arknet.modelanalysis.ArkdddVocabulary;
@@ -59,7 +59,7 @@ import de.hauschel.arknet.modelanalysis.ArkreqVocabulary;
  * #useCaseFieldTexts(String)}, issue #108).
  *
  * <p>Built once per read from a {@link StoreSnapshot} - the same generic {@code SELECT ?s ?p
- * ?o} {@link de.hauschel.arknet.persistence.StoreReader} already reads for {@code
+ * ?o} {@link io.kogn.resourceengine.persistence.StoreReader} already reads for {@code
  * store_overview}/{@code resource_get} - instead of three bespoke SPARQL
  * property-path queries: at this project's single-user, local-store scale an
  * in-memory traversal over the full triple set is simpler and just as fast, and it keeps this
@@ -79,7 +79,7 @@ public final class TraceabilityGraph {
 
     // The traversed arkreq: object-property IRIs, the literal-valued arkreq:acceptanceCriterion/
     // arkddd:domainVision predicates and the type IRIs below come from the single shared source
-    // of truth (arknet-persistence-support), the very same constants the requirements/
+    // of truth (resource-engine-persistence), the very same constants the requirements/
     // bounded-context/ubiquitous-language/use-cases out-adapters serialize them with - so a
     // predicate or type rename cannot silently desync the write side from this read-side
     // traversal.

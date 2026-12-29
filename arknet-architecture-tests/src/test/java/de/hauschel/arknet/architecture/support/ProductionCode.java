@@ -6,9 +6,10 @@ package de.hauschel.arknet.architecture.support;
 import java.util.Collection;
 import java.util.List;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
+import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
@@ -22,7 +23,10 @@ import com.tngtech.archunit.junit.LocationProvider;
  * of the Maven modules are in {@link ReactorModules}.
  *
  * <p>The generic core has a root of its own, {@link #CORE}. As a {@link LocationProvider} this class
- * hands every root of {@link #ROOTS} to the rules, so the two roots may differ.</p>
+ * hands both roots to the rules, as the classpath has them, and beside them the classes of the test
+ * support of the core. That module ships an example vocabulary with an ontology index; on the
+ * classpath the index would enter every ontology cross-check of this module, so its classes are read
+ * from its build directory instead.</p>
  */
 public final class ProductionCode implements LocationProvider {
 
@@ -30,20 +34,20 @@ public final class ProductionCode implements LocationProvider {
     public static final String ARKNET = "de.hauschel.arknet";
 
     /** The root of the generic core: the modules an application other than arknet can build on. */
-    public static final String CORE = ARKNET;
+    public static final String CORE = "io.kogn.resourceengine";
 
     public static final String KERNEL = CORE + ".kernel";
     public static final String PERSISTENCE = CORE + ".persistence";
     public static final String MCP_SUPPORT = CORE + ".mcpsupport";
     public static final String RESOURCE_ACCESS = CORE + ".resource";
-    public static final String PROJECT_REGISTRY = CORE + ".prj";
+    public static final String PROJECT_REGISTRY = CORE + ".project";
 
     /** The storage backends, one package each. */
     public static final String STORAGE_BACKENDS = CORE + ".storebackend";
     public static final String RDF4J_BACKEND = STORAGE_BACKENDS + ".rdf4j";
 
     /** The resource store starters: the base, and the project starter one package below. */
-    public static final String STARTERS = CORE + ".resourcestore";
+    public static final String STARTERS = CORE + ".starter";
     public static final String PROJECT_STARTER = STARTERS + ".project";
 
     public static final String COMPOSITION_ROOT = ARKNET + ".mcp";
@@ -52,14 +56,16 @@ public final class ProductionCode implements LocationProvider {
     public static final String STORE_REPORT = ARKNET + ".report";
 
     /** Every root the rules analyse. */
-    public static final List<String> ROOTS = Stream.of(ARKNET, CORE).distinct().toList();
+    public static final List<String> ROOTS = List.of(ARKNET, CORE);
 
     @Override
     public Set<Location> get(final Class<?> testClass) {
-        return ROOTS.stream()
+        final Set<Location> locations = ROOTS.stream()
                 .map(Locations::ofPackage)
                 .flatMap(Collection::stream)
                 .collect(Collectors.toSet());
+        locations.add(Location.of(ReactorModules.classesOf(ReactorModules.PERSISTENCE_TEST)));
+        return locations;
     }
 
     /**
@@ -68,9 +74,28 @@ public final class ProductionCode implements LocationProvider {
      * @return the classes below every root
      */
     public static JavaClasses classes() {
-        return new ClassFileImporter()
+        return Imported.CLASSES;
+    }
+
+    /** Imported once, on first use: a scan asks for the classes of one package after the other. */
+    private static final class Imported {
+
+        private static final JavaClasses CLASSES = new ClassFileImporter()
                 .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
                 .importLocations(new ProductionCode().get(ProductionCode.class));
+    }
+
+    /**
+     * The packages directly below {@link #CORE}, as the analysed classes show them: a new one is there
+     * without an entry anywhere.
+     *
+     * @return their names, at least one
+     */
+    public static Set<String> corePackages() {
+        return classesIn(CORE).stream()
+                .map(javaClass -> javaClass.getPackageName().substring(CORE.length() + 1))
+                .map(below -> CORE + "." + below.split("\\.", 2)[0])
+                .collect(Collectors.toCollection(TreeSet::new));
     }
 
     /**
@@ -81,9 +106,7 @@ public final class ProductionCode implements LocationProvider {
      * @throws IllegalStateException if there is none, for a scan of no class proves nothing
      */
     public static JavaClasses classesIn(final String packageName) {
-        final JavaClasses classes = new ClassFileImporter()
-                .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
-                .importPackages(packageName);
+        final JavaClasses classes = classes().that(JavaClass.Predicates.resideInAPackage(packageName + ".."));
         if (classes.isEmpty()) {
             throw new IllegalStateException("no production class seen under " + packageName);
         }

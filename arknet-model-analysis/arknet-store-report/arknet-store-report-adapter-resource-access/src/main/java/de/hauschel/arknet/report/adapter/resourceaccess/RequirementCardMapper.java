@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import de.hauschel.arknet.kernel.ResourceId;
+import io.kogn.resourceengine.kernel.ResourceId;
 import de.hauschel.arknet.report.domain.BusinessCodes;
 import de.hauschel.arknet.report.domain.Glossary;
 import de.hauschel.arknet.report.domain.UnmentionedTerms;
@@ -22,8 +22,8 @@ import de.hauschel.arknet.report.domain.ModelCard;
 import de.hauschel.arknet.report.domain.ModelSection;
 import de.hauschel.arknet.report.domain.ProseMarkdown;
 import de.hauschel.arknet.report.domain.SectionTitles;
-import de.hauschel.arknet.resource.application.port.in.RenderedResource;
-import de.hauschel.arknet.resource.application.port.in.RenderedValue;
+import io.kogn.resourceengine.resource.application.port.in.RenderedResource;
+import io.kogn.resourceengine.resource.application.port.in.RenderedValue;
 
 /**
  * The requirement cards, built from rendered {@code arkreq:Requirement} resources.

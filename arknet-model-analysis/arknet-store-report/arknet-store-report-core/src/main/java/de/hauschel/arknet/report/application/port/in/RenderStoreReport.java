@@ -3,7 +3,7 @@
 
 package de.hauschel.arknet.report.application.port.in;
 
-import de.hauschel.arknet.kernel.ProjectId;
+import io.kogn.resourceengine.kernel.ProjectId;
 
 /**
  * Renders the store report of one project: the text digest an agent reads, the HTML report and

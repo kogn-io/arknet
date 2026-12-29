@@ -18,6 +18,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
@@ -28,10 +29,12 @@ import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 
 import de.hauschel.arknet.architecture.support.OntologyFixtures;
+import de.hauschel.arknet.architecture.support.ReactorModules;
+import io.kogn.resourceengine.persistence.SchemaMigrationSteps;
 
 /**
- * Every ontology module -- {@code arknet-ontology} and the ontology module of each bounded context --
- * names its live files in {@value OntologyFixtures#ONTOLOGY_INDEX}, and generic resource access finds
+ * Every ontology module -- {@code arknet-ontology}, {@code resource-engine-ontology} and the ontology
+ * module of each bounded context -- names its live files in {@value OntologyFixtures#ONTOLOGY_INDEX}, and generic resource access finds
  * the files of the bounded contexts only through these indices (ADR-69, consequence 8). A file a
  * module ships but its index forgets would silently stay outside the one gate of generic access and
  * outside every ontology cross-check; a file two modules ship would be loaded from whichever comes
@@ -87,6 +90,21 @@ class OntologyIndexListsEveryShippedFileTest {
         assertFalse(shipping.isEmpty(), "no module ships a .ttl at the root of its resources");
         assertEquals(shipping, modulesWithAnIndex(),
                 "every module that ships a .ttl must list it in " + ONTOLOGY_INDEX);
+    }
+
+    /**
+     * Every index of the build, of ontologies and of schema migration steps alike, lies where its reader
+     * looks. An index elsewhere is no error at runtime: its files or steps are just not there.
+     */
+    @Test
+    void everyIndexOfTheBuildLiesWhereItsReaderLooks() {
+        for (final String index : Set.of(ONTOLOGY_INDEX, SchemaMigrationSteps.INDEX)) {
+            final Path place = Path.of(index);
+            final List<Path> found = ReactorModules.files(file -> file.getFileName().equals(place.getFileName()));
+            assertFalse(found.isEmpty(), "the build has no " + place.getFileName());
+            assertEquals(List.of(), found.stream().filter(file -> !file.endsWith(place)).toList(),
+                    "no reader finds these, it looks for " + index);
+        }
     }
 
     private static Set<String> modulesWithAnIndex() {

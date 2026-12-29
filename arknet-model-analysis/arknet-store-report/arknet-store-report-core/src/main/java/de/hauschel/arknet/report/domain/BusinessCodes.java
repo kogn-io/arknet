@@ -13,7 +13,7 @@ import java.util.Comparator;
  * every code still sorts somewhere instead of the comparator breaking.
  *
  * <p>Shared by every card builder of the report. Deliberately <em>not</em>
- * {@code de.hauschel.arknet.kernel.CodeCounter}, which this module could reach: that helper is
+ * {@code io.kogn.resourceengine.kernel.CodeCounter}, which this module could reach: that helper is
  * <em>given</em> the one prefix its caller mints with and counts only codes carrying it, which is
  * what a single bounded context's counter needs (kogn-io/arknet#360). This comparator has the
  * opposite job - it sorts codes from every hexagon at once and must therefore <em>derive</em> each

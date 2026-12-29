@@ -8,10 +8,10 @@ import io.kogn.rdf.rdf4j.dataset.GraphImportRdf4j;
 import io.kogn.rdf.rdf4j.shacl.ShaclValidationRdf4j;
 import io.kogn.rdf.shacl.ShaclValidation;
 
-import de.hauschel.arknet.persistence.StorageBackend;
-import de.hauschel.arknet.resource.adapter.kogniordf.KognioRdfResourceRepositoryFactory;
-import de.hauschel.arknet.storebackend.rdf4j.Rdf4jStorageBackend;
-import de.hauschel.arknet.storebackend.rdf4j.Rdf4jTurtlePrefixes;
+import io.kogn.resourceengine.persistence.StorageBackend;
+import io.kogn.resourceengine.resource.adapter.kogniordf.KognioRdfResourceRepositoryFactory;
+import io.kogn.resourceengine.storebackend.rdf4j.Rdf4jStorageBackend;
+import io.kogn.resourceengine.storebackend.rdf4j.Rdf4jTurtlePrefixes;
 
 /**
  * The repository factory over the RDF4J backend, for tests that run against a real store. What it is

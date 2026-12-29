@@ -6,9 +6,9 @@ package de.hauschel.arknet.mcp;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 
-import de.hauschel.arknet.resourcestore.ResourceStoreAutoConfiguration;
-import de.hauschel.arknet.resourcestore.project.ResourceStoreProjectAutoConfiguration;
-import de.hauschel.arknet.storebackend.rdf4j.Rdf4jStorageBackendAutoConfiguration;
+import io.kogn.resourceengine.starter.ResourceStoreAutoConfiguration;
+import io.kogn.resourceengine.starter.project.ResourceStoreProjectAutoConfiguration;
+import io.kogn.resourceengine.storebackend.rdf4j.Rdf4jStorageBackendAutoConfiguration;
 
 /**
  * The bean wiring of the daemon as {@link ArknetMcpApplication} composes it: the

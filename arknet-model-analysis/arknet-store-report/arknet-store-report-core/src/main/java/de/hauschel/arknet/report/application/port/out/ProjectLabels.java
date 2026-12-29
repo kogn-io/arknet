@@ -6,7 +6,7 @@ package de.hauschel.arknet.report.application.port.out;
 import java.util.Objects;
 import java.util.Optional;
 
-import de.hauschel.arknet.kernel.ProjectId;
+import io.kogn.resourceengine.kernel.ProjectId;
 
 /**
  * The registered label and description of a project, which the digest and the page headers name

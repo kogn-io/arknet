@@ -6,10 +6,6 @@ package de.hauschel.arknet.report.application;
 import java.util.Objects;
 import java.util.Optional;
 
-import de.hauschel.arknet.kernel.DisplayLocale;
-import de.hauschel.arknet.kernel.ProjectId;
-import de.hauschel.arknet.persistence.Prefixes;
-import de.hauschel.arknet.persistence.StoreSnapshot;
 import de.hauschel.arknet.report.application.port.in.RenderStoreReport;
 import de.hauschel.arknet.report.application.port.in.StoreReport;
 import de.hauschel.arknet.report.application.port.out.ModelSections;
@@ -17,6 +13,10 @@ import de.hauschel.arknet.report.application.port.out.ProjectLabels;
 import de.hauschel.arknet.report.application.port.out.ProjectLabels.ProjectLabel;
 import de.hauschel.arknet.report.application.port.out.StoreSnapshots;
 import de.hauschel.arknet.report.domain.ReportSections;
+import io.kogn.resourceengine.kernel.DisplayLocale;
+import io.kogn.resourceengine.kernel.ProjectId;
+import io.kogn.resourceengine.persistence.Prefixes;
+import io.kogn.resourceengine.persistence.StoreSnapshot;
 
 /**
  * Renders the store report of a project from one read pass: the snapshot of every statement for

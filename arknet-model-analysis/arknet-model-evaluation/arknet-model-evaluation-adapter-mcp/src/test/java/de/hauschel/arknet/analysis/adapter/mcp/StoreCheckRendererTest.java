@@ -19,7 +19,7 @@ import de.hauschel.arknet.analysis.domain.RoleTermDuplicateCheck.Finding;
 import de.hauschel.arknet.analysis.domain.StepAcceptanceCheck.Kind;
 import de.hauschel.arknet.analysis.domain.StepAcceptanceCheck;
 import de.hauschel.arknet.analysis.domain.StoreCheckKind;
-import de.hauschel.arknet.persistence.Prefixes;
+import io.kogn.resourceengine.persistence.Prefixes;
 
 /** Unit tests for {@code store_check}'s text output. */
 class StoreCheckRendererTest {

@@ -12,10 +12,10 @@ import org.springframework.ai.mcp.annotation.context.McpSyncRequestContext;
 import io.modelcontextprotocol.common.McpTransportContext;
 
 import de.hauschel.arknet.analysis.application.port.in.CheckDecisionRecords;
-import de.hauschel.arknet.kernel.DisplayLocale;
-import de.hauschel.arknet.mcpsupport.ProjectResolver;
-import de.hauschel.arknet.mcpsupport.ResolvedProject;
-import de.hauschel.arknet.mcpsupport.ToolParameterDescriptions;
+import io.kogn.resourceengine.kernel.DisplayLocale;
+import io.kogn.resourceengine.mcpsupport.ProjectResolver;
+import io.kogn.resourceengine.mcpsupport.ResolvedProject;
+import io.kogn.resourceengine.mcpsupport.ToolParameterDescriptions;
 
 /**
  * Driving adapter of the model-analysis hexagon for {@code adr_check} (kogn-io/arknet#387), the

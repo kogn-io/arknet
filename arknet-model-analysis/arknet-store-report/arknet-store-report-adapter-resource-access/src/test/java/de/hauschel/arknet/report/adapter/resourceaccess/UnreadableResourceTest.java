@@ -21,9 +21,9 @@ import de.hauschel.arknet.report.domain.FlowStep;
 import de.hauschel.arknet.report.domain.ModelCard;
 import de.hauschel.arknet.report.domain.ModelSection;
 import de.hauschel.arknet.report.domain.Ref;
-import de.hauschel.arknet.resource.application.port.in.RenderedField;
-import de.hauschel.arknet.resource.application.port.in.RenderedResource;
-import de.hauschel.arknet.resource.application.port.in.RenderedValue;
+import io.kogn.resourceengine.resource.application.port.in.RenderedField;
+import io.kogn.resourceengine.resource.application.port.in.RenderedResource;
+import io.kogn.resourceengine.resource.application.port.in.RenderedValue;
 
 /**
  * A resource the store holds but the mapper cannot read costs its own card, never the section:

@@ -3,8 +3,8 @@
 
 package de.hauschel.arknet.analysis.application.port.in;
 
-import de.hauschel.arknet.kernel.ProjectId;
-import de.hauschel.arknet.persistence.StoreSnapshot;
+import io.kogn.resourceengine.kernel.ProjectId;
+import io.kogn.resourceengine.persistence.StoreSnapshot;
 
 /**
  * Reads one project's model as a raw snapshot of its published language: the in-port behind

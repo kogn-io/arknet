@@ -23,12 +23,12 @@ import de.hauschel.arknet.analysis.domain.RoleTermDuplicateCheck;
 import de.hauschel.arknet.analysis.domain.StepAcceptanceCheck;
 import de.hauschel.arknet.analysis.domain.StoreCheckKind;
 import de.hauschel.arknet.analysis.domain.TraceabilityGraph;
-import de.hauschel.arknet.kernel.DisplayLocale;
-import de.hauschel.arknet.mcpsupport.ProjectResolver;
-import de.hauschel.arknet.mcpsupport.ResolvedProject;
-import de.hauschel.arknet.mcpsupport.ToolParameterDescriptions;
-import de.hauschel.arknet.persistence.Prefixes;
-import de.hauschel.arknet.persistence.StoreSnapshot;
+import io.kogn.resourceengine.kernel.DisplayLocale;
+import io.kogn.resourceengine.mcpsupport.ProjectResolver;
+import io.kogn.resourceengine.mcpsupport.ResolvedProject;
+import io.kogn.resourceengine.mcpsupport.ToolParameterDescriptions;
+import io.kogn.resourceengine.persistence.Prefixes;
+import io.kogn.resourceengine.persistence.StoreSnapshot;
 
 /**
  * The read-only checking tool of the composition root: {@code store_check}

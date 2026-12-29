@@ -12,7 +12,7 @@ import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 
-import de.hauschel.arknet.kernel.DisplayLocale;
+import io.kogn.resourceengine.kernel.DisplayLocale;
 import de.hauschel.arknet.report.application.SpecificationRenderer;
 import de.hauschel.arknet.report.domain.Badge;
 import de.hauschel.arknet.report.domain.Block;

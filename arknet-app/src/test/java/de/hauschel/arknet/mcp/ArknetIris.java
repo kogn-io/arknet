@@ -8,8 +8,8 @@ import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.util.Properties;
 
-import de.hauschel.arknet.persistence.StoreIris;
-import de.hauschel.arknet.prj.adapter.kogniordf.RegistryIris;
+import io.kogn.resourceengine.persistence.StoreIris;
+import io.kogn.resourceengine.project.adapter.kogniordf.RegistryIris;
 
 /** The IRIs of the daemon's {@code application.properties}, for a test that starts no context. */
 public final class ArknetIris {

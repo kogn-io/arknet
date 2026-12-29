@@ -4,8 +4,8 @@
 package de.hauschel.arknet.analysis.application.port.out;
 
 import de.hauschel.arknet.analysis.domain.DecisionCorpus;
-import de.hauschel.arknet.kernel.DisplayLocale;
-import de.hauschel.arknet.kernel.ProjectId;
+import io.kogn.resourceengine.kernel.DisplayLocale;
+import io.kogn.resourceengine.kernel.ProjectId;
 
 /**
  * Out-port through which this context reads the recorded architecture decisions of one project

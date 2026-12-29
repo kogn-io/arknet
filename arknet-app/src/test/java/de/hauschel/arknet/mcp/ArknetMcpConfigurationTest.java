@@ -19,20 +19,20 @@ import io.kogn.rdf.dataset.hosting.DatasetHandle;
 import io.kogn.rdf.dataset.hosting.DatasetId;
 import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
 
-import de.hauschel.arknet.kernel.DisplayLocale;
-import de.hauschel.arknet.kernel.ProjectId;
-import de.hauschel.arknet.mcpsupport.ProjectResolver;
-import de.hauschel.arknet.mcpsupport.UnresolvedProjectAnchorException;
-import de.hauschel.arknet.persistence.StorageBackend;
-import de.hauschel.arknet.persistence.StoreReader;
-import de.hauschel.arknet.resource.adapter.mcp.ResourceReadMcpTools;
-import de.hauschel.arknet.prj.adapter.mcp.ProjectMcpTools;
-import de.hauschel.arknet.prj.application.ProjectService;
-import de.hauschel.arknet.prj.domain.Anchor;
-import de.hauschel.arknet.prj.domain.AnchorType;
-import de.hauschel.arknet.prj.domain.OwnProjectDeletionException;
-import de.hauschel.arknet.prj.domain.Project;
-import de.hauschel.arknet.prj.domain.UnconfirmedProjectDeletionException;
+import io.kogn.resourceengine.kernel.DisplayLocale;
+import io.kogn.resourceengine.kernel.ProjectId;
+import io.kogn.resourceengine.mcpsupport.ProjectResolver;
+import io.kogn.resourceengine.mcpsupport.UnresolvedProjectAnchorException;
+import io.kogn.resourceengine.persistence.StorageBackend;
+import io.kogn.resourceengine.persistence.StoreReader;
+import io.kogn.resourceengine.resource.adapter.mcp.ResourceReadMcpTools;
+import io.kogn.resourceengine.project.adapter.mcp.ProjectMcpTools;
+import io.kogn.resourceengine.project.application.ProjectService;
+import io.kogn.resourceengine.project.domain.Anchor;
+import io.kogn.resourceengine.project.domain.AnchorType;
+import io.kogn.resourceengine.project.domain.OwnProjectDeletionException;
+import io.kogn.resourceengine.project.domain.Project;
+import io.kogn.resourceengine.project.domain.UnconfirmedProjectDeletionException;
 
 /**
  * Verifies the composition root wiring in isolation: {@link ComposedDaemon the daemon wiring}

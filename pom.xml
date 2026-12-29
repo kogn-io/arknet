@@ -84,29 +84,21 @@
     </properties>
 
     <modules>
-        <!-- Bounded contexts, in BC order (BC-1..BC-6). -->
+        <!-- The generic core under a group of its own; none of its modules depends on one below. -->
+        <module>resource-engine</module>
+
+        <!-- Bounded contexts of arknet, in BC order; BC-5, the project registry, is in resource-engine. -->
         <module>arknet-product-requirements</module>
         <module>arknet-domain-modelling</module>
         <module>arknet-architecture-decisions</module>
         <module>arknet-actor</module>
-        <module>arknet-project-registry</module>
         <module>arknet-model-analysis</module>
 
-        <!-- Component outside every bounded context: generic resource access (ADR-69). -->
-        <module>arknet-resource-access</module>
-
-        <!-- Resource store starters outside every bounded context (ADR-73): the base wires generic
-             resource access, the second one adds the project registry and the MCP tools. -->
-        <module>arknet-resource-store-starter</module>
-        <module>arknet-resource-store-project-starter</module>
-
-        <!-- Application, Shared Kernel, Ontology. -->
+        <!-- Application, ontologies outside every bounded context. -->
         <module>arknet-app</module>
-        <module>arknet-shared-kernel</module>
         <module>arknet-ontology</module>
 
-        <!-- Technical support, checkers. -->
-        <module>arknet-support</module>
+        <!-- Checkers. -->
         <module>arknet-model-rules-tests</module>
         <module>arknet-architecture-tests</module>
     </modules>
@@ -130,24 +122,24 @@
             <!-- Shared Kernel: von mehreren Bounded Contexts (requirements, ubiquitous-language)
                  geteilte Domain-Bausteine (ProjectId). Version zentral hier gemanaged. -->
             <dependency>
-                <groupId>de.hauschel.arknet</groupId>
-                <artifactId>arknet-shared-kernel</artifactId>
+                <groupId>io.kogn.resourceengine</groupId>
+                <artifactId>resource-engine-kernel</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <!-- Technischer Support fuer die kognio-rdf-Out-Adapter (SHACL-Write-Gate), von
                  requirements, ubiquitous-language und use-cases geteilt. Getrennt vom
                  Shared Kernel, weil hier Technik statt Domain-Vokabular wohnt (#52). -->
             <dependency>
-                <groupId>de.hauschel.arknet</groupId>
-                <artifactId>arknet-persistence-support</artifactId>
+                <groupId>io.kogn.resourceengine</groupId>
+                <artifactId>resource-engine-persistence</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <!-- Das Speicher-Backend auf RDF4J (ADR-74), einziger Produktivcode mit RDF4J. Nur eine
                  Anwendung bindet es ein (ADR-75), arknet-app mit Scope runtime; Adapter und
                  Starter nennen es hoechstens im Test-Scope. -->
             <dependency>
-                <groupId>de.hauschel.arknet</groupId>
-                <artifactId>arknet-resource-store-backend-rdf4j</artifactId>
+                <groupId>io.kogn.resourceengine</groupId>
+                <artifactId>resource-engine-backend-rdf4j</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <!-- Test-Support fuer dieselben kognio-rdf-Out-Adapter: die DatasetLifecycle-/
@@ -156,8 +148,8 @@
                  Eigenes Modul statt test-jar (die gibt es hier nirgends), von den Konsumenten
                  im test-Scope gezogen (#117). -->
             <dependency>
-                <groupId>de.hauschel.arknet</groupId>
-                <artifactId>arknet-persistence-test-support</artifactId>
+                <groupId>io.kogn.resourceengine</groupId>
+                <artifactId>resource-engine-persistence-test</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <!-- Technischer Support der treibenden MCP-Adapter und des Composition Root:
@@ -165,8 +157,8 @@
                  Tool-Parameter-Texte. Getrennt vom Shared Kernel, weil kein *-core einen dieser
                  Typen nennt (ADR-56, #561). -->
             <dependency>
-                <groupId>de.hauschel.arknet</groupId>
-                <artifactId>arknet-mcp-support</artifactId>
+                <groupId>io.kogn.resourceengine</groupId>
+                <artifactId>resource-engine-mcp-support</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <!-- jackson-annotations ausgeschlossen: rdf4j-bom managed selbst 2.21, obwohl

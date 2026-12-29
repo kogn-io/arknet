@@ -28,22 +28,33 @@
              fernbleiben, und der Shared Kernel, dessen Inhalt Regel 12 auflistet
              (der Kernel kommt transitiv ueber die Kerne, das Support-Modul nur hierueber). -->
         <dependency>
-            <groupId>de.hauschel.arknet</groupId>
-            <artifactId>arknet-mcp-support</artifactId>
+            <groupId>io.kogn.resourceengine</groupId>
+            <artifactId>resource-engine-mcp-support</artifactId>
             <version>${project.version}</version>
             <scope>test</scope>
         </dependency>
 
         <!-- Regel 1 und 27: das Speicher-Backend, allein dort steht RDF4J, und niemand nennt es. -->
         <dependency>
-            <groupId>de.hauschel.arknet</groupId>
-            <artifactId>arknet-resource-store-backend-rdf4j</artifactId>
+            <groupId>io.kogn.resourceengine</groupId>
+            <artifactId>resource-engine-backend-rdf4j</artifactId>
             <version>${project.version}</version>
             <scope>test</scope>
         </dependency>
         <dependency>
-            <groupId>de.hauschel.arknet</groupId>
-            <artifactId>arknet-persistence-support</artifactId>
+            <groupId>io.kogn.resourceengine</groupId>
+            <artifactId>resource-engine-persistence</artifactId>
+            <scope>test</scope>
+        </dependency>
+
+        <!-- Jede Regel: das Test-Support-Modul des Kerns. type=pom, weil sein Beispielvokabular mit
+             ontology.index nicht auf diesen Classpath gehoert; die Abhaengigkeit stellt die
+             Baureihenfolge sicher, ProductionCode liest die Klassen aus seinem target/classes. -->
+        <dependency>
+            <groupId>io.kogn.resourceengine</groupId>
+            <artifactId>resource-engine-persistence-test</artifactId>
+            <version>${project.version}</version>
+            <type>pom</type>
             <scope>test</scope>
         </dependency>
 
@@ -52,16 +63,16 @@
              explizit deklariert: ein Architektur-Test-Modul soll benennen, worueber es urteilt,
              statt sich auf Transitivitaet zu verlassen. -->
         <dependency>
-            <groupId>de.hauschel.arknet</groupId>
-            <artifactId>arknet-project-adapter-kogniordf</artifactId>
+            <groupId>io.kogn.resourceengine</groupId>
+            <artifactId>resource-engine-project-adapter-kogniordf</artifactId>
             <version>${project.version}</version>
             <scope>test</scope>
         </dependency>
 
         <!-- Regel 3: die technologieneutralen Hexagon-Inneren. -->
         <dependency>
-            <groupId>de.hauschel.arknet</groupId>
-            <artifactId>arknet-project-core</artifactId>
+            <groupId>io.kogn.resourceengine</groupId>
+            <artifactId>resource-engine-project-core</artifactId>
             <version>${project.version}</version>
             <scope>test</scope>
         </dependency>
@@ -134,22 +145,22 @@
 
         <!-- Rules 16 to 18 and CoreNamesNoModelNamespaceTest: all three modules of the
              component for generic resource access (ADR-69). Without them ArchUnit sees no class
-             in de.hauschel.arknet.resource, and the rules fail on an empty that() clause. -->
+             in io.kogn.resourceengine.resource, and the rules fail on an empty that() clause. -->
         <dependency>
-            <groupId>de.hauschel.arknet</groupId>
-            <artifactId>arknet-resource-access-core</artifactId>
+            <groupId>io.kogn.resourceengine</groupId>
+            <artifactId>resource-engine-access-core</artifactId>
             <version>${project.version}</version>
             <scope>test</scope>
         </dependency>
         <dependency>
-            <groupId>de.hauschel.arknet</groupId>
-            <artifactId>arknet-resource-access-adapter-kogniordf</artifactId>
+            <groupId>io.kogn.resourceengine</groupId>
+            <artifactId>resource-engine-access-adapter-kogniordf</artifactId>
             <version>${project.version}</version>
             <scope>test</scope>
         </dependency>
         <dependency>
-            <groupId>de.hauschel.arknet</groupId>
-            <artifactId>arknet-resource-access-adapter-mcp</artifactId>
+            <groupId>io.kogn.resourceengine</groupId>
+            <artifactId>resource-engine-access-adapter-mcp</artifactId>
             <version>${project.version}</version>
             <scope>test</scope>
         </dependency>
@@ -157,8 +168,8 @@
         <!-- Regel 4: die In-Adapter (MCP), die trotz der Borrowed-In-Port-Erlaubnis
              keine RDF-Technologie sehen duerfen. -->
         <dependency>
-            <groupId>de.hauschel.arknet</groupId>
-            <artifactId>arknet-project-adapter-mcp</artifactId>
+            <groupId>io.kogn.resourceengine</groupId>
+            <artifactId>resource-engine-project-adapter-mcp</artifactId>
             <version>${project.version}</version>
             <scope>test</scope>
         </dependency>
@@ -166,14 +177,14 @@
         <!-- Regeln 1, 17, 25, 26, 27: die beiden Ressourcen-Store-Starter (ADR-73), die neben der
              Composition Root den generischen Ressourcenzugriff nennen duerfen. -->
         <dependency>
-            <groupId>de.hauschel.arknet</groupId>
-            <artifactId>arknet-resource-store-project-starter</artifactId>
+            <groupId>io.kogn.resourceengine</groupId>
+            <artifactId>resource-engine-project-starter</artifactId>
             <version>${project.version}</version>
             <scope>test</scope>
         </dependency>
         <dependency>
-            <groupId>de.hauschel.arknet</groupId>
-            <artifactId>arknet-resource-store-starter</artifactId>
+            <groupId>io.kogn.resourceengine</groupId>
+            <artifactId>resource-engine-starter</artifactId>
             <version>${project.version}</version>
             <scope>test</scope>
         </dependency>
@@ -186,7 +197,7 @@
             <scope>test</scope>
         </dependency>
 
-        <!-- Die Ontologie-Abgleiche (OntologyFixtures): alle sechs Ontologiemodule explizit, damit
+        <!-- Die Ontologie-Abgleiche (OntologyFixtures): alle sieben Ontologiemodule explizit, damit
              kein Abgleich still ein Modul weniger prueft, wenn eine Adapter-Abhaengigkeit oben
              wegfaellt; OntologyIndexListsEveryShippedFileTest prueft, dass jedes Ontologiemodul des
              Builds auf dem Test-Classpath liegt. -->
@@ -222,8 +233,14 @@
         </dependency>
 
         <dependency>
-            <groupId>de.hauschel.arknet</groupId>
-            <artifactId>arknet-project-registry-ontology</artifactId>
+            <groupId>io.kogn.resourceengine</groupId>
+            <artifactId>resource-engine-ontology</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>io.kogn.resourceengine</groupId>
+            <artifactId>resource-engine-project-ontology</artifactId>
             <version>${project.version}</version>
             <scope>test</scope>
         </dependency>

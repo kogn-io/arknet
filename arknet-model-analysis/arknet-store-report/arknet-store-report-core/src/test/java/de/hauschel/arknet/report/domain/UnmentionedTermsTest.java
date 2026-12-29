@@ -12,7 +12,7 @@ import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 
-import de.hauschel.arknet.kernel.ResourceId;
+import io.kogn.resourceengine.kernel.ResourceId;
 
 class UnmentionedTermsTest {
 

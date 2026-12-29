@@ -21,7 +21,7 @@ import de.hauschel.arknet.analysis.domain.StepAcceptanceCheck.Kind;
 import de.hauschel.arknet.analysis.domain.StepAcceptanceCheck;
 import de.hauschel.arknet.analysis.domain.StoreCheckKind;
 import de.hauschel.arknet.analysis.domain.TraceabilityGraph;
-import de.hauschel.arknet.persistence.Prefixes;
+import io.kogn.resourceengine.persistence.Prefixes;
 
 /**
  * Renders {@code store_check}'s findings as the compact text an agent reads.

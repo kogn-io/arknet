@@ -13,7 +13,7 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import de.hauschel.arknet.kernel.CodeCounter;
+import io.kogn.resourceengine.kernel.CodeCounter;
 
 /**
  * The mechanical check of a project's decision corpus behind {@code adr_check}: reports what is

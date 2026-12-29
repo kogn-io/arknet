@@ -7,14 +7,14 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-import de.hauschel.arknet.kernel.ProjectId;
 import de.hauschel.arknet.report.application.port.out.ModelSections;
 import de.hauschel.arknet.report.domain.Glossary;
 import de.hauschel.arknet.report.domain.ModelSection;
-import de.hauschel.arknet.resource.application.port.in.ListResources;
-import de.hauschel.arknet.resource.application.port.in.RenderedResource;
-import de.hauschel.arknet.resource.application.port.in.ResourceListing;
-import de.hauschel.arknet.resource.application.port.in.ResourceReading;
+import io.kogn.resourceengine.kernel.ProjectId;
+import io.kogn.resourceengine.resource.application.port.in.ListResources;
+import io.kogn.resourceengine.resource.application.port.in.RenderedResource;
+import io.kogn.resourceengine.resource.application.port.in.ResourceListing;
+import io.kogn.resourceengine.resource.application.port.in.ResourceReading;
 
 /**
  * Serves the model sections of the report from the generic read path: the cards of every model

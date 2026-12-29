@@ -22,8 +22,8 @@
              speaks only the technology-neutral kognio-rdf ports, and the persistent lifecycle bean is
              built elsewhere. -->
         <dependency>
-            <groupId>de.hauschel.arknet</groupId>
-            <artifactId>arknet-persistence-support</artifactId>
+            <groupId>io.kogn.resourceengine</groupId>
+            <artifactId>resource-engine-persistence</artifactId>
         </dependency>
     </dependencies>
 </project>

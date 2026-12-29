@@ -10,7 +10,7 @@ import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
-import de.hauschel.arknet.persistence.Prefixes;
+import io.kogn.resourceengine.persistence.Prefixes;
 
 /**
  * Pins the prefix set the app composes: it must stay exactly the set that every renderer and the

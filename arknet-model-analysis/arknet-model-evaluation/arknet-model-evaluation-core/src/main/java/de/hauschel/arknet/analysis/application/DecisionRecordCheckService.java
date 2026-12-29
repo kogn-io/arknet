@@ -8,8 +8,8 @@ import java.util.Objects;
 import de.hauschel.arknet.analysis.application.port.in.CheckDecisionRecords;
 import de.hauschel.arknet.analysis.application.port.out.DecisionRecords;
 import de.hauschel.arknet.analysis.domain.DecisionRecordCheck;
-import de.hauschel.arknet.kernel.DisplayLocale;
-import de.hauschel.arknet.kernel.ProjectId;
+import io.kogn.resourceengine.kernel.DisplayLocale;
+import io.kogn.resourceengine.kernel.ProjectId;
 
 /**
  * Application service behind {@code adr_check}: reads a project's decisions once through

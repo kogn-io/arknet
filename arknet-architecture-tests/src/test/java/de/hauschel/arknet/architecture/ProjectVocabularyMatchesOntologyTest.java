@@ -19,14 +19,14 @@ import org.eclipse.rdf4j.model.vocabulary.RDF;
 import org.eclipse.rdf4j.model.vocabulary.RDFS;
 import org.junit.jupiter.api.Test;
 
-import de.hauschel.arknet.prj.adapter.kogniordf.ArkprjVocabulary;
+import io.kogn.resourceengine.project.adapter.kogniordf.ArkprjVocabulary;
 
 /**
  * Nails down that arknet's project vocabulary has one meaning, not two.
  *
  * <p>The same terms are written down twice, in two modules that do not depend on each other:
- * {@link ArkprjVocabulary} in {@code arknet-project-adapter-kogniordf} is what the project out-adapter
- * actually writes into the store, {@code arknet-project.ttl} in {@code arknet-project-registry-ontology} is what
+ * {@link ArkprjVocabulary} in {@code resource-engine-project-adapter-kogniordf} is what the project out-adapter
+ * actually writes into the store, {@code arknet-project.ttl} in {@code resource-engine-project-ontology} is what
  * arknet ships as the documented meaning of those statements. Nothing connects them.</p>
  *
  * <p><strong>Why this cannot be caught elsewhere.</strong> Every other test of project

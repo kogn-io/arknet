@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>de.hauschel.arknet</groupId>
+        <artifactId>arknet-parent</artifactId>
+        <version>${revision}</version>
+    </parent>
+
+    <groupId>io.kogn.resourceengine</groupId>
+    <artifactId>resource-engine</artifactId>
+    <packaging>pom</packaging>
+    <description>Generic resource engine: writes and reads the resources of any ontology, with a project registry, MCP tools and a storage backend as modules of their own. Aggregation only; none of its modules depends on an arknet module, only the build settings come from the arknet parent.</description>
+
+    <modules>
+        <!-- What the components below build on. -->
+        <module>resource-engine-kernel</module>
+        <module>resource-engine-ontology</module>
+        <module>resource-engine-persistence</module>
+        <module>resource-engine-persistence-test</module>
+        <module>resource-engine-mcp-support</module>
+        <module>resource-engine-backend-rdf4j</module>
+
+        <!-- Component outside every bounded context: generic resource access (ADR-69). -->
+        <module>resource-engine-access</module>
+
+        <!-- Bounded context "Project Registry" (BC-5) with its only component. -->
+        <module>resource-engine-project</module>
+
+        <!-- Starters outside every bounded context (ADR-73): the base wires generic resource access,
+             the second one adds the project registry and the MCP tools. -->
+        <module>resource-engine-starter</module>
+        <module>resource-engine-project-starter</module>
+    </modules>
+</project>
