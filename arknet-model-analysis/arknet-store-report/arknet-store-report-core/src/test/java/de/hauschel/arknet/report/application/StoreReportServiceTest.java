@@ -11,18 +11,18 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.Test;
 
-import de.hauschel.arknet.kernel.DisplayLocale;
-import de.hauschel.arknet.kernel.ProjectId;
-import de.hauschel.arknet.kernel.ResourceId;
-import de.hauschel.arknet.persistence.Prefixes;
-import de.hauschel.arknet.persistence.RdfNode;
-import de.hauschel.arknet.persistence.StoreSnapshot;
-import de.hauschel.arknet.persistence.Triple;
 import de.hauschel.arknet.report.application.port.in.StoreReport;
 import de.hauschel.arknet.report.application.port.out.ProjectLabels;
 import de.hauschel.arknet.report.application.port.out.ProjectLabels.ProjectLabel;
 import de.hauschel.arknet.report.application.port.out.StoreSnapshots;
 import de.hauschel.arknet.report.domain.Glossary;
+import io.kogn.resourceengine.kernel.DisplayLocale;
+import io.kogn.resourceengine.kernel.ProjectId;
+import io.kogn.resourceengine.kernel.ResourceId;
+import io.kogn.resourceengine.persistence.Prefixes;
+import io.kogn.resourceengine.persistence.RdfNode;
+import io.kogn.resourceengine.persistence.StoreSnapshot;
+import io.kogn.resourceengine.persistence.Triple;
 
 class StoreReportServiceTest {
 

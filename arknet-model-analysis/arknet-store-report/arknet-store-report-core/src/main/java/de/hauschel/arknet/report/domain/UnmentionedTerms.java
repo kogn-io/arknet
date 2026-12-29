@@ -6,7 +6,7 @@ package de.hauschel.arknet.report.domain;
 import java.util.List;
 import java.util.Set;
 
-import de.hauschel.arknet.kernel.ResourceId;
+import io.kogn.resourceengine.kernel.ResourceId;
 
 /**
  * The "linked terms the prose never names" block the requirement, use-case, decision and

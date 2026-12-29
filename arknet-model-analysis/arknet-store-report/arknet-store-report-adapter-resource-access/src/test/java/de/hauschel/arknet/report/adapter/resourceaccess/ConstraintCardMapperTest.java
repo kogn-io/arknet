@@ -13,7 +13,7 @@ import de.hauschel.arknet.modelanalysis.ArkreqVocabulary;
 import de.hauschel.arknet.report.domain.Badge;
 import de.hauschel.arknet.report.domain.Block;
 import de.hauschel.arknet.report.domain.ModelCard;
-import de.hauschel.arknet.resource.application.port.in.RenderedResource;
+import io.kogn.resourceengine.resource.application.port.in.RenderedResource;
 
 class ConstraintCardMapperTest {
 

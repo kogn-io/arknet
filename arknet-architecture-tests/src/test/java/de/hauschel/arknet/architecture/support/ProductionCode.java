@@ -30,20 +30,20 @@ public final class ProductionCode implements LocationProvider {
     public static final String ARKNET = "de.hauschel.arknet";
 
     /** The root of the generic core: the modules an application other than arknet can build on. */
-    public static final String CORE = ARKNET;
+    public static final String CORE = "io.kogn.resourceengine";
 
     public static final String KERNEL = CORE + ".kernel";
     public static final String PERSISTENCE = CORE + ".persistence";
     public static final String MCP_SUPPORT = CORE + ".mcpsupport";
     public static final String RESOURCE_ACCESS = CORE + ".resource";
-    public static final String PROJECT_REGISTRY = CORE + ".prj";
+    public static final String PROJECT_REGISTRY = CORE + ".project";
 
     /** The storage backends, one package each. */
     public static final String STORAGE_BACKENDS = CORE + ".storebackend";
     public static final String RDF4J_BACKEND = STORAGE_BACKENDS + ".rdf4j";
 
     /** The resource store starters: the base, and the project starter one package below. */
-    public static final String STARTERS = CORE + ".resourcestore";
+    public static final String STARTERS = CORE + ".starter";
     public static final String PROJECT_STARTER = STARTERS + ".project";
 
     public static final String COMPOSITION_ROOT = ARKNET + ".mcp";

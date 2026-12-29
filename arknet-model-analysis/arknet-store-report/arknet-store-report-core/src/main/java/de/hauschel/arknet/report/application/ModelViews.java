@@ -8,12 +8,12 @@ import java.util.List;
 import java.util.Objects;
 import java.util.function.Supplier;
 
-import de.hauschel.arknet.kernel.ProjectId;
 import de.hauschel.arknet.report.application.port.out.ModelSections;
 import de.hauschel.arknet.report.domain.Glossary;
 import de.hauschel.arknet.report.domain.ModelSection;
 import de.hauschel.arknet.report.domain.ReportSections;
 import de.hauschel.arknet.report.domain.SectionTitles;
+import io.kogn.resourceengine.kernel.ProjectId;
 
 /**
  * Assembles the model sections of the report, in reading order from strategic to detailed:

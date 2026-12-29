@@ -20,20 +20,20 @@ import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
 import io.kogn.rdf.shacl.ShaclValidation;
 import io.modelcontextprotocol.server.McpServer;
 
-import de.hauschel.arknet.kernel.DisplayLocale;
 import de.hauschel.arknet.mcp.dataset.DaemonStorageLock;
 import de.hauschel.arknet.mcp.dataset.LockConflictReportingDatasetLifecycle;
 import de.hauschel.arknet.mcp.dataset.StoreStartup;
 import de.hauschel.arknet.mcp.version.OntologyVersions;
 import de.hauschel.arknet.mcp.version.ServerVersion;
 import de.hauschel.arknet.mcp.version.ToolErrorVersionStamp;
-import de.hauschel.arknet.persistence.ExportIris;
-import de.hauschel.arknet.persistence.ExportMetadata;
-import de.hauschel.arknet.persistence.LabelPredicates;
-import de.hauschel.arknet.persistence.Prefixes;
-import de.hauschel.arknet.persistence.StorageBackend;
-import de.hauschel.arknet.persistence.StoreIris;
-import de.hauschel.arknet.prj.adapter.kogniordf.RegistryIris;
+import io.kogn.resourceengine.kernel.DisplayLocale;
+import io.kogn.resourceengine.persistence.ExportIris;
+import io.kogn.resourceengine.persistence.ExportMetadata;
+import io.kogn.resourceengine.persistence.LabelPredicates;
+import io.kogn.resourceengine.persistence.Prefixes;
+import io.kogn.resourceengine.persistence.StorageBackend;
+import io.kogn.resourceengine.persistence.StoreIris;
+import io.kogn.resourceengine.project.adapter.kogniordf.RegistryIris;
 
 /**
  * Daemon wiring of the arknet MCP composition root: what only the one long-running server needs on
@@ -43,7 +43,7 @@ import de.hauschel.arknet.prj.adapter.kogniordf.RegistryIris;
  * (ADR-69) with its tools {@code describe}, {@code submit}, {@code resource_get},
  * {@code resource_history}, {@code resource_list}, {@code text_search}, and the project registry
  * with the {@code project_*} tools - comes from the auto-configurations of
- * {@code arknet-resource-store-starter} and {@code arknet-resource-store-project-starter} on top of
+ * {@code resource-engine-starter} and {@code resource-engine-project-starter} on top of
  * it (ADR-73). Model analysis ({@code store_check}, {@code adr_check},
  * the traceability tools and the store report) is wired by {@link ModelAnalysisConfiguration}.
  * This class adds the daemon concerns: the storage lock, the startup migration, the version stamped
@@ -51,9 +51,9 @@ import de.hauschel.arknet.prj.adapter.kogniordf.RegistryIris;
  * bounded contexts. The HTTP transport is {@link AnchorHttpTransportConfiguration}'s.</p>
  *
  * <p><strong>The storage backend.</strong> The daemon runs on RDF4J because arknet-app includes the
- * module {@code arknet-resource-store-backend-rdf4j} at runtime scope; its beans implement the ports
+ * module {@code resource-engine-backend-rdf4j} at runtime scope; its beans implement the ports
  * {@link StorageBackend}, {@link ShaclValidation}, {@link GraphImport} and
- * {@link de.hauschel.arknet.persistence.TurtlePrefixes}, and the code here names only those
+ * {@link io.kogn.resourceengine.persistence.TurtlePrefixes}, and the code here names only those
  * (ADR-75).</p>
  *
  * <p><strong>Replacing the starters' defaults.</strong> {@link #datasetLifecycle},

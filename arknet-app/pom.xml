@@ -66,14 +66,20 @@
             <version>${project.version}</version>
         </dependency>
 
+        <!-- The core vocabulary the model ontologies build on. -->
+        <dependency>
+            <groupId>de.hauschel.arknet</groupId>
+            <artifactId>arknet-ontology</artifactId>
+            <version>${project.version}</version>
+        </dependency>
         <!-- Ressourcen-Store (ausserhalb jedes Bounded Context, ADR-73): Auto-Configuration fuer die
              MCP-Tools des generischen Ressourcenzugriffs (describe/submit und die Lese-Tools) und
-             die Projekt-Registry (project_*). Zieht die Basis arknet-resource-store-starter mit
+             die Projekt-Registry (project_*). Zieht die Basis resource-engine-starter mit
              dem geteilten DatasetLifecycle und alle Kern- und Adapter-Module transitiv; diese Anwendung ersetzt nur Defaults (Speicher-Lock und
              Migration, Domaenen-Praefixe, Label-Praedikat, Export-Metadaten). -->
         <dependency>
-            <groupId>de.hauschel.arknet</groupId>
-            <artifactId>arknet-resource-store-project-starter</artifactId>
+            <groupId>io.kogn.resourceengine</groupId>
+            <artifactId>resource-engine-project-starter</artifactId>
             <version>${project.version}</version>
         </dependency>
 
@@ -132,8 +138,8 @@
              Projektname und Selbstbeschreibungs-Graph sowie ArkprjVocabulary fuer DomainPrefixes;
              hier explizit deklariert, weil arknet-app direkt dagegen compiliert. -->
         <dependency>
-            <groupId>de.hauschel.arknet</groupId>
-            <artifactId>arknet-project-adapter-kogniordf</artifactId>
+            <groupId>io.kogn.resourceengine</groupId>
+            <artifactId>resource-engine-project-adapter-kogniordf</artifactId>
             <version>${project.version}</version>
         </dependency>
 
@@ -141,8 +147,8 @@
              Scope runtime, damit der Code von arknet-app keine Klasse des Backends nennen kann; er
              arbeitet gegen die Ports, die dessen Auto-Configuration als Beans liefert. -->
         <dependency>
-            <groupId>de.hauschel.arknet</groupId>
-            <artifactId>arknet-resource-store-backend-rdf4j</artifactId>
+            <groupId>io.kogn.resourceengine</groupId>
+            <artifactId>resource-engine-backend-rdf4j</artifactId>
             <version>${project.version}</version>
             <scope>runtime</scope>
         </dependency>
@@ -153,8 +159,8 @@
              auch transitiv ueber die Ressourcen-Store-Starter; hier explizit deklariert, weil
              arknet-app direkt dagegen compiliert. -->
         <dependency>
-            <groupId>de.hauschel.arknet</groupId>
-            <artifactId>arknet-persistence-support</artifactId>
+            <groupId>io.kogn.resourceengine</groupId>
+            <artifactId>resource-engine-persistence</artifactId>
             <version>${project.version}</version>
         </dependency>
 
@@ -163,8 +169,8 @@
              haengt daran (ADR-56); hier explizit deklariert, weil arknet-app direkt dagegen
              compiliert. -->
         <dependency>
-            <groupId>de.hauschel.arknet</groupId>
-            <artifactId>arknet-mcp-support</artifactId>
+            <groupId>io.kogn.resourceengine</groupId>
+            <artifactId>resource-engine-mcp-support</artifactId>
             <version>${project.version}</version>
         </dependency>
 

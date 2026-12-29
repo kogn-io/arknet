@@ -29,9 +29,9 @@ import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
 import de.hauschel.arknet.analysis.adapter.kogniordf.KognioRdfDecisionRecords;
 import de.hauschel.arknet.analysis.domain.DecisionCorpus;
 import de.hauschel.arknet.analysis.domain.DecisionRecord;
-import de.hauschel.arknet.kernel.DisplayLocale;
-import de.hauschel.arknet.kernel.ProjectId;
 import de.hauschel.arknet.mcp.StoreReaders;
+import io.kogn.resourceengine.kernel.DisplayLocale;
+import io.kogn.resourceengine.kernel.ProjectId;
 
 /**
  * The out-adapter behind {@code adr_check} over a real dataset, asked directly rather than through

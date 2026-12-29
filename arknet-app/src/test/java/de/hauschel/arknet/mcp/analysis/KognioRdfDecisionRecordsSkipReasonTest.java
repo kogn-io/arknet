@@ -22,9 +22,9 @@ import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
 import de.hauschel.arknet.analysis.adapter.kogniordf.KognioRdfDecisionRecords;
 import de.hauschel.arknet.analysis.domain.DecisionCorpus;
 import de.hauschel.arknet.analysis.domain.SkippedDecision;
-import de.hauschel.arknet.kernel.DisplayLocale;
-import de.hauschel.arknet.kernel.ProjectId;
 import de.hauschel.arknet.mcp.StoreReaders;
+import io.kogn.resourceengine.kernel.DisplayLocale;
+import io.kogn.resourceengine.kernel.ProjectId;
 
 /**
  * Pins one case per way the reader behind {@code adr_check} leaves a decision out: the reason it

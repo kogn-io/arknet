@@ -19,18 +19,10 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-import de.hauschel.arknet.kernel.DisplayLocale;
-import de.hauschel.arknet.kernel.LanguageTag;
-import de.hauschel.arknet.kernel.ProjectId;
 import de.hauschel.arknet.modelanalysis.ArkarchVocabulary;
 import de.hauschel.arknet.modelanalysis.ArkdddVocabulary;
 import de.hauschel.arknet.modelanalysis.ArknetVocabulary;
 import de.hauschel.arknet.modelanalysis.ArkreqVocabulary;
-import de.hauschel.arknet.persistence.Prefixes;
-import de.hauschel.arknet.persistence.RdfNode;
-import de.hauschel.arknet.persistence.StoreResource;
-import de.hauschel.arknet.persistence.StoreSnapshot;
-import de.hauschel.arknet.persistence.Triple;
 import de.hauschel.arknet.report.domain.Badge;
 import de.hauschel.arknet.report.domain.Block;
 import de.hauschel.arknet.report.domain.BulletItem;
@@ -44,6 +36,14 @@ import de.hauschel.arknet.report.domain.Ref;
 import de.hauschel.arknet.report.domain.ReportSections;
 import de.hauschel.arknet.report.domain.RichText;
 import de.hauschel.arknet.report.domain.Span;
+import io.kogn.resourceengine.kernel.DisplayLocale;
+import io.kogn.resourceengine.kernel.LanguageTag;
+import io.kogn.resourceengine.kernel.ProjectId;
+import io.kogn.resourceengine.persistence.Prefixes;
+import io.kogn.resourceengine.persistence.RdfNode;
+import io.kogn.resourceengine.persistence.StoreResource;
+import io.kogn.resourceengine.persistence.StoreSnapshot;
+import io.kogn.resourceengine.persistence.Triple;
 
 /**
  * Renders the self-contained human HTML report for {@code store_overview}: a single file with
@@ -76,7 +76,7 @@ final class HtmlReportRenderer {
 
     // The edges this renderer follows from a card to its positioned sub-resources, and the two
     // predicates carrying those sub-resources' text and position, come from the single shared
-    // source of truth (arknet-persistence-support) - the very same constants the requirements and
+    // source of truth (resource-engine-persistence) - the very same constants the requirements and
     // use-cases out-adapters serialize them with, and the same ones the traceability read path
     // (de.hauschel.arknet.analysis.domain.TraceabilityGraph) traverses. A rename in
     // arknet-requirements.ttl therefore cannot leave this renderer compiling while the language
@@ -1206,7 +1206,7 @@ final class HtmlReportRenderer {
      * bar. {@link #shortHash} is a SHA-256 digest, not merely {@link String#hashCode()}
      * (issue #305 part 2): a 32-bit {@code hashCode} is trivially collidable by construction, so
      * it never actually delivered the injectivity this method used to claim - the same collision
-     * risk {@link de.hauschel.arknet.mcpsupport.FileNameSanitizer#uniqueSegment} closes for
+     * risk {@link io.kogn.resourceengine.mcpsupport.FileNameSanitizer#uniqueSegment} closes for
      * on-disk path segments with the identical SHA-256-suffix design, only duplicated here rather
      * than shared: the report pages are rebuilt on the generic read path (#747) and move to model
      * analysis (#642), and this copy goes with them.</p>

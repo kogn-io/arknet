@@ -20,9 +20,9 @@ import org.springframework.ai.mcp.server.webmvc.transport.WebMvcStreamableServer
 
 import tools.jackson.databind.json.JsonMapper;
 
-import de.hauschel.arknet.mcpsupport.ProjectResolver;
-import de.hauschel.arknet.resourcestore.project.ResourceStoreProjectAutoConfiguration;
-import de.hauschel.arknet.resource.adapter.mcp.ResourceAccessMcpTools;
+import io.kogn.resourceengine.mcpsupport.ProjectResolver;
+import io.kogn.resourceengine.starter.project.ResourceStoreProjectAutoConfiguration;
+import io.kogn.resourceengine.resource.adapter.mcp.ResourceAccessMcpTools;
 
 /**
  * Wires the calling client's project anchor into every MCP tool call.

@@ -15,13 +15,13 @@ import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
 
 import de.hauschel.arknet.analysis.adapter.mcp.TraceabilityMcpTools;
-import de.hauschel.arknet.kernel.ProjectId;
 import de.hauschel.arknet.mcp.ComposedDaemon;
 import de.hauschel.arknet.mcp.SeededResources;
 import de.hauschel.arknet.mcp.SubmitSeed;
-import de.hauschel.arknet.prj.application.ProjectService;
-import de.hauschel.arknet.prj.domain.Anchor;
-import de.hauschel.arknet.prj.domain.AnchorType;
+import io.kogn.resourceengine.kernel.ProjectId;
+import io.kogn.resourceengine.project.application.ProjectService;
+import io.kogn.resourceengine.project.domain.Anchor;
+import io.kogn.resourceengine.project.domain.AnchorType;
 
 /**
  * End-to-end tests of the five traceability tools against a real kognio-rdf store
@@ -261,8 +261,8 @@ class TraceabilityMcpToolsTest {
 
     /**
      * Unlike a bare id, a CURIE with a known prefix ({@code req:FR-999}) resolves syntactically
-     * via {@link de.hauschel.arknet.persistence.Prefixes#toIri} without ever checking the store, so
-     * {@link de.hauschel.arknet.persistence.HandleResolver} happily hands {@code impact_analysis} an
+     * via {@link io.kogn.resourceengine.persistence.Prefixes#toIri} without ever checking the store, so
+     * {@link io.kogn.resourceengine.persistence.HandleResolver} happily hands {@code impact_analysis} an
      * IRI for a requirement that was never written. Before issue #135 this rendered a fully formed
      * "Transitively affected (0)" report instead of surfacing the unknown handle - the false
      * "nothing depends on this" this test guards against.

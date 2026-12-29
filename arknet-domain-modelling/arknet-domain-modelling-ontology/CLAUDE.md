@@ -3,7 +3,7 @@
 Ontologiemodul des Bounded Context "Domain Modelling" (BC-2 im Store): die Published Language des Kontexts als Turtle, nur `.ttl`-Ressourcen, kein Java.
 Live sind `arknet-ddd.ttl` (Ontologie), `ul-shapes.ttl` (Shapes des Glossarbegriffs als `skos:Concept` und eine zweite Node-Shape auf `arkddd:BoundedContext`) und `arknet-shapes.ttl` (Shapes von Bounded Context und Context Relationship).
 `parked/` haelt `arknet-ddd_parked.ttl` (ContextMap, taktisches DDD) und `arknet-ddd-shapes.ttl`: ohne lebenden Konsumenten, nicht im Index, aber wie jede `.ttl` unter `src/main/resources/` veroeffentlicht.
-`META-INF/arknet/ontology.index` nennt die live Dateien mit absolutem Classpath-Namen, eine je Zeile; `OntologyIndexListsEveryShippedFileTest` haelt ihn gegen den Modulinhalt fest.
+`META-INF/resource-engine/ontology.index` nennt die live Dateien mit absolutem Classpath-Namen, eine je Zeile; `OntologyIndexListsEveryShippedFileTest` haelt ihn gegen den Modulinhalt fest.
 Die Classpath-Namen sind Vertrag und haengen nicht daran, welches Modul eine Datei liefert.
 Im Compile-Scope haengt allein `arknet-app` (Composition Root) daran, dessen Resource-Access-Adapter die Dateien zur Laufzeit ueber den Index findet.
 `arknet-model-rules-tests` und `arknet-architecture-tests` ziehen das Modul nur im Test-Scope (ADR-69, Folge 8).

@@ -20,8 +20,8 @@
         </dependency>
         <!-- Anchor resolution (ProjectResolver) and its failure (UnresolvedProjectAnchorException). -->
         <dependency>
-            <groupId>de.hauschel.arknet</groupId>
-            <artifactId>arknet-mcp-support</artifactId>
+            <groupId>io.kogn.resourceengine</groupId>
+            <artifactId>resource-engine-mcp-support</artifactId>
         </dependency>
         <dependency>
             <groupId>org.springframework</groupId>

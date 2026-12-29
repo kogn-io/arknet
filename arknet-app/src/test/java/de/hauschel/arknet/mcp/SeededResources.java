@@ -3,9 +3,9 @@
 
 package de.hauschel.arknet.mcp;
 
-import de.hauschel.arknet.kernel.ProjectId;
-import de.hauschel.arknet.resource.application.port.in.SubmitResult;
-import de.hauschel.arknet.resource.application.port.in.SubmittedChange;
+import io.kogn.resourceengine.kernel.ProjectId;
+import io.kogn.resourceengine.resource.application.port.in.SubmitResult;
+import io.kogn.resourceengine.resource.application.port.in.SubmittedChange;
 
 /**
  * Identity-returning short forms on top of {@link SubmitSeed}: a test that asserts on the IRI of a

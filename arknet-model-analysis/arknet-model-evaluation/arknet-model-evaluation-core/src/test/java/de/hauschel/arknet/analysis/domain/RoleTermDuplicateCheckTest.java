@@ -11,9 +11,9 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import de.hauschel.arknet.analysis.domain.RoleTermDuplicateCheck.Finding;
-import de.hauschel.arknet.persistence.RdfNode;
-import de.hauschel.arknet.persistence.StoreSnapshot;
-import de.hauschel.arknet.persistence.Triple;
+import io.kogn.resourceengine.persistence.RdfNode;
+import io.kogn.resourceengine.persistence.StoreSnapshot;
+import io.kogn.resourceengine.persistence.Triple;
 
 /**
  * Unit tests for the rule behind {@code store_check ROLE_TERM_DUPLICATE} (kogn-io/arknet#512): a

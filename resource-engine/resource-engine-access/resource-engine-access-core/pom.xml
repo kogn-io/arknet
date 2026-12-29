@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>io.kogn.resourceengine</groupId>
+        <artifactId>resource-engine-access</artifactId>
+        <version>${revision}</version>
+    </parent>
+
+    <artifactId>resource-engine-access-core</artifactId>
+    <description>Hexagon interior of generic resource access: the arkres: vocabulary it speaks and the submit engine that applies a document of activities. Free of RDF4J and Spring; depends on no module of a bounded context.</description>
+
+    <dependencies>
+        <dependency>
+            <groupId>io.kogn.resourceengine</groupId>
+            <artifactId>resource-engine-kernel</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.kogn.rdf</groupId>
+            <artifactId>rdf-terms</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.kogn.rdf</groupId>
+            <artifactId>rdf-dataset</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+</project>

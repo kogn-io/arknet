@@ -9,11 +9,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
 
-import de.hauschel.arknet.kernel.ProjectId;
 import de.hauschel.arknet.report.application.port.out.ModelSections;
 import de.hauschel.arknet.report.domain.Glossary;
 import de.hauschel.arknet.report.domain.ModelCard;
 import de.hauschel.arknet.report.domain.ModelSection;
+import io.kogn.resourceengine.kernel.ProjectId;
 
 /**
  * A {@link ModelSections} of fixed answers: one card per filled section, an exception for a

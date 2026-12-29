@@ -3,7 +3,7 @@
 Vokabularmodul (`<bc>-shared`) des Bounded Context "Modellanalyse" (BC-6), Package `de.hauschel.arknet.modelanalysis`: die IRIs der Published Language der Modellkontexte als `String`-Konstanten, gelesen von beiden Komponenten des Kontexts (`arknet-model-evaluation`, `arknet-store-report`).
 Keine Abhaengigkeit, kein Verhalten, keine RDF-Bibliothek; die Kerne beider Komponenten haengen an ihm, ihre Adapter sehen es ueber ihren Kern.
 Das Package liegt ausserhalb von `de.hauschel.arknet.analysis` und `de.hauschel.arknet.report`, damit die Regeln 21 und 23 in `arknet-architecture-tests` (die Auswertung nennt nichts vom Report, der Report aus der Auswertung nur `LabelMentions`) fuer beide Komponenten gleichermassen gelten.
-Hier und nicht in `arknet-persistence-support`: der generische Kern (Ressourcenzugriff, Persistenz, Shared Kernel, Projekt-Registry, Tool-Support) nennt keinen Namespace eines Modellkontexts (`CoreNamesNoModelNamespaceTest`); die Ontologiemodule tragen keinen Java-Typ.
+Hier und nicht in `resource-engine-persistence`: der generische Kern (Ressourcenzugriff, Persistenz, Shared Kernel, Projekt-Registry, Tool-Support) nennt keinen Namespace eines Modellkontexts (`CoreNamesNoModelNamespaceTest`); die Ontologiemodule tragen keinen Java-Typ.
 Jede Konstante kommt genau einmal vor; ein Leser schreibt keine lokale Kopie einer IRI, auch nicht der Namespace-IRI (`NAMESPACE` ist oeffentlich, die App bindet darueber ihre Praefixe).
 
 - `ArknetVocabulary` (`arknet:`): die Properties des Kernvokabulars, die in mehreren Modellkontexten dasselbe bedeuten (`position`, `name`, `description`, ADR-68); die App registriert `name` als Label-Praedikat. Gegen `arknet-core.ttl` abgeglichen (`CoreVocabularyMatchesOntologyTest`).

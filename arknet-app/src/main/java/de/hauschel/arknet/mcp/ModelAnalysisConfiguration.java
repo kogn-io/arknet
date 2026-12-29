@@ -20,12 +20,6 @@ import de.hauschel.arknet.analysis.application.ModelAnalysisService;
 import de.hauschel.arknet.analysis.application.port.out.DecisionRecords;
 import de.hauschel.arknet.analysis.application.port.out.ModelSnapshots;
 import de.hauschel.arknet.analysis.application.port.out.ResourceHandleLookup;
-import de.hauschel.arknet.kernel.DisplayLocale;
-import de.hauschel.arknet.mcpsupport.ProjectResolver;
-import de.hauschel.arknet.persistence.HandleResolver;
-import de.hauschel.arknet.persistence.Prefixes;
-import de.hauschel.arknet.persistence.StoreReader;
-import de.hauschel.arknet.prj.application.ProjectService;
 import de.hauschel.arknet.report.adapter.kogniordf.KognioRdfStoreSnapshots;
 import de.hauschel.arknet.report.adapter.mcp.StoreReportTools;
 import de.hauschel.arknet.report.adapter.resourceaccess.ResourceAccessModelSections;
@@ -33,7 +27,13 @@ import de.hauschel.arknet.report.adapter.web.StoreReportController;
 import de.hauschel.arknet.report.application.StoreReportService;
 import de.hauschel.arknet.report.application.port.in.RenderStoreReport;
 import de.hauschel.arknet.report.application.port.out.ProjectLabels.ProjectLabel;
-import de.hauschel.arknet.resource.application.port.in.ListResources;
+import io.kogn.resourceengine.kernel.DisplayLocale;
+import io.kogn.resourceengine.mcpsupport.ProjectResolver;
+import io.kogn.resourceengine.persistence.HandleResolver;
+import io.kogn.resourceengine.persistence.Prefixes;
+import io.kogn.resourceengine.persistence.StoreReader;
+import io.kogn.resourceengine.project.application.ProjectService;
+import io.kogn.resourceengine.resource.application.port.in.ListResources;
 
 /**
  * Bean wiring of model analysis (BC-6) inside the arknet daemon: the model evaluation
@@ -60,7 +60,7 @@ public class ModelAnalysisConfiguration {
      * view is the generic {@code SELECT ?s ?p ?o} of {@link StoreReader}.
      *
      * <p>The registered label of the project is read through {@code projectService} as
-     * {@link de.hauschel.arknet.prj.application.port.in.FindProject}: the project registry is a
+     * {@link io.kogn.resourceengine.project.application.port.in.FindProject}: the project registry is a
      * neighbour context the report names no module of, so the lookup is wired here, as the
      * report's {@code ProjectLabels} out-port.</p>
      */

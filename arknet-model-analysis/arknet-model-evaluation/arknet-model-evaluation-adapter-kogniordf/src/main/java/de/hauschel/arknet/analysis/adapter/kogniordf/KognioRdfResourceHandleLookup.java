@@ -6,8 +6,8 @@ package de.hauschel.arknet.analysis.adapter.kogniordf;
 import java.util.Objects;
 
 import de.hauschel.arknet.analysis.application.port.out.ResourceHandleLookup;
-import de.hauschel.arknet.kernel.ProjectId;
-import de.hauschel.arknet.persistence.HandleResolver;
+import io.kogn.resourceengine.kernel.ProjectId;
+import io.kogn.resourceengine.persistence.HandleResolver;
 
 /**
  * Serves {@link ResourceHandleLookup} with the shared handle contract: a CURIE and a full IRI are

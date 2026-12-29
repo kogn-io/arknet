@@ -27,10 +27,10 @@ public final class ReactorModules {
 
     /** The two resource store starters (ADR-73). */
     public static final List<String> STARTERS =
-            List.of("arknet-resource-store-starter", "arknet-resource-store-project-starter");
+            List.of("resource-engine-starter", "resource-engine-project-starter");
 
     /** What the name of every storage backend module starts with (ADR-75). */
-    public static final String STORAGE_BACKEND_PREFIX = "arknet-resource-store-backend-";
+    public static final String STORAGE_BACKEND_PREFIX = "resource-engine-backend-";
 
     private static final Path MAIN_RESOURCES = Path.of("src", "main", "resources");
 

@@ -43,7 +43,7 @@ import org.eclipse.rdf4j.rio.Rio;
 public final class OntologyFixtures {
 
     /** The classpath name under which every ontology module lists its live files, one per line. */
-    public static final String ONTOLOGY_INDEX = "META-INF/arknet/ontology.index";
+    public static final String ONTOLOGY_INDEX = "META-INF/resource-engine/ontology.index";
 
     private OntologyFixtures() {
     }

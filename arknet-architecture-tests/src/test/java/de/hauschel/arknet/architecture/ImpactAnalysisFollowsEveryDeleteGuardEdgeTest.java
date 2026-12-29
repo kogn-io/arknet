@@ -21,10 +21,10 @@ import io.kogn.rdf.terms.RDF;
 import io.kogn.rdf.terms.SimpleRdf;
 
 import de.hauschel.arknet.analysis.domain.TraceabilityGraph;
-import de.hauschel.arknet.persistence.StoreIris;
-import de.hauschel.arknet.resource.adapter.kogniordf.KognioRdfResourceRepositoryFactory;
-import de.hauschel.arknet.resource.domain.ResourceSchema;
-import de.hauschel.arknet.storebackend.rdf4j.Rdf4jTurtlePrefixes;
+import io.kogn.resourceengine.persistence.StoreIris;
+import io.kogn.resourceengine.resource.adapter.kogniordf.KognioRdfResourceRepositoryFactory;
+import io.kogn.resourceengine.resource.domain.ResourceSchema;
+import io.kogn.resourceengine.storebackend.rdf4j.Rdf4jTurtlePrefixes;
 
 /**
  * Nails down that the tool asked "what breaks if I change this" never contradicts the one that

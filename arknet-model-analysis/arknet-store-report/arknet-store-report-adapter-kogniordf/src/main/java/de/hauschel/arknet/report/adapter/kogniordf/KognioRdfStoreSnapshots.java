@@ -5,10 +5,10 @@ package de.hauschel.arknet.report.adapter.kogniordf;
 
 import java.util.Objects;
 
-import de.hauschel.arknet.kernel.ProjectId;
-import de.hauschel.arknet.persistence.StoreReader;
-import de.hauschel.arknet.persistence.StoreSnapshot;
 import de.hauschel.arknet.report.application.port.out.StoreSnapshots;
+import io.kogn.resourceengine.kernel.ProjectId;
+import io.kogn.resourceengine.persistence.StoreReader;
+import io.kogn.resourceengine.persistence.StoreSnapshot;
 
 /**
  * Serves {@link StoreSnapshots} with the one generic {@code SELECT ?s ?p ?o} of the shared store

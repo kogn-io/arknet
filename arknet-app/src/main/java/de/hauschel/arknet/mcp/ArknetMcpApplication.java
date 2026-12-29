@@ -18,7 +18,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
  * processes shared a project). The Spring AI MCP server auto-configuration discovers every
  * Spring bean that carries {@link org.springframework.ai.mcp.annotation.McpTool}-annotated
  * methods and registers those as MCP tools, e.g. {@code describe} and {@code submit} of
- * {@code de.hauschel.arknet.resource.adapter.mcp.ResourceAccessMcpTools}. The bean wiring lives
+ * {@code io.kogn.resourceengine.resource.adapter.mcp.ResourceAccessMcpTools}. The bean wiring lives
  * in {@link ArknetMcpConfiguration}.</p>
  *
  * <p><strong>Loopback only.</strong> {@code server.address=127.0.0.1} - never a public or

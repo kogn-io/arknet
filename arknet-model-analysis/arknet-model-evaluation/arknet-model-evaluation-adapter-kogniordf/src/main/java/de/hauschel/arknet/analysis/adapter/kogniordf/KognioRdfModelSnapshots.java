@@ -6,9 +6,9 @@ package de.hauschel.arknet.analysis.adapter.kogniordf;
 import java.util.Objects;
 
 import de.hauschel.arknet.analysis.application.port.out.ModelSnapshots;
-import de.hauschel.arknet.kernel.ProjectId;
-import de.hauschel.arknet.persistence.StoreReader;
-import de.hauschel.arknet.persistence.StoreSnapshot;
+import io.kogn.resourceengine.kernel.ProjectId;
+import io.kogn.resourceengine.persistence.StoreReader;
+import io.kogn.resourceengine.persistence.StoreSnapshot;
 
 /**
  * Serves {@link ModelSnapshots} out of the project's dataset: one {@code SELECT ?s ?p ?o} over

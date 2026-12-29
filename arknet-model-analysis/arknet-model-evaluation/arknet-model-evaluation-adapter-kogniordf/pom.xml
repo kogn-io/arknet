@@ -22,8 +22,8 @@
              RDF4J anywhere in this module: the store read path speaks only the technology-neutral
              kognio-rdf ports, and the persistent lifecycle bean is built elsewhere. -->
         <dependency>
-            <groupId>de.hauschel.arknet</groupId>
-            <artifactId>arknet-persistence-support</artifactId>
+            <groupId>io.kogn.resourceengine</groupId>
+            <artifactId>resource-engine-persistence</artifactId>
         </dependency>
         <!-- The Ark*Vocabulary constants; transitive over the core, explicit because this module
              compiles against them. -->

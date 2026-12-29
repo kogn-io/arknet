@@ -17,14 +17,14 @@ import org.springframework.context.ApplicationContext;
 
 import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
 
-import de.hauschel.arknet.kernel.ProjectId;
-import de.hauschel.arknet.resource.application.ReadService;
-import de.hauschel.arknet.resource.application.SubmitService;
-import de.hauschel.arknet.resource.application.port.in.RenderedField;
-import de.hauschel.arknet.resource.application.port.in.RenderedResource;
-import de.hauschel.arknet.resource.application.port.in.RenderedValue;
-import de.hauschel.arknet.resource.application.port.in.ResourceReading;
-import de.hauschel.arknet.resource.domain.SubmitRejectedException;
+import io.kogn.resourceengine.kernel.ProjectId;
+import io.kogn.resourceengine.resource.application.ReadService;
+import io.kogn.resourceengine.resource.application.SubmitService;
+import io.kogn.resourceengine.resource.application.port.in.RenderedField;
+import io.kogn.resourceengine.resource.application.port.in.RenderedResource;
+import io.kogn.resourceengine.resource.application.port.in.RenderedValue;
+import io.kogn.resourceengine.resource.application.port.in.ResourceReading;
+import io.kogn.resourceengine.resource.domain.SubmitRejectedException;
 
 /**
  * The regression proof: the model contexts (requirements, glossary, use cases, actors and roles)

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>io.kogn.resourceengine</groupId>
+        <artifactId>resource-engine-project</artifactId>
+        <version>${revision}</version>
+    </parent>
+
+    <artifactId>resource-engine-project-adapter-mcp</artifactId>
+    <description>In-adapter (driving): translates MCP tool calls into the resource-engine-project-core in-ports via Spring AI @McpTool. A composition root (arknet-app) collects the tools by bean auto-detection.</description>
+
+    <dependencies>
+        <dependency>
+            <groupId>io.kogn.resourceengine</groupId>
+            <artifactId>resource-engine-project-core</artifactId>
+        </dependency>
+        <!-- Technischer Support der treibenden MCP-Adapter: Anker-Aufloesung, Uebersetzungs-
+             Signal, Antwortformen und Parameter-Texte. Nicht transitiv ueber den Kern zu
+             bekommen - kein *-core haengt daran (ADR-56). -->
+        <dependency>
+            <groupId>io.kogn.resourceengine</groupId>
+            <artifactId>resource-engine-mcp-support</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-mcp-annotations</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+</project>

@@ -3,8 +3,8 @@
 
 package de.hauschel.arknet.mcp;
 
-import de.hauschel.arknet.persistence.StoreReader;
 import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
+import io.kogn.resourceengine.persistence.StoreReader;
 
 /** The {@link StoreReader} of the running application, for tests that read a seeded store. */
 public final class StoreReaders {

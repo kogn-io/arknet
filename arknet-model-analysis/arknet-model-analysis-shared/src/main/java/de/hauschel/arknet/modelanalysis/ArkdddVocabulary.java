@@ -13,7 +13,7 @@ package de.hauschel.arknet.modelanalysis;
  * {@link #UBIQUITOUS_LANGUAGE_TERM} for {@code isReferencedTerm}/{@code linkedTerms} and
  * {@link #DELIMITS_TERM} for {@code isReferencedTerm}/{@code delimitedTerms}), the store
  * report and the architecture tests. Bounded contexts and their relationships are written through
- * {@code submit} in {@code arknet-resource-access}, which reads its rules from the shapes and names
+ * {@code submit} in {@code resource-engine-access}, which reads its rules from the shapes and names
  * none of these constants.
  *
  * <p>Same rationale as {@link ArkreqVocabulary}: the literal IRI form of the ontology predicates,
@@ -72,7 +72,7 @@ public final class ArkdddVocabulary {
      * {@code arkddd:BoundedContext} - an explicit semantic boundary within which a domain model
      * holds consistently. Read by the traceability graph of the model analysis for its own
      * type-listing. Writing a bounded context, and resolving a {@code BC-N} reference from an ADR
-     * or a context relationship, is {@code submit}'s job in {@code arknet-resource-access}.
+     * or a context relationship, is {@code submit}'s job in {@code resource-engine-access}.
      */
     public static final String BOUNDED_CONTEXT_TYPE = NAMESPACE + "BoundedContext";
 
@@ -112,7 +112,7 @@ public final class ArkdddVocabulary {
     /**
      * {@code arkddd:ContextRelationship} - a directed relationship between two bounded contexts
      * with an explicit integration type. Written through {@code submit} in
-     * {@code arknet-resource-access}, typed by the {@code /arknet-shapes.ttl} shape.
+     * {@code resource-engine-access}, typed by the {@code /arknet-shapes.ttl} shape.
      */
     public static final String CONTEXT_RELATIONSHIP_TYPE = NAMESPACE + "ContextRelationship";
 

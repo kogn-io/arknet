@@ -10,9 +10,9 @@ import de.hauschel.arknet.modelanalysis.ArkarchVocabulary;
 import de.hauschel.arknet.modelanalysis.ArkdddVocabulary;
 import de.hauschel.arknet.modelanalysis.ArkreqVocabulary;
 import de.hauschel.arknet.modelanalysis.ArknetVocabulary;
-import de.hauschel.arknet.prj.adapter.kogniordf.ArkprjVocabulary;
-import de.hauschel.arknet.persistence.Prefixes;
-import de.hauschel.arknet.persistence.Prefixes.Prefix;
+import io.kogn.resourceengine.project.adapter.kogniordf.ArkprjVocabulary;
+import io.kogn.resourceengine.persistence.Prefixes;
+import io.kogn.resourceengine.persistence.Prefixes.Prefix;
 
 /**
  * The namespace bindings of arknet's own ontology modules and instance namespaces, registered on

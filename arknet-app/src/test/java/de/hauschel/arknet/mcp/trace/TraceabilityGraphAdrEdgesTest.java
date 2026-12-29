@@ -18,13 +18,13 @@ import io.kogn.rdf.dataset.hosting.DatasetId;
 import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
 
 import de.hauschel.arknet.analysis.domain.TraceabilityGraph;
-import de.hauschel.arknet.kernel.DisplayLocale;
-import de.hauschel.arknet.kernel.ProjectId;
 import de.hauschel.arknet.mcp.SeededResources;
 import de.hauschel.arknet.mcp.StoreReaders;
 import de.hauschel.arknet.mcp.SubmitSeed;
-import de.hauschel.arknet.persistence.StoreSnapshot;
-import de.hauschel.arknet.resource.application.port.in.SubmitResult;
+import io.kogn.resourceengine.kernel.DisplayLocale;
+import io.kogn.resourceengine.kernel.ProjectId;
+import io.kogn.resourceengine.persistence.StoreSnapshot;
+import io.kogn.resourceengine.resource.application.port.in.SubmitResult;
 
 /**
  * The ADR side of the traceability traversal (issue #69), seeded through {@code submit} the way

@@ -15,9 +15,9 @@ import org.junit.jupiter.api.Test;
 
 import de.hauschel.arknet.analysis.domain.StepAcceptanceCheck.Finding;
 import de.hauschel.arknet.analysis.domain.StepAcceptanceCheck.Kind;
-import de.hauschel.arknet.persistence.RdfNode;
-import de.hauschel.arknet.persistence.StoreSnapshot;
-import de.hauschel.arknet.persistence.Triple;
+import io.kogn.resourceengine.persistence.RdfNode;
+import io.kogn.resourceengine.persistence.StoreSnapshot;
+import io.kogn.resourceengine.persistence.Triple;
 
 /**
  * Unit tests for the rule behind {@code store_check STEP_ACCEPTANCE} (kogn-io/arknet#622): which

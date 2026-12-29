@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>io.kogn.resourceengine</groupId>
+        <artifactId>resource-engine</artifactId>
+        <version>${revision}</version>
+    </parent>
+
+    <artifactId>resource-engine-persistence</artifactId>
+    <description>Technical support for the kognio-rdf out-adapters: the SHACL write gate (validate-before-commit) including its rejection signal, and the shared write funnel (the transactional skeleton of every guarded graph write), shared by every bounded context. Not a Shared Kernel - technology lives here, not domain vocabulary.</description>
+
+    <dependencies>
+        <dependency>
+            <groupId>io.kogn.rdf</groupId>
+            <artifactId>rdf-terms</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.kogn.rdf</groupId>
+            <artifactId>rdf-shacl</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.kogn.rdf</groupId>
+            <artifactId>rdf-dataset</artifactId>
+        </dependency>
+        <!-- DatasetLifecycle/DatasetHandle/DatasetId live in this dedicated hosting port module
+             since kognio-rdf 0.2.x; DatasetTx (used above) stays in rdf-dataset. -->
+        <dependency>
+            <groupId>io.kogn.rdf</groupId>
+            <artifactId>rdf-dataset-hosting</artifactId>
+        </dependency>
+        <!-- VersionedWriteFunnel writes every model resource as a draft slice of the one
+             content graph and publishes it into an immutable, content-addressed version
+             (ADR-61..63). rdf-cid is named explicitly rather than taken transitively: the funnel
+             constructs the content-addressed IRI generator itself. -->
+        <dependency>
+            <groupId>io.kogn.rdf</groupId>
+            <artifactId>rdf-versioning</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.kogn.rdf</groupId>
+            <artifactId>rdf-cid</artifactId>
+        </dependency>
+        <!-- SchemaMigration logs its startup decisions. Explicit rather than only transitive;
+             version managed by the rdf4j BOM imported in the root pom. -->
+        <dependency>
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-api</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- The real-store tests (write funnel concurrency, schema migration, backup) need an
+             actual RDF4J-backed DatasetLifecycle (NativeStore); test-scope, not compile - no
+             production code here depends on RDF4J. -->
+        <dependency>
+            <groupId>io.kogn.rdf</groupId>
+            <artifactId>rdf-dataset-hosting-rdf4j</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- The Guarded* decorators pin a chosen interleaving of two writers against the real
+             store; VersionedWriteFunnel#writeAll carries every model-resource write, so its
+             concurrency test lives here instead of in every module. No cycle:
+             resource-engine-persistence-test does not depend on resource-engine-persistence. -->
+        <dependency>
+            <groupId>io.kogn.resourceengine</groupId>
+            <artifactId>resource-engine-persistence-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- compile-Scope (nicht mehr nur test): das Write-Gate waehlt die Sprache der
+             Verletzungsmeldung ueber DisplayLocale, seit io.kogn.rdf 0.2.0 jede sh:message
+             mit ihrem Sprachtag ausliefert (kogn-io/rdf-core#20). Der Kernel ist
+             dependency-frei, zieht also nichts nach; die Trennung von Gate und Kernel bleibt
+             intakt, denn sie richtet sich gegen deren Merge, nicht gegen diese Kante. -->
+        <dependency>
+            <groupId>io.kogn.resourceengine</groupId>
+            <artifactId>resource-engine-kernel</artifactId>
+        </dependency>
+    </dependencies>
+</project>

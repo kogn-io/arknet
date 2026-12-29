@@ -11,14 +11,14 @@ Seine Sprache sind Orphan, Impact, Trace, Coverage, Kookkurrenz und Sprachluecke
 ## Wie gelesen wird
 
 Ueber die Published Language jedes anderen Kontexts, nie ueber eines seiner Module (ADR-49, ADR-54).
-Der Out-Adapter erfuellt die Out-Ports aus dem geteilten, typunabhaengigen Store-Lesepfad (`StoreReader`, `HandleResolver` in arknet-persistence-support), ohne RDF4J und ohne `RepositoryFactory`; Praedikat- und Typ-IRIs kommen aus den `Ark*Vocabulary`-Konstanten von `arknet-model-analysis-shared` (ueber den Kern), gegen die `arknet-architecture-tests` die Ontologien abgleichen -- nie aus lokalen String-Kopien, die einen Rename gruen kompilieren liessen.
+Der Out-Adapter erfuellt die Out-Ports aus dem geteilten, typunabhaengigen Store-Lesepfad (`StoreReader`, `HandleResolver` in resource-engine-persistence), ohne RDF4J und ohne `RepositoryFactory`; Praedikat- und Typ-IRIs kommen aus den `Ark*Vocabulary`-Konstanten von `arknet-model-analysis-shared` (ueber den Kern), gegen die `arknet-architecture-tests` die Ontologien abgleichen -- nie aus lokalen String-Kopien, die einen Rename gruen kompilieren liessen.
 Der Preis ist eine Kopplung an die Ontologien, die kein Compiler sieht; darum steht je Kontext eine `PUBLISHED_LANGUAGE`-Kante in der Kontextkarte.
 
 `DependencyRulesTest` in `arknet-architecture-tests` haelt die Grenzen:
 
 - Regel 13: keine Klasse unter `de.hauschel.arknet.analysis` nennt einen Typ eines anderen Kontexts (liest Bytecode, keine POMs).
-- Regel 14: dieser Kontext schreibt nie, nennt also keine Schreibhaelfte von arknet-persistence-support (`ShaclWriteGate`, `VersionedWriteFunnel`, `Slices`, `SparqlTerms` und deren Ausnahmen).
-- Regel 3: der Kern nennt nichts aus `io.kogn`. Der Kern haengt an arknet-persistence-support, weil das typunabhaengige Lesemodell (`Triple`, `RdfNode`, `StoreResource`, `StoreSnapshot`) die Gestalt der Published Language ist.
+- Regel 14: dieser Kontext schreibt nie, nennt also keine Schreibhaelfte von resource-engine-persistence (`ShaclWriteGate`, `VersionedWriteFunnel`, `Slices`, `SparqlTerms` und deren Ausnahmen).
+- Regel 3: der Kern nennt nichts aus `io.kogn`. Der Kern haengt an resource-engine-persistence, weil das typunabhaengige Lesemodell (`Triple`, `RdfNode`, `StoreResource`, `StoreSnapshot`) die Gestalt der Published Language ist.
 - Regel 8: die MCP-Adapter sehen aus `..application..` nur `..port.in..`; der Schnappschuss kommt ueber einen Out-Port herein.
 
 Die Services halten keinen Zustand: eine Auswertung, die zwischenspeichert, antwortete ueber ein Modell, das seither geschrieben wurde.

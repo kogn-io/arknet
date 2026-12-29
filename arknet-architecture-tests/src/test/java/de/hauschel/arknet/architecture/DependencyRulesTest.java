@@ -77,22 +77,22 @@ import de.hauschel.arknet.architecture.support.ProductionCode;
  * invariant on purpose -- add a {@code private org.eclipse.rdf4j.model.Model x;} field to
  * {@code ShaclWriteGate}, to a {@code KognioRdf*RepositoryFactory} or to any other class outside the
  * storage backend (rule 1), to a {@code *-core} class (rule 3), to a {@code *-adapter-mcp} class
- * (rule 4), or to a {@code de.hauschel.arknet.kernel} class (rule 6) -- and confirm the rule fails
+ * (rule 4), or to a {@code io.kogn.resourceengine.kernel} class (rule 6) -- and confirm the rule fails
  * before trusting it. All of them were confirmed to fail this way when introduced. Rule 13 is broken the
  * same way, by naming a neighbour's type in a {@code de.hauschel.arknet.analysis} or
  * {@code de.hauschel.arknet.report} class, and rule 14 by naming {@code VersionedWriteFunnel}
  * there, rule 15 by calling {@code migratePublished} from any class of its package but the
  * schema migration. Rule 16 is broken by naming a type of a bounded context in a
- * {@code de.hauschel.arknet.resource} class, rule 17 by naming a class of that package from any
+ * {@code io.kogn.resourceengine.resource} class, rule 17 by naming a class of that package from any
  * bounded context, rule 18 by naming an RDF4J or Spring type in its core, rule 19 by calling
  * {@code StoreResource#label} from one of its classes, rule 20 by naming a Spring type in a
  * {@code de.hauschel.arknet.report} class outside its adapters, rule 21 by naming a
  * {@code de.hauschel.arknet.report} type in a {@code de.hauschel.arknet.analysis} class, rule 22 by naming a
- * type of {@code de.hauschel.arknet.resource} outside {@code application.port.in} in the store report's
+ * type of {@code io.kogn.resourceengine.resource} outside {@code application.port.in} in the store report's
  * resource-access adapter, rule 23 by naming a type of {@code de.hauschel.arknet.analysis} other than
  * {@code LabelMentions} in a {@code de.hauschel.arknet.report} class, rule 24 by naming a type of
  * {@code org.springframework.web} in a {@code de.hauschel.arknet.report} class outside its web adapter,
- * rule 25 by naming a type of model analysis in a {@code de.hauschel.arknet.resourcestore} class,
+ * rule 25 by naming a type of model analysis in a {@code io.kogn.resourceengine.starter} class,
  * rule 26 by naming a type of the project registry in a class of that very package, rule 27 by naming
  * a class of the storage backend in any class outside it (in {@code arknet-app} that takes a compile
  * scope on the backend first).
@@ -132,7 +132,7 @@ class DependencyRulesTest {
 
     /**
      * The terms ADR-56 admits to the shared kernel, by simple name -- the whole content of
-     * {@code de.hauschel.arknet.kernel}, as a list rather than as a predicate (rule 12).
+     * {@code io.kogn.resourceengine.kernel}, as a list rather than as a predicate (rule 12).
      */
     private static final Set<String> SHARED_KERNEL_TERMS = Set.of(
             "ProjectId",
@@ -148,8 +148,8 @@ class DependencyRulesTest {
             "LocalizedLiteral");
 
     /**
-     * The write half of {@code arknet-persistence-support}, by simple name -- everything in
-     * {@code de.hauschel.arknet.persistence} that serves a write rather than the type-independent
+     * The write half of {@code resource-engine-persistence}, by simple name -- everything in
+     * {@code io.kogn.resourceengine.persistence} that serves a write rather than the type-independent
      * read path (rule 14).
      */
     private static final Set<String> PERSISTENCE_WRITE_TYPES = Set.of(
@@ -233,10 +233,10 @@ class DependencyRulesTest {
      * Rule 3 -- the hexagon interiors stay technology-free.
      *
      * <p>True today by construction: each {@code *-core} POM declares nothing but
-     * {@code arknet-shared-kernel} and JUnit. Maven therefore backs this rule up for the
+     * {@code resource-engine-kernel} and JUnit. Maven therefore backs this rule up for the
      * <em>current</em> POMs, but it does not state it: adding a dependency to a core POM is a
      * one-line change that no test would answer. Nailed down as a rule instead of left to
-     * chance -- note it bans all of {@code io.kogn}, not just the RDF4J-backed part: a core
+     * chance -- note it bans all of {@code io.kogn.rdf}, not just the RDF4J-backed part: a core
      * that reaches even for the neutral RDF ports has left the domain.</p>
      */
     @ArchTest
@@ -245,7 +245,7 @@ class DependencyRulesTest {
                     .that().resideInAnyPackage(BOUNDED_CONTEXT_PACKAGES)
                     .and().resideOutsideOfPackage("..adapter..")
                     .should().dependOnClassesThat().resideInAnyPackage(
-                            "org.eclipse.rdf4j..", "io.kogn..")
+                            "org.eclipse.rdf4j..", "io.kogn.rdf..")
                     .because("domain and application layers of a bounded context are "
                             + "technology-neutral; RDF is an out-adapter concern");
 
@@ -258,7 +258,7 @@ class DependencyRulesTest {
      * translates MCP tool calls into its own bounded context's in-port, nothing more). Rule 3
      * therefore leaves the in-adapters - {@code *-adapter-mcp}, and the store report's
      * {@code *-adapter-web} serving its pages over HTTP - unguarded against reaching straight past their own
-     * hexagon into RDF4J or {@code io.kogn} instead of going through the out-port/service. This
+     * hexagon into RDF4J or {@code io.kogn.rdf} instead of going through the out-port/service. This
      * does not forbid an in-adapter depending on a neighbour bounded context's in-port as a
      * Borrowed In-Port -- that neighbour port is domain-level, not RDF technology.</p>
      */
@@ -267,7 +267,7 @@ class DependencyRulesTest {
             noClasses()
                     .that().resideInAnyPackage("..adapter.mcp..", "..adapter.web..")
                     .should().dependOnClassesThat().resideInAnyPackage(
-                            "org.eclipse.rdf4j..", "io.kogn..")
+                            "org.eclipse.rdf4j..", "io.kogn.rdf..")
                     .because("a driving MCP or web adapter talks to its own bounded context through "
                             + "its in-port (or, as a Borrowed In-Port, a neighbour's in-port); "
                             + "RDF is an out-adapter concern");
@@ -276,7 +276,7 @@ class DependencyRulesTest {
      * Rule 6 -- the shared kernel stays technology-free too, mirroring rule 3's claim for the
      * one module every {@code *-core} depends on.
      *
-     * <p>True today by construction: {@code arknet-shared-kernel}'s POM declares nothing but
+     * <p>True today by construction: {@code resource-engine-kernel}'s POM declares nothing but
      * JUnit. Left unguarded, that would only hold by reviewer attention -- a one-line dependency
      * addition "for a helper type" would leak RDF technology into all six {@code *-core} modules
      * through their shared dependency, without any test turning red. Unlike rule 3, there is no
@@ -287,7 +287,7 @@ class DependencyRulesTest {
             noClasses()
                     .that().resideInAPackage(KERNEL + "..")
                     .should().dependOnClassesThat().resideInAnyPackage(
-                            "org.eclipse.rdf4j..", "io.kogn..")
+                            "org.eclipse.rdf4j..", "io.kogn.rdf..")
                     .because("the shared kernel is depended on by every bounded context core and "
                             + "must stay technology-neutral for the same reason rule 3 binds the "
                             + "cores themselves");
@@ -313,7 +313,7 @@ class DependencyRulesTest {
                             + "api module only this rule keeps it out of the rest of the core");
 
     /**
-     * Rule 11 -- no core depends on {@code arknet-mcp-support} (ADR-56).
+     * Rule 11 -- no core depends on {@code resource-engine-mcp-support} (ADR-56).
      *
      * <p>The support module of the driving adapters holds what the shared kernel used to carry
      * alongside its model terms: resolving a client anchor to a project, the stale-translation
@@ -387,19 +387,19 @@ class DependencyRulesTest {
 
     /**
      * Rule 14 -- the one context that never writes stays off the write half of
-     * {@code arknet-persistence-support}.
+     * {@code resource-engine-persistence}.
      *
      * <p>Model analysis is the only bounded context whose cores depend on that module: its subject
      * is the published language itself, so it speaks the type-independent read model. The module carries more than that, and the same dependency
      * hands a read-only context the SHACL write gate, the write funnel and the SPARQL term
-     * serialisation. Rule 3 does not catch it -- these are not {@code io.kogn} or RDF4J types --
+     * serialisation. Rule 3 does not catch it -- these are not {@code io.kogn.rdf} or RDF4J types --
      * so the gap is the exact counterpart of what rule 11 closes for
-     * {@code arknet-mcp-support}.</p>
+     * {@code resource-engine-mcp-support}.</p>
      *
      * <p>A list of names rather than a package, because the split runs through one package: today
      * the structural fix (a module of its own for the read model, so Maven carries the rule) is
      * not cut, and until it is, this rule is what stands in for it. A new write-side type in
-     * {@code de.hauschel.arknet.persistence} is not covered until it is named here -- the price of
+     * {@code io.kogn.resourceengine.persistence} is not covered until it is named here -- the price of
      * a deny list, and the reason the module split stays on the table.</p>
      */
     @ArchTest
@@ -465,7 +465,7 @@ class DependencyRulesTest {
      * <p>The component writes the resources of every bounded context; a context that depended on
      * it would reach its neighbours' resources through it, past every boundary the module cut
      * draws. The composition root wires it like every other component (ADR-70); the two
-     * resource store starters ({@code de.hauschel.arknet.resourcestore..}) are the composition units
+     * resource store starters ({@code io.kogn.resourceengine.starter..}) are the composition units
      * outside every bounded context that ADR-73 lets wire it for any application; rule 25 keeps both
      * off model analysis, rule 26 keeps the base off the project registry and MCP. No bounded context
      * has a reason to name it - except to read: the store report shows every resource type
@@ -493,7 +493,7 @@ class DependencyRulesTest {
      * <p>Rules 3 and 11 do not reach it: their package lists name the bounded contexts, and this
      * component is none. Unlike a context's core it may know the technology-neutral kognio-rdf
      * ports -- it works on triples by decision (ADR-69, consequence 4) -- so this rule bans Spring and
-     * {@code arknet-mcp-support} alone; RDF4J is rule 1.</p>
+     * {@code resource-engine-mcp-support} alone; RDF4J is rule 1.</p>
      */
     @ArchTest
     static final ArchRule resource_access_core_stays_free_of_spring_and_tool_support =
@@ -522,7 +522,7 @@ class DependencyRulesTest {
     /**
      * Rule 19 -- generic resource access takes no context knowledge from the persistence support.
      *
-     * <p>{@code arknet-persistence-support} serves the model analysis too and carries a heuristic the
+     * <p>{@code resource-engine-persistence} serves the model analysis too and carries a heuristic the
      * component must not borrow: {@code StoreResource#label} reads the label predicates the
      * application registered, among them {@code arknet:name}. ({@code Prefixes} binds only the generic
      * namespaces; the domain prefixes are registered by the application.) {@code CoreNamesNoModelNamespaceTest} scans the class files of the
@@ -675,7 +675,7 @@ class DependencyRulesTest {
                             PROJECT_STARTER + "..",
                             "org.springframework.ai..", "io.modelcontextprotocol..")
                     .because("the base wires resource access only; project registry and MCP tools are "
-                            + "added by arknet-resource-store-project-starter (ADR-73)");
+                            + "added by resource-engine-project-starter (ADR-73)");
 
     /** One of the {@code RESOURCE_ACCESS_READ_TYPES} of generic resource access, or a class nested in it. */
     private static DescribedPredicate<JavaClass> aReadTypeOfResourceAccess() {
@@ -700,7 +700,7 @@ class DependencyRulesTest {
     }
 
     private static DescribedPredicate<JavaClass> theWriteHalfOfThePersistenceSupport() {
-        return new DescribedPredicate<>("the write half of arknet-persistence-support "
+        return new DescribedPredicate<>("the write half of resource-engine-persistence "
                 + quoted(PERSISTENCE_WRITE_TYPES.stream().map(name -> PERSISTENCE + "." + name))) {
             @Override
             public boolean test(final JavaClass input) {

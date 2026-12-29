@@ -19,13 +19,13 @@ import org.eclipse.rdf4j.model.vocabulary.RDF;
 import org.eclipse.rdf4j.model.vocabulary.RDFS;
 import org.junit.jupiter.api.Test;
 
-import de.hauschel.arknet.resource.domain.ArkresVocabulary;
+import io.kogn.resourceengine.resource.domain.ArkresVocabulary;
 
 /**
  * Nails down that the vocabulary of generic resource access has one meaning, not two.
  *
  * <p>The terms are written down twice, in two modules that do not depend on each other:
- * {@link ArkresVocabulary} in {@code arknet-resource-access-core} is what the component names in
+ * {@link ArkresVocabulary} in {@code resource-engine-access-core} is what the component names in
  * its code, {@code arknet-resource.ttl} in {@code arknet-ontology} is what arknet ships as their
  * documented meaning. Same construction as {@code ProjectVocabularyMatchesOntologyTest}, and
  * deliberately bidirectional for the same reason: a constant without an ontology term names

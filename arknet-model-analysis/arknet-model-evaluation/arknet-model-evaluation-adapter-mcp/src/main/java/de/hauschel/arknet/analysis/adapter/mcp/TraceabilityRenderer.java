@@ -15,9 +15,9 @@ import java.util.stream.Collectors;
 
 import de.hauschel.arknet.analysis.domain.LabelMentions;
 import de.hauschel.arknet.analysis.domain.TraceabilityGraph;
-import de.hauschel.arknet.kernel.ProjectId;
-import de.hauschel.arknet.persistence.Prefixes;
-import de.hauschel.arknet.persistence.StoreResource;
+import io.kogn.resourceengine.kernel.ProjectId;
+import io.kogn.resourceengine.persistence.Prefixes;
+import io.kogn.resourceengine.persistence.StoreResource;
 
 /**
  * Renders the compact, token-cheap text digests {@code trace_matrix}/{@code impact_analysis}/
@@ -30,7 +30,7 @@ import de.hauschel.arknet.persistence.StoreResource;
  *
  * <p>Pure: it consumes only a {@link TraceabilityGraph} plus a {@link Prefixes} resolver, so it
  * is unit-testable without any store I/O - the same split the store report's {@code DigestRenderer}
- * and {@link de.hauschel.arknet.persistence.StoreReader} establish for {@code store_overview}. The handle printed for a resource prefers its
+ * and {@link io.kogn.resourceengine.persistence.StoreReader} establish for {@code store_overview}. The handle printed for a resource prefers its
  * {@code dcterms:identifier} (business code, e.g. {@code FR-1}) - the whole point of these
  * tools is reporting business codes, not opaque IRIs - falling back to a CURIE, then the full
  * IRI, for the rare resource that carries neither (store-first data).</p>

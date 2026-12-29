@@ -25,11 +25,11 @@ import de.hauschel.arknet.analysis.domain.DecisionRecordCheck.Finding;
 import de.hauschel.arknet.analysis.domain.DecisionRecordCheck.Report;
 import de.hauschel.arknet.analysis.domain.DecisionRecordCheck.Rule;
 import de.hauschel.arknet.analysis.domain.SkippedDecision;
-import de.hauschel.arknet.kernel.DisplayLocale;
-import de.hauschel.arknet.kernel.ProjectId;
-import de.hauschel.arknet.mcpsupport.ProjectResolver;
-import de.hauschel.arknet.mcpsupport.ResolvedProject;
-import de.hauschel.arknet.mcpsupport.UnresolvedProjectAnchorException;
+import io.kogn.resourceengine.kernel.DisplayLocale;
+import io.kogn.resourceengine.kernel.ProjectId;
+import io.kogn.resourceengine.mcpsupport.ProjectResolver;
+import io.kogn.resourceengine.mcpsupport.ResolvedProject;
+import io.kogn.resourceengine.mcpsupport.UnresolvedProjectAnchorException;
 
 /**
  * Scaffold- and presentation-level tests for {@link AdrCheckMcpTools} and {@link AdrCheckRenderer}

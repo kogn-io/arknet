@@ -3,8 +3,8 @@
 
 package de.hauschel.arknet.analysis.application.port.out;
 
-import de.hauschel.arknet.kernel.ProjectId;
-import de.hauschel.arknet.persistence.StoreSnapshot;
+import io.kogn.resourceengine.kernel.ProjectId;
+import io.kogn.resourceengine.persistence.StoreSnapshot;
 
 /**
  * The one out-port through which this context reads: hands out a snapshot of everything the

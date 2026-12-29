@@ -17,7 +17,7 @@
 #  writes the superclass itself. The shape therefore only fires because the
 #  write gate merges arknet-actor.ttl's rdfs:subClassOf axioms into the
 #  validated data and reasons over them (the generic gate of
-#  arknet-resource-access builds on the model ontologies), exactly as it
+#  resource-engine-access builds on the model ontologies), exactly as it
 #  does for arkreq:Requirement. Enumerating the four concrete classes
 #  as targets instead would silently stop covering a fifth subclass added
 #  later, and would leave a bare "a arkact:Actor" resource unvalidated.
@@ -86,7 +86,7 @@ actshapes:Actor-description
 #  Role carries no subclass hierarchy, so no rdfs:subClassOf reasoning is
 #  needed for this shape to fire; it is validated by the very same
 #  reasoning write-gate ActorShape already requires, since both shapes now
-#  share one gate in arknet-resource-access.
+#  share one gate in resource-engine-access.
 #
 #  arknet:name/arknet:description are MULTILINGUAL here (sh:uniqueLang),
 #  unlike ActorShape's untagged arknet:name/arknet:description - a role's

@@ -17,10 +17,10 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockHttpServletRequest;
 
-import de.hauschel.arknet.prj.application.ProjectService;
-import de.hauschel.arknet.prj.domain.Anchor;
-import de.hauschel.arknet.prj.domain.AnchorType;
 import de.hauschel.arknet.report.adapter.web.StoreReportController;
+import io.kogn.resourceengine.project.application.ProjectService;
+import io.kogn.resourceengine.project.domain.Anchor;
+import io.kogn.resourceengine.project.domain.AnchorType;
 
 /**
  * {@code GET /report} and {@code GET /specification} through the {@link StoreReportController} bean of

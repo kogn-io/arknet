@@ -47,7 +47,7 @@ import io.kogn.rdf.dataset.hosting.DatasetShutdownOutcome;
  *
  * <p><strong>Why an injected predicate, not a catch by type.</strong> The composition root
  * deliberately does not know which store sits behind {@link DatasetLifecycle} (see
- * {@link de.hauschel.arknet.persistence.StorageBackend}) so that swapping the backend
+ * {@link io.kogn.resourceengine.persistence.StorageBackend}) so that swapping the backend
  * never touches this code; a different store may report its lock conflicts differently.
  * Instead {@code isLockConflict} is a constructor parameter -
  * {@code KognioRdfResourceRepositoryFactory} supplies {@code DEFAULT_LOCK_CONFLICT}, the signal

@@ -15,7 +15,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import de.hauschel.arknet.analysis.domain.LabelMentions;
-import de.hauschel.arknet.kernel.ResourceId;
+import io.kogn.resourceengine.kernel.ResourceId;
 
 /**
  * The project's glossary, read once per report and used for two jobs: turning an opaque term

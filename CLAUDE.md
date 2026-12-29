@@ -76,15 +76,15 @@ gehoeren (Bausteinsicht), steht in `docs/building-block-view.md`.
   - `arknet-domain-modelling` (BC-2): Glossarbegriff, BoundedContext, ContextRelationship (`arkddd:`)
   - `arknet-architecture-decisions` (BC-3): ADR (`arkarch:`)
   - `arknet-actor` (BC-4): Actor, Role (`arkact:`)
-  - `arknet-project-registry` (BC-5): Komponente `arknet-project` -- Projekt-Registry (`project_*`), Anker, System-Dataset (`arkprj:`)
+  - `resource-engine-project` (BC-5): Komponente `resource-engine-project` -- Projekt-Registry (`project_*`), Anker, System-Dataset (`arkprj:`)
   - `arknet-model-analysis` (BC-6, rein lesend): Vokabularmodul `arknet-model-analysis-shared` (die IRI-Konstanten der Modellkontexte), `arknet-model-evaluation` (Auswertungen, `store_check`, `adr_check`) und `arknet-store-report` (`store_overview`, `/report`, `/specification`)
-- `arknet-resource-access`: generischer Ressourcenzugriff ausserhalb jedes BC (ADR-69) -- `describe`/`submit` als einziger Schreibweg, `resource_get`/`resource_list`/`resource_history`/`text_search` als Lesepfad
-- `arknet-resource-store-starter`: Auto-Configuration ausserhalb jedes BC (ADR-73), verdrahtet allein den generischen Ressourcenzugriff und oeffnet den Speicher ueber das Backend, das die Anwendung einbindet (ADR-75); nicht deploybar
-- `arknet-resource-store-project-starter`: setzt darauf auf und ergaenzt Projekt-Registry und MCP-Tools, ohne Modellanalyse; nicht deploybar
+- `resource-engine-access`: generischer Ressourcenzugriff ausserhalb jedes BC (ADR-69) -- `describe`/`submit` als einziger Schreibweg, `resource_get`/`resource_list`/`resource_history`/`text_search` als Lesepfad
+- `resource-engine-starter`: Auto-Configuration ausserhalb jedes BC (ADR-73), verdrahtet allein den generischen Ressourcenzugriff und oeffnet den Speicher ueber das Backend, das die Anwendung einbindet (ADR-75); nicht deploybar
+- `resource-engine-project-starter`: setzt darauf auf und ergaenzt Projekt-Registry und MCP-Tools, ohne Modellanalyse; nicht deploybar
 - `arknet-app`: MCP-Daemon und Composition Root -- setzt beide Starter mit der Modellanalyse zusammen und bindet das Speicher-Backend ein
-- `arknet-shared-kernel`: Shared Kernel (ADR-56), zugelassene Liste als ArchUnit-Regel
+- `resource-engine-kernel`: Shared Kernel (ADR-56), zugelassene Liste als ArchUnit-Regel
 - `arknet-ontology`: Ontologien ausserhalb jedes BC und die Regeln fuer alle Ontologiemodule
-- `arknet-support`: technische Support-Module -- `arknet-persistence-support`, `arknet-mcp-support`, `arknet-persistence-test-support` und das Speicher-Backend `arknet-resource-store-backend-rdf4j`, der einzige Produktivcode mit RDF4J (ADR-74)
+- `resource-engine`: technische Support-Module -- `resource-engine-persistence`, `resource-engine-mcp-support`, `resource-engine-persistence-test` und das Speicher-Backend `resource-engine-backend-rdf4j`, der einzige Produktivcode mit RDF4J (ADR-74)
 - `arknet-model-rules-tests`: Tests der Regeln in den ausgelieferten Ontologien und Shapes gegen den generischen Ressourcenzugriff; kein Produktivcode
 - `arknet-architecture-tests`: ArchUnit-Regeln und Abgleiche gegen die ausgelieferten Ontologien und Shapes
 
@@ -98,7 +98,7 @@ steht in seinen `.ttl`-Dateien im zustaendigen Ontologiemodul -- hier nur, wo si
 - `arkddd:` (`ddd#`) -- `arknet-domain-modelling-ontology`
 - `arkarch:` (`architecture#`) -- `arknet-architecture-decisions-ontology`
 - `arkact:` (`actor#`) und das nur geparkte `arkproc:` (`process#`) -- `arknet-actor-ontology`
-- `arkprj:` (`project#`; bewusst nicht `arkproj`, wegen der Verwechslung mit `arkproc:`) -- `arknet-project-registry-ontology`
+- `arkprj:` (`project#`; bewusst nicht `arkproj`, wegen der Verwechslung mit `arkproc:`) -- `resource-engine-project-ontology`
 - Veroeffentlichung: die zuletzt veroeffentlichte Release-Fassung aller `.ttl` unter `*/src/main/resources/` aller Module (auch `parked/`) liegt flach unter `https://kogn-io.github.io/arknet/ontology/<datei>.ttl` (GitHub Pages, Workflow `publish-ontology.yml`); Dateinamen muessen repoweit eindeutig sein, sonst bricht der Workflow ab
 - Namensgebungskonvention und wann eine Namespace-IRI geaendert werden darf: `arknet-ontology/CLAUDE.md`
 
@@ -113,11 +113,11 @@ abdriften. Abfragbar ueber `resource_list skos:Concept`/`resource_get TERM-n`.
 - Java-Package: `de.hauschel.arknet.*`
 - GroupId: `de.hauschel.arknet`
 - Modulverzeichnis == artifactId (ausnahmslos), und **jedes** Modul traegt das
-  `arknet-`-Prefix -- auch BC-Submodule (`arknet-project`,
-  `arknet-project-core`, `arknet-project-adapter-kogniordf`).
+  `arknet-`-Prefix -- auch BC-Submodule (`resource-engine-project`,
+  `resource-engine-project-core`, `resource-engine-project-adapter-kogniordf`).
   Keine Abkuerzungen im Modulnamen: der BC-Name wird ausgeschrieben
-  (`arknet-project-core`, nicht `prj-core`). Java-Packages duerfen
-  weiterhin kuerzen (`de.hauschel.arknet.prj.*`) -- die Regel gilt fuer Modul-
+  (`resource-engine-project-core`, nicht `prj-core`). Java-Packages duerfen
+  weiterhin kuerzen (`io.kogn.resourceengine.project.*`) -- die Regel gilt fuer Modul-
   und Artefaktnamen, nicht fuer Packages.
 - Turtle als Primaerformat (nicht JSON-LD)
 - SHACL-Validierung bei jedem Load (RDF4J SHACL Sail)
@@ -133,7 +133,7 @@ Repos bleibt fuers eigene Dogfooding gegen den hier gebauten MCP-Server bestehen
 
 - Nicht-Code-Artefakte, die dieses Repo ausliefert (Maven-`<description>`), sind **Englisch**.
 - Ontologie-Beschriftungen (`rdfs:label`, `rdfs:comment`, `sh:message`) sind zweisprachig, `@en` zuerst, dann `@de`: `arknet-ontology/CLAUDE.md`.
-- Welche Store-Felder mehrsprachig sind, legen die Shapes fest (`sh:uniqueLang true`); `submit` verlangt dort einen Sprachtag (`arknet-resource-access/CLAUDE.md`). Glossar-`prefLabel`: `arknet-domain-modelling/arknet-domain-modelling-ontology/CLAUDE.md`; Markdown-Subset in Prosa: `arknet-model-analysis/arknet-store-report/CLAUDE.md`.
+- Welche Store-Felder mehrsprachig sind, legen die Shapes fest (`sh:uniqueLang true`); `submit` verlangt dort einen Sprachtag (`resource-engine-access/CLAUDE.md`). Glossar-`prefLabel`: `arknet-domain-modelling/arknet-domain-modelling-ontology/CLAUDE.md`; Markdown-Subset in Prosa: `arknet-model-analysis/arknet-store-report/CLAUDE.md`.
 - Arknets **eigenes** Modell in diesem Store wird in Deutsch und Englisch gleichrangig gefuehrt: eine inhaltliche Aenderung an einem mehrsprachigen Feld ist erst vollstaendig, wenn beide Sprachen sie tragen. Projektregel fuer diesen Bestand, keine Werkzeugregel.
 
 ## Regel fuer diese Datei

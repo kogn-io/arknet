@@ -18,12 +18,12 @@ import io.kogn.rdf.dataset.hosting.DatasetId;
 import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
 import io.kogn.rdf.dataset.hosting.DatasetHandle;
 
-import de.hauschel.arknet.kernel.ProjectId;
+import io.kogn.resourceengine.kernel.ProjectId;
 import de.hauschel.arknet.mcp.ArknetIris;
-import de.hauschel.arknet.persistence.HandleResolver;
+import io.kogn.resourceengine.persistence.HandleResolver;
 import de.hauschel.arknet.mcp.DomainPrefixes;
-import de.hauschel.arknet.persistence.Prefixes;
-import de.hauschel.arknet.persistence.StoreReader;
+import io.kogn.resourceengine.persistence.Prefixes;
+import io.kogn.resourceengine.persistence.StoreReader;
 import de.hauschel.arknet.mcp.SubmitSeed;
 
 /**

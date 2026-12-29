@@ -10,14 +10,14 @@ import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 
-import de.hauschel.arknet.kernel.DisplayLocale;
-import de.hauschel.arknet.kernel.ProjectId;
-import de.hauschel.arknet.persistence.LabelPredicates;
-import de.hauschel.arknet.persistence.HandleResolver;
-import de.hauschel.arknet.persistence.Prefixes;
-import de.hauschel.arknet.persistence.RdfNode;
-import de.hauschel.arknet.persistence.StoreSnapshot;
-import de.hauschel.arknet.persistence.Triple;
+import io.kogn.resourceengine.kernel.DisplayLocale;
+import io.kogn.resourceengine.kernel.ProjectId;
+import io.kogn.resourceengine.persistence.LabelPredicates;
+import io.kogn.resourceengine.persistence.HandleResolver;
+import io.kogn.resourceengine.persistence.Prefixes;
+import io.kogn.resourceengine.persistence.RdfNode;
+import io.kogn.resourceengine.persistence.StoreSnapshot;
+import io.kogn.resourceengine.persistence.Triple;
 
 /**
  * Unit tests for the domain-agnostic digest rendering. Builds snapshots from hand-made

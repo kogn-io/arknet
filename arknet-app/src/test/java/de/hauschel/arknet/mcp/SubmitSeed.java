@@ -12,14 +12,14 @@ import java.util.Objects;
 
 import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
 
-import de.hauschel.arknet.kernel.DisplayLocale;
-import de.hauschel.arknet.kernel.ProjectId;
-import de.hauschel.arknet.kernel.UuidResourceIdFactory;
-import de.hauschel.arknet.resource.adapter.kogniordf.KognioRdfResourceRepositoryFactory;
-import de.hauschel.arknet.resource.application.ReadService;
-import de.hauschel.arknet.resource.application.SubmitService;
-import de.hauschel.arknet.resource.application.port.in.SubmitResult;
-import de.hauschel.arknet.resource.application.port.in.SubmittedChange;
+import io.kogn.resourceengine.kernel.DisplayLocale;
+import io.kogn.resourceengine.kernel.ProjectId;
+import io.kogn.resourceengine.kernel.UuidResourceIdFactory;
+import io.kogn.resourceengine.resource.adapter.kogniordf.KognioRdfResourceRepositoryFactory;
+import io.kogn.resourceengine.resource.application.ReadService;
+import io.kogn.resourceengine.resource.application.SubmitService;
+import io.kogn.resourceengine.resource.application.port.in.SubmitResult;
+import io.kogn.resourceengine.resource.application.port.in.SubmittedChange;
 
 /**
  * Seeds a real store for a test the way production writes it: through {@code submit}, one Turtle

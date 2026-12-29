@@ -1,14 +1,14 @@
 # arknet-ontology
 
 Nur .ttl-Ressourcen, kein Java: die Ontologien und Shapes, die keinem Bounded Context gehoeren.
-Live sind `arknet-core.ttl` (generisches Utility-Vokabular `arknet:`, auf dem die Kontext-Ontologien aufbauen), `arknet-resource.ttl` (`arkres:`, Vokabular der Komponente `arknet-resource-access`), `arknet-provenance.ttl` (`arkprov:`, von keinem Schreibpfad genutzt).
+Live sind `arknet-core.ttl` (generisches Utility-Vokabular `arknet:`, auf dem die Kontext-Ontologien aufbauen), `arknet-resource.ttl` (`arkres:`, Vokabular der Komponente `resource-engine-access`), `arknet-provenance.ttl` (`arkprov:`, von keinem Schreibpfad genutzt).
 `parked/` haelt `arknet-privacy.ttl` und `privacy-shapes.ttl` (`arkpriv:`).
 
-Die Ontologie und die Shapes von Produkt & Anforderungen, Domain Modelling, Architektur & Entscheidungen, Akteur und Projekt-Registry liefert je ein Ontologiemodul unter dem Kontext-Parent: `arknet-product-requirements-ontology`, `arknet-domain-modelling-ontology`, `arknet-architecture-decisions-ontology`, `arknet-actor-ontology`, `arknet-project-registry-ontology`.
-Jedes Ontologiemodul, dieses eingeschlossen, nennt seine live Dateien in `META-INF/arknet/ontology.index`, eine je Zeile mit absolutem Classpath-Namen; `parked/` steht nie im Index.
+Die Ontologie und die Shapes von Produkt & Anforderungen, Domain Modelling, Architektur & Entscheidungen, Akteur und Projekt-Registry liefert je ein Ontologiemodul unter dem Kontext-Parent: `arknet-product-requirements-ontology`, `arknet-domain-modelling-ontology`, `arknet-architecture-decisions-ontology`, `arknet-actor-ontology`, `resource-engine-project-ontology`.
+Jedes Ontologiemodul, dieses eingeschlossen, nennt seine live Dateien in `META-INF/resource-engine/ontology.index`, eine je Zeile mit absolutem Classpath-Namen; `parked/` steht nie im Index.
 Die Marke `outside-generic-access` hinter einem Namen haelt eine Datei aus dem generischen Ressourcenzugriff heraus: `arknet-provenance.ttl` (kein Gate schliesst darueber) und die beiden Dateien der Projekt-Registry (sie beschreiben das System-Dataset, das er nie schreibt).
-`arknet-resource-access` findet die Dateien der Kontexte allein ueber diese Indizes, `arknet-architecture-tests` leitet daraus jeden Ontologie-Abgleich ab, `OntologyIndexListsEveryShippedFileTest` haelt jeden Index gegen den Inhalt seines Moduls fest.
-Die Classpath-Namen sind ueber alle Ontologiemodule eindeutig und Vertrag: `arknet-resource-access` findet die Dateien zur Laufzeit ueber den Index, Tests laden sie per Namen.
+`resource-engine-access` findet die Dateien der Kontexte allein ueber diese Indizes, `arknet-architecture-tests` leitet daraus jeden Ontologie-Abgleich ab, `OntologyIndexListsEveryShippedFileTest` haelt jeden Index gegen den Inhalt seines Moduls fest.
+Die Classpath-Namen sind ueber alle Ontologiemodule eindeutig und Vertrag: `resource-engine-access` findet die Dateien zur Laufzeit ueber den Index, Tests laden sie per Namen.
 Die Regeln dieser Datei gelten fuer alle Ontologiemodule.
 
 `src/main/resources/` eines Ontologiemoduls traegt nur aktive Module -- die, deren Klassen tatsaechlich von einem BC
@@ -23,9 +23,9 @@ nach `src/main/resources/` erst, wenn ein BC oder eine Komponente das Modul tats
 Die Shape-Dateien der Modellressourcen in den vier Kontext-Ontologiemodulen tragen neben den Shapes Regeldaten des generischen Ressourcenzugriffs im Namespace `arkres:` (`arknet-resource.ttl`): welche Klassen Ressourcentypen sind und mit welchem Praefix ihr fachlicher Code beginnt (an der Klasse), welche Felder ihre Kinder besitzen und nach welcher Property diese geordnet sind (an der Property-Shape).
 An der Property-Shape eines Statusfelds stehen ausserdem Anfangsstatus, Uebergaenge mit Bedingungen und Standardwerten, loeschbare Status und Feldgruppen, an jeder Property-Shape `arkres:immutable`; ein Statusfeld zeichnen `architecture-shapes.ttl` und `requirements-shapes.ttl` aus.
 An einem Ressourcentyp kann `arkres:uniqueKey` Felder nennen, in denen keine zwei seiner Ressourcen dieselben Werte tragen, und mit `arkres:unorderedPair` zwei davon in beliebiger Reihenfolge vergleichen lassen, solange ein drittes nur bestimmte Werte traegt; einen tragen nur `arkddd:ContextRelationship` in `arknet-shapes.ttl`, ungeordnet fuer Partnership, Shared Kernel und Separate Ways.
-SHACL wertet diese Tripel nicht aus; `arknet-resource-access` liest allein sie und nennt keinen Ressourcentyp im Code.
+SHACL wertet diese Tripel nicht aus; `resource-engine-access` liest allein sie und nennt keinen Ressourcentyp im Code.
 Welche Regel als Shape, als Regeldatum, als Garantie der Engine oder als festgehaltene Ausnahme gilt, fuehrt `docs/rules-inventory.md`; `RulesInventoryNamesShippedShapesTest` haelt jede dort genannte Shape gegen die ausgelieferten Dateien fest.
-`project-shapes.ttl` (`arknet-project-registry-ontology`) traegt keine, weil die Projekt-Registry im System-Dataset liegt, das der generische Zugriff nicht schreibt.
+`project-shapes.ttl` (`resource-engine-project-ontology`) traegt keine, weil die Projekt-Registry im System-Dataset liegt, das der generische Zugriff nicht schreibt.
 
 Ein Namespace-Name behauptet nicht mehr, als der Namespace traegt.
 Ein Namespace-Name ist publizierte Sprache, er steht in jedem Tripel: ein Name, der einen ganzen Gegenstandsbereich ankuendigt, aber live nur einen einzelnen Begriff traegt, fuehrt jeden in die Irre, der aus der IRI auf den Inhalt schliesst.
@@ -40,7 +40,7 @@ Auch eine Einengung nach der Benennungsregel oben wartet auf eine solche Migrati
 
 Jede Aenderung an Ontologie oder Shapes sagt vor dem Merge, was mit dem Bestand geschieht.
 Gemeint ist jede Aenderung, nach der eine gespeicherte Ressource, die bisher geschrieben werden konnte, beim naechsten Schreiben abgelehnt wird oder nicht mehr gelesen wird, gleich welcher Bauart: eine umbenannte IRI, eine geaenderte Struktur, eine verschaerfte Shape.
-Drei Antworten: heilen (ein Migrationsschritt, siehe `arknet-support/arknet-persistence-support/CLAUDE.md`), melden (die Ablehnung beim Schreiben nennt den Ausweg) oder begruenden, dass kein Bestand diese Form haben kann.
+Drei Antworten: heilen (ein Migrationsschritt, siehe `resource-engine/resource-engine-persistence/CLAUDE.md`), melden (die Ablehnung beim Schreiben nennt den Ausweg) oder begruenden, dass kein Bestand diese Form haben kann.
 Eine IRI-Aenderung bringt ihren Migrationsschritt im selben PR mit wie die Umbenennung der Konstanten; sonst liest ein Daemon von `main` zwischen beiden PRs den Bestand nicht.
 Die Daten eines Schritts gehoeren zum Kontext seines Vokabulars; eine Abbildungstabelle ist kein Turtle und liegt darum nicht unter den veroeffentlichten `.ttl`.
 

@@ -26,8 +26,8 @@ import org.springframework.ai.mcp.server.webmvc.transport.WebMvcStreamableServer
 
 import tools.jackson.databind.json.JsonMapper;
 
-import de.hauschel.arknet.mcpsupport.ProjectResolver;
-import de.hauschel.arknet.resource.adapter.mcp.ResourceAccessMcpTools;
+import io.kogn.resourceengine.mcpsupport.ProjectResolver;
+import io.kogn.resourceengine.resource.adapter.mcp.ResourceAccessMcpTools;
 
 /**
  * Pins the project-anchor transport wiring: the context extractor lifts the client's

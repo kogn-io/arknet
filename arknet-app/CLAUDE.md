@@ -2,7 +2,7 @@
 
 MCP-Server (Streamable HTTP, Spring AI 2.1 `spring-ai-starter-mcp-server-webmvc`) und Composition Root (Spring Boot).
 ADR-70 laesst dem Composition Root nur die Verdrahtung der Komponenten, keine Anwendungslogik; Klassendetails stehen im Javadoc.
-Die Verdrahtung liegt in vier Teilen: `arknet-resource-store-starter` (Auto-Configuration `ResourceStoreAutoConfiguration`) bringt den generischen Ressourcenzugriff mit, `arknet-resource-store-project-starter` (`ResourceStoreProjectAutoConfiguration`) darauf Projekt-Registry und MCP-Tools (ADR-73), `ModelAnalysisConfiguration` verdrahtet die Modellanalyse, `ArknetMcpConfiguration` die Daemon-Belange (Speicher-Sperre, Startup-Migration, Version, Domaenen-Praefixe aus `DomainPrefixes`, Label-Praedikat aus `DomainLabelPredicates`); den HTTP-Transport setzt `AnchorHttpTransportConfiguration`.
+Die Verdrahtung liegt in vier Teilen: `resource-engine-starter` (Auto-Configuration `ResourceStoreAutoConfiguration`) bringt den generischen Ressourcenzugriff mit, `resource-engine-project-starter` (`ResourceStoreProjectAutoConfiguration`) darauf Projekt-Registry und MCP-Tools (ADR-73), `ModelAnalysisConfiguration` verdrahtet die Modellanalyse, `ArknetMcpConfiguration` die Daemon-Belange (Speicher-Sperre, Startup-Migration, Version, Domaenen-Praefixe aus `DomainPrefixes`, Label-Praedikat aus `DomainLabelPredicates`); den HTTP-Transport setzt `AnchorHttpTransportConfiguration`.
 `ArknetMcpConfiguration` ersetzt die Defaults der Starter fuer `DatasetLifecycle`, `Prefixes`, `LabelPredicates` und `ExportMetadata`; die Starter treten per `@ConditionalOnMissingBean` zurueck.
 `arknet.rdf.storage` und `arknet.export.dir` setzt `application.properties`, weil die Starter fuer beide keinen Default haben; `StoreLocationPropertiesTest` haelt die Werte fest.
 Ebenso setzt sie die vier `arknet.iri.*`-Angaben (ADR-76); sie benennen gespeicherte Daten und duerfen sich nicht aendern: `ArknetIrisStayTheSameTest` haelt jede daraus gebildete IRI woertlich fest.
@@ -12,23 +12,23 @@ Von den vier Modellkontexten zieht das Modul nur die Ontologie-Module, deren Res
 
 | Komponente | Werkzeuge | Massgebliche Beschreibung |
 |---|---|---|
-| Generischer Ressourcenzugriff (ADR-69), ueber die Starter | `describe`, `submit`, `resource_get`, `resource_history`, `resource_list`, `text_search` | `arknet-resource-access/CLAUDE.md` |
+| Generischer Ressourcenzugriff (ADR-69), ueber die Starter | `describe`, `submit`, `resource_get`, `resource_history`, `resource_list`, `text_search` | `resource-engine-access/CLAUDE.md` |
 | Modellanalyse: Auswertungen (BC-6, ADR-54) | `store_check`, `trace_matrix`, `orphan_check`, `impact_analysis`, `role_usecase_matrix`, `term_cooccurrence`, `adr_check` | `arknet-model-analysis/arknet-model-evaluation/CLAUDE.md` |
 | Modellanalyse: Store-Bericht | `store_overview`, `GET /report`, `GET /specification` | `arknet-model-analysis/arknet-store-report/CLAUDE.md` |
-| Projekt-Registry (BC-5), ueber die Starter | `project_*` | `arknet-project-registry/arknet-project/CLAUDE.md` |
-| Store-Lesepfad (`StoreReader`), Migration, Export-Metadaten | -- | `arknet-support/arknet-persistence-support/CLAUDE.md` |
+| Projekt-Registry (BC-5), ueber die Starter | `project_*` | `resource-engine-project/resource-engine-project/CLAUDE.md` |
+| Store-Lesepfad (`StoreReader`), Migration, Export-Metadaten | -- | `resource-engine/resource-engine-persistence/CLAUDE.md` |
 
 Die Modell-Komponenten teilen `DatasetLifecycle`, `DisplayLocale`, `ResourceIdFactory` und `ProjectResolver` als je einen Bean (zur Ausnahme project-Hexagon siehe unten).
 Die `ProjectId` wird pro Tool-Aufruf aufgeloest, nicht als Singleton injiziert, damit ein Prozess alle Projekte bedient.
 Bedingt sind nur die ersetzbaren Defaults der Starter; eine Property, die `describe`/`submit` abschaltet, gibt es nicht.
 `ResourceAccessWiringTest` haelt die Werkzeugflaeche fest (jedes Werkzeug genau einmal); die Kontext-Tests bauen die Verdrahtung ueber `ComposedDaemon` so zusammen wie die Anwendung; `ActorHeaderEndToEndTest` startet als einziger Test des Moduls die ganze Anwendung auf einem Port.
-`StoreReaderTest` und `HandleResolverTest` leben hier statt in arknet-persistence-support, weil sie ihre Fixtures ueber `submit` bauen.
+`StoreReaderTest` und `HandleResolverTest` leben hier statt in resource-engine-persistence, weil sie ihre Fixtures ueber `submit` bauen.
 
 Das project-Hexagon faellt aus dem Muster: es verwaltet Identitaet statt Modell, seine Registry liegt im reservierten System-Dataset (`ProjectId.RESERVED_SYSTEM_DATASET`), und `ProjectMcpTools` bekommen weder `ProjectId` noch `ProjectResolver`, sondern lesen den Anker roh und schlagen ihn selbst nach.
 Das ist zwingend: dieser BC beantwortet die Routing-Frage fuer alle anderen und kann nicht selbst hinter einer Antwort darauf liegen.
 Ausgenommen ist `ProjectExportMcpTools`: `project_export` adressiert mit `projectOnly=true` ein Projekt wie jedes Modell-Tool und loest den Anker ueber den `ProjectResolver` auf.
 
-Das Speicher-Backend bindet `arknet-app` selbst ein (ADR-75): `arknet-resource-store-backend-rdf4j` im Scope `runtime`.
+Das Speicher-Backend bindet `arknet-app` selbst ein (ADR-75): `resource-engine-backend-rdf4j` im Scope `runtime`.
 Ihr Code nennt weder RDF4J (ArchUnit-Regel 1) noch eine Klasse des Backends (Regel 27); `ArknetMcpConfiguration` bekommt dessen Ports als Beans und reicht sie an `StoreStartup` weiter.
 
 ## Startablauf: die Schema-Migration
@@ -36,13 +36,13 @@ Ihr Code nennt weder RDF4J (ArchUnit-Regel 1) noch eine Klasse des Backends (Reg
 Reihenfolge beim Start, zusammengesteckt in `mcp/dataset/StoreStartup`:
 
 1. `DaemonStorageLock`: exklusive Dateisperre ueber dem ganzen Storage-Root, per `@DependsOn` vor dem `datasetLifecycle`-Bean -- ein zweiter Daemon scheitert schon beim Start, bevor Migration oder Sicherung einen Ordner beruehren.
-2. `SchemaMigration` aus arknet-persistence-support ueber den ungeschuetzten Lifecycle: die Schritte aller Module auf dem Classpath (je Modul ein `META-INF/arknet/migration.index`), jedes Dataset vor seinem ersten faelligen Schritt genau einmal gesichert; scheitert die Sicherung, bleibt es unmigriert.
+2. `SchemaMigration` aus resource-engine-persistence ueber den ungeschuetzten Lifecycle: die Schritte aller Module auf dem Classpath (je Modul ein `META-INF/resource-engine/migration.index`), jedes Dataset vor seinem ersten faelligen Schritt genau einmal gesichert; scheitert die Sicherung, bleibt es unmigriert.
 3. Ganz aussen `SchemaStateRefusingDatasetLifecycle`: ein Dataset, dessen vermerkte Schritte nicht die dieses Daemons sind, wird beim ersten `acquire` abgewiesen, in beide Richtungen.
 
 Standardsprache, Projektname und den Graphen der Selbstbeschreibung bekommen Migration, Sicherung und Waechter aus `KognioRdfProjectRepositoryFactory`; `StoreStartup` reicht sie nur durch.
 
 Sperre und Lifecycle lesen den Storage-Root aus derselben Konstante `ArknetMcpConfiguration.STORAGE_DIR`.
-Migration und Waechter selbst: `arknet-support/arknet-persistence-support/CLAUDE.md`; Speicheroeffnung und Sicherung: `arknet-support/arknet-resource-store-backend-rdf4j/CLAUDE.md`.
+Migration und Waechter selbst: `resource-engine/resource-engine-persistence/CLAUDE.md`; Speicheroeffnung und Sicherung: `resource-engine/resource-engine-backend-rdf4j/CLAUDE.md`.
 
 Alle Schritte bis v0.15.0 sind stillgelegt: das `migration.index` dieses Moduls fuehrt ihre Ids als `<id> retired`; der Code der Schritte bis `0900` liegt nur unter dem Tag v0.13.0, der von `0910` unter v0.15.0.
 Ein Dataset mit Daten, dem einer davon fehlt, weist der Waechter ab (`NEEDS_EARLIER_VERSION`); es wird erst mit v0.15.0 hochgezogen (vor v0.13.0 zuerst mit v0.13.0).
@@ -61,13 +61,13 @@ Ein in einer laufenden Client-Session schon geladenes Tool-Schema kann nach dem 
 ## Anker
 
 Welches Projekt ein Aufruf trifft, entscheidet der **Anker**: eine opake Zeichenkette, die der Client mitschickt und die der Server ausschliesslich nachschlaegt.
-Sie kommt pro Aufruf aus dem `.mcp.json`-Header `X-Arknet-Project-Anchor: ${PWD}`; `AnchorHttpTransportConfiguration` legt ihn ueber einen `contextExtractor` unter `ProjectResolver.ANCHOR_KEY` in den `McpTransportContext`, die `*McpTools` loesen ihn je Aufruf ueber `RegisteredAnchorProjectResolver` (in `arknet-resource-store-project-starter`, -> `ResolveProject` des project-BC) auf.
+Sie kommt pro Aufruf aus dem `.mcp.json`-Header `X-Arknet-Project-Anchor: ${PWD}`; `AnchorHttpTransportConfiguration` legt ihn ueber einen `contextExtractor` unter `ProjectResolver.ANCHOR_KEY` in den `McpTransportContext`, die `*McpTools` loesen ihn je Aufruf ueber `RegisteredAnchorProjectResolver` (in `resource-engine-project-starter`, -> `ResolveProject` des project-BC) auf.
 Alternativ nimmt jedes projekt-adressierende Tool einen optionalen `projectAnchor`-Parameter, damit ein Client ohne Header-Kontrolle nicht ausgesperrt ist.
 Der Header bleibt Primaerweg: ein per Parameter uebergebener Anker stammt vom Sprachmodell, und ein geratener, zufaellig existierender traefe still das falsche Projekt.
 Fehlender oder unbekannter Anker ist bei jedem modell-adressierenden Tool ein Fehler mit nach Aufrufstelle getrennter Meldung -- **kein** Default, **kein** Rueckfall auf das Daemon-Arbeitsverzeichnis.
 Ausnahmen sind die beiden Tools, die auf der Registry selbst arbeiten: `project_list` (alle Projekte, kein `projectAnchor`-Parameter) und `project_export` ohne `projectOnly=true` (alle Projekte; ein `projectAnchor` ausserhalb dieses Scopes wird abgelehnt, nicht still fallengelassen, der Header uebergangen).
 Der Header ist Projekt-Routing, keine Authentifizierung; weil das Projekt pro Aufruf aus dem Anker kommt, genuegt ein Port fuer alle Projekte.
-Derselbe `contextExtractor` legt den optionalen Header `X-Arknet-Actor` unter `ResourceAccessMcpTools.ACTOR_KEY` ab; `submit` macht daraus den Creator der Historieneintraege (`arknet-resource-access/CLAUDE.md`, Abschnitt submit).
+Derselbe `contextExtractor` legt den optionalen Header `X-Arknet-Actor` unter `ResourceAccessMcpTools.ACTOR_KEY` ab; `submit` macht daraus den Creator der Historieneintraege (`resource-engine-access/CLAUDE.md`, Abschnitt submit).
 
 ## Version des Daemons
 
@@ -75,10 +75,10 @@ Der Daemon nennt seinen Stand an drei Stellen aus **einer** Quelle, dem `ServerV
 Eine Quelle ist der Punkt: ein Daemon, der sich in der Fehlermeldung anders nennt als im Handshake, verschaerft die Verwechslung, die er aufloesen soll.
 Darum steht in `application.properties` kein `spring.ai.mcp.server.version`.
 Der Stempel haengt an, statt zu ersetzen: Remedy-Meldungen (`DatasetLockConflictException`, unbekannter Anker) muessen ihn unbeschadet ueberleben.
-Server-Version, Build-Zeit und Ontologie-Versionen (`OntologyVersions`) gehen als fertige Werte an `ExportMetadata` in arknet-persistence-support.
+Server-Version, Build-Zeit und Ontologie-Versionen (`OntologyVersions`) gehen als fertige Werte an `ExportMetadata` in resource-engine-persistence.
 
 ## Tool-Beschreibungen
 
 `spring.ai.mcp.server.instructions` in `application.properties` traegt einmal fuer den ganzen Server die ausfuehrliche Erklaerung von `projectAnchor`/`displayLocale` und den Schreibweg (`describe`/`submit`, Aktivitaeten, Sprachtags, Akteur-Header).
-Jedes `@McpToolParam` dieser Parameter nimmt darum die kurze Konstante aus `ToolParameterDescriptions` (arknet-mcp-support).
+Jedes `@McpToolParam` dieser Parameter nimmt darum die kurze Konstante aus `ToolParameterDescriptions` (resource-engine-mcp-support).
 Eine eigene, laengere Beschreibung bekommt ein Parameter nur, wo er am Tool eine eigene Bedeutung traegt (`adr_check`s `displayLocale`, `language` an `project_add`/`project_update`, `project_delete`s `projectAnchor`); `project_export`s `projectAnchor` haengt seine Regel an die Konstante an.

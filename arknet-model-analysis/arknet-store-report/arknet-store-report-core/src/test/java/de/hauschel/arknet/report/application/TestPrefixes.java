@@ -10,8 +10,8 @@ import de.hauschel.arknet.modelanalysis.ArkarchVocabulary;
 import de.hauschel.arknet.modelanalysis.ArkdddVocabulary;
 import de.hauschel.arknet.modelanalysis.ArkreqVocabulary;
 import de.hauschel.arknet.modelanalysis.ArknetVocabulary;
-import de.hauschel.arknet.persistence.Prefixes;
-import de.hauschel.arknet.persistence.Prefixes.Prefix;
+import io.kogn.resourceengine.persistence.Prefixes;
+import io.kogn.resourceengine.persistence.Prefixes.Prefix;
 
 /** The generic bindings plus the domain bindings the app registers, for tests that render arknet IRIs. */
 final class TestPrefixes {

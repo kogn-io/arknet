@@ -10,7 +10,7 @@ import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 
-import de.hauschel.arknet.persistence.SchemaMigrationSteps;
+import io.kogn.resourceengine.persistence.SchemaMigrationSteps;
 
 /**
  * Pins the ids of the schema migration steps the daemon finds on its classpath. An id that reached a

@@ -24,8 +24,8 @@ import de.hauschel.arknet.analysis.domain.DecisionRecord.ConsideredOption;
 import de.hauschel.arknet.analysis.domain.DecisionRecordCheck.Report;
 import de.hauschel.arknet.analysis.domain.DecisionRecordCheck.Rule;
 import de.hauschel.arknet.analysis.domain.DecisionRecordCheck.Severity;
-import de.hauschel.arknet.kernel.DisplayLocale;
-import de.hauschel.arknet.kernel.ProjectId;
+import io.kogn.resourceengine.kernel.DisplayLocale;
+import io.kogn.resourceengine.kernel.ProjectId;
 
 /**
  * Rule-by-rule tests for the check behind {@code adr_check}: one per check it carries, one per

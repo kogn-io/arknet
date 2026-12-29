@@ -28,13 +28,13 @@ import io.kogn.rdf.terms.RDF;
 import io.kogn.rdf.terms.SimpleRdf;
 
 import de.hauschel.arknet.analysis.domain.TraceabilityGraph;
-import de.hauschel.arknet.kernel.DisplayLocale;
-import de.hauschel.arknet.kernel.ProjectId;
 import de.hauschel.arknet.mcp.ArknetIris;
 import de.hauschel.arknet.mcp.SeededResources;
 import de.hauschel.arknet.mcp.StoreReaders;
 import de.hauschel.arknet.mcp.SubmitSeed;
-import de.hauschel.arknet.persistence.StoreSnapshot;
+import io.kogn.resourceengine.kernel.DisplayLocale;
+import io.kogn.resourceengine.kernel.ProjectId;
+import io.kogn.resourceengine.persistence.StoreSnapshot;
 
 /**
  * Lower-level, pure-graph tests: a real kognio-rdf store, seeded through {@code submit} the way
@@ -708,7 +708,7 @@ class TraceabilityGraphTest {
         /**
          * Regression test for issue #141: a term with several language-tagged {@code skos:prefLabel}s
          * (SKOS textbook) used to resolve to whichever literal {@link
-         * de.hauschel.arknet.persistence.StoreResource#label(de.hauschel.arknet.kernel.DisplayLocale)}'s
+         * io.kogn.resourceengine.persistence.StoreResource#label(io.kogn.resourceengine.kernel.DisplayLocale)}'s
          * predecessor happened to read first - independent of the {@code displayLocale} the caller
          * asked for, and disagreeing with the HTML report, which resolves the very same multi-language
          * term through {@code report.Glossary}'s {@code DisplayLocale}-selected {@code Term::prefLabel}.

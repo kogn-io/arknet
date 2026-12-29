@@ -6,7 +6,7 @@ package de.hauschel.arknet.mcp;
 import java.util.List;
 
 import de.hauschel.arknet.modelanalysis.ArknetVocabulary;
-import de.hauschel.arknet.persistence.LabelPredicates;
+import io.kogn.resourceengine.persistence.LabelPredicates;
 
 /**
  * The label predicates of arknet's own vocabulary, registered after {@link LabelPredicates#generic()}

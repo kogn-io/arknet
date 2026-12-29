@@ -40,8 +40,8 @@ import com.tngtech.archunit.core.domain.JavaClasses;
 
 import de.hauschel.arknet.modelanalysis.ArkreqVocabulary;
 import de.hauschel.arknet.modelanalysis.ArknetVocabulary;
-import de.hauschel.arknet.prj.adapter.kogniordf.ArkprjVocabulary;
-import de.hauschel.arknet.resource.domain.ArkresVocabulary;
+import io.kogn.resourceengine.project.adapter.kogniordf.ArkprjVocabulary;
+import io.kogn.resourceengine.resource.domain.ArkresVocabulary;
 
 /**
  * Nails down where ArchUnit cannot see it that the generic core names no IRI from the namespace of
@@ -157,11 +157,11 @@ class CoreNamesNoModelNamespaceTest {
                 .collect(Collectors.toSet());
 
         assertTrue(packages.stream().anyMatch(p -> !p.contains(".adapter")),
-                "no class of arknet-resource-access-core seen: " + packages);
+                "no class of resource-engine-access-core seen: " + packages);
         assertTrue(packages.contains(RESOURCE_ACCESS + ".adapter.kogniordf"),
-                "no class of arknet-resource-access-adapter-kogniordf seen: " + packages);
+                "no class of resource-engine-access-adapter-kogniordf seen: " + packages);
         assertTrue(packages.contains(RESOURCE_ACCESS + ".adapter.mcp"),
-                "no class of arknet-resource-access-adapter-mcp seen: " + packages);
+                "no class of resource-engine-access-adapter-mcp seen: " + packages);
     }
 
     /** Every module of the project registry is on the classpath, or its scan proves nothing. */
@@ -172,11 +172,11 @@ class CoreNamesNoModelNamespaceTest {
                 .collect(Collectors.toSet());
 
         assertTrue(packages.stream().anyMatch(p -> !p.contains(".adapter")),
-                "no class of arknet-project-core seen: " + packages);
+                "no class of resource-engine-project-core seen: " + packages);
         assertTrue(packages.contains(PROJECT_REGISTRY + ".adapter.kogniordf"),
-                "no class of arknet-project-adapter-kogniordf seen: " + packages);
+                "no class of resource-engine-project-adapter-kogniordf seen: " + packages);
         assertTrue(packages.contains(PROJECT_REGISTRY + ".adapter.mcp"),
-                "no class of arknet-project-adapter-mcp seen: " + packages);
+                "no class of resource-engine-project-adapter-mcp seen: " + packages);
     }
 
     /** Both resource store starters are on the classpath, or the scan of their package proves nothing. */
@@ -187,9 +187,9 @@ class CoreNamesNoModelNamespaceTest {
                 .collect(Collectors.toSet());
 
         assertTrue(packages.contains(STARTERS),
-                "no class of arknet-resource-store-starter seen: " + packages);
+                "no class of resource-engine-starter seen: " + packages);
         assertTrue(packages.contains(PROJECT_STARTER),
-                "no class of arknet-resource-store-project-starter seen: " + packages);
+                "no class of resource-engine-project-starter seen: " + packages);
     }
 
     /**

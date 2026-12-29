@@ -27,10 +27,10 @@ import org.springframework.test.context.DynamicPropertySource;
 
 import de.hauschel.arknet.mcp.version.ServerVersion;
 import de.hauschel.arknet.mcp.version.ToolErrorVersionStamp;
-import de.hauschel.arknet.prj.application.ProjectService;
-import de.hauschel.arknet.prj.domain.Anchor;
-import de.hauschel.arknet.prj.domain.AnchorType;
-import de.hauschel.arknet.resource.adapter.mcp.ResourceAccessMcpTools;
+import io.kogn.resourceengine.project.application.ProjectService;
+import io.kogn.resourceengine.project.domain.Anchor;
+import io.kogn.resourceengine.project.domain.AnchorType;
+import io.kogn.resourceengine.resource.adapter.mcp.ResourceAccessMcpTools;
 
 /**
  * The actor of a write, end to end through the running daemon (kogn-io/arknet#73): an MCP client

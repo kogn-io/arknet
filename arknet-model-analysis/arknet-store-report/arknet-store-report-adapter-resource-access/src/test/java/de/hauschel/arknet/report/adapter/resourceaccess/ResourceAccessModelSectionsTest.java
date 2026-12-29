@@ -15,18 +15,18 @@ import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 
-import de.hauschel.arknet.kernel.ProjectId;
 import de.hauschel.arknet.modelanalysis.ArkactVocabulary;
 import de.hauschel.arknet.modelanalysis.ArkreqVocabulary;
 import de.hauschel.arknet.report.application.ModelViews;
 import de.hauschel.arknet.report.domain.ModelCard;
 import de.hauschel.arknet.report.domain.ModelSection;
 import de.hauschel.arknet.report.domain.ReportSections;
-import de.hauschel.arknet.resource.application.port.in.ListResources;
-import de.hauschel.arknet.resource.application.port.in.ListedResource;
-import de.hauschel.arknet.resource.application.port.in.RenderedResource;
-import de.hauschel.arknet.resource.application.port.in.ResourceListing;
-import de.hauschel.arknet.resource.application.port.in.ResourceReading;
+import io.kogn.resourceengine.kernel.ProjectId;
+import io.kogn.resourceengine.resource.application.port.in.ListResources;
+import io.kogn.resourceengine.resource.application.port.in.ListedResource;
+import io.kogn.resourceengine.resource.application.port.in.RenderedResource;
+import io.kogn.resourceengine.resource.application.port.in.ResourceListing;
+import io.kogn.resourceengine.resource.application.port.in.ResourceReading;
 
 class ResourceAccessModelSectionsTest {
 

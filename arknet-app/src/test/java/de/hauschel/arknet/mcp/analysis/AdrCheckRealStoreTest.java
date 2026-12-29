@@ -21,10 +21,10 @@ import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
 import de.hauschel.arknet.analysis.adapter.kogniordf.KognioRdfDecisionRecords;
 import de.hauschel.arknet.analysis.adapter.mcp.AdrCheckMcpTools;
 import de.hauschel.arknet.analysis.application.DecisionRecordCheckService;
-import de.hauschel.arknet.kernel.DisplayLocale;
-import de.hauschel.arknet.kernel.ProjectId;
 import de.hauschel.arknet.mcp.StoreReaders;
-import de.hauschel.arknet.mcpsupport.ResolvedProject;
+import io.kogn.resourceengine.kernel.DisplayLocale;
+import io.kogn.resourceengine.kernel.ProjectId;
+import io.kogn.resourceengine.mcpsupport.ResolvedProject;
 
 /**
  * {@code adr_check} end to end over a real dataset: the model-analysis out-adapter reading the

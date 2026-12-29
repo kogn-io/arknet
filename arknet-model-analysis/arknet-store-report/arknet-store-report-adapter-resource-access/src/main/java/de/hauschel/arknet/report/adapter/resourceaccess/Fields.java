@@ -11,9 +11,9 @@ import java.util.Optional;
 import java.util.function.Function;
 
 import de.hauschel.arknet.report.domain.BusinessCodes;
-import de.hauschel.arknet.resource.application.port.in.RenderedField;
-import de.hauschel.arknet.resource.application.port.in.RenderedResource;
-import de.hauschel.arknet.resource.application.port.in.RenderedValue;
+import io.kogn.resourceengine.resource.application.port.in.RenderedField;
+import io.kogn.resourceengine.resource.application.port.in.RenderedResource;
+import io.kogn.resourceengine.resource.application.port.in.RenderedValue;
 
 /**
  * Reads the values a card needs out of a rendered resource, by the IRI of the field. A field of that IRI

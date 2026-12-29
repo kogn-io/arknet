@@ -3,7 +3,7 @@
 
 package de.hauschel.arknet.analysis.application.port.out;
 
-import de.hauschel.arknet.kernel.ProjectId;
+import io.kogn.resourceengine.kernel.ProjectId;
 
 /**
  * Resolves a caller's resource handle against the store, for the one tool that takes a resource

@@ -15,11 +15,11 @@ import de.hauschel.arknet.analysis.application.port.in.ReadTraceabilityGraph;
 import de.hauschel.arknet.analysis.application.port.in.ResolveResourceHandle;
 import de.hauschel.arknet.analysis.domain.OrphanCheck;
 import de.hauschel.arknet.analysis.domain.TraceabilityGraph;
-import de.hauschel.arknet.kernel.DisplayLocale;
-import de.hauschel.arknet.mcpsupport.ProjectResolver;
-import de.hauschel.arknet.mcpsupport.ResolvedProject;
-import de.hauschel.arknet.mcpsupport.ToolParameterDescriptions;
-import de.hauschel.arknet.persistence.Prefixes;
+import io.kogn.resourceengine.kernel.DisplayLocale;
+import io.kogn.resourceengine.mcpsupport.ProjectResolver;
+import io.kogn.resourceengine.mcpsupport.ResolvedProject;
+import io.kogn.resourceengine.mcpsupport.ToolParameterDescriptions;
+import io.kogn.resourceengine.persistence.Prefixes;
 
 /**
  * Read-only traceability reporting tools exposed over MCP: {@code trace_matrix}, the deprecated
@@ -34,7 +34,7 @@ import de.hauschel.arknet.persistence.Prefixes;
  * itself, but calls {@link ReadTraceabilityGraph} and {@link ResolveResourceHandle}, which the
  * component's own store adapter serves over the published language of every other context. It
  * differs from {@code store_overview} (which stays in the composition root as its type-agnostic
- * exception, ADR-55) and from {@code resource_get} (component arknet-resource-access) by
+ * exception, ADR-55) and from {@code resource_get} (component resource-engine-access) by
  * traversing a graph rather than digesting a snapshot or fetching single resources. Query logic and rendering live in the isolated,
  * unit-testable {@link TraceabilityGraph}/{@link TraceabilityRenderer}; this class only
  * orchestrates them and declares the {@code @McpTool} surface.</p>
