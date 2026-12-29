@@ -86,8 +86,13 @@ public class ArknetMcpConfiguration {
      * instead of migrating and backing up the same storage folder at the same time as the winner -
      * see {@link DaemonStorageLock}. Released via {@code destroyMethod = "close"} when the context
      * shuts down, so a subsequent daemon start against the same root succeeds again.
+     *
+     * <p>It depends on the {@link ExportIris} bean, whose creation checks every {@code arknet.iri.*}
+     * setting: a daemon that will not start for a wrong one must neither take the lock nor migrate a
+     * dataset first.</p>
      */
     @Bean(destroyMethod = "close")
+    @DependsOn("exportIris")
     DaemonStorageLock daemonStorageLock(@Value(STORAGE_DIR) final Path storageDir) {
         return DaemonStorageLock.acquire(storageDir);
     }

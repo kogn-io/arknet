@@ -25,8 +25,9 @@ import de.hauschel.arknet.prj.domain.Project;
  *
  * <p><strong>Deterministic anchor identity is the load-bearing decision of this adapter.</strong>
  * An anchor's subject IRI is not minted (no {@code ResourceIdFactory}, no
- * {@code UUID.randomUUID()}) but derived, deterministically, as a fixed base followed
- * by the SHA-256 hex digest of the anchor's opaque value - the value <em>alone</em>; the anchor's
+ * {@code UUID.randomUUID()}) but derived, deterministically, as the application's registry
+ * base and {@code anchor/}, followed by the SHA-256 hex digest of the anchor's opaque value -
+ * the value <em>alone</em>; the anchor's
  * {@code AnchorType} plays no part in {@link RegistryIris#anchorIri}. This is not an oversight: it is exactly
  * why {@link Anchor#equals} and {@link Anchor#hashCode} are likewise overridden to compare the
  * value alone (see that record's javadoc). Storage identity here and domain equality there must

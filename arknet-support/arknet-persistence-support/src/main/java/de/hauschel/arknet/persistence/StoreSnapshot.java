@@ -19,7 +19,7 @@ import java.util.stream.Collectors;
  * <p>Built purely from a flat {@code List<Triple>} (one generic {@code SELECT ?s ?p ?o}),
  * so it works identically for requirements, glossary terms or any future bounded context.
  * It groups statements by subject into {@link StoreResource}s, indexes resources by their
- * primary {@code rdf:type}, and detects dangling references to arknet instance resources.</p>
+ * primary {@code rdf:type}, and detects dangling references below the application's resource base.</p>
  *
  * <p><strong>Primary type.</strong> A resource may carry several {@code rdf:type}s (e.g. a
  * glossary term that is also an actor). To place each resource under exactly one heading -
