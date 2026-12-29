@@ -5,6 +5,15 @@ package de.hauschel.arknet.architecture;
 
 import static de.hauschel.arknet.architecture.support.OntologyFixtures.parse;
 import static de.hauschel.arknet.architecture.support.OntologyFixtures.shippedOntologyResources;
+import static de.hauschel.arknet.architecture.support.ProductionCode.KERNEL;
+import static de.hauschel.arknet.architecture.support.ProductionCode.MCP_SUPPORT;
+import static de.hauschel.arknet.architecture.support.ProductionCode.PERSISTENCE;
+import static de.hauschel.arknet.architecture.support.ProductionCode.PROJECT_REGISTRY;
+import static de.hauschel.arknet.architecture.support.ProductionCode.PROJECT_STARTER;
+import static de.hauschel.arknet.architecture.support.ProductionCode.RESOURCE_ACCESS;
+import static de.hauschel.arknet.architecture.support.ProductionCode.STARTERS;
+import static de.hauschel.arknet.architecture.support.ProductionCode.STORAGE_BACKENDS;
+import static de.hauschel.arknet.architecture.support.ProductionCode.classesIn;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -24,12 +33,10 @@ import java.util.stream.Collectors;
 import org.eclipse.rdf4j.model.Namespace;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
-import com.tngtech.archunit.core.importer.ClassFileImporter;
-import com.tngtech.archunit.core.importer.ImportOption;
 
 import de.hauschel.arknet.modelanalysis.ArkreqVocabulary;
 import de.hauschel.arknet.modelanalysis.ArknetVocabulary;
@@ -74,13 +81,13 @@ class CoreNamesNoModelNamespaceTest {
 
     /** Each core package with the namespaces of the arknet base it may name, its own. */
     private static final Map<String, Set<String>> OWN_NAMESPACES = Map.of(
-            "de.hauschel.arknet.resource", CORE_OWN_NAMESPACES,
-            "de.hauschel.arknet.persistence", CORE_OWN_NAMESPACES,
-            "de.hauschel.arknet.kernel", CORE_OWN_NAMESPACES,
-            "de.hauschel.arknet.prj", Set.of(ArkresVocabulary.NAMESPACE, ArkprjVocabulary.NAMESPACE),
-            "de.hauschel.arknet.mcpsupport", CORE_OWN_NAMESPACES,
-            "de.hauschel.arknet.resourcestore", CORE_OWN_NAMESPACES,
-            "de.hauschel.arknet.storebackend", CORE_OWN_NAMESPACES);
+            RESOURCE_ACCESS, CORE_OWN_NAMESPACES,
+            PERSISTENCE, CORE_OWN_NAMESPACES,
+            KERNEL, CORE_OWN_NAMESPACES,
+            PROJECT_REGISTRY, Set.of(ArkresVocabulary.NAMESPACE, ArkprjVocabulary.NAMESPACE),
+            MCP_SUPPORT, CORE_OWN_NAMESPACES,
+            STARTERS, CORE_OWN_NAMESPACES,
+            STORAGE_BACKENDS, CORE_OWN_NAMESPACES);
 
     /**
      * An IRI under the arknet base that names stored data instead of a vocabulary: no {@code #} ends its
@@ -93,17 +100,9 @@ class CoreNamesNoModelNamespaceTest {
     private static final Set<String> SHIPPED_NAMESPACES = shippedNamespaces();
 
     @ParameterizedTest
-    @ValueSource(strings = {
-            "de.hauschel.arknet.resource",
-            "de.hauschel.arknet.persistence",
-            "de.hauschel.arknet.kernel",
-            "de.hauschel.arknet.prj",
-            "de.hauschel.arknet.mcpsupport",
-            "de.hauschel.arknet.resourcestore",
-            "de.hauschel.arknet.storebackend"})
+    @MethodSource("corePackages")
     void noClassOfTheCorePackageNamesANamespaceOfTheModel(final String corePackage) {
-        final JavaClasses classes = productionClassesOf(corePackage);
-        assertFalse(classes.isEmpty(), "no production class seen under " + corePackage);
+        final JavaClasses classes = classesIn(corePackage);
         final Set<String> forbidden = forbiddenIn(corePackage);
 
         final TreeMap<String, Set<String>> violations = new TreeMap<>();
@@ -125,17 +124,10 @@ class CoreNamesNoModelNamespaceTest {
      * resources, projects, graphs or the exporting software.
      */
     @ParameterizedTest
-    @ValueSource(strings = {
-            "de.hauschel.arknet.resource",
-            "de.hauschel.arknet.persistence",
-            "de.hauschel.arknet.kernel",
-            "de.hauschel.arknet.prj",
-            "de.hauschel.arknet.mcpsupport",
-            "de.hauschel.arknet.resourcestore",
-            "de.hauschel.arknet.storebackend"})
+    @MethodSource("corePackages")
     void noClassOfTheCorePackageBuildsInANameForStoredData(final String corePackage) {
         final TreeMap<String, Set<String>> violations = new TreeMap<>();
-        for (final JavaClass javaClass : productionClassesOf(corePackage)) {
+        for (final JavaClass javaClass : classesIn(corePackage)) {
             final Set<String> named = storedNamesIn(classFileOf(javaClass));
             if (!named.isEmpty()) {
                 violations.put(javaClass.getName(), named);
@@ -160,43 +152,43 @@ class CoreNamesNoModelNamespaceTest {
     /** Every module of generic resource access is on the classpath, or its scan proves nothing. */
     @Test
     void theScanSeesAClassOfEveryModuleOfGenericResourceAccess() {
-        final Set<String> packages = productionClassesOf("de.hauschel.arknet.resource").stream()
+        final Set<String> packages = classesIn(RESOURCE_ACCESS).stream()
                 .map(JavaClass::getPackageName)
                 .collect(Collectors.toSet());
 
         assertTrue(packages.stream().anyMatch(p -> !p.contains(".adapter")),
                 "no class of arknet-resource-access-core seen: " + packages);
-        assertTrue(packages.contains("de.hauschel.arknet.resource.adapter.kogniordf"),
+        assertTrue(packages.contains(RESOURCE_ACCESS + ".adapter.kogniordf"),
                 "no class of arknet-resource-access-adapter-kogniordf seen: " + packages);
-        assertTrue(packages.contains("de.hauschel.arknet.resource.adapter.mcp"),
+        assertTrue(packages.contains(RESOURCE_ACCESS + ".adapter.mcp"),
                 "no class of arknet-resource-access-adapter-mcp seen: " + packages);
     }
 
     /** Every module of the project registry is on the classpath, or its scan proves nothing. */
     @Test
     void theScanSeesAClassOfEveryModuleOfTheProjectRegistry() {
-        final Set<String> packages = productionClassesOf("de.hauschel.arknet.prj").stream()
+        final Set<String> packages = classesIn(PROJECT_REGISTRY).stream()
                 .map(JavaClass::getPackageName)
                 .collect(Collectors.toSet());
 
         assertTrue(packages.stream().anyMatch(p -> !p.contains(".adapter")),
                 "no class of arknet-project-core seen: " + packages);
-        assertTrue(packages.contains("de.hauschel.arknet.prj.adapter.kogniordf"),
+        assertTrue(packages.contains(PROJECT_REGISTRY + ".adapter.kogniordf"),
                 "no class of arknet-project-adapter-kogniordf seen: " + packages);
-        assertTrue(packages.contains("de.hauschel.arknet.prj.adapter.mcp"),
+        assertTrue(packages.contains(PROJECT_REGISTRY + ".adapter.mcp"),
                 "no class of arknet-project-adapter-mcp seen: " + packages);
     }
 
     /** Both resource store starters are on the classpath, or the scan of their package proves nothing. */
     @Test
     void theScanSeesAClassOfBothResourceStoreStarters() {
-        final Set<String> packages = productionClassesOf("de.hauschel.arknet.resourcestore").stream()
+        final Set<String> packages = classesIn(STARTERS).stream()
                 .map(JavaClass::getPackageName)
                 .collect(Collectors.toSet());
 
-        assertTrue(packages.contains("de.hauschel.arknet.resourcestore"),
+        assertTrue(packages.contains(STARTERS),
                 "no class of arknet-resource-store-starter seen: " + packages);
-        assertTrue(packages.contains("de.hauschel.arknet.resourcestore.project"),
+        assertTrue(packages.contains(PROJECT_STARTER),
                 "no class of arknet-resource-store-project-starter seen: " + packages);
     }
 
@@ -207,7 +199,7 @@ class CoreNamesNoModelNamespaceTest {
      */
     @Test
     void theForbiddenNamespacesAreThoseOfTheModelAndNotThePackagesOwn() {
-        final Set<String> resource = forbiddenIn("de.hauschel.arknet.resource");
+        final Set<String> resource = forbiddenIn(RESOURCE_ACCESS);
         assertTrue(resource.contains(ARKNET_NAMESPACE),
                 "arknet: must be forbidden in generic resource access: " + resource);
         assertTrue(resource.contains(ArkreqVocabulary.NAMESPACE),
@@ -217,7 +209,7 @@ class CoreNamesNoModelNamespaceTest {
         assertFalse(resource.contains(ArkresVocabulary.NAMESPACE),
                 "arkres: is the component's own vocabulary: " + resource);
 
-        final Set<String> persistence = forbiddenIn("de.hauschel.arknet.persistence");
+        final Set<String> persistence = forbiddenIn(PERSISTENCE);
         for (final String context : Set.of("requirements#", "ddd#", "architecture#", "actor#")) {
             assertTrue(persistence.contains(ARKNET_BASE + context),
                     context + " must be forbidden in the persistence support: " + persistence);
@@ -227,7 +219,7 @@ class CoreNamesNoModelNamespaceTest {
         assertTrue(persistence.contains(ArkprjVocabulary.NAMESPACE),
                 "arkprj: must be forbidden in the persistence support: " + persistence);
 
-        final Set<String> registry = forbiddenIn("de.hauschel.arknet.prj");
+        final Set<String> registry = forbiddenIn(PROJECT_REGISTRY);
         assertTrue(registry.contains(ARKNET_NAMESPACE),
                 "arknet: must be forbidden in the project registry: " + registry);
         assertFalse(registry.contains(ArkprjVocabulary.NAMESPACE),
@@ -237,7 +229,7 @@ class CoreNamesNoModelNamespaceTest {
     /** The scan bites: an IRI of a context in a constant pool is found, one of arkres: is not. */
     @Test
     void theScanFindsAModelIriAndPassesAnArkresIri() {
-        final Set<String> forbidden = forbiddenIn("de.hauschel.arknet.resource");
+        final Set<String> forbidden = forbiddenIn(RESOURCE_ACCESS);
         final byte[] modelIri = ("constant pool " + ArkreqVocabulary.FUNCTIONAL_REQUIREMENT_TYPE)
                 .getBytes(StandardCharsets.ISO_8859_1);
         final byte[] ownIri = ("constant pool " + ArkresVocabulary.CREATE)
@@ -247,10 +239,8 @@ class CoreNamesNoModelNamespaceTest {
         assertEquals(Set.of(), namespacesNamedIn(ownIri, forbidden));
     }
 
-    private static JavaClasses productionClassesOf(final String corePackage) {
-        return new ClassFileImporter()
-                .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
-                .importPackages(corePackage);
+    private static Set<String> corePackages() {
+        return OWN_NAMESPACES.keySet();
     }
 
     private static Set<String> forbiddenIn(final String corePackage) {

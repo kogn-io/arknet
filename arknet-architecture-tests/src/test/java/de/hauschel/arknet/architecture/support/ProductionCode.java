@@ -1,0 +1,92 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Fred Hauschel
+
+package de.hauschel.arknet.architecture.support;
+
+import java.util.Collection;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
+import com.tngtech.archunit.core.domain.JavaClasses;
+import com.tngtech.archunit.core.importer.ClassFileImporter;
+import com.tngtech.archunit.core.importer.ImportOption;
+import com.tngtech.archunit.core.importer.Location;
+import com.tngtech.archunit.core.importer.Locations;
+import com.tngtech.archunit.junit.LocationProvider;
+
+/**
+ * The packages of the production code, and the classes in them: the one place of this module that
+ * writes down a package of arknet for a rule or a scan, so a renamed package is one line. The names
+ * of the Maven modules are in {@link ReactorModules}.
+ *
+ * <p>The generic core has a root of its own, {@link #CORE}. As a {@link LocationProvider} this class
+ * hands every root of {@link #ROOTS} to the rules, so the two roots may differ.</p>
+ */
+public final class ProductionCode implements LocationProvider {
+
+    /** The root of the application and of model analysis. */
+    public static final String ARKNET = "de.hauschel.arknet";
+
+    /** The root of the generic core: the modules an application other than arknet can build on. */
+    public static final String CORE = ARKNET;
+
+    public static final String KERNEL = CORE + ".kernel";
+    public static final String PERSISTENCE = CORE + ".persistence";
+    public static final String MCP_SUPPORT = CORE + ".mcpsupport";
+    public static final String RESOURCE_ACCESS = CORE + ".resource";
+    public static final String PROJECT_REGISTRY = CORE + ".prj";
+
+    /** The storage backends, one package each. */
+    public static final String STORAGE_BACKENDS = CORE + ".storebackend";
+    public static final String RDF4J_BACKEND = STORAGE_BACKENDS + ".rdf4j";
+
+    /** The resource store starters: the base, and the project starter one package below. */
+    public static final String STARTERS = CORE + ".resourcestore";
+    public static final String PROJECT_STARTER = STARTERS + ".project";
+
+    public static final String COMPOSITION_ROOT = ARKNET + ".mcp";
+    public static final String MODEL_ANALYSIS_VOCABULARY = ARKNET + ".modelanalysis";
+    public static final String MODEL_EVALUATION = ARKNET + ".analysis";
+    public static final String STORE_REPORT = ARKNET + ".report";
+
+    /** Every root the rules analyse. */
+    public static final List<String> ROOTS = Stream.of(ARKNET, CORE).distinct().toList();
+
+    @Override
+    public Set<Location> get(final Class<?> testClass) {
+        return ROOTS.stream()
+                .map(Locations::ofPackage)
+                .flatMap(Collection::stream)
+                .collect(Collectors.toSet());
+    }
+
+    /**
+     * Every production class the rules see.
+     *
+     * @return the classes below every root
+     */
+    public static JavaClasses classes() {
+        return new ClassFileImporter()
+                .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
+                .importLocations(new ProductionCode().get(ProductionCode.class));
+    }
+
+    /**
+     * The production classes in a package and below it.
+     *
+     * @param packageName the package
+     * @return its classes, at least one
+     * @throws IllegalStateException if there is none, for a scan of no class proves nothing
+     */
+    public static JavaClasses classesIn(final String packageName) {
+        final JavaClasses classes = new ClassFileImporter()
+                .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
+                .importPackages(packageName);
+        if (classes.isEmpty()) {
+            throw new IllegalStateException("no production class seen under " + packageName);
+        }
+        return classes;
+    }
+}

@@ -9,9 +9,24 @@ import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAnyP
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
+import static de.hauschel.arknet.architecture.support.ProductionCode.COMPOSITION_ROOT;
+import static de.hauschel.arknet.architecture.support.ProductionCode.KERNEL;
+import static de.hauschel.arknet.architecture.support.ProductionCode.MCP_SUPPORT;
+import static de.hauschel.arknet.architecture.support.ProductionCode.MODEL_ANALYSIS_VOCABULARY;
+import static de.hauschel.arknet.architecture.support.ProductionCode.MODEL_EVALUATION;
+import static de.hauschel.arknet.architecture.support.ProductionCode.PERSISTENCE;
+import static de.hauschel.arknet.architecture.support.ProductionCode.PROJECT_REGISTRY;
+import static de.hauschel.arknet.architecture.support.ProductionCode.PROJECT_STARTER;
+import static de.hauschel.arknet.architecture.support.ProductionCode.RDF4J_BACKEND;
+import static de.hauschel.arknet.architecture.support.ProductionCode.RESOURCE_ACCESS;
+import static de.hauschel.arknet.architecture.support.ProductionCode.STARTERS;
+import static de.hauschel.arknet.architecture.support.ProductionCode.STORAGE_BACKENDS;
+import static de.hauschel.arknet.architecture.support.ProductionCode.STORE_REPORT;
 
 import java.util.Arrays;
 import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaClass;
@@ -22,6 +37,8 @@ import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
+
+import de.hauschel.arknet.architecture.support.ProductionCode;
 
 /**
  * Nails down the dependency invariants that the Maven module cut cannot express.
@@ -53,8 +70,10 @@ import com.tngtech.archunit.lang.SimpleConditionEvent;
  *
  * <p><strong>Verifying a rule still bites.</strong> A rule that can no longer turn red is
  * decoration, and one that silently matches zero classes is worse than none. The latter is
- * covered: ArchUnit fails a rule whose {@code that()} clause matches nothing, so a broken
- * classpath surfaces as a failure rather than a vacuous pass. For the former, break the
+ * covered twice: ArchUnit fails a rule whose {@code that()} clause matches nothing, and
+ * {@link DependencyRulesNameRealCodeTest} fails for every single package or class in the description of
+ * a rule -- in its {@code should()} part and its exceptions too -- that matches nothing; its Javadoc
+ * says what a description does not show. For the former, break the
  * invariant on purpose -- add a {@code private org.eclipse.rdf4j.model.Model x;} field to
  * {@code ShaclWriteGate}, to a {@code KognioRdf*RepositoryFactory} or to any other class outside the
  * storage backend (rule 1), to a {@code *-core} class (rule 3), to a {@code *-adapter-mcp} class
@@ -89,7 +108,7 @@ import com.tngtech.archunit.lang.SimpleConditionEvent;
  * through any other route.</p>
  */
 @AnalyzeClasses(
-        packages = "de.hauschel.arknet",
+        locations = ProductionCode.class,
         importOptions = ImportOption.DoNotIncludeTests.class)
 class DependencyRulesTest {
 
@@ -104,11 +123,12 @@ class DependencyRulesTest {
             "io.kogn.rdf.rdf4j.."
     };
 
-    /** The storage backends, one package each: the only production code that may name RDF4J (ADR-74). */
-    private static final String STORAGE_BACKENDS = "de.hauschel.arknet.storebackend..";
+    /** Every root of the production code, as package patterns. */
+    private static final String[] EVERY_ROOT =
+            ProductionCode.ROOTS.stream().map(root -> root + "..").toArray(String[]::new);
 
-    /** The package of the RDF4J backend. */
-    private static final String RDF4J_BACKEND = "de.hauschel.arknet.storebackend.rdf4j..";
+    /** The storage backends, one package each: the only production code that may name RDF4J (ADR-74). */
+    private static final String ANY_STORAGE_BACKEND = STORAGE_BACKENDS + "..";
 
     /**
      * The terms ADR-56 admits to the shared kernel, by simple name -- the whole content of
@@ -147,10 +167,10 @@ class DependencyRulesTest {
      * {@code ..adapter..} exclusion turns the context packages into the cores.
      */
     private static final String[] BOUNDED_CONTEXT_PACKAGES = {
-            "de.hauschel.arknet.prj..",
-            "de.hauschel.arknet.modelanalysis..",
-            "de.hauschel.arknet.analysis..",
-            "de.hauschel.arknet.report.."
+            PROJECT_REGISTRY + "..",
+            MODEL_ANALYSIS_VOCABULARY + "..",
+            MODEL_EVALUATION + "..",
+            STORE_REPORT + ".."
     };
 
     /**
@@ -160,14 +180,14 @@ class DependencyRulesTest {
      * depending on its own packages.
      */
     private static final String[] MODEL_CONTEXT_PACKAGES = {
-            "de.hauschel.arknet.prj.."
+            PROJECT_REGISTRY + ".."
     };
 
     /** The modules of model analysis: its vocabulary module, the evaluation and the store report. */
     private static final String[] MODEL_ANALYSIS_PACKAGES = {
-            "de.hauschel.arknet.modelanalysis..",
-            "de.hauschel.arknet.analysis..",
-            "de.hauschel.arknet.report.."
+            MODEL_ANALYSIS_VOCABULARY + "..",
+            MODEL_EVALUATION + "..",
+            STORE_REPORT + ".."
     };
 
     /**
@@ -187,7 +207,7 @@ class DependencyRulesTest {
     @ArchTest
     static final ArchRule rdf4j_is_named_only_in_the_storage_backend =
             noClasses()
-                    .that().resideOutsideOfPackage(RDF4J_BACKEND)
+                    .that().resideOutsideOfPackage(RDF4J_BACKEND + "..")
                     .should().dependOnClassesThat().resideInAnyPackage(RDF4J_PACKAGES)
                     .because("the storage technology lives in the backend module alone; everything else "
                             + "works against technology-neutral ports, so another backend changes "
@@ -204,8 +224,8 @@ class DependencyRulesTest {
     @ArchTest
     static final ArchRule no_production_code_names_a_storage_backend =
             noClasses()
-                    .that().resideOutsideOfPackage(STORAGE_BACKENDS)
-                    .should().dependOnClassesThat().resideInAPackage(STORAGE_BACKENDS)
+                    .that().resideOutsideOfPackage(ANY_STORAGE_BACKEND)
+                    .should().dependOnClassesThat().resideInAPackage(ANY_STORAGE_BACKEND)
                     .because("an application includes its storage backend as a runtime dependency and "
                             + "reaches it through the ports only (ADR-75)");
 
@@ -265,7 +285,7 @@ class DependencyRulesTest {
     @ArchTest
     static final ArchRule shared_kernel_stays_free_of_rdf_technology =
             noClasses()
-                    .that().resideInAPackage("de.hauschel.arknet.kernel..")
+                    .that().resideInAPackage(KERNEL + "..")
                     .should().dependOnClassesThat().resideInAnyPackage(
                             "org.eclipse.rdf4j..", "io.kogn..")
                     .because("the shared kernel is depended on by every bounded context core and "
@@ -309,7 +329,7 @@ class DependencyRulesTest {
             noClasses()
                     .that().resideInAnyPackage(BOUNDED_CONTEXT_PACKAGES)
                     .and().resideOutsideOfPackage("..adapter..")
-                    .should().dependOnClassesThat().resideInAPackage("de.hauschel.arknet.mcpsupport..")
+                    .should().dependOnClassesThat().resideInAPackage(MCP_SUPPORT + "..")
                     .because("anchor resolution, the translation signal and a tool's answer "
                             + "format are mechanics of the driving adapters; a core that reaches "
                             + "for them has taken the transport into the hexagon");
@@ -334,7 +354,7 @@ class DependencyRulesTest {
     @ArchTest
     static final ArchRule shared_kernel_holds_only_the_terms_admitted_to_it =
             classes()
-                    .that().resideInAPackage("de.hauschel.arknet.kernel..")
+                    .that().resideInAPackage(KERNEL + "..")
                     .should(beOneOfTheAdmittedSharedKernelTerms())
                     .because("ADR-56 makes admission to the shared kernel a decision per term; "
                             + "an unlisted type in the kernel is a decision nobody made");
@@ -406,9 +426,9 @@ class DependencyRulesTest {
             methods()
                     .that().haveName("migratePublished")
                     .and().areDeclaredInClassesThat()
-                    .haveFullyQualifiedName("de.hauschel.arknet.persistence.VersionedWriteFunnel")
+                    .haveFullyQualifiedName(PERSISTENCE + ".VersionedWriteFunnel")
                     .should().onlyBeCalled().byClassesThat()
-                    .haveFullyQualifiedName("de.hauschel.arknet.persistence.SchemaMigration")
+                    .haveFullyQualifiedName(PERSISTENCE + ".SchemaMigration")
                     .because("every regular write faces the SHACL gate; only the schema migration, which "
                             + "lists every violation of the end state, may carry a stored record over");
 
@@ -432,7 +452,7 @@ class DependencyRulesTest {
     @ArchTest
     static final ArchRule resource_access_names_no_module_of_a_bounded_context =
             noClasses()
-                    .that().resideInAPackage("de.hauschel.arknet.resource..")
+                    .that().resideInAPackage(RESOURCE_ACCESS + "..")
                     .should().dependOnClassesThat().resideInAnyPackage(BOUNDED_CONTEXT_PACKAGES)
                     .because("generic resource access reads every resource type at runtime from "
                             + "the ontology and the shapes; a type of a bounded context in its code "
@@ -457,10 +477,10 @@ class DependencyRulesTest {
     @ArchTest
     static final ArchRule only_the_composition_root_names_resource_access =
             noClasses()
-                    .that().resideOutsideOfPackages("de.hauschel.arknet.resource..",
-                            "de.hauschel.arknet.mcp..", "de.hauschel.arknet.resourcestore..",
-                            "de.hauschel.arknet.report.adapter.resourceaccess..")
-                    .should().dependOnClassesThat().resideInAPackage("de.hauschel.arknet.resource..")
+                    .that().resideOutsideOfPackages(RESOURCE_ACCESS + "..",
+                            COMPOSITION_ROOT + "..", STARTERS + "..",
+                            STORE_REPORT + ".adapter.resourceaccess..")
+                    .should().dependOnClassesThat().resideInAPackage(RESOURCE_ACCESS + "..")
                     .because("generic resource access is wired by the composition root or the resource "
                             + "store starters and called "
                             + "through its own tools, never by a bounded context; the store report "
@@ -478,16 +498,18 @@ class DependencyRulesTest {
     @ArchTest
     static final ArchRule resource_access_core_stays_free_of_spring_and_tool_support =
             noClasses()
-                    .that().resideInAPackage("de.hauschel.arknet.resource..")
+                    .that().resideInAPackage(RESOURCE_ACCESS + "..")
                     .and().resideOutsideOfPackage("..adapter..")
                     .should().dependOnClassesThat().resideInAnyPackage(
-                            "org.springframework..", "de.hauschel.arknet.mcpsupport..")
+                            "org.springframework..", MCP_SUPPORT + "..")
                     .because("the core of generic resource access works on the neutral RDF ports; "
                             + "the framework and the transport stay in its adapters");
 
-    private static final String STORE_RESOURCE = "de.hauschel.arknet.persistence.StoreResource";
-    private static final String LABEL_MENTIONS = "de.hauschel.arknet.analysis.domain.LabelMentions";
-    private static final String RESOURCE_ACCESS_IN_PORTS = "de.hauschel.arknet.resource.application.port.in.";
+    static final String STORE_RESOURCE = PERSISTENCE + ".StoreResource";
+    static final String LABEL_METHOD = "label";
+    static final String DISPLAY_LOCALE = KERNEL + ".DisplayLocale";
+    private static final String LABEL_MENTIONS = MODEL_EVALUATION + ".domain.LabelMentions";
+    private static final String RESOURCE_ACCESS_IN_PORTS = RESOURCE_ACCESS + ".application.port.in.";
     private static final String[] RESOURCE_ACCESS_READ_TYPES = {
         RESOURCE_ACCESS_IN_PORTS + "ListResources",
         RESOURCE_ACCESS_IN_PORTS + "ResourceListing",
@@ -510,8 +532,8 @@ class DependencyRulesTest {
     @ArchTest
     static final ArchRule resource_access_takes_no_context_knowledge_from_the_persistence_support =
             noClasses()
-                    .that().resideInAPackage("de.hauschel.arknet.resource..")
-                    .should().callMethod(STORE_RESOURCE, "label", "de.hauschel.arknet.kernel.DisplayLocale")
+                    .that().resideInAPackage(RESOURCE_ACCESS + "..")
+                    .should().callMethod(STORE_RESOURCE, LABEL_METHOD, DISPLAY_LOCALE)
                     .because("generic resource access reads label, status and handles from the shapes and "
                             + "the shipped prefixes, not from the label predicates registered "
                             + "for the persistence support (ADR-69)");
@@ -531,11 +553,11 @@ class DependencyRulesTest {
     @ArchTest
     static final ArchRule store_report_core_stays_free_of_spring_tool_support_and_resource_access =
             noClasses()
-                    .that().resideInAPackage("de.hauschel.arknet.report..")
+                    .that().resideInAPackage(STORE_REPORT + "..")
                     .and().resideOutsideOfPackage("..adapter..")
                     .should().dependOnClassesThat().resideInAnyPackage(
-                            "org.springframework..", "de.hauschel.arknet.mcpsupport..",
-                            "de.hauschel.arknet.resource..")
+                            "org.springframework..", MCP_SUPPORT + "..",
+                            RESOURCE_ACCESS + "..")
                     .because("the core of the store report builds and renders the presentation "
                             + "model; the framework, the transport and the read path through "
                             + "generic resource access stay in its adapters");
@@ -552,8 +574,8 @@ class DependencyRulesTest {
     @ArchTest
     static final ArchRule model_evaluation_stays_off_the_store_report =
             noClasses()
-                    .that().resideInAPackage("de.hauschel.arknet.analysis..")
-                    .should().dependOnClassesThat().resideInAPackage("de.hauschel.arknet.report..")
+                    .that().resideInAPackage(MODEL_EVALUATION + "..")
+                    .should().dependOnClassesThat().resideInAPackage(STORE_REPORT + "..")
                     .because("the evaluation of the model knows nothing of its presentation");
 
     /**
@@ -573,8 +595,8 @@ class DependencyRulesTest {
     @ArchTest
     static final ArchRule store_report_reads_resource_access_through_its_read_types_only =
             noClasses()
-                    .that().resideInAPackage("de.hauschel.arknet.report.adapter.resourceaccess..")
-                    .should().dependOnClassesThat(resideInAPackage("de.hauschel.arknet.resource..")
+                    .that().resideInAPackage(STORE_REPORT + ".adapter.resourceaccess..")
+                    .should().dependOnClassesThat(resideInAPackage(RESOURCE_ACCESS + "..")
                             .and(not(aReadTypeOfResourceAccess())))
                     .because("the store report only reads through generic resource access: it names "
                             + "the listing and the rendered resource, never the write path "
@@ -592,8 +614,8 @@ class DependencyRulesTest {
     @ArchTest
     static final ArchRule store_report_takes_only_label_mentions_from_the_model_evaluation =
             noClasses()
-                    .that().resideInAPackage("de.hauschel.arknet.report..")
-                    .should().dependOnClassesThat(resideInAPackage("de.hauschel.arknet.analysis..")
+                    .that().resideInAPackage(STORE_REPORT + "..")
+                    .should().dependOnClassesThat(resideInAPackage(MODEL_EVALUATION + "..")
                             .and(not(aClassOrNestedClassOf(LABEL_MENTIONS))))
                     .because("the store report shares the label matcher with the model evaluation "
                             + "and nothing else of it");
@@ -609,9 +631,9 @@ class DependencyRulesTest {
     @ArchTest
     static final ArchRule spring_web_stays_in_the_report_web_adapter_and_the_composition_root =
             noClasses()
-                    .that().resideOutsideOfPackages("de.hauschel.arknet.report.adapter.web..",
-                            "de.hauschel.arknet.mcp..")
-                    .and().resideInAPackage("de.hauschel.arknet..")
+                    .that().resideOutsideOfPackages(STORE_REPORT + ".adapter.web..",
+                            COMPOSITION_ROOT + "..")
+                    .and().resideInAnyPackage(EVERY_ROOT)
                     .should().dependOnClassesThat().resideInAPackage("org.springframework.web..")
                     .because("HTTP is served by the store report's web adapter and configured by the "
                             + "composition root, nowhere else");
@@ -627,7 +649,7 @@ class DependencyRulesTest {
     @ArchTest
     static final ArchRule resource_store_starters_name_no_module_of_model_analysis =
             noClasses()
-                    .that().resideInAPackage("de.hauschel.arknet.resourcestore..")
+                    .that().resideInAPackage(STARTERS + "..")
                     .should().dependOnClassesThat().resideInAnyPackage(MODEL_ANALYSIS_PACKAGES)
                     .because("the resource store starters boot without model analysis; model analysis "
                             + "is wired by the composition root");
@@ -645,19 +667,20 @@ class DependencyRulesTest {
     @ArchTest
     static final ArchRule resource_store_base_names_neither_project_registry_nor_mcp =
             noClasses()
-                    .that().resideInAPackage("de.hauschel.arknet.resourcestore..")
-                    .and().resideOutsideOfPackage("de.hauschel.arknet.resourcestore.project..")
+                    .that().resideInAPackage(STARTERS + "..")
+                    .and().resideOutsideOfPackage(PROJECT_STARTER + "..")
                     .should().dependOnClassesThat().resideInAnyPackage(
-                            "de.hauschel.arknet.prj..", "de.hauschel.arknet.mcpsupport..",
-                            "de.hauschel.arknet.resource.adapter.mcp..",
-                            "de.hauschel.arknet.resourcestore.project..",
+                            PROJECT_REGISTRY + "..", MCP_SUPPORT + "..",
+                            RESOURCE_ACCESS + ".adapter.mcp..",
+                            PROJECT_STARTER + "..",
                             "org.springframework.ai..", "io.modelcontextprotocol..")
                     .because("the base wires resource access only; project registry and MCP tools are "
                             + "added by arknet-resource-store-project-starter (ADR-73)");
 
     /** One of the {@code RESOURCE_ACCESS_READ_TYPES} of generic resource access, or a class nested in it. */
     private static DescribedPredicate<JavaClass> aReadTypeOfResourceAccess() {
-        return new DescribedPredicate<>("a read type of generic resource access") {
+        return new DescribedPredicate<>("a read type of generic resource access "
+                + quoted(Arrays.stream(RESOURCE_ACCESS_READ_TYPES))) {
             @Override
             public boolean test(final JavaClass input) {
                 return Arrays.stream(RESOURCE_ACCESS_READ_TYPES)
@@ -668,7 +691,7 @@ class DependencyRulesTest {
 
     /** The class {@code name} or one nested in it. */
     private static DescribedPredicate<JavaClass> aClassOrNestedClassOf(final String name) {
-        return new DescribedPredicate<>(name + " or a class nested in it") {
+        return new DescribedPredicate<>(quoted(Stream.of(name)) + " or a class nested in it") {
             @Override
             public boolean test(final JavaClass input) {
                 return input.getName().equals(name) || input.getName().startsWith(name + "$");
@@ -677,17 +700,19 @@ class DependencyRulesTest {
     }
 
     private static DescribedPredicate<JavaClass> theWriteHalfOfThePersistenceSupport() {
-        return new DescribedPredicate<>("the write half of arknet-persistence-support") {
+        return new DescribedPredicate<>("the write half of arknet-persistence-support "
+                + quoted(PERSISTENCE_WRITE_TYPES.stream().map(name -> PERSISTENCE + "." + name))) {
             @Override
             public boolean test(final JavaClass input) {
-                return input.getPackageName().startsWith("de.hauschel.arknet.persistence")
+                return input.getPackageName().startsWith(PERSISTENCE)
                         && PERSISTENCE_WRITE_TYPES.contains(topLevelSimpleName(input));
             }
         };
     }
 
     private static ArchCondition<JavaClass> beOneOfTheAdmittedSharedKernelTerms() {
-        return new ArchCondition<>("be one of the terms ADR-56 admits to the shared kernel") {
+        return new ArchCondition<>("be one of the terms ADR-56 admits to the shared kernel "
+                + quoted(SHARED_KERNEL_TERMS.stream().map(name -> KERNEL + "." + name))) {
             @Override
             public void check(final JavaClass item, final ConditionEvents events) {
                 final String topLevelName = topLevelSimpleName(item);
@@ -696,6 +721,14 @@ class DependencyRulesTest {
                                 SHARED_KERNEL_TERMS.contains(topLevelName) ? "" : "not ")));
             }
         };
+    }
+
+    /**
+     * The names in quotes, as ArchUnit quotes a name in the description of its own predicates:
+     * {@link DependencyRulesNameRealCodeTest} reads them there and requires a class for each.
+     */
+    private static String quoted(final Stream<String> names) {
+        return names.sorted().map(name -> "'" + name + "'").collect(Collectors.joining(", "));
     }
 
     /**
