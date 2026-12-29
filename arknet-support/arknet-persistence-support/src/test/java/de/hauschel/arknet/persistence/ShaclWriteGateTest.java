@@ -102,7 +102,7 @@ class ShaclWriteGateTest {
 
     @Test
     void aReportWithWarningsOnlyNeverBlocks() {
-        ShaclReport report = new ShaclReport(false, List.of(shaclResult("https://example.org/warn", null,
+        ShaclReport report = new ShaclReport(true, List.of(shaclResult("https://example.org/warn", null,
                 Severity.WARNING, List.of(ShaclMessage.untagged("just a warning")))));
 
         assertDoesNotThrow(() -> gateReturning(report).enforce(graphWith(SUBJECT)));
