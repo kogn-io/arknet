@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
@@ -33,15 +34,23 @@ import de.hauschel.arknet.architecture.support.ProductionCode;
 import de.hauschel.arknet.architecture.support.ReactorModules;
 
 /**
- * Every package and every class a rule of {@link DependencyRulesTest} names is there. ArchUnit fails a
- * rule whose {@code that()} clause matches no class, but it does not look at the rest: a renamed
- * package in {@code should().dependOnClassesThat()}, in an exception or as one of several in a list
- * matches nothing any more, and the rule stays green while it guards nothing.
+ * Every package and every fully qualified class name in the description of a rule of
+ * {@link DependencyRulesTest} is there. ArchUnit fails a rule whose {@code that()} clause matches no
+ * class, but it does not look at the rest: a renamed package in
+ * {@code should().dependOnClassesThat()}, in an exception or as one of several in a list matches
+ * nothing any more, and the rule stays green while it guards nothing.
  *
- * <p>The names are read off the description of the rule, where ArchUnit puts each of them in quotes; a
- * predicate written in {@link DependencyRulesTest} quotes its names the same way. A new rule is covered
- * without an entry here. What ArchUnit does not quote is the method of {@code callMethod}, so that one
- * has a test of its own.</p>
+ * <p>The names are read off the description of the rule, where ArchUnit puts a package pattern and a
+ * fully qualified class name in quotes. A new rule in a field is covered without an entry here as far as
+ * its description quotes such names. Three things stay unseen, and are up to whoever writes the rule:</p>
+ * <ul>
+ *   <li>a predicate or condition of one's own that does not quote its names; those in
+ *       {@link DependencyRulesTest} do;</li>
+ *   <li>the method of {@code callMethod}, which ArchUnit does not quote; the one of rule 19 has a test
+ *       of its own;</li>
+ *   <li>a simple name, as in {@code haveSimpleName}: it has no dot and is not told from any other quoted
+ *       word.</li>
+ * </ul>
  *
  * <p>A name of arknet must match an analysed production class. A name of a library is matched against
  * what the production classes depend on as well.</p>
@@ -72,6 +81,16 @@ class DependencyRulesNameRealCodeTest {
 
         final List<String> dead = names.stream().filter(name -> !matchesAClass(name)).toList();
         assertTrue(dead.isEmpty(), "matches no class, so the rule guards nothing there: " + dead);
+    }
+
+    /** A rule written as a method has no description to read, so its names would go unchecked. */
+    @Test
+    void everyRuleIsAFieldNotAMethod() {
+        final List<String> ruleMethods = Arrays.stream(DependencyRulesTest.class.getDeclaredMethods())
+                .filter(method -> method.isAnnotationPresent(ArchTest.class))
+                .map(Method::getName)
+                .toList();
+        assertTrue(ruleMethods.isEmpty(), "write these rules as fields, their names are not checked: " + ruleMethods);
     }
 
     /** Rule 19 forbids a call; ArchUnit does not say when the called method does not exist. */

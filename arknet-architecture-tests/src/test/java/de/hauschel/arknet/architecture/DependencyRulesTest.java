@@ -71,8 +71,9 @@ import de.hauschel.arknet.architecture.support.ProductionCode;
  * <p><strong>Verifying a rule still bites.</strong> A rule that can no longer turn red is
  * decoration, and one that silently matches zero classes is worse than none. The latter is
  * covered twice: ArchUnit fails a rule whose {@code that()} clause matches nothing, and
- * {@link DependencyRulesNameRealCodeTest} fails for every single package or class a rule names -- in its
- * {@code should()} part and its exceptions too -- that matches nothing. For the former, break the
+ * {@link DependencyRulesNameRealCodeTest} fails for every single package or class in the description of
+ * a rule -- in its {@code should()} part and its exceptions too -- that matches nothing; its Javadoc
+ * says what a description does not show. For the former, break the
  * invariant on purpose -- add a {@code private org.eclipse.rdf4j.model.Model x;} field to
  * {@code ShaclWriteGate}, to a {@code KognioRdf*RepositoryFactory} or to any other class outside the
  * storage backend (rule 1), to a {@code *-core} class (rule 3), to a {@code *-adapter-mcp} class
