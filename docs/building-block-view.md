@@ -95,7 +95,8 @@ published language of the model contexts, which both of its Components read.
 
 `arknet-product-requirements`, `arknet-domain-modelling`, `arknet-architecture-decisions` and
 `arknet-actor` are the Maven parents of their ontology module alone; `resource-engine-project`
-is the Maven parent of its ontology module and of `resource-engine-project`; `arknet-model-analysis` is
+is the Maven parent of its ontology module and of the modules of its one Component, context and
+Component sharing the parent; `arknet-model-analysis` is
 the Maven parent of its vocabulary module and of its two Components, `arknet-model-evaluation`
 and `arknet-store-report`.
 
@@ -113,16 +114,19 @@ by which any published language is read, and both the component and the
 application's type-independent read path speak it.
 
 `resource-engine-access` is the Component for generic resource access and belongs to no
-Bounded Context (ADR-69); its parent hangs directly off the root. It reads every resource
+Bounded Context (ADR-69); its parent hangs directly off `resource-engine`. It reads every resource
 type at runtime from the ontology and the shapes and names no namespace of a context in its
 code; its own vocabulary is `arkres:` (`ArkresVocabulary` in its core, `arknet-resource.ttl`).
 Its core works on triples, so ADR-8 and ADR-45 do not bind it (ADR-69, consequence 4).
 Its tools `describe` (the type description) and `submit` are the one write path of the
 model; `resource_get`, `resource_history`, `resource_list` and `text_search` its read path.
 
-The three technical-library modules (`resource-engine-persistence`,
-`resource-engine-mcp-support`, `resource-engine-persistence-test`) and the storage backend
-`resource-engine-backend-rdf4j` sit under the aggregator `resource-engine`.
+`resource-engine` is the Maven parent of the generic core: `resource-engine-access`, the Project
+Registry, both starters, the Shared Kernel, the ontology module `resource-engine-ontology`, the
+three technical libraries (`resource-engine-persistence`, `resource-engine-mcp-support`,
+`resource-engine-persistence-test`) and the storage backend `resource-engine-backend-rdf4j`. Group id
+and package root are `io.kogn.resourceengine`. None of these modules depends on an `arknet-*` module,
+at any scope; arknet is an application built on them.
 
 | Bounded Context               | Component                          | Modules                                   |
 |---------------------------------|--------------------------------------|----------------------------------------------|
@@ -135,7 +139,7 @@ The three technical-library modules (`resource-engine-persistence`,
 | Model Analysis                   | (vocabulary module)                   | arknet-model-analysis-shared                |
 | Model Analysis                   | arknet-model-evaluation (Maven parent: `arknet-model-analysis`) | -core, -adapter-kogniordf, -adapter-mcp |
 | Model Analysis                   | arknet-store-report (Maven parent: `arknet-model-analysis`) | -core, -adapter-resource-access, -adapter-kogniordf, -adapter-mcp, -adapter-web |
-| (none, ADR-69)                   | resource-engine-access (Maven parent: itself, directly under the root) | -core, -adapter-kogniordf, -adapter-mcp |
+| (none, ADR-69)                   | resource-engine-access (Maven parent: itself, directly under `resource-engine`) | -core, -adapter-kogniordf, -adapter-mcp |
 
 Outside every Bounded Context:
 
@@ -145,11 +149,12 @@ Outside every Bounded Context:
 | Starter (composition unit)         | resource-engine-project-starter | ADR-73: auto-configuration on top of the first starter that adds the Project Registry and the MCP tools of both Components, without any module of Model Analysis; opens no store of its own, the export directory has no default; not deployable, no application logic. `project_export` belongs to the Project Registry |
 | Application (composition root)     | arknet-app                      | Spring Boot daemon; composes the two resource store starters with Model Analysis and the store report, includes the storage backend at runtime scope (ADR-75), and adds the daemon concerns: storage lock, startup migration, version, domain prefixes, HTTP transport (ADR-70) |
 | Shared Kernel                      | resource-engine-kernel            | ADR-56: ProjectId, ResourceId + factory, CodeCounter, LanguageTag, DisplayLocale, LocalizedLiteral. `DependencyRulesTest` rule 12 lists the admitted terms, so a new type in the package turns a test red |
-| Technical library                  | resource-engine-persistence      | Under the `resource-engine` aggregator. SHACL gate, the versioned write path VersionedWriteFunnel (draft, publish and tombstone over kognio-rdf rdf-versioning, one content graph per project dataset), ExportMetadata (the envelope of every `project_export` dump) and the type-independent read path over a project's dataset (StoreReader, the triple read model, Prefixes, HandleResolver), and the ports of a storage backend kognio-rdf has none for (StorageBackend, TurtlePrefixes) -- no model term, hence neither Shared Kernel nor vocabulary |
-| Storage backend                    | resource-engine-backend-rdf4j | Under the `resource-engine` aggregator, part of no Component (ADR-74). Implements StorageBackend, TurtlePrefixes, ShaclValidation and GraphImport with RDF4J, backup before a migration included, as an auto-configuration of its own; the only production code that names RDF4J (`DependencyRulesTest` rule 1), named by no production class outside it (rule 27) |
-| Technical library                  | resource-engine-mcp-support              | Under the `resource-engine` aggregator. Support of the driving MCP adapters and the composition root: ProjectResolver/ResolvedProject, StaleTranslationHint/FieldLanguageLookup, ToolParameterDescriptions, FileNameSanitizer. No core depends on it (rule 11) |
-| Technical library (test scope)     | resource-engine-persistence-test | Under the `resource-engine` aggregator. Guarded* decorators, and the example vocabulary (a library) that generic resource access is tested with |
-| Published Language (schema)        | arknet-ontology                 | .ttl ontologies and shapes outside the bounded contexts: core vocabulary, `arkres:`, provenance. Each of Product & Requirements, Domain Modelling, Architecture & Decisions, Actor and Project Registry ships its own as `<context>-ontology` under its Maven parent; every ontology module lists its files in `META-INF/resource-engine/ontology.index` and marks there what stays outside generic resource access |
+| Technical library                  | resource-engine-persistence      | SHACL gate, the versioned write path VersionedWriteFunnel (draft, publish and tombstone over kognio-rdf rdf-versioning, one content graph per project dataset), ExportMetadata (the envelope of every `project_export` dump) and the type-independent read path over a project's dataset (StoreReader, the triple read model, Prefixes, HandleResolver), and the ports of a storage backend kognio-rdf has none for (StorageBackend, TurtlePrefixes) -- no model term, hence neither Shared Kernel nor vocabulary |
+| Storage backend                    | resource-engine-backend-rdf4j | Part of no Component (ADR-74). Implements StorageBackend, TurtlePrefixes, ShaclValidation and GraphImport with RDF4J, backup before a migration included, as an auto-configuration of its own; the only production code that names RDF4J (`DependencyRulesTest` rule 1), named by no production class outside it (rule 27) |
+| Technical library                  | resource-engine-mcp-support              | Support of the driving MCP adapters and the composition root: ProjectResolver/ResolvedProject, StaleTranslationHint/FieldLanguageLookup, ToolParameterDescriptions, FileNameSanitizer. No core depends on it (rule 11) |
+| Technical library (test scope)     | resource-engine-persistence-test | Guarded* decorators, and the example vocabulary (a library) that generic resource access is tested with |
+| Vocabulary of generic resource access | resource-engine-ontology     | `arknet-resource.ttl` (`arkres:`): the activities of `submit` and the rule data shape files carry (ADR-69) |
+| Published Language (schema)        | arknet-ontology                 | .ttl ontologies and shapes outside the bounded contexts: core vocabulary, provenance. Each of Product & Requirements, Domain Modelling, Architecture & Decisions, Actor and Project Registry ships its own as `<context>-ontology` under its Maven parent; every ontology module lists its files in `META-INF/resource-engine/ontology.index` and marks there what stays outside generic resource access |
 | Checker                            | arknet-model-rules-tests        | Tests of the rules in the shipped ontologies and shapes through generic resource access against a real store; no production code |
 | Checker                            | arknet-architecture-tests       | ArchUnit rules and ontology cross-checks |
 
@@ -157,6 +162,8 @@ Outside every Bounded Context:
 
 As built (from the POMs):
 
+- No module under `resource-engine` depends on an `arknet-*` module, at any scope, tests included
+  (`DependencyRulesTest` rule 28 for the classes, `CoreDependsOnNoArknetModuleTest` for the POMs and sources).
 - Every `-core` depends only on `resource-engine-kernel`. No core depends on a neighbouring core. One
   exception, #560: `arknet-model-evaluation-core` additionally names
   `resource-engine-persistence`, because its subject is the published language itself --
@@ -211,7 +218,7 @@ a module of another; for the driving adapters this already holds.
 | one adapter per technology per Component      | present (kogniordf, mcp; the store report adds resource-access and web) |
 | `<bc>-shared` once ownerless identities exist | built for Model Analysis (`arknet-model-analysis-shared`, the IRI constants both Components read); no other context has a shared vocabulary |
 | Application outside every Bounded Context     | present (arknet-app); it holds no evaluation and no tool of its own, only wiring; the resource store is wired by `resource-engine-starter` and `resource-engine-project-starter` |
-| dependency rules as a checker                 | partial: ArchUnit carries that a driving adapter sees only in-ports and domain types, that no core reaches into `resource-engine-mcp-support`, that the Shared Kernel holds exactly the terms ADR-56 admits, and that Model Analysis names no module of the contexts it reads; generic resource access names no module of a context, only the composition root and the resource store starters name it (rule 17), its core stays free of Spring, RDF4J is named in the storage backend alone (rule 1) and the backend by no production class outside it (rule 27), the starters name no module of Model Analysis (rule 25) and the first one neither the Project Registry nor MCP (rule 26), with a scan of the class files of every core package (generic resource access, persistence support, shared kernel, project registry, tool support, the starters, the storage backend) for any namespace of a model context |
+| dependency rules as a checker                 | partial: ArchUnit carries that a driving adapter sees only in-ports and domain types, that no core reaches into `resource-engine-mcp-support`, that the Shared Kernel holds exactly the terms ADR-56 admits, and that Model Analysis names no module of the contexts it reads; generic resource access names no module of a context, only the composition root and the resource store starters name it (rule 17), its core stays free of Spring, RDF4J is named in the storage backend alone (rule 1) and the backend by no production class outside it (rule 27), the starters name no module of Model Analysis (rule 25) and the first one neither the Project Registry nor MCP (rule 26), the generic core names no class of arknet (rule 28), with a scan of the class files of every package of the generic core for any namespace of a model context |
 | extension stages (starter, bom, adapter-events) | two starters (ADR-73): `resource-engine-starter` for generic resource access alone, `resource-engine-project-starter` on top of it for the Project Registry and the MCP tools; their trigger is a composition of the resource store without Model Analysis. No other trigger met -- bom, adapter-events and per-Component starters correctly absent |
 
 ## 6. Cross-cutting concepts (pointers only)

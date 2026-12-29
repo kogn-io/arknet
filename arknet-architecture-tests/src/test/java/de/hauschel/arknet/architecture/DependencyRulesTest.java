@@ -9,7 +9,9 @@ import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAnyP
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
+import static de.hauschel.arknet.architecture.support.ProductionCode.ARKNET;
 import static de.hauschel.arknet.architecture.support.ProductionCode.COMPOSITION_ROOT;
+import static de.hauschel.arknet.architecture.support.ProductionCode.CORE;
 import static de.hauschel.arknet.architecture.support.ProductionCode.KERNEL;
 import static de.hauschel.arknet.architecture.support.ProductionCode.MCP_SUPPORT;
 import static de.hauschel.arknet.architecture.support.ProductionCode.MODEL_ANALYSIS_VOCABULARY;
@@ -95,7 +97,8 @@ import de.hauschel.arknet.architecture.support.ProductionCode;
  * rule 25 by naming a type of model analysis in a {@code io.kogn.resourceengine.starter} class,
  * rule 26 by naming a type of the project registry in a class of that very package, rule 27 by naming
  * a class of the storage backend in any class outside it (in {@code arknet-app} that takes a compile
- * scope on the backend first).
+ * scope on the backend first), rule 28 by naming a class of model analysis in a class of the core, which
+ * takes a dependency of its module on arknet first.
  * Rule 12 is the one
  * rule that does not need the exercise: it turns red on any class in the kernel package whose
  * name is not on its list, which is the whole of what it claims.</p>
@@ -642,8 +645,8 @@ class DependencyRulesTest {
      * Rule 25 -- the resource store starters name no module of model analysis.
      *
      * <p>The starters exist so that an application can boot a working resource store without model
-     * analysis on its classpath (ADR-73). Their own tests prove that for the Maven dependencies;
-     * this rule keeps a single import from creeping back, which would make the starters' classpath
+     * analysis on its classpath (ADR-73). {@link CoreDependsOnNoArknetModuleTest} proves that for the
+     * Maven dependencies; this rule keeps a single import from creeping back, which would make the starters' classpath
      * carry model analysis again without any build error.</p>
      */
     @ArchTest
@@ -676,6 +679,23 @@ class DependencyRulesTest {
                             "org.springframework.ai..", "io.modelcontextprotocol..")
                     .because("the base wires resource access only; project registry and MCP tools are "
                             + "added by resource-engine-project-starter (ADR-73)");
+
+    /**
+     * Rule 28 -- the generic core names no class of arknet.
+     *
+     * <p>The core is what an application other than arknet builds on; the application, model analysis and
+     * the ontology modules stand on top of it, never below. Rules 16, 25 and 26 keep single parts of the
+     * core apart from single parts of arknet and from each other; this one binds every module of the core
+     * and every package of arknet, so a new module on either side is covered without an entry. A
+     * dependency no class uses and the tests of the core are out of its sight;
+     * {@link CoreDependsOnNoArknetModuleTest} reads the POMs and the sources for those.</p>
+     */
+    @ArchTest
+    static final ArchRule the_core_names_no_class_of_arknet =
+            noClasses()
+                    .that().resideInAPackage(CORE + "..")
+                    .should().dependOnClassesThat().resideInAPackage(ARKNET + "..")
+                    .because("the generic core is used by arknet and must be usable without it");
 
     /** One of the {@code RESOURCE_ACCESS_READ_TYPES} of generic resource access, or a class nested in it. */
     private static DescribedPredicate<JavaClass> aReadTypeOfResourceAccess() {

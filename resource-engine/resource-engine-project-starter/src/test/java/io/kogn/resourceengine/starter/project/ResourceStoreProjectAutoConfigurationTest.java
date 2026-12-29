@@ -28,7 +28,6 @@ import org.springframework.boot.test.context.assertj.AssertableApplicationContex
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.util.ClassUtils;
 
 import io.kogn.rdf.dataset.RdfFormat;
 import io.kogn.rdf.dataset.hosting.DatasetHandle;
@@ -58,10 +57,9 @@ import io.kogn.resourceengine.storebackend.rdf4j.Rdf4jStorageBackendAutoConfigur
 
 /**
  * The second resource store starter on top of the base: the two boot a working store with its MCP
- * tools while no module of model analysis is on the classpath, they step back where an application
- * declares its own bean for one of their defaults, they run on whatever implements the ports of a
- * storage backend, and they refuse to start without one and without the directories they have no
- * default for.
+ * tools, they step back where an application declares its own bean for one of their defaults, they run
+ * on whatever implements the ports of a storage backend, and they refuse to start without one and
+ * without the directories they have no default for.
  *
  * <p>Uses {@link ApplicationContextRunner} rather than a Spring Boot test, so no context is cached
  * and the Spring AI MCP server with its HTTP transport stays out; the tool names are taken from the
@@ -76,12 +74,6 @@ class ResourceStoreProjectAutoConfigurationTest {
             "project_export",
             "project_add", "project_adopt", "project_attach_anchor", "project_delete", "project_list",
             "project_rename", "project_update");
-
-    /** One class of each module of model analysis: its vocabulary, the evaluation and the store report. */
-    private static final List<String> MODEL_ANALYSIS_CLASSES = List.of(
-            "de.hauschel.arknet.modelanalysis.ArkreqVocabulary",
-            "de.hauschel.arknet.analysis.application.ModelAnalysisService",
-            "de.hauschel.arknet.report.application.StoreReportService");
 
     private static final String TOPIC = "@prefix arkres: <https://w3id.org/arknet/resource#> .\n"
             + "@prefix top: <https://example.org/topics#> .\n"
@@ -122,13 +114,6 @@ class ResourceStoreProjectAutoConfigurationTest {
     /** Both starters in an application that includes the RDF4J backend. */
     private final ApplicationContextRunner contextRunner = withoutBackend
             .withConfiguration(AutoConfigurations.of(Rdf4jStorageBackendAutoConfiguration.class));
-
-    @Test
-    void noModuleOfModelAnalysisIsOnTheClasspath() {
-        assertThat(MODEL_ANALYSIS_CLASSES)
-                .as("the starters must boot without model analysis, so this test must not see it either")
-                .noneMatch(name -> ClassUtils.isPresent(name, getClass().getClassLoader()));
-    }
 
     @Test
     void offersExactlyTheToolsOfGenericResourceAccessAndTheProjectRegistry() {

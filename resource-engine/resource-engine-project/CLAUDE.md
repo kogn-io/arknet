@@ -1,6 +1,8 @@
 # resource-engine-project
 
-Einzige hexagonale Komponente des Bounded Context Projekt-Registry (BC-5): resource-engine-project-core, resource-engine-project-adapter-kogniordf (Out), resource-engine-project-adapter-mcp (In).
+Bounded Context "Projekt-Registry" (BC-5 im Store) und seine einzige Komponente: dieses POM (`packaging=pom`, kein Code) ist Parent von beidem.
+Die Komponente ist das Hexagon resource-engine-project-core, resource-engine-project-adapter-kogniordf (Out), resource-engine-project-adapter-mcp (In); die Published Language des Kontexts liefert resource-engine-project-ontology.
+Kein Vokabularmodul (`<bc>-shared`): der Kontext hat keine besitzerlosen Identitaeten ausserhalb der einen Komponente (ADR-57).
 Hier stehen die Entscheidungen und Invarianten; Mechanik und Einzelbegruendungen stehen im Javadoc der genannten Klassen.
 
 ## Gegenstand: Identitaet, nicht Modell

@@ -26,7 +26,7 @@ import io.kogn.resourceengine.resource.domain.ArkresVocabulary;
  *
  * <p>The terms are written down twice, in two modules that do not depend on each other:
  * {@link ArkresVocabulary} in {@code resource-engine-access-core} is what the component names in
- * its code, {@code arknet-resource.ttl} in {@code arknet-ontology} is what arknet ships as their
+ * its code, {@code arknet-resource.ttl} in {@code resource-engine-ontology} is what arknet ships as their
  * documented meaning. Same construction as {@code ProjectVocabularyMatchesOntologyTest}, and
  * deliberately bidirectional for the same reason: a constant without an ontology term names
  * something arknet never explains, an ontology term without a constant is a documented half

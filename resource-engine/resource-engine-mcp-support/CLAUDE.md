@@ -6,13 +6,11 @@ Das ist die Abgrenzung zum Shared Kernel (ADR-56): dort nur Modellbegriffe, die 
 Die Kante zeigt in eine Richtung -- dieses Modul kennt den Kernel (`ProjectId`, `LanguageTag`), der Kernel kennt dieses Modul nicht, und `arknet-architecture-tests` (`DependencyRulesTest`, Regeln 11/12) haelt beides fest.
 Keine Abhaengigkeit auf `resource-engine-persistence`: nichts hier fasst einen Store an, alle Store-Zugriffe laufen ueber Ports, die der Composition Root bedient.
 
-Das Package heisst `mcpsupport` und nicht `mcp.support`, weil `de.hauschel.arknet.mcp..` in `DependencyRulesTest` den Composition Root bezeichnet (Regel 17 und 24) und ein Unterpackage davon als Composition Root mitgelesen wuerde.
-
 **Anker-Aufloesung.**
 `ProjectResolver` (`String anchor -> ResolvedProject`, Konstante `ANCHOR_KEY`) ist der Port, ueber den jeder `@McpTool`-Adapter pro Aufruf ermittelt, welches Projekt der Aufruf trifft.
 `ProjectId` ist **kein** Prozess-Singleton: ein Daemon bedient alle Projekte der Maschine, also traegt jeder Request seinen Anker mit.
 Die Aufloesung ist ein Registry-Nachschlagen auf den ganzen, uninterpretierten Wert -- nichts wird abgeleitet, gekuerzt oder geraten.
-Die Implementierung `RegisteredAnchorProjectResolver` in `resource-engine-project-starter` adaptiert dafuer den `ResolveProject`-In-Port des `resource-engine-project`-BC; die Modell-BCs sehen nur diesen neutralen Port und haengen nie an jenem BC.
+Die Implementierung `RegisteredAnchorProjectResolver` in `resource-engine-project-starter` adaptiert dafuer den `ResolveProject`-In-Port der Projekt-Registry (`resource-engine-project`); die Modell-BCs sehen nur diesen neutralen Port und haengen nie an jenem BC.
 Fehlender oder unbekannter Anker ist ein Fehler (`UnresolvedProjectAnchorException`, damit die Uebersetzung der BC-eigenen `UnknownAnchorException` an der Portgrenze stattfindet) -- es gibt keinen Default, keinen Rueckfall auf ein Server-Arbeitsverzeichnis und bewusst auch keine `Optional`-Variante der Methode, die an der Aufrufstelle wieder zum Erfinden eines Fallbacks einladen wuerde.
 
 `ResolvedProject` ist das Ergebnis: Record `id: ProjectId`, `defaultLanguage: String` (nullable), `maintainedLanguages: List<String>` (nie null, moeglicherweise leer) und `label: String` (nullable, gelesen ueber `displayName()` mit Rueckfall auf den Id-Wert).

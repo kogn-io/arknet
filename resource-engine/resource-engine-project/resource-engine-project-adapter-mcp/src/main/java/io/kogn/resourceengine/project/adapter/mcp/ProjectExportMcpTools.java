@@ -87,7 +87,7 @@ public final class ProjectExportMcpTools {
      * {@code projectOnly=true}. Named after what the caller should do, the same style
      * {@code RegisteredAnchorProjectResolver}'s remedy messages use, rather than a bare "invalid
      * argument". That resolver is named rather than linked because it is package-private in
-     * {@code de.hauschel.arknet.mcp} of the composition root.
+     * the project starter ({@code resource-engine-project-starter}).
      */
     static final String ANCHOR_WITHOUT_PROJECT_ONLY_MESSAGE =
             "projectAnchor was given without projectOnly=true. Pass projectOnly=true if you meant "

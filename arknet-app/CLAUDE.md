@@ -6,16 +6,16 @@ Die Verdrahtung liegt in vier Teilen: `resource-engine-starter` (Auto-Configurat
 `ArknetMcpConfiguration` ersetzt die Defaults der Starter fuer `DatasetLifecycle`, `Prefixes`, `LabelPredicates` und `ExportMetadata`; die Starter treten per `@ConditionalOnMissingBean` zurueck.
 `arknet.rdf.storage` und `arknet.export.dir` setzt `application.properties`, weil die Starter fuer beide keinen Default haben; `StoreLocationPropertiesTest` haelt die Werte fest.
 Ebenso setzt sie die vier `arknet.iri.*`-Angaben (ADR-76); sie benennen gespeicherte Daten und duerfen sich nicht aendern: `ArknetIrisStayTheSameTest` haelt jede daraus gebildete IRI woertlich fest.
-Von den vier Modellkontexten zieht das Modul nur die Ontologie-Module, deren Ressourcentypen der generische Zugriff zur Laufzeit liest.
+Von den vier Modellkontexten zieht das Modul nur die Ontologie-Module, deren Ressourcentypen der generische Zugriff zur Laufzeit liest, dazu `arknet-ontology` mit dem Vokabular `arknet:`, auf dem sie aufbauen.
 
 ## Was hier verdrahtet wird
 
 | Komponente | Werkzeuge | Massgebliche Beschreibung |
 |---|---|---|
-| Generischer Ressourcenzugriff (ADR-69), ueber die Starter | `describe`, `submit`, `resource_get`, `resource_history`, `resource_list`, `text_search` | `resource-engine-access/CLAUDE.md` |
+| Generischer Ressourcenzugriff (ADR-69), ueber die Starter | `describe`, `submit`, `resource_get`, `resource_history`, `resource_list`, `text_search` | `resource-engine/resource-engine-access/CLAUDE.md` |
 | Modellanalyse: Auswertungen (BC-6, ADR-54) | `store_check`, `trace_matrix`, `orphan_check`, `impact_analysis`, `role_usecase_matrix`, `term_cooccurrence`, `adr_check` | `arknet-model-analysis/arknet-model-evaluation/CLAUDE.md` |
 | Modellanalyse: Store-Bericht | `store_overview`, `GET /report`, `GET /specification` | `arknet-model-analysis/arknet-store-report/CLAUDE.md` |
-| Projekt-Registry (BC-5), ueber die Starter | `project_*` | `resource-engine-project/resource-engine-project/CLAUDE.md` |
+| Projekt-Registry (BC-5), ueber die Starter | `project_*` | `resource-engine/resource-engine-project/CLAUDE.md` |
 | Store-Lesepfad (`StoreReader`), Migration, Export-Metadaten | -- | `resource-engine/resource-engine-persistence/CLAUDE.md` |
 
 Die Modell-Komponenten teilen `DatasetLifecycle`, `DisplayLocale`, `ResourceIdFactory` und `ProjectResolver` als je einen Bean (zur Ausnahme project-Hexagon siehe unten).
@@ -67,7 +67,7 @@ Der Header bleibt Primaerweg: ein per Parameter uebergebener Anker stammt vom Sp
 Fehlender oder unbekannter Anker ist bei jedem modell-adressierenden Tool ein Fehler mit nach Aufrufstelle getrennter Meldung -- **kein** Default, **kein** Rueckfall auf das Daemon-Arbeitsverzeichnis.
 Ausnahmen sind die beiden Tools, die auf der Registry selbst arbeiten: `project_list` (alle Projekte, kein `projectAnchor`-Parameter) und `project_export` ohne `projectOnly=true` (alle Projekte; ein `projectAnchor` ausserhalb dieses Scopes wird abgelehnt, nicht still fallengelassen, der Header uebergangen).
 Der Header ist Projekt-Routing, keine Authentifizierung; weil das Projekt pro Aufruf aus dem Anker kommt, genuegt ein Port fuer alle Projekte.
-Derselbe `contextExtractor` legt den optionalen Header `X-Arknet-Actor` unter `ResourceAccessMcpTools.ACTOR_KEY` ab; `submit` macht daraus den Creator der Historieneintraege (`resource-engine-access/CLAUDE.md`, Abschnitt submit).
+Derselbe `contextExtractor` legt den optionalen Header `X-Arknet-Actor` unter `ResourceAccessMcpTools.ACTOR_KEY` ab; `submit` macht daraus den Creator der Historieneintraege (`resource-engine/resource-engine-access/CLAUDE.md`, Abschnitt submit).
 
 ## Version des Daemons
 

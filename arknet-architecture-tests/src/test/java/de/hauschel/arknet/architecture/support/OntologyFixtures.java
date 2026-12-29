@@ -83,8 +83,8 @@ public final class OntologyFixtures {
     }
 
     /**
-     * Every live {@code .ttl} the ontology modules on the classpath ship -- {@code arknet-ontology}
-     * and the ontology module of each bounded context --, as their indices name them. The
+     * Every live {@code .ttl} the ontology modules on the classpath ship -- {@code arknet-ontology},
+     * {@code resource-engine-ontology} and the ontology module of each bounded context --, as their indices name them. The
      * {@code parked/} subdirectories are never indexed.
      *
      * <p>Read off the indices rather than listed in a test: a hand-kept list would be the very kind

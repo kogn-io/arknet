@@ -4,14 +4,18 @@
 package de.hauschel.arknet.architecture;
 
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
@@ -42,14 +46,17 @@ import de.hauschel.arknet.architecture.support.ReactorModules;
  *
  * <p>The names are read off the description of the rule, where ArchUnit puts a package pattern and a
  * fully qualified class name in quotes. A new rule in a field is covered without an entry here as far as
- * its description quotes such names. Three things stay unseen, and are up to whoever writes the rule:</p>
+ * its description quotes such names. Four things stay unseen, and are up to whoever writes the rule:</p>
  * <ul>
  *   <li>a predicate or condition of one's own that does not quote its names; those in
  *       {@link DependencyRulesTest} do;</li>
  *   <li>the method of {@code callMethod}, which ArchUnit does not quote; the one of rule 19 has a test
  *       of its own;</li>
  *   <li>a simple name, as in {@code haveSimpleName}: it has no dot and is not told from any other quoted
- *       word.</li>
+ *       word;</li>
+ *   <li>a pattern with a wildcard or an alternative inside, as {@code "..adapter.*.internal.."},
+ *       {@code "..(domain|application).."} or the regular expression of {@code haveNameMatching}: it is no
+ *       plain name, so it is not read as one.</li>
  * </ul>
  *
  * <p>A name of arknet must match an analysed production class. A name of a library is matched against
@@ -57,12 +64,13 @@ import de.hauschel.arknet.architecture.support.ReactorModules;
  */
 class DependencyRulesNameRealCodeTest {
 
-    /** A name in quotes: dotted, without a space, so that an apostrophe in a reason is none. */
+    /**
+     * A name in quotes: dotted, without a space, so that an apostrophe in a reason is none, and without a
+     * wildcard.
+     */
     private static final Pattern QUOTED_NAME = Pattern.compile("'([\\w$]*\\.[\\w.$]*)'");
 
     private static final String SUBPACKAGES = "..";
-
-    private static final String JAVA_SOURCES = "src/main/java/";
 
     private static final JavaClasses CLASSES = ProductionCode.classes();
 
@@ -109,19 +117,22 @@ class DependencyRulesNameRealCodeTest {
         assertTrue(CLASSES.stream().anyMatch(resideInAPackage(root + SUBPACKAGES)), "no class under " + root);
     }
 
-    /** A module outside every root would be invisible to every rule that names no package of it. */
+    /**
+     * A module outside every root, or one missing from the test classpath of this module, would be
+     * invisible to every rule that names no package of it. One module is missing on purpose: the test
+     * support of the core ships an example vocabulary with an index, which would enter every ontology
+     * cross-check of this module.
+     */
     @Test
-    void everyProductionPackageOfTheBuildLiesBelowARoot() {
-        final Set<String> packages = ReactorModules.files(file -> file.toString().endsWith(".java")).stream()
-                .map(file -> file.getParent().toString().replace('\\', '/') + "/")
-                .filter(directory -> directory.contains(JAVA_SOURCES))
-                .map(directory -> directory.substring(directory.lastIndexOf(JAVA_SOURCES) + JAVA_SOURCES.length()))
-                .map(directory -> directory.replace('/', '.'))
-                .collect(Collectors.toCollection(TreeSet::new));
-        assertFalse(packages.isEmpty(), "no production source found in the build");
+    void theRulesSeeEveryProductionPackageOfTheBuildButThoseOfTheTestSupport() {
+        final Map<Path, Set<String>> unseen = new TreeMap<>(ReactorModules.productionPackages());
+        assertFalse(unseen.isEmpty(), "no production source found in the build");
+        final Set<String> seen = CLASSES.stream().map(JavaClass::getPackageName).collect(Collectors.toSet());
+        unseen.values().forEach(packages -> packages.removeAll(seen));
+        unseen.values().removeIf(Set::isEmpty);
 
-        packages.removeIf(name -> ProductionCode.ROOTS.stream().anyMatch(root -> name.startsWith(root + ".")));
-        assertTrue(packages.isEmpty(), "packages outside " + ProductionCode.ROOTS + ": " + packages);
+        assertEquals(Set.of(ReactorModules.directoryOf(ReactorModules.PERSISTENCE_TEST)), unseen.keySet(),
+                "modules with a package no rule sees: " + unseen);
     }
 
     private static boolean matchesAClass(final String name) {

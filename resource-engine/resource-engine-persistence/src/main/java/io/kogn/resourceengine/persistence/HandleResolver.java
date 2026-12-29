@@ -13,7 +13,7 @@ import io.kogn.resourceengine.kernel.ProjectId;
  * Resolves a resource handle - CURIE, full IRI, or bare business id - to an absolute IRI.
  *
  * <p>Extracted out of {@code StoreReportTools} so {@code impact_analysis} - one of the five
- * traceability tools in package {@code de.hauschel.arknet.analysis.adapter.mcp} ({@code trace_matrix},
+ * traceability tools of arknet's model analysis ({@code trace_matrix},
  * {@code orphan_check}, {@code impact_analysis}, {@code role_usecase_matrix},
  * {@code term_cooccurrence}), and the only one of them that takes a resource handle - has one
  * resolver of its own instead of a copy inside the tool. {@code resource_get} no longer uses this

@@ -52,7 +52,7 @@ import io.kogn.resourceengine.storebackend.rdf4j.Rdf4jTurtlePrefixes;
 
 /**
  * The resource store starter on its own (ADR-73): it boots a store that writes and reads resources
- * while neither the project registry nor MCP nor model analysis is on the classpath, it steps back
+ * while neither the project registry nor MCP is on the classpath, it steps back
  * where an application declares its own bean for one of its defaults, it runs on whatever implements
  * the ports of a storage backend, and it refuses to start without a storage location, without a
  * storage backend and with two.
@@ -94,11 +94,8 @@ class ResourceStoreAutoConfigurationTest {
             "io.kogn.resourceengine.mcpsupport.ProjectResolver",
             "io.kogn.resourceengine.resource.adapter.mcp.ResourceAccessMcpTools",
             "org.springframework.ai.mcp.annotation.McpTool",
-            "io.modelcontextprotocol.server.McpServer",
-            "de.hauschel.arknet.modelanalysis.ArkreqVocabulary",
-            "de.hauschel.arknet.analysis.application.ModelAnalysisService",
-            "de.hauschel.arknet.report.application.StoreReportService"})
-    void neitherProjectRegistryNorMcpNorModelAnalysisIsOnTheClasspath(final String className) {
+            "io.modelcontextprotocol.server.McpServer"})
+    void neitherProjectRegistryNorMcpIsOnTheClasspath(final String className) {
         assertThat(ClassUtils.isPresent(className, getClass().getClassLoader())).isFalse();
     }
 

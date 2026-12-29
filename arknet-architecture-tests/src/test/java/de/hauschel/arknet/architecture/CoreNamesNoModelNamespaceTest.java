@@ -38,6 +38,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
 
+import de.hauschel.arknet.architecture.support.ProductionCode;
 import de.hauschel.arknet.modelanalysis.ArkreqVocabulary;
 import de.hauschel.arknet.modelanalysis.ArknetVocabulary;
 import io.kogn.resourceengine.project.adapter.kogniordf.ArkprjVocabulary;
@@ -46,8 +47,8 @@ import io.kogn.resourceengine.resource.domain.ArkresVocabulary;
 /**
  * Nails down where ArchUnit cannot see it that the generic core names no IRI from the namespace of
  * a model context: generic resource access (ADR-69), the persistence support, the shared kernel,
- * the project registry, the tool adapter support, the resource store starters and the storage
- * backend.
+ * the project registry, the tool adapter support, the resource store starters, the storage
+ * backend, and any package added beside them.
  *
  * <p><strong>Why a scan of the class files.</strong> {@code DependencyRulesTest} rule 16 sees
  * types. An IRI is a string; written down as a literal, or as a constant of another class that
@@ -63,7 +64,8 @@ import io.kogn.resourceengine.resource.domain.ArkresVocabulary;
  * list of forbidden namespaces would be the forgotten line this test exists to catch. What is kept
  * by hand is the opposite, short list: the namespaces a core package may name because they are its
  * own. Every core package may name {@code arkres:}, and the project registry alone also its
- * {@code arkprj:} ({@link ArkprjVocabulary}). None may name {@code arknet:}, the utility
+ * {@code arkprj:} ({@link ArkprjVocabulary}). The packages themselves are not listed either, they are
+ * read off the classes below the root of the core. None may name {@code arknet:}, the utility
  * vocabulary of the model contexts ({@link ArknetVocabulary}): what the core needs of it, the
  * application passes in.</p>
  *
@@ -77,17 +79,12 @@ class CoreNamesNoModelNamespaceTest {
 
     private static final String ARKNET_NAMESPACE = ArknetVocabulary.NAMESPACE;
 
+    /** The namespaces of the arknet base every core package may name. */
     private static final Set<String> CORE_OWN_NAMESPACES = Set.of(ArkresVocabulary.NAMESPACE);
 
-    /** Each core package with the namespaces of the arknet base it may name, its own. */
-    private static final Map<String, Set<String>> OWN_NAMESPACES = Map.of(
-            RESOURCE_ACCESS, CORE_OWN_NAMESPACES,
-            PERSISTENCE, CORE_OWN_NAMESPACES,
-            KERNEL, CORE_OWN_NAMESPACES,
-            PROJECT_REGISTRY, Set.of(ArkresVocabulary.NAMESPACE, ArkprjVocabulary.NAMESPACE),
-            MCP_SUPPORT, CORE_OWN_NAMESPACES,
-            STARTERS, CORE_OWN_NAMESPACES,
-            STORAGE_BACKENDS, CORE_OWN_NAMESPACES);
+    /** The core packages with a namespace of their own beside those. */
+    private static final Map<String, Set<String>> FURTHER_OWN_NAMESPACES =
+            Map.of(PROJECT_REGISTRY, Set.of(ArkprjVocabulary.NAMESPACE));
 
     /**
      * An IRI under the arknet base that names stored data instead of a vocabulary: no {@code #} ends its
@@ -147,6 +144,14 @@ class CoreNamesNoModelNamespaceTest {
         }
         assertEquals(Set.of(), storedNamesIn(("pool " + ArkprjVocabulary.PROJECT_TYPE + " "
                 + ARKNET_BASE + "resource/handle/").getBytes(StandardCharsets.ISO_8859_1)));
+    }
+
+    /** The derived packages hold every part of the core the rules name, or the scan would pass one over. */
+    @Test
+    void theScannedPackagesHoldEveryPartOfTheCoreTheRulesName() {
+        final Set<String> named = Set.of(RESOURCE_ACCESS, PERSISTENCE, KERNEL, PROJECT_REGISTRY, MCP_SUPPORT,
+                STARTERS, STORAGE_BACKENDS);
+        assertTrue(corePackages().containsAll(named), "scanned: " + corePackages() + ", named: " + named);
     }
 
     /** Every module of generic resource access is on the classpath, or its scan proves nothing. */
@@ -240,13 +245,13 @@ class CoreNamesNoModelNamespaceTest {
     }
 
     private static Set<String> corePackages() {
-        return OWN_NAMESPACES.keySet();
+        return ProductionCode.corePackages();
     }
 
     private static Set<String> forbiddenIn(final String corePackage) {
-        final Set<String> own = OWN_NAMESPACES.get(corePackage);
+        final Set<String> further = FURTHER_OWN_NAMESPACES.getOrDefault(corePackage, Set.of());
         return SHIPPED_NAMESPACES.stream()
-                .filter(namespace -> !own.contains(namespace))
+                .filter(namespace -> !CORE_OWN_NAMESPACES.contains(namespace) && !further.contains(namespace))
                 .collect(Collectors.toCollection(TreeSet::new));
     }
 

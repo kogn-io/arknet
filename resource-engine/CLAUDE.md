@@ -1,8 +1,33 @@
 # resource-engine
 
-Aggregator (`packaging=pom`), kein Bounded Context: buendelt die vier technischen Module zwischen den Kontexten.
-Kein Modell-Term haengt an einem der vier Module, darum ist keines davon Shared Kernel oder Vokabular.
-Er haelt `resource-engine-persistence` (Support der kognio-rdf-Adapter), `resource-engine-backend-rdf4j` (Speicher-Backend auf RDF4J, einziger Produktivcode mit RDF4J, von jeder Anwendung selbst eingebunden), `resource-engine-mcp-support` (Support der treibenden MCP-Adapter und des Composition Root) und `resource-engine-persistence-test` (Testseite von `resource-engine-persistence` und das Beispielvokabular fuer Tests des generischen Ressourcenzugriffs).
-Kein eigenes `dependencyManagement`: die Root-POM fuehrt die Versionen aller vier Module bereits ueber ihre artifactIds.
+Der generische Kern: schreibt und liest Ressourcen jeder Ontologie, fuehrt eine Projekt-Registry und bietet beides als MCP-Tools an.
+Parent (`packaging=pom`), nur Aggregation, kein Code; GroupId und Package-Wurzel aller Module sind `io.kogn.resourceengine`, die Modulnamen beginnen mit `resource-engine-`.
+arknet ist eine Anwendung darauf: `arknet-app` verdrahtet den Kern mit den Ontologien der Modellkontexte und der Modellanalyse.
 
-Detail je Modul: `resource-engine-persistence/CLAUDE.md`, `resource-engine-backend-rdf4j/CLAUDE.md`, `resource-engine-mcp-support/CLAUDE.md`, `resource-engine-persistence-test/CLAUDE.md`.
+## Grenze zu arknet
+
+Kein Modul haengt an einem `arknet-*`-Modul, in keinem Scope, auch nicht im Test, und keine Datei ausser den POMs nennt ein Package von arknet.
+`DependencyRulesTest` Regel 28 haelt das fuer die Klassen, `CoreDependsOnNoArknetModuleTest` fuer POMs, Quellen und Tests (beide in `arknet-architecture-tests`).
+Die eine Verbindung ist der Parent dieses POMs, `arknet-parent`: von dort kommen Build-Einstellungen und verwaltete Versionen, keine Abhaengigkeit.
+Welche Namensraeume der Kern nennen darf, haelt `CoreNamesNoModelNamespaceTest`: `arkres:` ueberall, `arkprj:` nur in der Projekt-Registry, `arknet:` und die Namensraeume der Modellkontexte nirgends.
+
+Diese Namen des Kerns beginnen mit `arknet`, weil sie Vertrag gegenueber Betrieb, Clients oder gespeicherten Daten sind: die Properties `arknet.*`, der Header `X-Arknet-Project-Anchor`, die Vokabular-IRIs unter `https://w3id.org/arknet/`, die Dateien `arknet-resource.ttl` und `arknet-project.ttl` (ihre Namen sind veroeffentlichte Adressen), die Dataset-Id `urn:arknet:system` und der Ordner `.arknet-backups`.
+
+## Module
+
+| Modul | Rolle |
+|---|---|
+| `resource-engine-kernel` | Shared Kernel (ADR-56) |
+| `resource-engine-ontology` | das Vokabular `arkres:` des generischen Ressourcenzugriffs |
+| `resource-engine-persistence` | technische Bibliothek der kognio-rdf-Adapter: SHACL-Gate, Schreibtrichter, Lesepfad, Migration |
+| `resource-engine-persistence-test` | deren Testseite und das Beispielvokabular, nur im Test-Scope |
+| `resource-engine-mcp-support` | technische Bibliothek der treibenden MCP-Adapter und des Composition Root |
+| `resource-engine-backend-rdf4j` | Speicher-Backend, einziger Produktivcode mit RDF4J (ADR-74), von jeder Anwendung selbst eingebunden (ADR-75) |
+| `resource-engine-access` | Komponente ausserhalb jedes Bounded Context (ADR-69): generischer Ressourcenzugriff |
+| `resource-engine-project` | Bounded Context Projekt-Registry (BC-5, ADR-53) mit seiner einen Komponente |
+| `resource-engine-starter` | Auto-Configuration des generischen Ressourcenzugriffs (ADR-73) |
+| `resource-engine-project-starter` | darauf Projekt-Registry und MCP-Tools (ADR-73) |
+
+Das Package folgt dem Modulnamen, mit vier Ausnahmen: `resource` (`-access`), `mcpsupport` (`-mcp-support`), `storebackend.rdf4j` (`-backend-rdf4j`) und `persistence.testsupport` (`-persistence-test`); der obere Starter liegt in `starter.project`.
+Kein eigenes `dependencyManagement`: die Versionen der geteilten Module fuehrt die Root-POM.
+Detail je Modul in dessen `CLAUDE.md`.

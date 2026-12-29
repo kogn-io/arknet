@@ -71,20 +71,22 @@ Je Modul liegt die Detail-Doku (Klassen, Ports, Invarianten, ADR-Bezuege) in ein
 Beschreibung des Moduls. Hier nur die Landkarte; wie die Module zu Komponenten und Bounded Contexts
 gehoeren (Bausteinsicht), steht in `docs/building-block-view.md`.
 
-- Bounded Contexts, je ein Kontext-Parent ohne Code; BC-1 bis BC-5 mit Ontologiemodul `<bc>-ontology`:
+- `resource-engine`: Parent des generischen Kerns, eigene GroupId und Package-Wurzel `io.kogn.resourceengine`; keines seiner Module haengt an einem `arknet-*`-Modul
+  - `resource-engine-access`: generischer Ressourcenzugriff ausserhalb jedes BC (ADR-69) -- `describe`/`submit` als einziger Schreibweg, `resource_get`/`resource_list`/`resource_history`/`text_search` als Lesepfad
+  - `resource-engine-project` (BC-5): Projekt-Registry (`project_*`), Anker, System-Dataset (`arkprj:`), mit Ontologiemodul `resource-engine-project-ontology`
+  - `resource-engine-starter`: Auto-Configuration ausserhalb jedes BC (ADR-73), verdrahtet allein den generischen Ressourcenzugriff und oeffnet den Speicher ueber das Backend, das die Anwendung einbindet (ADR-75); nicht deploybar
+  - `resource-engine-project-starter`: setzt darauf auf und ergaenzt Projekt-Registry und MCP-Tools, ohne Modellanalyse; nicht deploybar
+  - `resource-engine-kernel`: Shared Kernel (ADR-56), zugelassene Liste als ArchUnit-Regel
+  - `resource-engine-ontology`: das Vokabular `arkres:`
+  - technische Bibliotheken `resource-engine-persistence`, `resource-engine-mcp-support`, `resource-engine-persistence-test` und das Speicher-Backend `resource-engine-backend-rdf4j`, der einzige Produktivcode mit RDF4J (ADR-74)
+- Bounded Contexts von arknet, je ein Kontext-Parent ohne Code; BC-1 bis BC-4 mit Ontologiemodul `<bc>-ontology`:
   - `arknet-product-requirements` (BC-1): Requirement, Constraint, UseCase (`arkreq:`)
   - `arknet-domain-modelling` (BC-2): Glossarbegriff, BoundedContext, ContextRelationship (`arkddd:`)
   - `arknet-architecture-decisions` (BC-3): ADR (`arkarch:`)
   - `arknet-actor` (BC-4): Actor, Role (`arkact:`)
-  - `resource-engine-project` (BC-5): Komponente `resource-engine-project` -- Projekt-Registry (`project_*`), Anker, System-Dataset (`arkprj:`)
   - `arknet-model-analysis` (BC-6, rein lesend): Vokabularmodul `arknet-model-analysis-shared` (die IRI-Konstanten der Modellkontexte), `arknet-model-evaluation` (Auswertungen, `store_check`, `adr_check`) und `arknet-store-report` (`store_overview`, `/report`, `/specification`)
-- `resource-engine-access`: generischer Ressourcenzugriff ausserhalb jedes BC (ADR-69) -- `describe`/`submit` als einziger Schreibweg, `resource_get`/`resource_list`/`resource_history`/`text_search` als Lesepfad
-- `resource-engine-starter`: Auto-Configuration ausserhalb jedes BC (ADR-73), verdrahtet allein den generischen Ressourcenzugriff und oeffnet den Speicher ueber das Backend, das die Anwendung einbindet (ADR-75); nicht deploybar
-- `resource-engine-project-starter`: setzt darauf auf und ergaenzt Projekt-Registry und MCP-Tools, ohne Modellanalyse; nicht deploybar
 - `arknet-app`: MCP-Daemon und Composition Root -- setzt beide Starter mit der Modellanalyse zusammen und bindet das Speicher-Backend ein
-- `resource-engine-kernel`: Shared Kernel (ADR-56), zugelassene Liste als ArchUnit-Regel
-- `arknet-ontology`: Ontologien ausserhalb jedes BC und die Regeln fuer alle Ontologiemodule
-- `resource-engine`: technische Support-Module -- `resource-engine-persistence`, `resource-engine-mcp-support`, `resource-engine-persistence-test` und das Speicher-Backend `resource-engine-backend-rdf4j`, der einzige Produktivcode mit RDF4J (ADR-74)
+- `arknet-ontology`: arknets Ontologien ausserhalb jedes BC und die Regeln fuer alle Ontologiemodule
 - `arknet-model-rules-tests`: Tests der Regeln in den ausgelieferten Ontologien und Shapes gegen den generischen Ressourcenzugriff; kein Produktivcode
 - `arknet-architecture-tests`: ArchUnit-Regeln und Abgleiche gegen die ausgelieferten Ontologien und Shapes
 
@@ -93,7 +95,8 @@ gehoeren (Bausteinsicht), steht in `docs/building-block-view.md`.
 Basis `https://w3id.org/arknet/`. Was ein Namespace enthaelt (Klassen, Properties, geparkter Rest),
 steht in seinen `.ttl`-Dateien im zustaendigen Ontologiemodul -- hier nur, wo sie liegen.
 
-- `arknet:` (`core#`), `arkres:` (`resource#`), `arkprov:` (`provenance#`), `arkpriv:` (`privacy#`, geparkt) -- `arknet-ontology`
+- `arknet:` (`core#`), `arkprov:` (`provenance#`), `arkpriv:` (`privacy#`, geparkt) -- `arknet-ontology`
+- `arkres:` (`resource#`) -- `resource-engine-ontology`
 - `arkreq:` (`requirements#`) -- `arknet-product-requirements-ontology`
 - `arkddd:` (`ddd#`) -- `arknet-domain-modelling-ontology`
 - `arkarch:` (`architecture#`) -- `arknet-architecture-decisions-ontology`
@@ -110,14 +113,15 @@ abdriften. Abfragbar ueber `resource_list skos:Concept`/`resource_get TERM-n`.
 
 ## Konventionen
 
-- Java-Package: `de.hauschel.arknet.*`
-- GroupId: `de.hauschel.arknet`
+- Java-Package: `de.hauschel.arknet.*`, im generischen Kern `io.kogn.resourceengine.*`
+- GroupId: `de.hauschel.arknet`, im generischen Kern `io.kogn.resourceengine`
 - Modulverzeichnis == artifactId (ausnahmslos), und **jedes** Modul traegt das
-  `arknet-`-Prefix -- auch BC-Submodule (`resource-engine-project`,
-  `resource-engine-project-core`, `resource-engine-project-adapter-kogniordf`).
+  `arknet-`-Prefix -- auch BC-Submodule (`arknet-store-report`,
+  `arknet-store-report-core`, `arknet-store-report-adapter-mcp`). Einzige Ausnahme sind
+  der Parent `resource-engine` und seine Module mit dem Prefix `resource-engine-`.
   Keine Abkuerzungen im Modulnamen: der BC-Name wird ausgeschrieben
-  (`resource-engine-project-core`, nicht `prj-core`). Java-Packages duerfen
-  weiterhin kuerzen (`io.kogn.resourceengine.project.*`) -- die Regel gilt fuer Modul-
+  (`arknet-model-evaluation-core`, nicht `eval-core`). Java-Packages duerfen
+  weiterhin kuerzen (`de.hauschel.arknet.report.*`) -- die Regel gilt fuer Modul-
   und Artefaktnamen, nicht fuer Packages.
 - Turtle als Primaerformat (nicht JSON-LD)
 - SHACL-Validierung bei jedem Load (RDF4J SHACL Sail)
@@ -133,7 +137,7 @@ Repos bleibt fuers eigene Dogfooding gegen den hier gebauten MCP-Server bestehen
 
 - Nicht-Code-Artefakte, die dieses Repo ausliefert (Maven-`<description>`), sind **Englisch**.
 - Ontologie-Beschriftungen (`rdfs:label`, `rdfs:comment`, `sh:message`) sind zweisprachig, `@en` zuerst, dann `@de`: `arknet-ontology/CLAUDE.md`.
-- Welche Store-Felder mehrsprachig sind, legen die Shapes fest (`sh:uniqueLang true`); `submit` verlangt dort einen Sprachtag (`resource-engine-access/CLAUDE.md`). Glossar-`prefLabel`: `arknet-domain-modelling/arknet-domain-modelling-ontology/CLAUDE.md`; Markdown-Subset in Prosa: `arknet-model-analysis/arknet-store-report/CLAUDE.md`.
+- Welche Store-Felder mehrsprachig sind, legen die Shapes fest (`sh:uniqueLang true`); `submit` verlangt dort einen Sprachtag (`resource-engine/resource-engine-access/CLAUDE.md`). Glossar-`prefLabel`: `arknet-domain-modelling/arknet-domain-modelling-ontology/CLAUDE.md`; Markdown-Subset in Prosa: `arknet-model-analysis/arknet-store-report/CLAUDE.md`.
 - Arknets **eigenes** Modell in diesem Store wird in Deutsch und Englisch gleichrangig gefuehrt: eine inhaltliche Aenderung an einem mehrsprachigen Feld ist erst vollstaendig, wenn beide Sprachen sie tragen. Projektregel fuer diesen Bestand, keine Werkzeugregel.
 
 ## Regel fuer diese Datei

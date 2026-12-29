@@ -6,8 +6,8 @@ package de.hauschel.arknet.architecture.support;
 import java.util.Collection;
 import java.util.List;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
@@ -22,7 +22,7 @@ import com.tngtech.archunit.junit.LocationProvider;
  * of the Maven modules are in {@link ReactorModules}.
  *
  * <p>The generic core has a root of its own, {@link #CORE}. As a {@link LocationProvider} this class
- * hands every root of {@link #ROOTS} to the rules, so the two roots may differ.</p>
+ * hands both roots to the rules.</p>
  */
 public final class ProductionCode implements LocationProvider {
 
@@ -52,7 +52,7 @@ public final class ProductionCode implements LocationProvider {
     public static final String STORE_REPORT = ARKNET + ".report";
 
     /** Every root the rules analyse. */
-    public static final List<String> ROOTS = Stream.of(ARKNET, CORE).distinct().toList();
+    public static final List<String> ROOTS = List.of(ARKNET, CORE);
 
     @Override
     public Set<Location> get(final Class<?> testClass) {
@@ -71,6 +71,19 @@ public final class ProductionCode implements LocationProvider {
         return new ClassFileImporter()
                 .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
                 .importLocations(new ProductionCode().get(ProductionCode.class));
+    }
+
+    /**
+     * The packages directly below {@link #CORE}, as the analysed classes show them: a new one is there
+     * without an entry anywhere.
+     *
+     * @return their names, at least one
+     */
+    public static Set<String> corePackages() {
+        return classesIn(CORE).stream()
+                .map(javaClass -> javaClass.getPackageName().substring(CORE.length() + 1))
+                .map(below -> CORE + "." + below.split("\\.", 2)[0])
+                .collect(Collectors.toCollection(TreeSet::new));
     }
 
     /**
