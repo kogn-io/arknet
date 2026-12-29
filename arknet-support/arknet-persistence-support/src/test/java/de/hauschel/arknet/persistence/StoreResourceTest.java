@@ -19,7 +19,7 @@ class StoreResourceTest {
 
     private static final LabelPredicates WITH_NAME = LabelPredicates.generic().with(List.of("urn:name"));
 
-    private static final String ID = "https://w3id.org/arknet/id/";
+    private static final String ID = "https://example.org/id/";
     private static final String SKOS = "http://www.w3.org/2004/02/skos/core#";
     private static final String ARKPROC = "https://w3id.org/arknet/actor#";
     private static final String ARKREQ = "https://w3id.org/arknet/requirements#";
@@ -78,7 +78,7 @@ class StoreResourceTest {
                 new Triple("urn:a", "http://www.w3.org/2000/01/rdf-schema#label",
                         new RdfNode.Literal("Label", null, null)));
 
-        final StoreSnapshot snapshot = StoreSnapshot.of(both, WITH_NAME);
+        final StoreSnapshot snapshot = StoreSnapshot.of(ID, both, WITH_NAME);
 
         assertThat(snapshot.resources().getFirst().label(DisplayLocale.DEFAULT)).contains("Label");
     }

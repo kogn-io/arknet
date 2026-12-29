@@ -7,7 +7,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.net.URL;
 import java.util.Objects;
-import java.util.Set;
 
 import io.kogn.rdf.dataset.GraphImport;
 import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
@@ -29,8 +28,8 @@ import de.hauschel.arknet.prj.application.port.out.ProjectSelfDescription;
  *
  * <p>It names no storage technology either: validating the project shapes and reading them off the
  * classpath go through the ports of a storage backend the caller hands in (ADR-74). The class
- * assembles two ports, not one repository; what the registry knows without a store - which graphs it
- * keeps, where a name and a language are recorded - is static.</p>
+ * assembles two ports, not one repository; what the registry knows without a store - where a
+ * name and a language are recorded - is static.</p>
  */
 public final class KognioRdfProjectRepositoryFactory {
 
@@ -38,14 +37,18 @@ public final class KognioRdfProjectRepositoryFactory {
 
     private final ShaclValidation validation;
     private final GraphImport turtle;
+    private final RegistryIris iris;
 
     /**
      * @param validation validates a write against the project shapes
      * @param turtle     reads the project shapes off the classpath
+     * @param iris       names projects, anchors and the graphs their records lie in
      */
-    public KognioRdfProjectRepositoryFactory(ShaclValidation validation, GraphImport turtle) {
+    public KognioRdfProjectRepositoryFactory(ShaclValidation validation, GraphImport turtle,
+            RegistryIris iris) {
         this.validation = Objects.requireNonNull(validation, "validation");
         this.turtle = Objects.requireNonNull(turtle, "turtle");
+        this.iris = Objects.requireNonNull(iris, "iris");
     }
 
     /**
@@ -59,7 +62,7 @@ public final class KognioRdfProjectRepositoryFactory {
     public ProjectRegistry registryOver(DatasetLifecycle lifecycle, DisplayLocale displayLocale) {
         Objects.requireNonNull(lifecycle, "lifecycle");
         Objects.requireNonNull(displayLocale, "displayLocale");
-        return new KognioRdfProjectRegistry(lifecycle, displayLocale,
+        return new KognioRdfProjectRegistry(lifecycle, iris, displayLocale,
                 new RegistryWrites(lifecycle, buildGate(displayLocale)));
     }
 
@@ -74,46 +77,31 @@ public final class KognioRdfProjectRepositoryFactory {
     public ProjectSelfDescription selfDescriptionOver(DatasetLifecycle lifecycle, DisplayLocale displayLocale) {
         Objects.requireNonNull(lifecycle, "lifecycle");
         Objects.requireNonNull(displayLocale, "displayLocale");
-        return new KognioRdfProjectSelfDescription(lifecycle, buildGate(displayLocale));
+        return new KognioRdfProjectSelfDescription(lifecycle, iris, buildGate(displayLocale));
     }
 
     /**
      * Tells the default language of the project a dataset belongs to, as the registry records it -
      * what the startup migration hands to its steps.
      *
+     * @param iris names the graphs of the registry and the self-description
      * @return the lookup
      */
-    public static DefaultLanguageLookup defaultLanguages() {
-        return ProjectDatasetFacts::defaultLanguage;
+    public static DefaultLanguageLookup defaultLanguages(RegistryIris iris) {
+        Objects.requireNonNull(iris, "iris");
+        return (lifecycle, id) -> ProjectDatasetFacts.defaultLanguage(iris, lifecycle, id);
     }
 
     /**
      * Tells the name of the project a dataset belongs to, as its self-description records it - what a
      * backup is labelled with.
      *
+     * @param iris names the graphs of the registry and the self-description
      * @return the lookup
      */
-    public static DatasetNameLookup names() {
-        return ProjectDatasetFacts::name;
-    }
-
-    /**
-     * The graphs this component keeps in a project dataset that are no model: a dataset holding
-     * nothing else counts as empty.
-     *
-     * @return the absolute graph IRIs
-     */
-    public static Set<String> infrastructureGraphs() {
-        return Set.of(ArkprjVocabulary.IDENTITY_GRAPH);
-    }
-
-    /**
-     * The graph of the reserved system dataset the registry records lie in.
-     *
-     * @return the absolute graph IRI
-     */
-    public static String registryGraph() {
-        return ArkprjVocabulary.REGISTRY_GRAPH;
+    public static DatasetNameLookup names(RegistryIris iris) {
+        Objects.requireNonNull(iris, "iris");
+        return (lifecycle, id) -> ProjectDatasetFacts.name(iris, lifecycle, id);
     }
 
     /**

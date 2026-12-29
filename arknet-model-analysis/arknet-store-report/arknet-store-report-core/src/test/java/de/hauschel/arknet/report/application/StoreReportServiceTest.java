@@ -32,7 +32,7 @@ class StoreReportServiceTest {
     private static final String SKOS = "http://www.w3.org/2004/02/skos/core#";
     private static final String LANG_STRING = "http://www.w3.org/1999/02/22-rdf-syntax-ns#langString";
 
-    private static final StoreSnapshot SNAPSHOT = StoreSnapshot.of(List.of(
+    private static final StoreSnapshot SNAPSHOT = StoreSnapshot.of("https://w3id.org/arknet/id/", List.of(
             new Triple(TERM, RDF_TYPE, new RdfNode.Resource(SKOS + "Concept")),
             new Triple(TERM, "http://purl.org/dc/terms/identifier",
                     new RdfNode.Literal("TERM-1", "http://www.w3.org/2001/XMLSchema#string", null)),
@@ -42,7 +42,7 @@ class StoreReportServiceTest {
     private final AtomicInteger snapshotReads = new AtomicInteger();
     private final StoreSnapshots snapshots = projectId -> {
         snapshotReads.incrementAndGet();
-        return PROJECT.equals(projectId) ? SNAPSHOT : StoreSnapshot.of(List.of());
+        return PROJECT.equals(projectId) ? SNAPSHOT : StoreSnapshot.of("https://w3id.org/arknet/id/", List.of());
     };
     private static final ProjectLabels NO_LABELS = projectId -> Optional.empty();
 

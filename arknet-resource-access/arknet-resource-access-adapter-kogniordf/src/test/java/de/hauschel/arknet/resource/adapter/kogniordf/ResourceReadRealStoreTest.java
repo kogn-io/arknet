@@ -84,8 +84,8 @@ class ResourceReadRealStoreTest {
     void setUp() {
         lifecycle = new DatasetLifecycleRdf4j(DatasetStoreConfig.persistentDefault(), storageRoot);
         submit = new SubmitService(SCHEMA, RESOURCES.over(lifecycle, DisplayLocale.DEFAULT),
-                TURTLE, new UuidResourceIdFactory(),
-                RESOURCES.prefixes(), KognioRdfResourceRepositoryFactory.handles(lifecycle),
+                TURTLE, new UuidResourceIdFactory(ExampleIris.STORE.resourceBase()),
+                RESOURCES.prefixes(), KognioRdfResourceRepositoryFactory.handles(lifecycle, ExampleIris.STORE),
                 Clock.systemDefaultZone());
         ReadService reading = RESOURCES.reading(lifecycle, DisplayLocale.DEFAULT);
         read = reading;
@@ -211,7 +211,8 @@ class ResourceReadRealStoreTest {
         // given
         submit.submit(SubmitRealStoreTest.PROJECT, policy("\"Lend novels\"@en", "lib:effect "
                 + effect(1, "Fewer reminders are sent.")));
-        KognioRdfResourceReader reader = new KognioRdfResourceReader(new StoreReader(lifecycle));
+        KognioRdfResourceReader reader = new KognioRdfResourceReader(new StoreReader(lifecycle, ExampleIris.STORE),
+                ExampleIris.STORE);
         SimpleRdf rdf = new SimpleRdf();
 
         // when
@@ -270,7 +271,7 @@ class ResourceReadRealStoreTest {
     void aFragmentNoOwnedFieldReachesIsRenderedInPlace() {
         // given: a section with a department node, which no shape describes
         SimpleRdf rdf = new SimpleRdf();
-        IRI section = rdf.createIRI("https://w3id.org/arknet/id/0b6c1b70-4a39-4f0e-9d1a-5a7c3e1f2d11");
+        IRI section = rdf.createIRI("https://example.org/id/0b6c1b70-4a39-4f0e-9d1a-5a7c3e1f2d11");
         IRI department = rdf.createIRI(section.getIRIString() + "#Department");
         Graph slice = rdf.createGraph();
         slice.add(section, VocabRdf.TYPE, rdf.createIRI(LIB + "Section"));
@@ -304,8 +305,8 @@ class ResourceReadRealStoreTest {
         // itself through one
         IRI note = RDF.createIRI("https://example.org/fixture#note");
         IRI mentions = RDF.createIRI("https://example.org/fixture#mentions");
-        IRI first = RDF.createIRI("https://w3id.org/arknet/id/1d8b8e52-0c4b-4b8e-9a51-6f0b8f5c1a01");
-        IRI second = RDF.createIRI("https://w3id.org/arknet/id/2e9c9f63-1d5c-4c9f-8b62-7a1c9a6d2b02");
+        IRI first = RDF.createIRI("https://example.org/id/1d8b8e52-0c4b-4b8e-9a51-6f0b8f5c1a01");
+        IRI second = RDF.createIRI("https://example.org/id/2e9c9f63-1d5c-4c9f-8b62-7a1c9a6d2b02");
         Graph firstSlice = section(first, "SECTION-1");
         BlankNode own = RDF.createBlankNode();
         firstSlice.add(first, note, own);

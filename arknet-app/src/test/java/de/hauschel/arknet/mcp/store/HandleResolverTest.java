@@ -19,12 +19,12 @@ import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
 import io.kogn.rdf.dataset.hosting.DatasetHandle;
 
 import de.hauschel.arknet.kernel.ProjectId;
+import de.hauschel.arknet.mcp.ArknetIris;
 import de.hauschel.arknet.persistence.HandleResolver;
 import de.hauschel.arknet.mcp.DomainPrefixes;
 import de.hauschel.arknet.persistence.Prefixes;
 import de.hauschel.arknet.persistence.StoreReader;
 import de.hauschel.arknet.mcp.SubmitSeed;
-import de.hauschel.arknet.persistence.ContentGraph;
 
 /**
  * Unit tests for {@link HandleResolver#resolve(ProjectId, String)}'s handle contract
@@ -49,7 +49,7 @@ class HandleResolverTest {
     void setUp() {
         lifecycle = STORAGE.open(storageDir);
         final SubmitSeed seed = new SubmitSeed(lifecycle);
-        final StoreReader reader = new StoreReader(lifecycle);
+        final StoreReader reader = new StoreReader(lifecycle, ArknetIris.STORE);
 
         final String fr1 = seed.create(PROJECT, "a arkreq:FunctionalRequirement ; dcterms:title \"Login\"@en ;"
                 + " dcterms:description \"The system shall authenticate a user.\"@en ;"
@@ -66,13 +66,15 @@ class HandleResolverTest {
         // a code already held anywhere in the content graph, so only a direct edit can do this.
         try (DatasetHandle handle = lifecycle.acquire(new DatasetId(PROJECT.value()))) {
             handle.transactor().inTransaction(tx -> {
-                tx.update("INSERT DATA { GRAPH <" + ContentGraph.GRAPH_IRI + "> { <" + DUPLICATE_TERM_IRI + "> a <"
+                tx.update("INSERT DATA { GRAPH <" + ArknetIris.STORE.contentGraph()
+                        + "> { <" + DUPLICATE_TERM_IRI + "> a <"
                         + "http://www.w3.org/2004/02/skos/core#Concept> ; <http://purl.org/dc/terms/identifier> \"FR-1\" } }");
                 return null;
             });
         }
 
-        handleResolver = new HandleResolver(new StoreReader(lifecycle), Prefixes.generic().with(DomainPrefixes.bindings()));
+        handleResolver = new HandleResolver(new StoreReader(lifecycle, ArknetIris.STORE),
+                Prefixes.generic().with(DomainPrefixes.bindings()));
     }
 
     @AfterEach

@@ -35,13 +35,13 @@ final class ExportFixtures {
     }
 
     static ExportMetadata metadata() {
-        return new ExportMetadata(
+        return new ExportMetadata(ExampleIris.EXPORT,
                 TEST_VERSION, Optional.of(FIXED_INSTANT),
                 Map.of("https://w3id.org/arknet/core", "9.9.9"),
                 EXPORT_CLOCK);
     }
 
     static KognioRdfProjectDatasets exporterOver(final DatasetLifecycle lifecycle) {
-        return new KognioRdfProjectDatasets(lifecycle, metadata(), TestPrefixes.domain());
+        return new KognioRdfProjectDatasets(lifecycle, ExampleIris.STORE, metadata(), TestPrefixes.domain());
     }
 }

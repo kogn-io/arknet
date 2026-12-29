@@ -79,9 +79,9 @@ class StoreReaderRealStoreTest {
     @BeforeEach
     void setUp() {
         lifecycle = new DatasetLifecycleRdf4j(DatasetStoreConfig.persistentDefault(), storageRoot);
-        funnel = new VersionedWriteFunnel(lifecycle, acceptingGate(), ContentGraph.GRAPH_IRI,
+        funnel = new VersionedWriteFunnel(lifecycle, acceptingGate(), ExampleIris.STORE,
                 VersionedWriteFunnel.DEFAULT_WRITE_CONFLICT, Clock.systemUTC());
-        reader = new StoreReader(lifecycle);
+        reader = new StoreReader(lifecycle, ExampleIris.STORE);
     }
 
     @AfterEach
@@ -175,7 +175,8 @@ class StoreReaderRealStoreTest {
         writeFixtures();
 
         // when
-        Map<String, Set<String>> tags = reader.languageTagsByField(DATASET, ContentGraph.GRAPH_IRI, FIRST_CODE);
+        Map<String, Set<String>> tags = reader.languageTagsByField(DATASET,
+                ExampleIris.STORE.contentGraph(), FIRST_CODE);
 
         // then - title in two languages; the child's text pooled under "criterion"; untagged fields absent
         assertEquals(Map.of("title", Set.of("en", "de"), "criterion", Set.of("en")), tags);
@@ -187,8 +188,8 @@ class StoreReaderRealStoreTest {
         writeFixtures();
 
         // when / then
-        assertTrue(reader.languageTagsByField(DATASET, ContentGraph.GRAPH_IRI, "FR-999").isEmpty());
-        assertTrue(reader.languageTagsByField(DATASET, ContentGraph.GRAPH_IRI, SECOND_CODE).isEmpty());
+        assertTrue(reader.languageTagsByField(DATASET, ExampleIris.STORE.contentGraph(), "FR-999").isEmpty());
+        assertTrue(reader.languageTagsByField(DATASET, ExampleIris.STORE.contentGraph(), SECOND_CODE).isEmpty());
     }
 
     @Test
@@ -256,7 +257,7 @@ class StoreReaderRealStoreTest {
         // given - a code retained without a tombstone, as for a resource deleted before versioning
         writeFixtures();
         String holder = NS + "revision/old";
-        inWriteTransaction(tx -> VersionedWriteFunnel.retainCode(tx, holder, GONE_CODE));
+        inWriteTransaction(tx -> VersionedWriteFunnel.retainCode(ExampleIris.STORE, tx, holder, GONE_CODE));
 
         // when / then
         assertEquals(Optional.of(holder), reader.findDeletedByCode(PROJECT, GONE_CODE));

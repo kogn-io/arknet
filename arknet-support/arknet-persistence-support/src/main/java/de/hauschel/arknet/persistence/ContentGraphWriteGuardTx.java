@@ -16,7 +16,7 @@ import io.kogn.rdf.terms.ReadableGraph;
 
 /**
  * The transaction a {@link SchemaMigrationStep} gets through {@link SchemaMigrationStep.Work#tx()}:
- * every read passes through, a write to {@link ContentGraph#GRAPH_IRI} is refused. A step changes
+ * every read passes through, a write to {@link StoreIris#contentGraph()} is refused. A step changes
  * the content graph only through its working copy; the {@link SchemaMigration} publishes what
  * changed there. A write past it would either be overwritten by that publish or leave a draft
  * without a history entry.
@@ -27,9 +27,11 @@ import io.kogn.rdf.terms.ReadableGraph;
 final class ContentGraphWriteGuardTx implements DatasetTx {
 
     private final DatasetTx delegate;
+    private final String contentGraph;
 
-    ContentGraphWriteGuardTx(DatasetTx delegate) {
+    ContentGraphWriteGuardTx(DatasetTx delegate, String contentGraph) {
         this.delegate = Objects.requireNonNull(delegate, "delegate");
+        this.contentGraph = Objects.requireNonNull(contentGraph, "contentGraph");
     }
 
     @Override
@@ -115,10 +117,10 @@ final class ContentGraphWriteGuardTx implements DatasetTx {
         return delegate.construct(query, bindings);
     }
 
-    private static void requireOtherGraph(IRI graph) {
-        if (graph != null && ContentGraph.GRAPH_IRI.equals(graph.getIRIString())) {
+    private void requireOtherGraph(IRI graph) {
+        if (graph != null && contentGraph.equals(graph.getIRIString())) {
             throw new IllegalStateException("a migration step must not write the content graph <"
-                    + ContentGraph.GRAPH_IRI + "> through its transaction; change Work#content() instead");
+                    + contentGraph + "> through its transaction; change Work#content() instead");
         }
     }
 

@@ -125,7 +125,7 @@ class StatusTransitionsRealStoreTest {
     @BeforeEach
     void setUp() {
         lifecycle = new DatasetLifecycleRdf4j(DatasetStoreConfig.persistentDefault(), storageRoot);
-        reader = new StoreReader(lifecycle);
+        reader = new StoreReader(lifecycle, ExampleIris.STORE);
     }
 
     @AfterEach
@@ -330,8 +330,8 @@ class StatusTransitionsRealStoreTest {
     /** The engine over the ticket fixture's rule data and the given store side. */
     static SubmitService service(final DatasetLifecycle lifecycle, final ResourceRepository repository) {
         return new SubmitService(ResourceSchema.of(turtle(SHAPES), turtle(ONTOLOGY)), repository,
-                TURTLE, new UuidResourceIdFactory(), BINDINGS,
-                KognioRdfResourceRepositoryFactory.handles(lifecycle), Clock.systemDefaultZone());
+                TURTLE, new UuidResourceIdFactory(ExampleIris.STORE.resourceBase()), BINDINGS,
+                KognioRdfResourceRepositoryFactory.handles(lifecycle, ExampleIris.STORE), Clock.systemDefaultZone());
     }
 
     /** The store side over the ticket fixture's rule data. */

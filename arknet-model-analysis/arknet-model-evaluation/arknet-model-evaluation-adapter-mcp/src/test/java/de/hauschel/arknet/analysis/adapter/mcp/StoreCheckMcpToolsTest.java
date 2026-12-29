@@ -38,6 +38,8 @@ import de.hauschel.arknet.persistence.Triple;
  */
 class StoreCheckMcpToolsTest {
 
+    private static final String RESOURCE_BASE = "https://w3id.org/arknet/id/";
+
     @Test
     void runsEveryCheckWhenTheSelectorIsOmittedOrEmpty() {
         assertThat(StoreCheckMcpTools.select(null)).containsExactly(StoreCheckKind.values());
@@ -94,10 +96,10 @@ class StoreCheckMcpToolsTest {
         final AtomicBoolean snapshotRead = new AtomicBoolean(false);
         final ReadModelSnapshot snapshots = projectId -> {
             snapshotRead.set(true);
-            return StoreSnapshot.of(List.of());
+            return StoreSnapshot.of(RESOURCE_BASE, List.of());
         };
         final ReadTraceabilityGraph graphs =
-                (projectId, locale) -> TraceabilityGraph.of(StoreSnapshot.of(List.of()), locale);
+                (projectId, locale) -> TraceabilityGraph.of(StoreSnapshot.of(RESOURCE_BASE, List.of()), locale);
         final StoreCheckMcpTools tools = new StoreCheckMcpTools(snapshots, graphs, TestPrefixes.domain(),
                 anchor -> new ResolvedProject(new ProjectId("sample-project"), null, List.of()),
                 DisplayLocale.DEFAULT);
@@ -121,10 +123,10 @@ class StoreCheckMcpToolsTest {
         final AtomicInteger snapshotReads = new AtomicInteger();
         final ReadModelSnapshot snapshots = projectId -> {
             snapshotReads.incrementAndGet();
-            return StoreSnapshot.of(List.of());
+            return StoreSnapshot.of(RESOURCE_BASE, List.of());
         };
         final ReadTraceabilityGraph graphs =
-                (projectId, locale) -> TraceabilityGraph.of(StoreSnapshot.of(List.of()), locale);
+                (projectId, locale) -> TraceabilityGraph.of(StoreSnapshot.of(RESOURCE_BASE, List.of()), locale);
         final StoreCheckMcpTools tools = new StoreCheckMcpTools(snapshots, graphs, TestPrefixes.domain(),
                 anchor -> new ResolvedProject(new ProjectId("sample-project"), null, List.of()),
                 DisplayLocale.DEFAULT);
@@ -144,10 +146,10 @@ class StoreCheckMcpToolsTest {
         final AtomicInteger snapshotReads = new AtomicInteger();
         final ReadModelSnapshot snapshots = projectId -> {
             snapshotReads.incrementAndGet();
-            return StoreSnapshot.of(List.of());
+            return StoreSnapshot.of(RESOURCE_BASE, List.of());
         };
         final ReadTraceabilityGraph graphs =
-                (projectId, locale) -> TraceabilityGraph.of(StoreSnapshot.of(List.of()), locale);
+                (projectId, locale) -> TraceabilityGraph.of(StoreSnapshot.of(RESOURCE_BASE, List.of()), locale);
         final StoreCheckMcpTools tools = new StoreCheckMcpTools(snapshots, graphs, TestPrefixes.domain(),
                 anchor -> new ResolvedProject(new ProjectId("sample-project"), null, List.of()),
                 DisplayLocale.DEFAULT);
@@ -163,8 +165,8 @@ class StoreCheckMcpToolsTest {
      */
     @Test
     void showsTheMentionListsUnlessWithMentionsIsFalse() {
-        final String id = "https://w3id.org/arknet/id/";
-        final StoreSnapshot model = StoreSnapshot.of(List.of(
+        final String id = RESOURCE_BASE;
+        final StoreSnapshot model = StoreSnapshot.of(RESOURCE_BASE, List.of(
                 new Triple(id + "fr-3", "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
                         new RdfNode.Resource("https://w3id.org/arknet/requirements#FunctionalRequirement")),
                 literal(id + "fr-3", "http://purl.org/dc/terms/title", "Bestandsdaten"),

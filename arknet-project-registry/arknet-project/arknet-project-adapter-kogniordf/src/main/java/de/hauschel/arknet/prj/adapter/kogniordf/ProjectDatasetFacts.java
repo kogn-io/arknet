@@ -35,11 +35,11 @@ final class ProjectDatasetFacts {
      * self-description; a dataset without one, or a storage root without a system dataset, has none,
      * and no system dataset is created by asking.
      */
-    static Optional<String> defaultLanguage(DatasetLifecycle lifecycle, DatasetId id) {
+    static Optional<String> defaultLanguage(RegistryIris iris, DatasetLifecycle lifecycle, DatasetId id) {
         List<String> projects;
         try (DatasetHandle handle = lifecycle.acquire(id)) {
             projects = handle.sparqlQuery()
-                    .select("SELECT ?project WHERE { GRAPH <" + ArkprjVocabulary.IDENTITY_GRAPH + "> { ?project a <"
+                    .select("SELECT ?project WHERE { GRAPH <" + iris.identityGraph() + "> { ?project a <"
                             + ArkprjVocabulary.PROJECT_TYPE + "> } }")
                     .map(row -> row.getValue("project").orElseThrow())
                     .filter(IRI.class::isInstance)
@@ -53,7 +53,7 @@ final class ProjectDatasetFacts {
         try (DatasetHandle registry = lifecycle.acquire(SYSTEM_DATASET)) {
             return registry.sparqlQuery()
                     .select("SELECT ?language WHERE { VALUES ?project { " + values + " } GRAPH <"
-                            + ArkprjVocabulary.REGISTRY_GRAPH + "> { ?project <" + ArkprjVocabulary.DEFAULT_LANGUAGE
+                            + iris.registryGraph() + "> { ?project <" + ArkprjVocabulary.DEFAULT_LANGUAGE
                             + "> ?language } }")
                     .map(row -> row.getValue("language").orElseThrow())
                     .filter(Literal.class::isInstance)
@@ -64,8 +64,8 @@ final class ProjectDatasetFacts {
     }
 
     /** The project's name as the self-description in its own dataset records it; the registry is not consulted. */
-    static Optional<String> name(DatasetLifecycle lifecycle, DatasetId id) {
-        String query = "SELECT ?name WHERE { GRAPH <" + ArkprjVocabulary.IDENTITY_GRAPH + "> { ?project a <"
+    static Optional<String> name(RegistryIris iris, DatasetLifecycle lifecycle, DatasetId id) {
+        String query = "SELECT ?name WHERE { GRAPH <" + iris.identityGraph() + "> { ?project a <"
                 + ArkprjVocabulary.PROJECT_TYPE + "> ; <" + VocabDct.IDENTIFIER.getIRIString() + "> ?name } }";
         try (DatasetHandle handle = lifecycle.acquire(id)) {
             return handle.sparqlQuery().select(query)

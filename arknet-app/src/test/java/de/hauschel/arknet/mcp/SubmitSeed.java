@@ -43,8 +43,8 @@ public final class SubmitSeed {
         this.lifecycle = Objects.requireNonNull(lifecycle, "lifecycle");
         final var repository = RESOURCES.over(lifecycle, DisplayLocale.DEFAULT);
         this.submit = new SubmitService(RESOURCES.schema(), repository,
-                TURTLE, new UuidResourceIdFactory(),
-                RESOURCES.prefixes(), KognioRdfResourceRepositoryFactory.handles(lifecycle),
+                TURTLE, new UuidResourceIdFactory(ArknetIris.STORE.resourceBase()),
+                RESOURCES.prefixes(), KognioRdfResourceRepositoryFactory.handles(lifecycle, ArknetIris.STORE),
                 Clock.systemDefaultZone());
     }
 

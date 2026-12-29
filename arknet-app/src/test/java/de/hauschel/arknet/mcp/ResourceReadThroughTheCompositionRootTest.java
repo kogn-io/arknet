@@ -27,7 +27,6 @@ import io.kogn.rdf.terms.SimpleRdf;
 import de.hauschel.arknet.kernel.ProjectId;
 import de.hauschel.arknet.mcpsupport.ProjectResolver;
 import de.hauschel.arknet.mcpsupport.UnresolvedProjectAnchorException;
-import de.hauschel.arknet.persistence.ContentGraph;
 import de.hauschel.arknet.prj.application.ProjectService;
 import de.hauschel.arknet.prj.domain.Anchor;
 import de.hauschel.arknet.prj.domain.AnchorType;
@@ -437,7 +436,7 @@ class ResourceReadThroughTheCompositionRootTest {
             triples.accept(graph);
             try (DatasetHandle handle = bean(DatasetLifecycle.class).acquire(new DatasetId(project.value()))) {
                 handle.transactor().inTransaction(tx -> {
-                    tx.add(rdf.createIRI(ContentGraph.GRAPH_IRI), graph);
+                    tx.add(rdf.createIRI(ArknetIris.STORE.contentGraph()), graph);
                     return null;
                 });
             }

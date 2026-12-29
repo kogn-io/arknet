@@ -14,7 +14,8 @@ final class OnRdf4j {
 
     /** Assembles the project registry over RDF4J. */
     static final KognioRdfProjectRepositoryFactory PROJECTS =
-            new KognioRdfProjectRepositoryFactory(new ShaclValidationRdf4j(), new GraphImportRdf4j());
+            new KognioRdfProjectRepositoryFactory(new ShaclValidationRdf4j(), new GraphImportRdf4j(),
+                    ExampleIris.REGISTRY);
 
     private OnRdf4j() {
     }

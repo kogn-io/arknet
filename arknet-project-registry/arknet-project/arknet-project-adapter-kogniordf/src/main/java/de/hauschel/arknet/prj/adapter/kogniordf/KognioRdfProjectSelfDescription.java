@@ -27,7 +27,7 @@ import de.hauschel.arknet.prj.domain.Project;
  * triple shape {@link KognioRdfProjectRegistry} writes into the registry (see
  * {@link ProjectGraphs} - the shared builder that keeps the two from drifting apart), but into
  * {@code project}'s own dataset ({@code new DatasetId(project.id().value())}), named graph
- * {@link ArkprjVocabulary#IDENTITY_GRAPH}.
+ * {@link RegistryIris#identityGraph()}.
  *
  * <p><strong>With the SHACL gate, without the shared {@code RegistryWrites}.</strong> Both halves of
  * that sentence are deliberate:</p>
@@ -66,6 +66,7 @@ import de.hauschel.arknet.prj.domain.Project;
 public class KognioRdfProjectSelfDescription implements ProjectSelfDescription {
 
     private final DatasetLifecycle lifecycle;
+    private final RegistryIris iris;
     private final ShaclWriteGate gate;
     private final RDF rdf = new SimpleRdf();
 
@@ -74,11 +75,13 @@ public class KognioRdfProjectSelfDescription implements ProjectSelfDescription {
      *
      * @param lifecycle the kognio-rdf dataset lifecycle to acquire a project's own dataset from
      *                  (must not be {@code null})
+     * @param iris      names projects, anchors and the graph written (must not be {@code null})
      * @param gate      the SHACL write-gate validating every candidate graph before the write
      *                  transaction opens (must not be {@code null})
      */
-    KognioRdfProjectSelfDescription(DatasetLifecycle lifecycle, ShaclWriteGate gate) {
+    KognioRdfProjectSelfDescription(DatasetLifecycle lifecycle, RegistryIris iris, ShaclWriteGate gate) {
         this.lifecycle = Objects.requireNonNull(lifecycle, "lifecycle");
+        this.iris = Objects.requireNonNull(iris, "iris");
         this.gate = Objects.requireNonNull(gate, "gate");
     }
 
@@ -86,11 +89,11 @@ public class KognioRdfProjectSelfDescription implements ProjectSelfDescription {
     public void describe(Project project) {
         Objects.requireNonNull(project, "project");
 
-        Graph candidate = ProjectGraphs.buildGraph(project);
+        Graph candidate = ProjectGraphs.buildGraph(iris, project);
         gate.enforce(candidate);
 
-        String projectSubject = SparqlTerms.iriRef(ProjectGraphs.projectIri(project.id()));
-        IRI graphIri = rdf.createIRI(ArkprjVocabulary.IDENTITY_GRAPH);
+        String projectSubject = SparqlTerms.iriRef(iris.projectIri(project.id()));
+        IRI graphIri = rdf.createIRI(iris.identityGraph());
         DatasetId dataset = new DatasetId(project.id().value());
 
         try (DatasetHandle handle = lifecycle.acquire(dataset)) {
@@ -110,14 +113,14 @@ public class KognioRdfProjectSelfDescription implements ProjectSelfDescription {
      * {@link KognioRdfProjectRegistry}.
      */
     private void replacePreviousSelfDescription(DatasetTx tx, IRI graphIri, String projectSubject) {
-        String selectAnchors = "SELECT ?a WHERE { GRAPH <" + ArkprjVocabulary.IDENTITY_GRAPH + "> { "
+        String selectAnchors = "SELECT ?a WHERE { GRAPH <" + iris.identityGraph() + "> { "
                 + projectSubject + " <" + ArkprjVocabulary.ANCHOR + "> ?a } }";
         List<IRI> previousAnchors = tx.select(selectAnchors).map(row -> iriOf(row, "a")).toList();
 
-        tx.update("DELETE WHERE { GRAPH <" + ArkprjVocabulary.IDENTITY_GRAPH + "> { "
+        tx.update("DELETE WHERE { GRAPH <" + iris.identityGraph() + "> { "
                 + projectSubject + " ?p ?o } }");
         for (IRI anchor : previousAnchors) {
-            tx.update("DELETE WHERE { GRAPH <" + ArkprjVocabulary.IDENTITY_GRAPH + "> { "
+            tx.update("DELETE WHERE { GRAPH <" + iris.identityGraph() + "> { "
                     + SparqlTerms.iriRef(anchor.getIRIString()) + " ?p ?o } }");
         }
     }

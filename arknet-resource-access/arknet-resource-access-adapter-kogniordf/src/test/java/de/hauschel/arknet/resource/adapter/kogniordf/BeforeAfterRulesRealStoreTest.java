@@ -129,7 +129,7 @@ class BeforeAfterRulesRealStoreTest {
     @BeforeEach
     void setUp() {
         lifecycle = new DatasetLifecycleRdf4j(DatasetStoreConfig.persistentDefault(), storageRoot);
-        reader = new StoreReader(lifecycle);
+        reader = new StoreReader(lifecycle, ExampleIris.STORE);
     }
 
     @AfterEach
@@ -268,8 +268,8 @@ class BeforeAfterRulesRealStoreTest {
     /** The engine over the paper fixture's rule data, the given store side and the fixed clock. */
     static SubmitService service(final DatasetLifecycle lifecycle, final ResourceRepository repository) {
         return new SubmitService(ResourceSchema.of(turtle(SHAPES), turtle(ONTOLOGY)), repository,
-                TURTLE, new UuidResourceIdFactory(), BINDINGS,
-                KognioRdfResourceRepositoryFactory.handles(lifecycle), CLOCK);
+                TURTLE, new UuidResourceIdFactory(ExampleIris.STORE.resourceBase()), BINDINGS,
+                KognioRdfResourceRepositoryFactory.handles(lifecycle, ExampleIris.STORE), CLOCK);
     }
 
     /** The store side over the paper fixture's rule data. */

@@ -31,8 +31,8 @@ import io.kogn.rdf.versioning.VersioningGraphs;
 import io.kogn.rdf.versioning.VocabVersioning;
 
 import de.hauschel.arknet.kernel.ProjectId;
+import de.hauschel.arknet.mcp.ArknetIris;
 import de.hauschel.arknet.prj.adapter.kogniordf.ArkprjVocabulary;
-import de.hauschel.arknet.persistence.ContentGraph;
 import de.hauschel.arknet.persistence.RdfNode;
 import de.hauschel.arknet.persistence.VersionEntry;
 import de.hauschel.arknet.persistence.StoreReader;
@@ -75,7 +75,7 @@ class StoreReaderTest {
                 + " dcterms:description \"The system shall authenticate a user.\"@en ;"
                 + " arkreq:acceptanceCriterion [ arknet:position 1 ;"
                 + " arkreq:criterionText \"Login succeeds with valid credentials\"@en ]");
-        storeReader = new StoreReader(lifecycle);
+        storeReader = new StoreReader(lifecycle, ArknetIris.STORE);
         frIri = storeReader.findByIdentifier(PROJECT, code).getFirst();
     }
 
@@ -189,7 +189,7 @@ class StoreReaderTest {
                 rdf.createLiteral("/home/somebody/DEV/sample-project"));
         try (DatasetHandle handle = lifecycle.acquire(new DatasetId(PROJECT.value()))) {
             handle.transactor().inTransaction(tx -> {
-                tx.add(rdf.createIRI(ArkprjVocabulary.IDENTITY_GRAPH), identity);
+                tx.add(rdf.createIRI(ArknetIris.REGISTRY.identityGraph()), identity);
                 return null;
             });
         }
@@ -271,7 +271,7 @@ class StoreReaderTest {
         graph.add(subject, rdf.createIRI(predicate), rdf.createIRI(frIri));
         try (DatasetHandle handle = lifecycle.acquire(new DatasetId(PROJECT.value()))) {
             handle.transactor().inTransaction(tx -> {
-                tx.add(rdf.createIRI(ContentGraph.GRAPH_IRI), graph);
+                tx.add(rdf.createIRI(ArknetIris.STORE.contentGraph()), graph);
                 return null;
             });
         }
@@ -289,7 +289,7 @@ class StoreReaderTest {
         graph.add(subject, rdf.createIRI("http://purl.org/dc/terms/identifier"), rdf.createLiteral(identifier));
         try (DatasetHandle handle = lifecycle.acquire(new DatasetId(PROJECT.value()))) {
             handle.transactor().inTransaction(tx -> {
-                tx.add(rdf.createIRI(ContentGraph.GRAPH_IRI), graph);
+                tx.add(rdf.createIRI(ArknetIris.STORE.contentGraph()), graph);
                 return null;
             });
         }
@@ -357,7 +357,8 @@ class StoreReaderTest {
                 + " arkres:position 1 ; arkres:set [ arkreq:criterionText \"Anmelden gelingt\"@de ] .\n");
         replaceTitle("Sign in");
 
-        Map<String, Set<String>> byField = storeReader.languageTagsByField(dataset, ContentGraph.GRAPH_IRI, "FR-1");
+        Map<String, Set<String>> byField = storeReader.languageTagsByField(dataset,
+                ArknetIris.STORE.contentGraph(), "FR-1");
 
         assertThat(byField.get("title")).containsExactlyInAnyOrder("de", "en");
         assertThat(byField.get("acceptanceCriterion")).containsExactlyInAnyOrder("de", "en");
@@ -366,6 +367,7 @@ class StoreReaderTest {
     /** An identifier nothing in the dataset carries yields an empty map, not an error. */
     @Test
     void languageTagsByFieldAnswersEmptyForAnUnknownIdentifier() {
-        assertThat(storeReader.languageTagsByField(new DatasetId(PROJECT.value()), ContentGraph.GRAPH_IRI, "FR-999")).isEmpty();
+        assertThat(storeReader.languageTagsByField(new DatasetId(PROJECT.value()),
+                ArknetIris.STORE.contentGraph(), "FR-999")).isEmpty();
     }
 }

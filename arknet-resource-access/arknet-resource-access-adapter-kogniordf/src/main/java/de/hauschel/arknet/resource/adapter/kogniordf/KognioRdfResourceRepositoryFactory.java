@@ -31,10 +31,10 @@ import io.kogn.rdf.terms.ReadableGraph;
 import io.kogn.rdf.terms.SimpleRdf;
 
 import de.hauschel.arknet.kernel.DisplayLocale;
-import de.hauschel.arknet.persistence.ContentGraph;
 import de.hauschel.arknet.persistence.HandleResolver;
 import de.hauschel.arknet.persistence.Prefixes;
 import de.hauschel.arknet.persistence.ShaclWriteGate;
+import de.hauschel.arknet.persistence.StoreIris;
 import de.hauschel.arknet.persistence.StoreReader;
 import de.hauschel.arknet.persistence.TurtlePrefixes;
 import de.hauschel.arknet.persistence.VersionedWriteFunnel;
@@ -100,17 +100,20 @@ public final class KognioRdfResourceRepositoryFactory {
     private final ShaclValidation validation;
     private final GraphImport turtle;
     private final TurtlePrefixes turtlePrefixes;
+    private final StoreIris iris;
 
     /**
      * @param validation     validates a write against the shapes
      * @param turtle         reads the shapes and ontologies off the classpath
      * @param turtlePrefixes reads the prefixes those files declare
+     * @param iris           names the graphs and the resources of the application
      */
     public KognioRdfResourceRepositoryFactory(final ShaclValidation validation, final GraphImport turtle,
-            final TurtlePrefixes turtlePrefixes) {
+            final TurtlePrefixes turtlePrefixes, final StoreIris iris) {
         this.validation = Objects.requireNonNull(validation, "validation");
         this.turtle = Objects.requireNonNull(turtle, "turtle");
         this.turtlePrefixes = Objects.requireNonNull(turtlePrefixes, "turtlePrefixes");
+        this.iris = Objects.requireNonNull(iris, "iris");
     }
 
     /**
@@ -140,7 +143,7 @@ public final class KognioRdfResourceRepositoryFactory {
             final ReadableGraph shapes, final ReadableGraph ontology) {
         ShaclWriteGate gate = new ShaclWriteGate(validation, shapes, ontology,
                 new ValidationOptions(true), displayLocale);
-        return new KognioRdfResourceRepository(new VersionedWriteFunnel(lifecycle, gate, ContentGraph.GRAPH_IRI,
+        return new KognioRdfResourceRepository(new VersionedWriteFunnel(lifecycle, gate, iris,
                 VersionedWriteFunnel.DEFAULT_WRITE_CONFLICT),
                 new TransitionConditions(validation, shapes, ontology, displayLocale));
     }
@@ -173,13 +176,16 @@ public final class KognioRdfResourceRepositoryFactory {
      * {@code resource_get} resolves it.
      *
      * @param lifecycle the dataset lifecycle every project dataset is acquired from
+     * @param iris      names the graphs the lookup reads
      * @return the lookup
      */
-    public static HandleLookup handles(final DatasetLifecycle lifecycle) {
+    public static HandleLookup handles(final DatasetLifecycle lifecycle, final StoreIris iris) {
         Objects.requireNonNull(lifecycle, "lifecycle");
+        Objects.requireNonNull(iris, "iris");
         // no prefixes: the lookup lets a bare code through only, and the default bindings name the
         // namespaces of the bounded contexts
-        return new KognioRdfHandleLookup(new HandleResolver(new StoreReader(lifecycle), new Prefixes(List.of())));
+        return new KognioRdfHandleLookup(new HandleResolver(new StoreReader(lifecycle, iris),
+                new Prefixes(List.of())));
     }
 
     /**
@@ -203,7 +209,8 @@ public final class KognioRdfResourceRepositoryFactory {
         ReadableGraph ontology = union(describedOntologies());
         ResourceSchema schema = ResourceSchema.of(shapes, union(ontologyResources()));
         PrefixBindings prefixes = prefixes();
-        return new ReadService(new KognioRdfResourceReader(new StoreReader(lifecycle)), schema, ontology, prefixes,
+        return new ReadService(new KognioRdfResourceReader(new StoreReader(lifecycle, iris), iris),
+                schema, ontology, prefixes,
                 new DescribeService(shapes, ontology, schema, prefixes, displayLocale), displayLocale);
     }
 

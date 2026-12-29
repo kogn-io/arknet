@@ -24,7 +24,7 @@ public final class ComposedDaemon {
     /**
      * The export directory is set here because no starter has a default for it and a context runner does
      * not read {@code application.properties}; nothing is created there until {@code project_export}
-     * runs, so a test that calls it sets its own.
+     * runs, so a test that calls it sets its own. The IRIs are the ones of {@code application.properties}.
      *
      * @return a context runner over the daemon's wiring, to which a test adds its properties
      */
@@ -39,6 +39,7 @@ public final class ComposedDaemon {
                 .withConfiguration(AutoConfigurations.of(ResourceStoreAutoConfiguration.class,
                         ResourceStoreProjectAutoConfiguration.class))
                 .withPropertyValues("arknet.export.dir=target/unused-export")
+                .withPropertyValues(ArknetIris.properties())
                 .withUserConfiguration(ArknetMcpConfiguration.class, ModelAnalysisConfiguration.class);
     }
 }

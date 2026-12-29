@@ -74,10 +74,10 @@ class ShippedResourceTypesRealStoreTest {
         lifecycle = new DatasetLifecycleRdf4j(DatasetStoreConfig.persistentDefault(), storageRoot);
         submit = new SubmitService(RESOURCES.schema(),
                 RESOURCES.over(lifecycle, DisplayLocale.DEFAULT),
-                TURTLE, new UuidResourceIdFactory(),
-                RESOURCES.prefixes(), KognioRdfResourceRepositoryFactory.handles(lifecycle),
+                TURTLE, new UuidResourceIdFactory(ArknetIris.STORE.resourceBase()),
+                RESOURCES.prefixes(), KognioRdfResourceRepositoryFactory.handles(lifecycle, ArknetIris.STORE),
                 Clock.systemDefaultZone());
-        reader = new StoreReader(lifecycle);
+        reader = new StoreReader(lifecycle, ArknetIris.STORE);
     }
 
     @AfterEach

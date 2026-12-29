@@ -20,7 +20,9 @@ import de.hauschel.arknet.kernel.DisplayLocale;
 import de.hauschel.arknet.kernel.ProjectId;
 import de.hauschel.arknet.kernel.ResourceIdFactory;
 import de.hauschel.arknet.kernel.UuidResourceIdFactory;
+import de.hauschel.arknet.persistence.IriSettings;
 import de.hauschel.arknet.persistence.StorageBackend;
+import de.hauschel.arknet.persistence.StoreIris;
 import de.hauschel.arknet.persistence.TurtlePrefixes;
 import de.hauschel.arknet.resource.adapter.kogniordf.KognioRdfResourceRepositoryFactory;
 import de.hauschel.arknet.resource.application.ReadService;
@@ -55,6 +57,11 @@ import de.hauschel.arknet.resource.application.port.out.ResourceRepository;
  * ports alone (ADR-75); without a backend, or with two, the application does not start, see
  * {@link ExactlyOneStorageBackend}.</p>
  *
+ * <p><strong>What an application has to name.</strong> {@code arknet.iri.resource-base}, the base of
+ * the IRIs of new resources (ADR-76), and {@code arknet.iri.graph-base}, the base of the names of the
+ * internal graphs. Neither has a default; a missing or invalid one stops the start, see
+ * {@link #storeIris}.</p>
+ *
  * <p><strong>Defaults an application replaces.</strong> {@link #datasetLifecycle},
  * {@link #resourceIdFactory} and {@link #displayLocale} step back when the application declares its
  * own bean of that type. The default store opening is the only place this module and the one on top
@@ -62,6 +69,9 @@ import de.hauschel.arknet.resource.application.port.out.ResourceRepository;
  */
 @AutoConfiguration
 public class ResourceStoreAutoConfiguration {
+
+    private static final String RESOURCE_BASE = "arknet.iri.resource-base";
+    private static final String GRAPH_BASE = "arknet.iri.graph-base";
 
     // --- Storage backend ---------------------------------------------------------------
 
@@ -72,6 +82,24 @@ public class ResourceStoreAutoConfiguration {
     @Bean
     static ExactlyOneStorageBackend exactlyOneStorageBackend() {
         return new ExactlyOneStorageBackend();
+    }
+
+    // --- What the application has to name ----------------------------------------------
+
+    /**
+     * The bases of the IRIs of new resources and of the internal graph names. The resource base is
+     * required even if the application mints its identifiers with a {@link ResourceIdFactory} of its
+     * own (ADR-76): the check for dangling references recognises the application's resources by it.
+     *
+     * @param resourceBase the base of the IRIs of new resources, {@code null} when it is not set
+     * @param graphBase    the base of the names of the internal graphs, {@code null} when it is not set
+     * @throws IllegalStateException if one of the two is missing or no base for IRIs
+     */
+    @Bean
+    StoreIris storeIris(@Value("${" + RESOURCE_BASE + ":#{null}}") final String resourceBase,
+            @Value("${" + GRAPH_BASE + ":#{null}}") final String graphBase) {
+        return new StoreIris(IriSettings.requireBase(RESOURCE_BASE, resourceBase),
+                IriSettings.requireBase(GRAPH_BASE, graphBase));
     }
 
     // --- Defaults an application replaces --------------------------------------------
@@ -103,13 +131,13 @@ public class ResourceStoreAutoConfiguration {
 
     /**
      * Mints the opaque {@link de.hauschel.arknet.kernel.ResourceId} of the resources and child
-     * resources {@code submit} creates. A single bean so every write mints from the same kernel-owned
-     * scheme (see {@link UuidResourceIdFactory}).
+     * resources {@code submit} creates. A single bean so every write mints from the same scheme
+     * (see {@link UuidResourceIdFactory}), under the base the application names.
      */
     @Bean
     @ConditionalOnMissingBean
-    ResourceIdFactory resourceIdFactory() {
-        return new UuidResourceIdFactory();
+    ResourceIdFactory resourceIdFactory(final StoreIris storeIris) {
+        return new UuidResourceIdFactory(storeIris.resourceBase());
     }
 
     /**
@@ -134,8 +162,8 @@ public class ResourceStoreAutoConfiguration {
     /** Assembles the store side of generic resource access over the ports of the backend. */
     @Bean
     KognioRdfResourceRepositoryFactory resourceRepositoryFactory(final ShaclValidation shaclValidation,
-            final GraphImport graphImport, final TurtlePrefixes turtlePrefixes) {
-        return new KognioRdfResourceRepositoryFactory(shaclValidation, graphImport, turtlePrefixes);
+            final GraphImport graphImport, final TurtlePrefixes turtlePrefixes, final StoreIris storeIris) {
+        return new KognioRdfResourceRepositoryFactory(shaclValidation, graphImport, turtlePrefixes, storeIris);
     }
 
     // --- Generic resource access: read path ------------------------------------------
@@ -165,10 +193,11 @@ public class ResourceStoreAutoConfiguration {
     @Bean
     SubmitService submitService(final KognioRdfResourceRepositoryFactory resourceRepositoryFactory,
             final ResourceRepository resourceRepository, final GraphImport graphImport,
-            final ResourceIdFactory resourceIdFactory, final DatasetLifecycle datasetLifecycle) {
+            final ResourceIdFactory resourceIdFactory, final DatasetLifecycle datasetLifecycle,
+            final StoreIris storeIris) {
         return new SubmitService(resourceRepositoryFactory.schema(), resourceRepository,
                 graphImport, resourceIdFactory, resourceRepositoryFactory.prefixes(),
-                KognioRdfResourceRepositoryFactory.handles(datasetLifecycle), Clock.systemDefaultZone());
+                KognioRdfResourceRepositoryFactory.handles(datasetLifecycle, storeIris), Clock.systemDefaultZone());
     }
 
     @Bean

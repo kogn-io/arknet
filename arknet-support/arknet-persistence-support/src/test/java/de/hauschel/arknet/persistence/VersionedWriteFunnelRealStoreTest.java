@@ -74,7 +74,7 @@ class VersionedWriteFunnelRealStoreTest {
 
     private static final DatasetId DATASET = new DatasetId("test-project");
     private static final String NS = "https://example.org/";
-    private static final String CONTENT_GRAPH = NS + "graph/content";
+    private static final String CONTENT_GRAPH = ExampleIris.STORE.contentGraph();
     private static final String SUBJECT = NS + "req/1";
     private static final String OTHER = NS + "req/2";
     private static final String THIRD = NS + "req/3";
@@ -103,7 +103,7 @@ class VersionedWriteFunnelRealStoreTest {
     @BeforeEach
     void setUp() {
         lifecycle = new DatasetLifecycleRdf4j(DatasetStoreConfig.persistentDefault(), storageRoot);
-        funnel = new VersionedWriteFunnel(lifecycle, recordingGate(false), CONTENT_GRAPH,
+        funnel = new VersionedWriteFunnel(lifecycle, recordingGate(false), ExampleIris.STORE,
                 VersionedWriteFunnel.DEFAULT_WRITE_CONFLICT, clock);
     }
 
@@ -184,7 +184,7 @@ class VersionedWriteFunnelRealStoreTest {
     /** The funnel mints new child names from the id source it was built with. */
     @Test
     void childFragmentsMintFromTheFunnelsIdSource() {
-        VersionedWriteFunnel seeded = new VersionedWriteFunnel(lifecycle, recordingGate(false), CONTENT_GRAPH,
+        VersionedWriteFunnel seeded = new VersionedWriteFunnel(lifecycle, recordingGate(false), ExampleIris.STORE,
                 VersionedWriteFunnel.DEFAULT_WRITE_CONFLICT, clock, () -> "fixed-id");
 
         Map<Integer, IRI> named = seeded.childFragments(rdf.createIRI(SUBJECT), rdf.createGraph())
@@ -212,7 +212,7 @@ class VersionedWriteFunnelRealStoreTest {
     @Test
     void aRetainedCodeLandsInTheRetainedCodesGraph() {
         tx(t -> {
-            VersionedWriteFunnel.retainCode(t, NS + "revision/old", "FR-7");
+            VersionedWriteFunnel.retainCode(ExampleIris.STORE, t, NS + "revision/old", "FR-7");
             return null;
         });
 
@@ -223,7 +223,7 @@ class VersionedWriteFunnelRealStoreTest {
     void aRejectingGateLeavesTheDraftUntouched() {
         create(SUBJECT, CODE, "v1", "crit one");
         RevisionToken token = currentToken(SUBJECT);
-        VersionedWriteFunnel rejecting = new VersionedWriteFunnel(lifecycle, recordingGate(true), CONTENT_GRAPH,
+        VersionedWriteFunnel rejecting = new VersionedWriteFunnel(lifecycle, recordingGate(true), ExampleIris.STORE,
                 VersionedWriteFunnel.DEFAULT_WRITE_CONFLICT, clock);
 
         assertThrows(WriteConstraintViolationException.class, () -> rejecting.writeAll(DATASET, EntryDetails.NONE,
@@ -300,7 +300,7 @@ class VersionedWriteFunnelRealStoreTest {
     void aBindingLostToAConcurrentBinderIsReadBackOnTheRetry() throws InterruptedException {
         CyclicBarrier bothBindersRead = new CyclicBarrier(2);
         VersionedWriteFunnel racing = new VersionedWriteFunnel(pausingFirstTransactionOfEachThread(bothBindersRead),
-                recordingGate(false), CONTENT_GRAPH, VersionedWriteFunnel.DEFAULT_WRITE_CONFLICT, clock);
+                recordingGate(false), ExampleIris.STORE, VersionedWriteFunnel.DEFAULT_WRITE_CONFLICT, clock);
 
         List<Optional<RuntimeException>> outcomes = runTwo(
                 () -> racingCreate(racing, SUBJECT, CODE, "racer-A", null),
@@ -422,7 +422,7 @@ class VersionedWriteFunnelRealStoreTest {
     @Test
     void aBatchWhoseLastResourceTheGateRejectsChangesNothing() {
         // given
-        VersionedWriteFunnel gated = new VersionedWriteFunnel(lifecycle, rejectingTitle(INVALID), CONTENT_GRAPH,
+        VersionedWriteFunnel gated = new VersionedWriteFunnel(lifecycle, rejectingTitle(INVALID), ExampleIris.STORE,
                 VersionedWriteFunnel.DEFAULT_WRITE_CONFLICT, clock);
         create(SUBJECT, CODE, "v1", "crit one");
         create(THIRD, THIRD_CODE, "c", "z");
@@ -580,7 +580,8 @@ class VersionedWriteFunnelRealStoreTest {
     @Test
     void aSecondContentGraphOnTheSameDatasetIsRejected() {
         create(SUBJECT, CODE, "v1", "crit one");
-        VersionedWriteFunnel other = new VersionedWriteFunnel(lifecycle, recordingGate(false), NS + "graph/other",
+        VersionedWriteFunnel other = new VersionedWriteFunnel(lifecycle, recordingGate(false),
+                new StoreIris(ExampleIris.STORE.resourceBase(), "https://example.org/other-graph/"),
                 VersionedWriteFunnel.DEFAULT_WRITE_CONFLICT, clock);
 
         assertThrows(ContentGraphMismatchException.class, () -> other.writeAll(DATASET, EntryDetails.NONE,
@@ -724,7 +725,7 @@ class VersionedWriteFunnelRealStoreTest {
     }
 
     private List<String> retainedCodes() {
-        return tx(t -> t.match(rdf.createIRI(VersionedWriteFunnel.RETAINED_CODES_GRAPH), null, VocabDct.IDENTIFIER,
+        return tx(t -> t.match(rdf.createIRI(ExampleIris.STORE.retainedCodesGraph()), null, VocabDct.IDENTIFIER,
                 null).stream().map(triple -> ((Literal) triple.getObject()).getLexicalForm()).toList());
     }
 

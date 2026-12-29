@@ -100,7 +100,7 @@ class SubmittedDocumentTest {
     void anUnparseableDocumentIsRejected() {
         SubmitService service = new SubmitService(SCHEMA, (projectId, authorship, writes) -> {
             throw new AssertionError("an unparseable document reaches the store");
-        }, TURTLE, new UuidResourceIdFactory(),
+        }, TURTLE, new UuidResourceIdFactory(ExampleIris.STORE.resourceBase()),
                 RESOURCES.prefixes(), (projectId, handle) -> {
                     throw new AssertionError("an unparseable document names no handle");
                 }, Clock.systemDefaultZone());

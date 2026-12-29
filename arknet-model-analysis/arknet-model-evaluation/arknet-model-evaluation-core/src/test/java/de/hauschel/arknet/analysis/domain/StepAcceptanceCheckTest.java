@@ -38,7 +38,7 @@ class StepAcceptanceCheckTest {
     /** The chain the whole check exists for: complete, so nothing is reported. */
     @Test
     void reportsNothingWhenTheStepReachesACriterionThroughItsRequirement() {
-        StoreSnapshot snapshot = StoreSnapshot.of(triples(
+        StoreSnapshot snapshot = StoreSnapshot.of(ID, triples(
                 useCase("uc1", "UC-1", List.of("step1")),
                 step("step1", 1, List.of("fr1")),
                 requirement("fr1", "FR-1", List.of("ac1")),
@@ -50,7 +50,7 @@ class StepAcceptanceCheckTest {
     /** First case: a missing edge - the step hangs off no requirement at all. */
     @Test
     void reportsAStepWithoutARealisedRequirementAsAMissingEdge() {
-        StoreSnapshot snapshot = StoreSnapshot.of(triples(
+        StoreSnapshot snapshot = StoreSnapshot.of(ID, triples(
                 useCase("uc1", "UC-1", List.of("step1")),
                 step("step1", 2, List.of())));
 
@@ -62,7 +62,7 @@ class StepAcceptanceCheckTest {
     /** Second case: the chain exists but ends before the proof - an incomplete requirement. */
     @Test
     void reportsAStepWhoseRequirementCarriesNoCriterionAsAnIncompleteRequirement() {
-        StoreSnapshot snapshot = StoreSnapshot.of(triples(
+        StoreSnapshot snapshot = StoreSnapshot.of(ID, triples(
                 useCase("uc1", "UC-1", List.of("step1")),
                 step("step1", 1, List.of("fr1")),
                 requirement("fr1", "FR-1", List.of())));
@@ -78,7 +78,7 @@ class StepAcceptanceCheckTest {
      */
     @Test
     void keepsTheTwoCasesApart() {
-        StoreSnapshot snapshot = StoreSnapshot.of(triples(
+        StoreSnapshot snapshot = StoreSnapshot.of(ID, triples(
                 useCase("uc1", "UC-1", List.of("step1", "step2")),
                 step("step1", 1, List.of()),
                 step("step2", 2, List.of("fr1")),
@@ -96,7 +96,7 @@ class StepAcceptanceCheckTest {
      */
     @Test
     void treatsAStepAsCoveredWhenAnyOneRealisedRequirementCarriesACriterion() {
-        StoreSnapshot snapshot = StoreSnapshot.of(triples(
+        StoreSnapshot snapshot = StoreSnapshot.of(ID, triples(
                 useCase("uc1", "UC-1", List.of("step1")),
                 step("step1", 1, List.of("fr1", "fr2")),
                 requirement("fr1", "FR-1", List.of()),
@@ -107,7 +107,7 @@ class StepAcceptanceCheckTest {
 
     @Test
     void namesEveryUncoveredRequirementOfAStepRealisingSeveral() {
-        StoreSnapshot snapshot = StoreSnapshot.of(triples(
+        StoreSnapshot snapshot = StoreSnapshot.of(ID, triples(
                 useCase("uc1", "UC-1", List.of("step1")),
                 step("step1", 1, List.of("fr1", "fr2")),
                 requirement("fr1", "FR-1", List.of()),
@@ -131,7 +131,7 @@ class StepAcceptanceCheckTest {
                 step("ext1", 1, List.of())));
         triples.add(iri(ID + "uc1", ARKREQ + "extensionStep", ID + "ext1"));
 
-        assertThat(StepAcceptanceCheck.run(StoreSnapshot.of(triples))).isEmpty();
+        assertThat(StepAcceptanceCheck.run(StoreSnapshot.of(ID, triples))).isEmpty();
     }
 
     @Test
@@ -141,7 +141,7 @@ class StepAcceptanceCheckTest {
                 iri(ID + "uc1", ARKREQ + "mainStep", ID + "step1")));
         triples.addAll(step("step1", 1, List.of()));
 
-        assertThat(StepAcceptanceCheck.run(StoreSnapshot.of(triples))).isEmpty();
+        assertThat(StepAcceptanceCheck.run(StoreSnapshot.of(ID, triples))).isEmpty();
     }
 
     /** A step without a position is still reported - a missing number does not make it covered. */
@@ -150,7 +150,7 @@ class StepAcceptanceCheckTest {
         List<Triple> triples = new ArrayList<>(triples(useCase("uc1", "UC-1", List.of("step1"))));
         triples.add(iri(ID + "step1", RDF_TYPE, ARKREQ + "Step"));
 
-        assertThat(StepAcceptanceCheck.run(StoreSnapshot.of(triples)))
+        assertThat(StepAcceptanceCheck.run(StoreSnapshot.of(ID, triples)))
                 .extracting(Finding::kind, Finding::position)
                 .containsExactly(tuple(Kind.NO_REQUIREMENT, null));
     }
@@ -161,14 +161,14 @@ class StepAcceptanceCheckTest {
      */
     @Test
     void reportsAStepThatCarriesNoStatementsOfItsOwn() {
-        assertThat(StepAcceptanceCheck.run(StoreSnapshot.of(triples(useCase("uc1", "UC-1", List.of("gone"))))))
+        assertThat(StepAcceptanceCheck.run(StoreSnapshot.of(ID, triples(useCase("uc1", "UC-1", List.of("gone"))))))
                 .extracting(Finding::kind, Finding::useCaseCode)
                 .containsExactly(tuple(Kind.NO_REQUIREMENT, "UC-1"));
     }
 
     @Test
     void ordersFindingsByUseCaseCodeThenStepPositionSoTwoRunsOverAnUnchangedStoreAgree() {
-        StoreSnapshot snapshot = StoreSnapshot.of(triples(
+        StoreSnapshot snapshot = StoreSnapshot.of(ID, triples(
                 useCase("uc2", "UC-2", List.of("step3")),
                 step("step3", 1, List.of()),
                 useCase("uc1", "UC-1", List.of("step2", "step1")),
@@ -182,7 +182,7 @@ class StepAcceptanceCheckTest {
 
     @Test
     void reportsNothingForAStoreWithoutUseCases() {
-        assertThat(StepAcceptanceCheck.run(StoreSnapshot.of(List.of(
+        assertThat(StepAcceptanceCheck.run(StoreSnapshot.of(ID, List.of(
                 literal(ID + "fr1", DCTERMS + "identifier", "FR-1", null))))).isEmpty();
     }
 

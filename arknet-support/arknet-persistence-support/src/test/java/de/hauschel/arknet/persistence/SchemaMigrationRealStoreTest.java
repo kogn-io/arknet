@@ -84,7 +84,7 @@ class SchemaMigrationRealStoreTest {
         lifecycle = new DatasetLifecycleRdf4j(DatasetStoreConfig.persistentDefault(), storageRoot);
         gate = new ShaclWriteGate(thingNeedsTitle(), rdf.createGraph(), rdf.createGraph(),
                 ValidationOptions.defaults(), new DisplayLocale(Locale.ENGLISH, Locale.ENGLISH));
-        funnel = new VersionedWriteFunnel(lifecycle, gate, ContentGraph.GRAPH_IRI,
+        funnel = new VersionedWriteFunnel(lifecycle, gate, ExampleIris.STORE,
                 VersionedWriteFunnel.DEFAULT_WRITE_CONFLICT, CLOCK);
     }
 
@@ -148,7 +148,7 @@ class SchemaMigrationRealStoreTest {
     void everyProjectIsMigratedAndTheSystemDatasetIsLeftAlone() {
         seed(PROJECT, A, OLD + "Thing", OLD + "title", "FIX-1", "draft");
         seed(OTHER, B, OLD + "Thing", OLD + "title", "FIX-2", "draft");
-        insert(SYSTEM, ContentGraph.GRAPH_IRI, "<urn:registry> <" + OLD + "title> \"x\"");
+        insert(SYSTEM, ExampleIris.STORE.contentGraph(), "<urn:registry> <" + OLD + "title> \"x\"");
 
         List<SchemaMigrationReport> reports = migration(fromClasspath()).migrateAll(lifecycle);
 
@@ -219,7 +219,7 @@ class SchemaMigrationRealStoreTest {
         Set<String> before = content(PROJECT);
         Graph sneaked = rdf.createGraph();
         sneaked.add(rdf.createIRI(A), rdf.createIRI(NS + "title"), rdf.createLiteral("sneaked"));
-        IRI contentGraph = rdf.createIRI(ContentGraph.GRAPH_IRI);
+        IRI contentGraph = rdf.createIRI(ExampleIris.STORE.contentGraph());
         List<String> refused = new java.util.ArrayList<>();
         SchemaMigrationStep writing = step("0003-fixture-content-write", work -> {
             Graph moved = rdf.createGraph();
@@ -227,7 +227,7 @@ class SchemaMigrationRealStoreTest {
             work.tx().add(rdf.createIRI(elsewhere), moved);
             for (Runnable write : List.<Runnable>of(() -> work.tx().add(contentGraph, sneaked),
                     () -> work.tx().remove(contentGraph, sneaked), () -> work.tx().clear(contentGraph),
-                    () -> work.tx().update("CLEAR GRAPH <" + ContentGraph.GRAPH_IRI + ">"))) {
+                    () -> work.tx().update("CLEAR GRAPH <" + ExampleIris.STORE.contentGraph() + ">"))) {
                 try {
                     write.run();
                 } catch (IllegalStateException e) {
@@ -243,7 +243,7 @@ class SchemaMigrationRealStoreTest {
         // then - every content-graph write was refused, the write to the other graph landed
         assertEquals(SchemaMigrationReport.Outcome.MIGRATED, report.outcome(), String.valueOf(report.failure()));
         assertEquals(4, refused.size(), refused::toString);
-        assertTrue(refused.get(0).contains(ContentGraph.GRAPH_IRI), refused.get(0));
+        assertTrue(refused.get(0).contains(ExampleIris.STORE.contentGraph()), refused.get(0));
         assertEquals(before, content(PROJECT));
         assertEquals(Set.of("urn:fixture:new urn:fixture:p moved"), triples(PROJECT, elsewhere));
     }
@@ -291,7 +291,7 @@ class SchemaMigrationRealStoreTest {
             }
         };
 
-        SchemaMigrationReport report = new SchemaMigration(fromClasspath(), funnel, gate, failing,
+        SchemaMigrationReport report = new SchemaMigration(ExampleIris.STORE, fromClasspath(), funnel, gate, failing,
                 (ignored, id) -> Optional.empty(), Set.of(), CLOCK).migrate(lifecycle, PROJECT);
 
         assertEquals(SchemaMigrationReport.Outcome.FAILED, report.outcome());
@@ -396,7 +396,8 @@ class SchemaMigrationRealStoreTest {
     // --- helpers ---------------------------------------------------------------
 
     private SchemaMigration migration(SchemaMigrationSteps steps) {
-        return new SchemaMigration(steps, funnel, gate, recordingBackup(), (ignored, id) -> Optional.empty(),
+        return new SchemaMigration(ExampleIris.STORE, steps, funnel, gate, recordingBackup(),
+                (ignored, id) -> Optional.empty(),
                 Set.of(FOREIGN_GRAPH), CLOCK);
     }
 
@@ -485,7 +486,7 @@ class SchemaMigrationRealStoreTest {
     private void stamp(DatasetId dataset, String id) {
         try (DatasetHandle handle = lifecycle.acquire(dataset)) {
             handle.transactor().inTransaction(tx -> {
-                SchemaMigration.stamp(tx, List.of(id), CLOCK.instant());
+                SchemaMigration.stamp(ExampleIris.STORE, tx, List.of(id), CLOCK.instant());
                 return null;
             });
         }
@@ -495,7 +496,8 @@ class SchemaMigrationRealStoreTest {
         List<String> seen = new ArrayList<>();
         SchemaMigrationStep reading = step(LANGUAGE,
                 work -> seen.add(work.defaultLanguage().orElse("none")));
-        new SchemaMigration(SchemaMigrationSteps.of(List.of(reading), List.of(RETIRED)), funnel, gate,
+        new SchemaMigration(ExampleIris.STORE, SchemaMigrationSteps.of(List.of(reading), List.of(RETIRED)),
+                funnel, gate,
                 recordingBackup(), lookup, Set.of(), CLOCK).migrate(lifecycle, PROJECT);
         return seen;
     }
@@ -510,19 +512,19 @@ class SchemaMigrationRealStoreTest {
     }
 
     private List<VersionEntry> history(String subject) {
-        StoreReader reader = new StoreReader(lifecycle);
+        StoreReader reader = new StoreReader(lifecycle, ExampleIris.STORE);
         return reader.read(new ProjectId(PROJECT.value()), tx -> reader.history(tx, subject));
     }
 
     private Set<String> applied(DatasetId dataset) {
         try (DatasetHandle handle = lifecycle.acquire(dataset)) {
-            return SchemaMigration.appliedSteps(handle.sparqlQuery());
+            return SchemaMigration.appliedSteps(ExampleIris.STORE, handle.sparqlQuery());
         }
     }
 
     /** The content graph as "subject predicate object" lines, literals by their lexical form. */
     private Set<String> content(DatasetId dataset) {
-        return triples(dataset, ContentGraph.GRAPH_IRI);
+        return triples(dataset, ExampleIris.STORE.contentGraph());
     }
 
     /** One named graph as "subject predicate object" lines, literals by their lexical form. */

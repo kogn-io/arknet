@@ -35,6 +35,7 @@ public final class SchemaStateRefusingDatasetLifecycle implements DatasetLifecyc
     private static final DatasetId SYSTEM_DATASET = new DatasetId(ProjectId.RESERVED_SYSTEM_DATASET);
 
     private final DatasetLifecycle delegate;
+    private final StoreIris iris;
     private final SchemaMigrationSteps steps;
     private final String daemonVersion;
     private final Set<String> foreignInfrastructureGraphs;
@@ -43,15 +44,17 @@ public final class SchemaStateRefusingDatasetLifecycle implements DatasetLifecyc
 
     /**
      * @param delegate      the lifecycle every call is forwarded to
+     * @param iris          names the internal graphs of a dataset - the same as {@link SchemaMigration} gets
      * @param steps         the steps this daemon knows
      * @param daemonVersion the daemon version a refusal names
      * @param foreignInfrastructureGraphs the absolute IRIs of the graphs other components keep in a
      *                      project dataset that are no model - the same as {@link SchemaMigration} gets
      * @param clock         the clock a recorded step is stamped from
      */
-    public SchemaStateRefusingDatasetLifecycle(DatasetLifecycle delegate, SchemaMigrationSteps steps,
-            String daemonVersion, Set<String> foreignInfrastructureGraphs, Clock clock) {
+    public SchemaStateRefusingDatasetLifecycle(DatasetLifecycle delegate, StoreIris iris,
+            SchemaMigrationSteps steps, String daemonVersion, Set<String> foreignInfrastructureGraphs, Clock clock) {
         this.delegate = Objects.requireNonNull(delegate, "delegate");
+        this.iris = Objects.requireNonNull(iris, "iris");
         this.steps = Objects.requireNonNull(steps, "steps");
         this.daemonVersion = Objects.requireNonNull(daemonVersion, "daemonVersion");
         this.foreignInfrastructureGraphs = Set.copyOf(
@@ -82,13 +85,13 @@ public final class SchemaStateRefusingDatasetLifecycle implements DatasetLifecyc
     }
 
     private synchronized String verify(DatasetHandle handle) {
-        Set<String> applied = SchemaMigration.appliedSteps(handle.sparqlQuery());
+        Set<String> applied = SchemaMigration.appliedSteps(iris, handle.sparqlQuery());
         Set<String> unknown = steps.unknown(applied);
         if (!unknown.isEmpty()) {
             return "it records migration steps this daemon does not know: " + String.join(", ", unknown)
                     + ". A later arknet version wrote it; run that version or a later one for this project.";
         }
-        boolean holdsData = SchemaMigration.holdsData(handle.sparqlQuery(), foreignInfrastructureGraphs);
+        boolean holdsData = SchemaMigration.holdsData(iris, handle.sparqlQuery(), foreignInfrastructureGraphs);
         Set<String> retiredMissing = steps.missingRetired(applied);
         if (holdsData && !retiredMissing.isEmpty()) {
             return "it lacks the migration steps " + String.join(", ", retiredMissing) + ", which this daemon no"
@@ -101,7 +104,7 @@ public final class SchemaStateRefusingDatasetLifecycle implements DatasetLifecyc
         }
         if (!holdsData) {
             handle.transactor().inTransaction(tx -> {
-                SchemaMigration.stamp(tx, missing, clock.instant());
+                SchemaMigration.stamp(iris, tx, missing, clock.instant());
                 return null;
             });
             return null;

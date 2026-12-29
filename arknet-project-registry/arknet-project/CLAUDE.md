@@ -18,17 +18,19 @@ Alte, aus Slugs entstandene Ids bleiben gueltige opake Werte.
 
 ## Zweimal geschrieben, mit Absicht
 
-Ein Projekt steht als Registry-Eintrag im System-Dataset (`REGISTRY_GRAPH`, `KognioRdfProjectRegistry`) und als Selbstbeschreibung im eigenen Dataset (`IDENTITY_GRAPH`, `KognioRdfProjectSelfDescription`), damit die Registry ein wiederherstellbarer Index bleibt.
+Ein Projekt steht als Registry-Eintrag im System-Dataset (`RegistryIris#registryGraph`, `KognioRdfProjectRegistry`) und als Selbstbeschreibung im eigenen Dataset (`RegistryIris#identityGraph`, `KognioRdfProjectSelfDescription`), damit die Registry ein wiederherstellbarer Index bleibt.
 Reihenfolge in `ProjectService` ist bindend: erst Registry (dort kollidieren Anker und Label), dann Selbstbeschreibung; ohne Zwei-Phasen-Commit heilt sich Drift, weil `describe` nach jedem erfolgreichen Registry-Write idempotent neu schreibt.
 `ProjectService#withProjectLock` haelt Registry-Write und `describe` je `ProjectId` atomar zusammen, damit ein verspaeteter `describe` keine frischere Selbstbeschreibung ueberschreibt; verschiedene Projekte laufen parallel.
 Die Selbstbeschreibung traegt nur Identitaet (Anker, Label), nie `description`/`defaultLanguage`/`maintainedLanguage`: die Registry ist deren einzige Quelle.
 Der generische Lesepfad liest allein den Content-Graph und sieht sie darum nicht, sonst eroeffnete jeder Store-Report mit dem Routing-Datensatz.
-Die Startup-Migration kennt die Registry nicht; `KognioRdfProjectRepositoryFactory` liefert ihr, was sie braucht: `infrastructureGraphs()` (der `IDENTITY_GRAPH` ist kein Modell, ein Dataset mit nichts anderem gilt als leer), `defaultLanguages()` (aus dem `REGISTRY_GRAPH`, am Subjekt der Selbstbeschreibung) und `names()` (aus der Selbstbeschreibung).
-Die IRIs stehen in `ArkprjVocabulary` im Out-Adapter, beidseitig gegen `arknet-project.ttl` abgeglichen (`ProjectVocabularyMatchesOntologyTest`); `DESCRIPTION` ist das wiederverwendete `dcterms:description`.
+Die Startup-Migration kennt die Registry nicht; was sie braucht, liefern `RegistryIris#infrastructureGraphs` (der Graph der Selbstbeschreibung ist kein Modell, ein Dataset mit nichts anderem gilt als leer) sowie `KognioRdfProjectRepositoryFactory` mit `defaultLanguages` (aus dem Registry-Graphen, am Subjekt der Selbstbeschreibung) und `names` (aus der Selbstbeschreibung).
+`RegistryIris` bildet die IRIs von Projekten, Ankern, Exporten und den beiden Graphen aus zwei Basen, die die Anwendung vorgibt (`arknet.iri.registry-base`, `arknet.iri.graph-base`); fest sind nur die lokalen Namen.
+Die Registry findet ein Projekt ueber diese IRIs: mit einer geaenderten Basis sind bestehende Projekte unauffindbar, bis der alte Wert wieder gesetzt ist.
+Die Vokabular-IRIs stehen in `ArkprjVocabulary` im Out-Adapter, beidseitig gegen `arknet-project.ttl` abgeglichen (`ProjectVocabularyMatchesOntologyTest`); `DESCRIPTION` ist das wiederverwendete `dcterms:description`.
 
 ## Anker-Identitaet
 
-Die Anker-IRI ist deterministisch (`ProjectGraphs`: Basis + SHA-256 ueber den Ankerwert), damit derselbe Wert immer denselben Knoten trifft und die projektuebergreifende Eindeutigkeit eine konfliktgeschuetzte `contains`-Pruefung auf einem bekannten Subjekt ist.
+Die Anker-IRI ist deterministisch (`RegistryIris#anchorIri`: Basis + SHA-256 ueber den Ankerwert), damit derselbe Wert immer denselben Knoten trifft und die projektuebergreifende Eindeutigkeit eine konfliktgeschuetzte `contains`-Pruefung auf einem bekannten Subjekt ist.
 In die IRI geht der Wert allein ein, und `Anchor#equals`/`hashCode` schneiden an derselben Grenze: derselbe Wert unter zwei Typen ist EIN Anker, der Typ beschreibt nur die Wertform.
 `Anchor` strippt umgebenden Whitespace genau einmal, in der Domaene.
 Das Label ist `dcterms:identifier`; Label- und Anker-Eindeutigkeit bewacht der Adapter (`KognioRdfProjectRegistry`), Details zu Schreibreihenfolge und Konfliktzuordnung im Javadoc.

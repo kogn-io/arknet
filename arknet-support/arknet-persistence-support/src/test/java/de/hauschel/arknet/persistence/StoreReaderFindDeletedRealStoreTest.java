@@ -68,9 +68,9 @@ class StoreReaderFindDeletedRealStoreTest {
     @BeforeEach
     void setUp() {
         lifecycle = new DatasetLifecycleRdf4j(DatasetStoreConfig.persistentDefault(), storageRoot);
-        funnel = new VersionedWriteFunnel(lifecycle, acceptingGate(), ContentGraph.GRAPH_IRI,
+        funnel = new VersionedWriteFunnel(lifecycle, acceptingGate(), ExampleIris.STORE,
                 VersionedWriteFunnel.DEFAULT_WRITE_CONFLICT, Clock.systemUTC());
-        reader = new StoreReader(lifecycle);
+        reader = new StoreReader(lifecycle, ExampleIris.STORE);
     }
 
     @AfterEach

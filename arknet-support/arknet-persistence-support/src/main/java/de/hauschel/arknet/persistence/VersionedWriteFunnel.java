@@ -65,7 +65,7 @@ import io.kogn.rdf.versioning.RevisionToken;
  * written draft into a version, so the published view always equals the draft and no write leaves
  * an unpublished change behind. A write that changes nothing creates no history entry; every other
  * one adds exactly one. A delete removes the draft and the published slice and records a
- * tombstone; a business code handed in is kept on that tombstone in {@link #RETAINED_CODES_GRAPH},
+ * tombstone; a business code handed in is kept on that tombstone in {@link StoreIris#retainedCodesGraph()},
  * where the read path finds it to keep it out of circulation.</p>
  *
  * <p><strong>Concurrency.</strong> Reads and writes of a batch share its transaction; a concurrent
@@ -89,13 +89,6 @@ public final class VersionedWriteFunnel {
             ConcurrencyConflictException.class::isInstance;
 
     /**
-     * The named graph holding the business code of each deleted resource, as
-     * {@code <tombstone entry> dcterms:identifier "code"}. It lies beside the library's graphs and
-     * carries no model resource.
-     */
-    public static final String RETAINED_CODES_GRAPH = "https://w3id.org/arknet/model/retained-codes";
-
-    /**
      * Produces the complete new draft slice of the subject being written.
      */
     @FunctionalInterface
@@ -116,6 +109,7 @@ public final class VersionedWriteFunnel {
 
     private final DatasetLifecycle lifecycle;
     private final ShaclWriteGate gate;
+    private final StoreIris iris;
     private final ResourceVersioning versioning;
     private final Predicate<RuntimeException> isWriteConflict;
     private final ChildIdSource childIds;
@@ -127,14 +121,14 @@ public final class VersionedWriteFunnel {
      *
      * @param lifecycle       the dataset lifecycle to acquire datasets from (must not be {@code null})
      * @param gate            the SHACL write-gate validating every new slice (must not be {@code null})
-     * @param contentGraphIri the content graph of every dataset this funnel writes (must not be
-     *                        {@code null})
+     * @param iris            names the content graph and the retained-codes graph of every dataset this
+     *                        funnel writes (must not be {@code null})
      * @param isWriteConflict recognises a lost write - pass {@link #DEFAULT_WRITE_CONFLICT} for the
      *                        kognio-rdf-backed store (must not be {@code null})
      */
-    public VersionedWriteFunnel(DatasetLifecycle lifecycle, ShaclWriteGate gate, String contentGraphIri,
+    public VersionedWriteFunnel(DatasetLifecycle lifecycle, ShaclWriteGate gate, StoreIris iris,
             Predicate<RuntimeException> isWriteConflict) {
-        this(lifecycle, gate, contentGraphIri, isWriteConflict, Clock.systemUTC());
+        this(lifecycle, gate, iris, isWriteConflict, Clock.systemUTC());
     }
 
     /**
@@ -143,15 +137,15 @@ public final class VersionedWriteFunnel {
      *
      * @param lifecycle       the dataset lifecycle to acquire datasets from (must not be {@code null})
      * @param gate            the SHACL write-gate validating every new slice (must not be {@code null})
-     * @param contentGraphIri the content graph of every dataset this funnel writes (must not be
-     *                        {@code null})
+     * @param iris            names the content graph and the retained-codes graph of every dataset this
+     *                        funnel writes (must not be {@code null})
      * @param isWriteConflict recognises a lost write - pass {@link #DEFAULT_WRITE_CONFLICT} for the
      *                        kognio-rdf-backed store (must not be {@code null})
      * @param clock           the clock of history entries (must not be {@code null})
      */
-    public VersionedWriteFunnel(DatasetLifecycle lifecycle, ShaclWriteGate gate, String contentGraphIri,
+    public VersionedWriteFunnel(DatasetLifecycle lifecycle, ShaclWriteGate gate, StoreIris iris,
             Predicate<RuntimeException> isWriteConflict, Clock clock) {
-        this(lifecycle, gate, contentGraphIri, isWriteConflict, clock, ChildIdSource.random());
+        this(lifecycle, gate, iris, isWriteConflict, clock, ChildIdSource.random());
     }
 
     /**
@@ -160,23 +154,23 @@ public final class VersionedWriteFunnel {
      *
      * @param lifecycle       the dataset lifecycle to acquire datasets from (must not be {@code null})
      * @param gate            the SHACL write-gate validating every new slice (must not be {@code null})
-     * @param contentGraphIri the content graph of every dataset this funnel writes (must not be
-     *                        {@code null})
+     * @param iris            names the content graph and the retained-codes graph of every dataset this
+     *                        funnel writes (must not be {@code null})
      * @param isWriteConflict recognises a lost write - pass {@link #DEFAULT_WRITE_CONFLICT} for the
      *                        kognio-rdf-backed store (must not be {@code null})
      * @param clock           the clock of history entries (must not be {@code null})
      * @param childIds        the source of the opaque ids of new child resources (must not be
      *                        {@code null})
      */
-    public VersionedWriteFunnel(DatasetLifecycle lifecycle, ShaclWriteGate gate, String contentGraphIri,
+    public VersionedWriteFunnel(DatasetLifecycle lifecycle, ShaclWriteGate gate, StoreIris iris,
             Predicate<RuntimeException> isWriteConflict, Clock clock, ChildIdSource childIds) {
         this.childIds = Objects.requireNonNull(childIds, "childIds");
         this.lifecycle = Objects.requireNonNull(lifecycle, "lifecycle");
         this.gate = Objects.requireNonNull(gate, "gate");
         this.isWriteConflict = Objects.requireNonNull(isWriteConflict, "isWriteConflict");
-        Objects.requireNonNull(contentGraphIri, "contentGraphIri");
+        this.iris = Objects.requireNonNull(iris, "iris");
         Objects.requireNonNull(clock, "clock");
-        this.versioning = new ResourceVersioningNamedGraphs(rdf.createIRI(contentGraphIri),
+        this.versioning = new ResourceVersioningNamedGraphs(rdf.createIRI(iris.contentGraph()),
                 new ContentAddressedIRIGeneratorSexpr(), clock);
     }
 
@@ -200,6 +194,15 @@ public final class VersionedWriteFunnel {
      */
     public String contentGraph() {
         return versioning.contentGraph().getIRIString();
+    }
+
+    /**
+     * Returns the graph this funnel keeps the business codes of deleted resources in.
+     *
+     * @return the graph IRI, see {@link StoreIris#retainedCodesGraph()}
+     */
+    public String retainedCodesGraph() {
+        return iris.retainedCodesGraph();
     }
 
     /**
@@ -342,7 +345,7 @@ public final class VersionedWriteFunnel {
         /**
          * Deletes a resource: the subject must have a non-empty draft, {@code guard} runs next, then
          * draft and published slice go and a tombstone carrying the batch's details is recorded; a non-{@code null} {@code code} is kept on it in
-         * {@link #RETAINED_CODES_GRAPH}.
+         * {@link StoreIris#retainedCodesGraph()}.
          *
          * @param subjectIri the subject's opaque IRI, without a {@code #}
          * @param code       the business code to keep out of circulation, or {@code null}
@@ -359,7 +362,7 @@ public final class VersionedWriteFunnel {
             guard.accept(tx);
             DeleteResult tombstone = versioning.delete(tx, subject, draft.token(), details);
             if (code != null) {
-                retainCode(tx, tombstone.entryIRI().getIRIString(), code);
+                retainCode(iris, tx, tombstone.entryIRI().getIRIString(), code);
             }
             tombstones.put(subjectIri, tombstone.entryIRI().getIRIString());
         }
@@ -467,22 +470,24 @@ public final class VersionedWriteFunnel {
     /**
      * Keeps a business code out of circulation inside a transaction the caller owns, for a resource
      * deleted before this write path existed and therefore without a tombstone of its own: the code
-     * lands in {@link #RETAINED_CODES_GRAPH} on {@code holderIri}, where the read path finds it
+     * lands in {@link StoreIris#retainedCodesGraph()} on {@code holderIri}, where the read path finds it
      * like the code of a tombstone.
      *
+     * @param iris      names the graph the code is kept in
      * @param tx        the caller's open write transaction
      * @param holderIri the IRI the code is recorded on, for instance the deleted resource's last
      *                  revision in the earlier layout
      * @param code      the business code
      */
-    public static void retainCode(DatasetTx tx, String holderIri, String code) {
+    public static void retainCode(StoreIris iris, DatasetTx tx, String holderIri, String code) {
+        Objects.requireNonNull(iris, "iris");
         Objects.requireNonNull(tx, "tx");
         Objects.requireNonNull(holderIri, "holderIri");
         Objects.requireNonNull(code, "code");
         RDF terms = new SimpleRdf();
         Graph retained = terms.createGraph();
         retained.add(terms.createIRI(holderIri), VocabDct.IDENTIFIER, terms.createLiteral(code));
-        tx.add(terms.createIRI(RETAINED_CODES_GRAPH), retained);
+        tx.add(terms.createIRI(iris.retainedCodesGraph()), retained);
     }
 
     /**

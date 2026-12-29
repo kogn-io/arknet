@@ -38,7 +38,7 @@ class LanguageGapCheckTest {
 
     @Test
     void reportsAPredicateThatCarriesOneMaintainedLanguageButNotTheOther() {
-        StoreSnapshot snapshot = StoreSnapshot.of(List.of(
+        StoreSnapshot snapshot = StoreSnapshot.of(ID, List.of(
                 iri(ID + "t1", RDF_TYPE, SKOS + "Concept"),
                 literal(ID + "t1", DCTERMS + "identifier", "TERM-1", null),
                 literal(ID + "t1", SKOS + "definition", "Eine Definition", "de")));
@@ -50,7 +50,7 @@ class LanguageGapCheckTest {
 
     @Test
     void reportsNothingForAPredicateThatCarriesEveryMaintainedLanguage() {
-        StoreSnapshot snapshot = StoreSnapshot.of(List.of(
+        StoreSnapshot snapshot = StoreSnapshot.of(ID, List.of(
                 literal(ID + "t1", DCTERMS + "identifier", "TERM-1", null),
                 literal(ID + "t1", SKOS + "definition", "Eine Definition", "de"),
                 literal(ID + "t1", SKOS + "definition", "A definition", "en")));
@@ -65,7 +65,7 @@ class LanguageGapCheckTest {
      */
     @Test
     void staysSilentAboutAFieldThatCarriesNoLanguageTaggedLiteralAtAll() {
-        StoreSnapshot snapshot = StoreSnapshot.of(List.of(
+        StoreSnapshot snapshot = StoreSnapshot.of(ID, List.of(
                 literal(ID + "t1", DCTERMS + "identifier", "TERM-1", null),
                 literal(ID + "t1", SKOS + "definition", "Eine Definition", null)));
 
@@ -74,7 +74,7 @@ class LanguageGapCheckTest {
 
     @Test
     void ignoresIriObjectsBecauseAReferenceHasNoLanguage() {
-        StoreSnapshot snapshot = StoreSnapshot.of(List.of(
+        StoreSnapshot snapshot = StoreSnapshot.of(ID, List.of(
                 literal(ID + "r1", DCTERMS + "identifier", "FR-1", null),
                 iri(ID + "r1", ARKREQ + "usesTerm", ID + "t1"),
                 literal(ID + "t1", DCTERMS + "identifier", "TERM-1", null)));
@@ -84,7 +84,7 @@ class LanguageGapCheckTest {
 
     @Test
     void matchesALanguageTagRegardlessOfItsCasingSoAStoreFirstLiteralStillCounts() {
-        StoreSnapshot snapshot = StoreSnapshot.of(List.of(
+        StoreSnapshot snapshot = StoreSnapshot.of(ID, List.of(
                 literal(ID + "t1", DCTERMS + "identifier", "TERM-1", null),
                 literal(ID + "t1", SKOS + "definition", "Eine Definition", "DE"),
                 literal(ID + "t1", SKOS + "definition", "A definition", "EN")));
@@ -94,7 +94,7 @@ class LanguageGapCheckTest {
 
     @Test
     void runsNoCheckAtAllWhenTheProjectMaintainsNoLanguages() {
-        StoreSnapshot snapshot = StoreSnapshot.of(List.of(
+        StoreSnapshot snapshot = StoreSnapshot.of(ID, List.of(
                 literal(ID + "t1", DCTERMS + "identifier", "TERM-1", null),
                 literal(ID + "t1", SKOS + "definition", "Eine Definition", "de")));
 
@@ -107,7 +107,7 @@ class LanguageGapCheckTest {
      */
     @Test
     void namesAPositionedChildResourceByItsOwnersCodeAndItsPosition() {
-        StoreSnapshot snapshot = StoreSnapshot.of(List.of(
+        StoreSnapshot snapshot = StoreSnapshot.of(ID, List.of(
                 literal(ID + "r1", DCTERMS + "identifier", "FR-1", null),
                 iri(ID + "r1", ARKREQ + "acceptanceCriterion", ID + "ac1"),
                 iri(ID + "ac1", RDF_TYPE, ARKREQ + "AcceptanceCriterion"),
@@ -121,7 +121,7 @@ class LanguageGapCheckTest {
 
     @Test
     void fallsBackToTheIriWhenNeitherTheResourceNorAnOwnerOffersACode() {
-        StoreSnapshot snapshot = StoreSnapshot.of(List.of(
+        StoreSnapshot snapshot = StoreSnapshot.of(ID, List.of(
                 literal(ID + "orphan", SKOS + "definition", "Eine Definition", "de")));
 
         assertThat(LanguageGapCheck.run(snapshot, DE_EN))
@@ -135,7 +135,7 @@ class LanguageGapCheckTest {
     /** Two owners means no single owner, and a guessed one would put a wrong code in the report. */
     @Test
     void leavesAChildReferencedByTwoOwnersWithoutABorrowedCode() {
-        StoreSnapshot snapshot = StoreSnapshot.of(List.of(
+        StoreSnapshot snapshot = StoreSnapshot.of(ID, List.of(
                 literal(ID + "r1", DCTERMS + "identifier", "FR-1", null),
                 literal(ID + "r2", DCTERMS + "identifier", "FR-2", null),
                 iri(ID + "r1", ARKREQ + "acceptanceCriterion", ID + "ac1"),
@@ -149,7 +149,7 @@ class LanguageGapCheckTest {
 
     @Test
     void usesSkosNotationAsTheCodeWhenThereIsNoDctermsIdentifier() {
-        StoreSnapshot snapshot = StoreSnapshot.of(List.of(
+        StoreSnapshot snapshot = StoreSnapshot.of(ID, List.of(
                 literal(ID + "t1", SKOS + "notation", "TERM-9", null),
                 literal(ID + "t1", SKOS + "definition", "Eine Definition", "de")));
 
@@ -160,7 +160,7 @@ class LanguageGapCheckTest {
 
     @Test
     void ordersFindingsByHandleThenPredicateSoTwoRunsOverAnUnchangedStoreAgree() {
-        StoreSnapshot snapshot = StoreSnapshot.of(List.of(
+        StoreSnapshot snapshot = StoreSnapshot.of(ID, List.of(
                 literal(ID + "r2", DCTERMS + "identifier", "FR-2", null),
                 literal(ID + "r2", DCTERMS + "description", "Beschreibung", "de"),
                 literal(ID + "r1", DCTERMS + "identifier", "FR-1", null),
@@ -177,7 +177,7 @@ class LanguageGapCheckTest {
 
     @Test
     void reportsEveryMissingLanguageOfAFieldInTheOrderTheProjectDeclaredThem() {
-        StoreSnapshot snapshot = StoreSnapshot.of(List.of(
+        StoreSnapshot snapshot = StoreSnapshot.of(ID, List.of(
                 literal(ID + "t1", DCTERMS + "identifier", "TERM-1", null),
                 literal(ID + "t1", SKOS + "definition", "Une definition", "fr")));
 

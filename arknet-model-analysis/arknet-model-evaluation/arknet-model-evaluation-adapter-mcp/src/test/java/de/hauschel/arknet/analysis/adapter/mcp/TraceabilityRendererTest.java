@@ -92,7 +92,7 @@ class TraceabilityRendererTest {
 
     @Test
     void traceMatrixKeepsTheTypeTagForARequirementWithoutBusinessCode() {
-        TraceabilityGraph graph = TraceabilityGraph.of(StoreSnapshot.of(List.of(
+        TraceabilityGraph graph = TraceabilityGraph.of(StoreSnapshot.of(ID, List.of(
                 iri(FR_10, RDF_TYPE, ARKREQ + "NonFunctionalRequirement"),
                 lit(FR_10, TITLE, "Fast"))), DisplayLocale.DEFAULT);
 
@@ -284,7 +284,7 @@ class TraceabilityRendererTest {
     void termCooccurrenceBreaksAHomonymTieByBusinessCodeNotByTermIri() {
         String homonymIriSmaller = ID + "aaa-homonym";
         String homonymIriLarger = ID + "zzz-homonym";
-        TraceabilityGraph graph = TraceabilityGraph.of(StoreSnapshot.of(List.of(
+        TraceabilityGraph graph = TraceabilityGraph.of(StoreSnapshot.of(ID, List.of(
                 // IRI-smaller, but the code-*larger* of the two homonyms.
                 iri(homonymIriSmaller, RDF_TYPE, SKOS + "Concept"),
                 lit(homonymIriSmaller, PREF_LABEL, "Order"),
@@ -328,7 +328,7 @@ class TraceabilityRendererTest {
      */
     @Test
     void termCooccurrenceFindsTermsAcrossDifferentProseFieldsOfTheSameRequirement() {
-        TraceabilityGraph graph = TraceabilityGraph.of(StoreSnapshot.of(List.of(
+        TraceabilityGraph graph = TraceabilityGraph.of(StoreSnapshot.of(ID, List.of(
                 iri(TERM_A, RDF_TYPE, SKOS + "Concept"),
                 lit(TERM_A, PREF_LABEL, "Kunde"),
                 lit(TERM_A, IDENTIFIER, "TERM-A"),
@@ -388,7 +388,7 @@ class TraceabilityRendererTest {
     }
 
     private static TraceabilityGraph twoTermGraph(String labelA, String labelB, String description, String tag) {
-        return TraceabilityGraph.of(StoreSnapshot.of(List.of(
+        return TraceabilityGraph.of(StoreSnapshot.of(ID, List.of(
                 iri(TERM_A, RDF_TYPE, SKOS + "Concept"),
                 lit(TERM_A, PREF_LABEL, labelA),
                 lit(TERM_A, IDENTIFIER, "TERM-A"),
@@ -402,7 +402,7 @@ class TraceabilityRendererTest {
     }
 
     private static StoreSnapshot roleUseCaseFixtureSnapshot() {
-        return StoreSnapshot.of(List.of(
+        return StoreSnapshot.of(ID, List.of(
                 iri(ROLE_A, RDF_TYPE, ROLE_TYPE),
                 lit(ROLE_A, PREF_LABEL, "Customer"),
                 lit(ROLE_A, IDENTIFIER, "ROLE-A"),
@@ -424,7 +424,7 @@ class TraceabilityRendererTest {
     }
 
     private static StoreSnapshot roleWithoutUseCaseFixtureSnapshot() {
-        return StoreSnapshot.of(List.of(
+        return StoreSnapshot.of(ID, List.of(
                 iri(ROLE_A, RDF_TYPE, ROLE_TYPE),
                 lit(ROLE_A, PREF_LABEL, "Customer"),
                 lit(ROLE_A, IDENTIFIER, "ROLE-A"),
@@ -441,7 +441,7 @@ class TraceabilityRendererTest {
     }
 
     private static StoreSnapshot actorRoleFixtureSnapshot() {
-        return StoreSnapshot.of(List.of(
+        return StoreSnapshot.of(ID, List.of(
                 iri(ACTOR_A, RDF_TYPE, HUMAN_ACTOR_TYPE),
                 lit(ACTOR_A, IDENTIFIER, "ACTOR-A"),
 
@@ -456,7 +456,7 @@ class TraceabilityRendererTest {
     }
 
     private static StoreSnapshot termCooccurrenceFixtureSnapshot() {
-        return StoreSnapshot.of(List.of(
+        return StoreSnapshot.of(ID, List.of(
                 iri(TERM_A, RDF_TYPE, SKOS + "Concept"),
                 lit(TERM_A, PREF_LABEL, "Kunde"),
                 lit(TERM_A, IDENTIFIER, "TERM-A"),
@@ -481,7 +481,7 @@ class TraceabilityRendererTest {
     }
 
     private static StoreSnapshot fixtureSnapshot() {
-        return StoreSnapshot.of(List.of(
+        return StoreSnapshot.of(ID, List.of(
                 iri(FR_1, RDF_TYPE, ARKREQ + "FunctionalRequirement"),
                 lit(FR_1, TITLE, "Login"),
                 lit(FR_1, IDENTIFIER, "FR-1"),

@@ -31,8 +31,8 @@ class ProjectDatasetFactsRealStoreTest {
 
     private static final DatasetId PROJECT = new DatasetId("project-a");
     private static final DatasetId SYSTEM = new DatasetId(ProjectId.RESERVED_SYSTEM_DATASET);
-    private static final String PROJECT_IRI = "https://w3id.org/arknet/project/project-a";
-    private static final String OTHER_PROJECT_IRI = "https://w3id.org/arknet/project/project-b";
+    private static final String PROJECT_IRI = "https://example.org/registry/project/project-a";
+    private static final String OTHER_PROJECT_IRI = "https://example.org/registry/project/project-b";
 
     @TempDir
     Path storageDir;
@@ -85,25 +85,29 @@ class ProjectDatasetFactsRealStoreTest {
     void theNameIsTheOneTheSelfDescriptionRecords() {
         describeProject();
 
-        assertEquals(Optional.of("Shop"), KognioRdfProjectRepositoryFactory.names().name(lifecycle, PROJECT));
+        assertEquals(Optional.of("Shop"), KognioRdfProjectRepositoryFactory.names(ExampleIris.REGISTRY)
+                .name(lifecycle, PROJECT));
     }
 
     @Test
     void noNameForADatasetWithoutASelfDescription() {
-        assertEquals(Optional.empty(), KognioRdfProjectRepositoryFactory.names().name(lifecycle, PROJECT));
+        assertEquals(Optional.empty(), KognioRdfProjectRepositoryFactory.names(ExampleIris.REGISTRY)
+                .name(lifecycle, PROJECT));
     }
 
     private Optional<String> defaultLanguage() {
-        return KognioRdfProjectRepositoryFactory.defaultLanguages().defaultLanguage(lifecycle, PROJECT);
+        return KognioRdfProjectRepositoryFactory.defaultLanguages(ExampleIris.REGISTRY)
+                .defaultLanguage(lifecycle, PROJECT);
     }
 
     private void describeProject() {
-        insert(PROJECT, ArkprjVocabulary.IDENTITY_GRAPH, "<" + PROJECT_IRI + "> a <" + ArkprjVocabulary.PROJECT_TYPE
+        insert(PROJECT, ExampleIris.REGISTRY.identityGraph(),
+                "<" + PROJECT_IRI + "> a <" + ArkprjVocabulary.PROJECT_TYPE
                 + "> ; <http://purl.org/dc/terms/identifier> \"Shop\"");
     }
 
     private void register(final String projectIri, final String defaultLanguage) {
-        insert(SYSTEM, ArkprjVocabulary.REGISTRY_GRAPH, "<" + projectIri + "> a <" + ArkprjVocabulary.PROJECT_TYPE
+        insert(SYSTEM, ExampleIris.REGISTRY.registryGraph(), "<" + projectIri + "> a <" + ArkprjVocabulary.PROJECT_TYPE
                 + "> ; <" + ArkprjVocabulary.DEFAULT_LANGUAGE + "> \"" + defaultLanguage + "\"");
     }
 

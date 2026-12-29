@@ -17,6 +17,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.regex.MatchResult;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import org.eclipse.rdf4j.model.Namespace;
@@ -80,6 +82,14 @@ class CoreNamesNoModelNamespaceTest {
             "de.hauschel.arknet.resourcestore", CORE_OWN_NAMESPACES,
             "de.hauschel.arknet.storebackend", CORE_OWN_NAMESPACES);
 
+    /**
+     * An IRI under the arknet base that names stored data instead of a vocabulary: no {@code #} ends its
+     * first segment. The base {@code HandleReferences} resolves a relative handle against is left out:
+     * it is replaced before anything is stored.
+     */
+    private static final Pattern STORED_NAME =
+            Pattern.compile(Pattern.quote(ARKNET_BASE) + "(?![a-z]+#|resource/handle/)[\\w/-]*");
+
     private static final Set<String> SHIPPED_NAMESPACES = shippedNamespaces();
 
     @ParameterizedTest
@@ -108,6 +118,43 @@ class CoreNamesNoModelNamespaceTest {
                 corePackage + " names a namespace of a model context in its code; the core reads the "
                         + "model at runtime from the ontology and the shapes, and the vocabularies of "
                         + "the model contexts live with model analysis. Found: " + violations);
+    }
+
+    /**
+     * The application names what is stored (ADR-76): no class of the core builds in an IRI of arknet for
+     * resources, projects, graphs or the exporting software.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "de.hauschel.arknet.resource",
+            "de.hauschel.arknet.persistence",
+            "de.hauschel.arknet.kernel",
+            "de.hauschel.arknet.prj",
+            "de.hauschel.arknet.mcpsupport",
+            "de.hauschel.arknet.resourcestore",
+            "de.hauschel.arknet.storebackend"})
+    void noClassOfTheCorePackageBuildsInANameForStoredData(final String corePackage) {
+        final TreeMap<String, Set<String>> violations = new TreeMap<>();
+        for (final JavaClass javaClass : productionClassesOf(corePackage)) {
+            final Set<String> named = storedNamesIn(classFileOf(javaClass));
+            if (!named.isEmpty()) {
+                violations.put(javaClass.getName(), named);
+            }
+        }
+
+        assertTrue(violations.isEmpty(), corePackage + " builds in an IRI of arknet for stored data; the "
+                + "application sets it through arknet.iri.*. Found: " + violations);
+    }
+
+    /** The scan bites: names of stored data are found, a vocabulary term and the handle base are not. */
+    @Test
+    void theScanFindsANameForStoredDataAndPassesAVocabularyTerm() {
+        for (final String name : Set.of("id/", "model/content", "project/", "")) {
+            assertEquals(Set.of(ARKNET_BASE + name),
+                    storedNamesIn(("pool " + ARKNET_BASE + name).getBytes(StandardCharsets.ISO_8859_1)));
+        }
+        assertEquals(Set.of(), storedNamesIn(("pool " + ArkprjVocabulary.PROJECT_TYPE + " "
+                + ARKNET_BASE + "resource/handle/").getBytes(StandardCharsets.ISO_8859_1)));
     }
 
     /** Every module of generic resource access is on the classpath, or its scan proves nothing. */
@@ -217,6 +264,12 @@ class CoreNamesNoModelNamespaceTest {
         final String constants = new String(classFile, StandardCharsets.ISO_8859_1);
         return forbidden.stream()
                 .filter(constants::contains)
+                .collect(Collectors.toCollection(TreeSet::new));
+    }
+
+    private static Set<String> storedNamesIn(final byte[] classFile) {
+        return STORED_NAME.matcher(new String(classFile, StandardCharsets.ISO_8859_1)).results()
+                .map(MatchResult::group)
                 .collect(Collectors.toCollection(TreeSet::new));
     }
 

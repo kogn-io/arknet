@@ -5,6 +5,7 @@ ADR-70 laesst dem Composition Root nur die Verdrahtung der Komponenten, keine An
 Die Verdrahtung liegt in vier Teilen: `arknet-resource-store-starter` (Auto-Configuration `ResourceStoreAutoConfiguration`) bringt den generischen Ressourcenzugriff mit, `arknet-resource-store-project-starter` (`ResourceStoreProjectAutoConfiguration`) darauf Projekt-Registry und MCP-Tools (ADR-73), `ModelAnalysisConfiguration` verdrahtet die Modellanalyse, `ArknetMcpConfiguration` die Daemon-Belange (Speicher-Sperre, Startup-Migration, Version, Domaenen-Praefixe aus `DomainPrefixes`, Label-Praedikat aus `DomainLabelPredicates`); den HTTP-Transport setzt `AnchorHttpTransportConfiguration`.
 `ArknetMcpConfiguration` ersetzt die Defaults der Starter fuer `DatasetLifecycle`, `Prefixes`, `LabelPredicates` und `ExportMetadata`; die Starter treten per `@ConditionalOnMissingBean` zurueck.
 `arknet.rdf.storage` und `arknet.export.dir` setzt `application.properties`, weil die Starter fuer beide keinen Default haben; `StoreLocationPropertiesTest` haelt die Werte fest.
+Ebenso setzt sie die vier `arknet.iri.*`-Angaben (ADR-76); sie benennen gespeicherte Daten und duerfen sich nicht aendern: `ArknetIrisStayTheSameTest` haelt jede daraus gebildete IRI woertlich fest.
 Von den vier Modellkontexten zieht das Modul nur die Ontologie-Module, deren Ressourcentypen der generische Zugriff zur Laufzeit liest.
 
 ## Was hier verdrahtet wird

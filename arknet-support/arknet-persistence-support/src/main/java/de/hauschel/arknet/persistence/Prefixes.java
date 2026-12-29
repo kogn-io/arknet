@@ -32,17 +32,6 @@ import java.util.Optional;
  */
 public final class Prefixes {
 
-    /**
-     * Base of arknet's opaque resource identities as minted by {@code UuidResourceIdFactory}
-     * (arknet-shared-kernel): a
-     * flat {@code https://w3id.org/arknet/id/<uuid>}, no bounded-context or type segment - the
-     * type lives in {@code rdf:type}. This is the only base <em>model resources</em> are minted
-     * under. The children of a model resource (acceptance criteria, steps, consequences, ...)
-     * are fragment IRIs of their parent under this same base (ADR-64); the library versioning
-     * mints its version and history identities itself, and none of them is bound here.
-     */
-    public static final String INSTANCE_BASE = "https://w3id.org/arknet/id/";
-
     /** A single {@code prefix -> namespace} binding. */
     public record Prefix(String prefix, String namespace) {
         public Prefix {

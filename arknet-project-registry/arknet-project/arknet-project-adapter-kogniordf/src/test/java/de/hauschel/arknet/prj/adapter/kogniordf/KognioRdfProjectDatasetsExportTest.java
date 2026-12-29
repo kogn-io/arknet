@@ -41,7 +41,6 @@ import de.hauschel.arknet.persistence.ExportMetadata;
 import de.hauschel.arknet.persistence.ExportMetadataVocabulary;
 import de.hauschel.arknet.persistence.StoreReader;
 import de.hauschel.arknet.persistence.VersionedWriteFunnel;
-import de.hauschel.arknet.persistence.ContentGraph;
 
 /**
  * Tests for {@link KognioRdfProjectDatasets#export}: unlike {@link StoreReader}, the backup export must
@@ -58,9 +57,9 @@ import de.hauschel.arknet.persistence.ContentGraph;
 class KognioRdfProjectDatasetsExportTest {
 
     private static final ProjectId PROJECT = new ProjectId("store-exporter-test");
-    private static final String FR_1_IRI = "https://w3id.org/arknet/id/store-exporter-test-fr-1";
-    private static final String FR_2_IRI = "https://w3id.org/arknet/id/store-exporter-test-fr-2";
-    private static final String REQUIREMENTS_GRAPH = ContentGraph.GRAPH_IRI;
+    private static final String FR_1_IRI = "https://example.org/id/store-exporter-test-fr-1";
+    private static final String FR_2_IRI = "https://example.org/id/store-exporter-test-fr-2";
+    private static final String REQUIREMENTS_GRAPH = ExampleIris.STORE.contentGraph();
     private static final String RDF_TYPE = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type";
     private static final String DCTERMS_IDENTIFIER = "http://purl.org/dc/terms/identifier";
     private static final String FUNCTIONAL_REQUIREMENT = "https://w3id.org/arknet/requirements#FunctionalRequirement";
@@ -91,7 +90,7 @@ class KognioRdfProjectDatasetsExportTest {
      */
     private void seedRequirement(String iri, String code, String title) {
         VersionedWriteFunnel funnel = new VersionedWriteFunnel(lifecycle,
-                PROJECTS.buildGate(DisplayLocale.DEFAULT), ContentGraph.GRAPH_IRI,
+                PROJECTS.buildGate(DisplayLocale.DEFAULT), ExampleIris.STORE,
                 VersionedWriteFunnel.DEFAULT_WRITE_CONFLICT);
         RDF rdf = new SimpleRdf();
         funnel.writeAll(new DatasetId(PROJECT.value()), EntryDetails.NONE, conflict -> null,
@@ -148,10 +147,10 @@ class KognioRdfProjectDatasetsExportTest {
 
         Model model = Rio.parse(new ByteArrayInputStream(trig.getBytes(StandardCharsets.UTF_8)), RDFFormat.TRIG);
         Model envelope = model.filter(
-                Values.iri(ExportMetadataVocabulary.SERVER_AGENT),
+                Values.iri(ExampleIris.EXPORT.serverAgent()),
                 Values.iri(ExportMetadataVocabulary.OWL_VERSION_INFO),
                 null,
-                Values.iri(ExportMetadataVocabulary.EXPORT_METADATA_GRAPH));
+                Values.iri(ExampleIris.EXPORT.graph()));
         assertThat(Models.objectString(envelope)).contains(ExportFixtures.TEST_VERSION);
         // The model's own graphs are untouched by the addition.
         assertThat(model.contexts()).contains(Values.iri(REQUIREMENTS_GRAPH));
@@ -189,7 +188,7 @@ class KognioRdfProjectDatasetsExportTest {
      */
     @Test
     void exportTrigDoesNotCrashOnABlankNodeSubjectAndSerialisesItsOwnTriples() {
-        String testGraph = "https://w3id.org/arknet/id/store-exporter-test-blank-node-graph";
+        String testGraph = "https://example.org/id/store-exporter-test-blank-node-graph";
         String predicate = "https://w3id.org/arknet/requirements#usesTerm";
         seedBlankNodeSubjectTriple(testGraph, predicate);
 

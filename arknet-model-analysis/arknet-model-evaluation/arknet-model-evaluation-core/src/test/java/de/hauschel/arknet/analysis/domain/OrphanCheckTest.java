@@ -53,7 +53,7 @@ class OrphanCheckTest {
 
     @Test
     void reportsNothingWhenEveryRequirementIsRealisedAndEveryTermIsReferenced() {
-        StoreSnapshot snapshot = StoreSnapshot.of(List.of(
+        StoreSnapshot snapshot = StoreSnapshot.of(ID, List.of(
                 iri(ID + "fr-1", RDF_TYPE, ARKREQ + "FunctionalRequirement"),
                 lit(ID + "fr-1", IDENTIFIER, "FR-1"),
                 iri(ID + "fr-1", MAIN_STEP, ID + "step-1"),
@@ -72,7 +72,7 @@ class OrphanCheckTest {
 
     @Test
     void reportsARequirementNoUseCaseRealisesWithItsHandleTypeAndLabel() {
-        StoreSnapshot snapshot = StoreSnapshot.of(List.of(
+        StoreSnapshot snapshot = StoreSnapshot.of(ID, List.of(
                 iri(ID + "fr-2", RDF_TYPE, ARKREQ + "FunctionalRequirement"),
                 lit(ID + "fr-2", IDENTIFIER, "FR-2"),
                 lit(ID + "fr-2", TITLE, "Logout")));
@@ -86,7 +86,7 @@ class OrphanCheckTest {
     /** A use case binding a requirement via {@code oslc_rm:satisfies} carries it, step or no step. */
     @Test
     void doesNotReportARequirementOnlyASatisfiesEdgeBinds() {
-        StoreSnapshot snapshot = StoreSnapshot.of(List.of(
+        StoreSnapshot snapshot = StoreSnapshot.of(ID, List.of(
                 iri(ID + "fr-4", RDF_TYPE, ARKREQ + "FunctionalRequirement"),
                 lit(ID + "fr-4", IDENTIFIER, "FR-4"),
                 iri(ID + "uc-4", RDF_TYPE, USE_CASE),
@@ -99,7 +99,7 @@ class OrphanCheckTest {
 
     @Test
     void reportsATermNoOneReferences() {
-        StoreSnapshot snapshot = StoreSnapshot.of(List.of(
+        StoreSnapshot snapshot = StoreSnapshot.of(ID, List.of(
                 iri(ID + "term-1", RDF_TYPE, SKOS + "Concept"),
                 lit(ID + "term-1", PREF_LABEL, "Passwort"),
                 lit(ID + "term-1", IDENTIFIER, "TERM-1")));
@@ -113,7 +113,7 @@ class OrphanCheckTest {
     /** A term linked only via a bounded context's ubiquitous language must not be reported. */
     @Test
     void doesNotReportATermLinkedOnlyViaTheBoundedContextsUbiquitousLanguage() {
-        StoreSnapshot snapshot = StoreSnapshot.of(List.of(
+        StoreSnapshot snapshot = StoreSnapshot.of(ID, List.of(
                 iri(ID + "term-10", RDF_TYPE, SKOS + "Concept"),
                 lit(ID + "term-10", PREF_LABEL, "Vertrag"),
                 lit(ID + "term-10", IDENTIFIER, "TERM-10"),
@@ -129,7 +129,7 @@ class OrphanCheckTest {
 
     @Test
     void reportsATextMentionOfATermWithoutTheBackingEdge() {
-        StoreSnapshot snapshot = StoreSnapshot.of(List.of(
+        StoreSnapshot snapshot = StoreSnapshot.of(ID, List.of(
                 iri(ID + "fr-3", RDF_TYPE, ARKREQ + "FunctionalRequirement"),
                 lit(ID + "fr-3", TITLE, "Bestandsdaten"),
                 lit(ID + "fr-3", IDENTIFIER, "FR-3"),
@@ -153,7 +153,7 @@ class OrphanCheckTest {
      */
     @Test
     void reportsABoundedContextDomainVisionMentionOfATermWithoutTheBackingEdge() {
-        StoreSnapshot snapshot = StoreSnapshot.of(List.of(
+        StoreSnapshot snapshot = StoreSnapshot.of(ID, List.of(
                 iri(ID + "bc-2", RDF_TYPE, ARKDDD + "BoundedContext"),
                 lit(ID + "bc-2", IDENTIFIER, "BC-2"),
                 lit(ID + "bc-2", DOMAIN_VISION, "Wir verwalten die Bestellung."),
@@ -175,7 +175,7 @@ class OrphanCheckTest {
      */
     @Test
     void reportsAConstraintNoRequirementOrUseCaseIsBoundBy() {
-        StoreSnapshot snapshot = StoreSnapshot.of(List.of(
+        StoreSnapshot snapshot = StoreSnapshot.of(ID, List.of(
                 iri(ID + "fr-1", RDF_TYPE, ARKREQ + "FunctionalRequirement"),
                 lit(ID + "fr-1", IDENTIFIER, "FR-1"),
                 iri(ID + "fr-1", CONSTRAINED_BY, ID + "con-1"),
@@ -583,7 +583,7 @@ class OrphanCheckTest {
                 triples.addAll((List<Triple>) part);
             }
         }
-        return OrphanCheck.run(TraceabilityGraph.of(StoreSnapshot.of(triples), DisplayLocale.DEFAULT));
+        return OrphanCheck.run(TraceabilityGraph.of(StoreSnapshot.of(ID, triples), DisplayLocale.DEFAULT));
     }
 
     private static List<Triple> requirement(String local, String code, String description) {

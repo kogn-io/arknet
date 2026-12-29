@@ -69,7 +69,7 @@ class KognioRdfProjectRegistryTest {
                 new DatasetStoreConfig(DatasetStoreConfig.Persistence.IN_MEMORY), storageRoot);
         lifecycle = (DatasetLifecycleRdf4j) datasetLifecycle;
         ShaclWriteGate gate = PROJECTS.buildGate(DisplayLocale.DEFAULT);
-        registry = new KognioRdfProjectRegistry(datasetLifecycle, DisplayLocale.DEFAULT,
+        registry = new KognioRdfProjectRegistry(datasetLifecycle, ExampleIris.REGISTRY, DisplayLocale.DEFAULT,
                 new RegistryWrites(datasetLifecycle, gate));
     }
 
@@ -235,7 +235,7 @@ class KognioRdfProjectRegistryTest {
         assertTrue(registry.findByAnchor(oldAnchor).isEmpty(), "the old anchor must no longer resolve");
         assertEquals(Optional.of(switched), registry.findByAnchor(newAnchor));
 
-        String orphanCheck = "SELECT ?anchor WHERE { GRAPH <" + ArkprjVocabulary.REGISTRY_GRAPH + "> { "
+        String orphanCheck = "SELECT ?anchor WHERE { GRAPH <" + ExampleIris.REGISTRY.registryGraph() + "> { "
                 + "?anchor a <" + ArkprjVocabulary.ANCHOR_CLASS + "> . "
                 + "FILTER NOT EXISTS { ?project <" + ArkprjVocabulary.ANCHOR + "> ?anchor } } }";
         try (DatasetHandle handle = lifecycle.acquire(new DatasetId(ProjectId.RESERVED_SYSTEM_DATASET))) {
@@ -318,8 +318,8 @@ class KognioRdfProjectRegistryTest {
     void theShaclGateRejectsAMalformedMaintainedLanguageTag() {
         RDF rdf = new SimpleRdf();
         ProjectId id = freshId();
-        IRI subject = rdf.createIRI("https://w3id.org/arknet/project/" + id.value());
-        IRI anchor = rdf.createIRI("https://w3id.org/arknet/anchor/" + UUID.randomUUID());
+        IRI subject = rdf.createIRI("https://example.org/registry/project/" + id.value());
+        IRI anchor = rdf.createIRI("https://example.org/registry/anchor/" + UUID.randomUUID());
         Graph candidate = rdf.createGraph();
         candidate.add(subject, VocabRdf.TYPE, rdf.createIRI(ArkprjVocabulary.PROJECT_TYPE));
         candidate.add(subject, VocabDct.IDENTIFIER, rdf.createLiteral("arknet-bad-tag"));
@@ -384,8 +384,8 @@ class KognioRdfProjectRegistryTest {
     @Test
     void writeRejectsAProjectWithABlankLabelViaTheShaclGate() {
         RDF rdf = new SimpleRdf();
-        IRI subject = rdf.createIRI("https://w3id.org/arknet/project/" + UUID.randomUUID());
-        IRI anchor = rdf.createIRI("https://w3id.org/arknet/anchor/" + UUID.randomUUID());
+        IRI subject = rdf.createIRI("https://example.org/registry/project/" + UUID.randomUUID());
+        IRI anchor = rdf.createIRI("https://example.org/registry/anchor/" + UUID.randomUUID());
         Graph candidate = rdf.createGraph();
         candidate.add(subject, VocabRdf.TYPE, rdf.createIRI(ArkprjVocabulary.PROJECT_TYPE));
         candidate.add(subject, VocabDct.IDENTIFIER, rdf.createLiteral(""));
@@ -401,8 +401,8 @@ class KognioRdfProjectRegistryTest {
     @Test
     void writeRejectsAnAnchorWithoutAValueViaTheShaclGate() {
         RDF rdf = new SimpleRdf();
-        IRI subject = rdf.createIRI("https://w3id.org/arknet/project/" + UUID.randomUUID());
-        IRI anchor = rdf.createIRI("https://w3id.org/arknet/anchor/" + UUID.randomUUID());
+        IRI subject = rdf.createIRI("https://example.org/registry/project/" + UUID.randomUUID());
+        IRI anchor = rdf.createIRI("https://example.org/registry/anchor/" + UUID.randomUUID());
         Graph candidate = rdf.createGraph();
         candidate.add(subject, VocabRdf.TYPE, rdf.createIRI(ArkprjVocabulary.PROJECT_TYPE));
         candidate.add(subject, VocabDct.IDENTIFIER, rdf.createLiteral("arknet"));
@@ -473,8 +473,8 @@ class KognioRdfProjectRegistryTest {
         ProjectId id = freshId();
         registry.register(new Project(id, "arknet-legacy", List.of(pathAnchor("/home/dev/arknet-legacy"))),
                 "New version.", "en", null, null);
-        String legacyDescription = "INSERT DATA { GRAPH <" + ArkprjVocabulary.REGISTRY_GRAPH + "> { <"
-                + "https://w3id.org/arknet/project/" + id.value() + "> <" + ArkprjVocabulary.DESCRIPTION
+        String legacyDescription = "INSERT DATA { GRAPH <" + ExampleIris.REGISTRY.registryGraph() + "> { <"
+                + "https://example.org/registry/project/" + id.value() + "> <" + ArkprjVocabulary.DESCRIPTION
                 + "> \"Alte Fassung.\"@de-CH } }";
         try (DatasetHandle handle = lifecycle.acquire(new DatasetId(ProjectId.RESERVED_SYSTEM_DATASET))) {
             handle.transactor().inTransaction(tx -> {
@@ -493,8 +493,8 @@ class KognioRdfProjectRegistryTest {
 
     /** Every {@code dcterms:description} value of the registered project {@code id}, whatever its tag. */
     private List<String> descriptionsOf(ProjectId id) {
-        String projectSubject = "https://w3id.org/arknet/project/" + id.value();
-        String query = "SELECT ?o WHERE { GRAPH <" + ArkprjVocabulary.REGISTRY_GRAPH + "> { <" + projectSubject
+        String projectSubject = "https://example.org/registry/project/" + id.value();
+        String query = "SELECT ?o WHERE { GRAPH <" + ExampleIris.REGISTRY.registryGraph() + "> { <" + projectSubject
                 + "> <" + ArkprjVocabulary.DESCRIPTION + "> ?o } }";
         try (DatasetHandle handle = lifecycle.acquire(new DatasetId(ProjectId.RESERVED_SYSTEM_DATASET))) {
             return handle.sparqlQuery().select(query)
@@ -505,8 +505,8 @@ class KognioRdfProjectRegistryTest {
 
     /** Whether the registered project {@code id} carries this exact {@code dcterms:description} literal+tag. */
     private boolean subjectHasDescriptionTaggedAs(ProjectId id, String value, String tag) {
-        String projectSubject = "https://w3id.org/arknet/project/" + id.value();
-        String query = "ASK { GRAPH <" + ArkprjVocabulary.REGISTRY_GRAPH + "> { <" + projectSubject
+        String projectSubject = "https://example.org/registry/project/" + id.value();
+        String query = "ASK { GRAPH <" + ExampleIris.REGISTRY.registryGraph() + "> { <" + projectSubject
                 + "> <" + ArkprjVocabulary.DESCRIPTION + "> \"" + value + "\"@" + tag + " } }";
         try (DatasetHandle handle = lifecycle.acquire(new DatasetId(ProjectId.RESERVED_SYSTEM_DATASET))) {
             return handle.sparqlQuery().ask(query);
@@ -522,8 +522,8 @@ class KognioRdfProjectRegistryTest {
      * case-sensitive string comparison against the tag exactly as stored).
      */
     private boolean subjectHasDescriptionWithRawLanguageTag(ProjectId id, String rawTag) {
-        String projectSubject = "https://w3id.org/arknet/project/" + id.value();
-        String query = "ASK { GRAPH <" + ArkprjVocabulary.REGISTRY_GRAPH + "> { <" + projectSubject
+        String projectSubject = "https://example.org/registry/project/" + id.value();
+        String query = "ASK { GRAPH <" + ExampleIris.REGISTRY.registryGraph() + "> { <" + projectSubject
                 + "> <" + ArkprjVocabulary.DESCRIPTION + "> ?o . FILTER(lang(?o) = \"" + rawTag + "\") } }";
         try (DatasetHandle handle = lifecycle.acquire(new DatasetId(ProjectId.RESERVED_SYSTEM_DATASET))) {
             return handle.sparqlQuery().ask(query);
@@ -607,13 +607,14 @@ class KognioRdfProjectRegistryTest {
     @Test
     void describeWritesIntoTheProjectsOwnDatasetNotTheSystemDataset() {
         ShaclWriteGate gate = PROJECTS.buildGate(DisplayLocale.DEFAULT);
-        KognioRdfProjectSelfDescription selfDescription = new KognioRdfProjectSelfDescription(lifecycle, gate);
+        KognioRdfProjectSelfDescription selfDescription = new KognioRdfProjectSelfDescription(lifecycle,
+                ExampleIris.REGISTRY, gate);
 
         Project project = new Project(freshId(), "arknet", List.of(pathAnchor("/home/dev/arknet")));
         selfDescription.describe(project);
 
-        String projectSubject = "https://w3id.org/arknet/project/" + project.id().value();
-        String ask = "ASK { GRAPH <" + ArkprjVocabulary.IDENTITY_GRAPH + "> { <" + projectSubject
+        String projectSubject = "https://example.org/registry/project/" + project.id().value();
+        String ask = "ASK { GRAPH <" + ExampleIris.REGISTRY.identityGraph() + "> { <" + projectSubject
                 + "> a <" + ArkprjVocabulary.PROJECT_TYPE + "> } }";
 
         try (DatasetHandle ownDataset = lifecycle.acquire(new DatasetId(project.id().value()))) {
@@ -627,8 +628,9 @@ class KognioRdfProjectRegistryTest {
     @Test
     void describingTheSameProjectTwiceIsIdempotent() {
         ShaclWriteGate gate = PROJECTS.buildGate(DisplayLocale.DEFAULT);
-        KognioRdfProjectSelfDescription selfDescription = new KognioRdfProjectSelfDescription(lifecycle, gate);
-        IRI identityGraph = new SimpleRdf().createIRI(ArkprjVocabulary.IDENTITY_GRAPH);
+        KognioRdfProjectSelfDescription selfDescription = new KognioRdfProjectSelfDescription(lifecycle,
+                ExampleIris.REGISTRY, gate);
+        IRI identityGraph = new SimpleRdf().createIRI(ExampleIris.REGISTRY.identityGraph());
 
         Project project = new Project(freshId(), "arknet",
                 List.of(pathAnchor("/home/dev/arknet"), pathAnchor("/home/dev/arknet-worktree")));
@@ -662,7 +664,8 @@ class KognioRdfProjectRegistryTest {
         assertEquals(Optional.empty(), registry.findByAnchor(main));
         assertEquals(Optional.empty(), registry.findByAnchor(worktree));
         assertEquals(List.of(), registry.findAll());
-        String leftovers = "SELECT ?s ?p ?o WHERE { GRAPH <" + ArkprjVocabulary.REGISTRY_GRAPH + "> { ?s ?p ?o } }";
+        String leftovers = "SELECT ?s ?p ?o WHERE { GRAPH <" + ExampleIris.REGISTRY.registryGraph()
+                + "> { ?s ?p ?o } }";
         try (DatasetHandle handle = lifecycle.acquire(new DatasetId(ProjectId.RESERVED_SYSTEM_DATASET))) {
             assertEquals(0, handle.sparqlQuery().select(leftovers).count(),
                     "neither the project subject nor any of its anchor nodes may survive in the registry");

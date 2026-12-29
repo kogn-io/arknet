@@ -56,10 +56,7 @@ class ProjectVocabularyMatchesOntologyTest {
      * The set of {@code arkprj:} terms is the same on both sides - this is the assertion that
      * turns red on any rename, on either side, in either direction.
      *
-     * <p>{@link ArkprjVocabulary#REGISTRY_GRAPH} and {@link ArkprjVocabulary#IDENTITY_GRAPH} are
-     * deliberately absent from the expected set: unlike every other constant here they do not
-     * name a term in the {@code arkprj:} namespace at all but a named graph IRI in
-     * {@code https://w3id.org/arknet/model/...}. {@link ArkprjVocabulary#NAMESPACE} itself is the
+     * <p>{@link ArkprjVocabulary#NAMESPACE} itself is the
      * prefix, not a term.
      *
      * <p>{@code arkprj:AnchorType} is excluded from the ontology side for the opposite reason:

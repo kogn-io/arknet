@@ -50,7 +50,7 @@ final class SubmitRace implements AutoCloseable {
     SubmitRace(final Path storageRoot) {
         lifecycle = new DatasetLifecycleRdf4j(DatasetStoreConfig.persistentDefault(), storageRoot);
         repository = RESOURCES.over(lifecycle, DisplayLocale.DEFAULT);
-        reader = new StoreReader(lifecycle);
+        reader = new StoreReader(lifecycle, ExampleIris.STORE);
     }
 
     /**
@@ -147,8 +147,8 @@ final class SubmitRace implements AutoCloseable {
 
     private SubmitService service(final ResourceRepository store) {
         return new SubmitService(RESOURCES.schema(), store,
-                TURTLE, new UuidResourceIdFactory(),
-                RESOURCES.prefixes(), KognioRdfResourceRepositoryFactory.handles(lifecycle),
+                TURTLE, new UuidResourceIdFactory(ExampleIris.STORE.resourceBase()),
+                RESOURCES.prefixes(), KognioRdfResourceRepositoryFactory.handles(lifecycle, ExampleIris.STORE),
                 Clock.systemDefaultZone());
     }
 

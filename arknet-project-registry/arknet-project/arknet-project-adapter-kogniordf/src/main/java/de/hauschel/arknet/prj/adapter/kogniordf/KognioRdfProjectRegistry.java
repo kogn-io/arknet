@@ -58,7 +58,7 @@ import de.hauschel.arknet.prj.domain.UnattributedRegistrationConflictException;
  *
  * <p>Maps a {@link Project} to its RDF triples via the shared {@link ProjectGraphs} helper (see
  * that class's javadoc for the deterministic anchor-identity design this adapter's central
- * invariant rests on), stored in {@link ArkprjVocabulary#REGISTRY_GRAPH}. This class depends only
+ * invariant rests on), stored in {@link RegistryIris#registryGraph()}. This class depends only
  * on the neutral kognio-rdf ports ({@code terms} + {@code dataset}) and {@link SimpleRdf} - it
  * never imports RDF4J. The backend ({@link DatasetLifecycle} implementation) is supplied by the
  * composition root.</p>
@@ -126,6 +126,7 @@ public class KognioRdfProjectRegistry implements ProjectRegistry {
     private static final DatasetId SYSTEM_DATASET = new DatasetId(ProjectId.RESERVED_SYSTEM_DATASET);
 
     private final DatasetLifecycle lifecycle;
+    private final RegistryIris iris;
     private final DisplayLocale displayLocale;
     private final RegistryWrites funnel;
     private final RDF rdf = new SimpleRdf();
@@ -136,6 +137,7 @@ public class KognioRdfProjectRegistry implements ProjectRegistry {
      * @param lifecycle     the kognio-rdf dataset lifecycle to acquire the reserved system
      *                      dataset from - read paths only, the write path goes through
      *                      {@code funnel} (must not be {@code null})
+     * @param iris          names projects, anchors and the registry graph (must not be {@code null})
      * @param displayLocale the display-language preference selecting which {@code
      *                      dcterms:description} the read paths surface for a multilingual
      *                      project (must not be {@code null})
@@ -144,8 +146,10 @@ public class KognioRdfProjectRegistry implements ProjectRegistry {
      *                      {@link #compareAndUpdate}/{@link #updateAttributes} (must not be
      *                      {@code null})
      */
-    KognioRdfProjectRegistry(DatasetLifecycle lifecycle, DisplayLocale displayLocale, RegistryWrites funnel) {
+    KognioRdfProjectRegistry(DatasetLifecycle lifecycle, RegistryIris iris, DisplayLocale displayLocale,
+            RegistryWrites funnel) {
         this.lifecycle = Objects.requireNonNull(lifecycle, "lifecycle");
+        this.iris = Objects.requireNonNull(iris, "iris");
         this.displayLocale = Objects.requireNonNull(displayLocale, "displayLocale");
         this.funnel = Objects.requireNonNull(funnel, "funnel");
     }
@@ -154,10 +158,10 @@ public class KognioRdfProjectRegistry implements ProjectRegistry {
     public void register(Project project, String description, String descriptionLanguage,
             String defaultLanguage, List<String> maintainedLanguages) {
         Objects.requireNonNull(project, "project");
-        String projectIriString = ProjectGraphs.projectIri(project.id());
+        String projectIriString = iris.projectIri(project.id());
         IRI projectIri = rdf.createIRI(projectIriString);
-        IRI graphIri = rdf.createIRI(ArkprjVocabulary.REGISTRY_GRAPH);
-        Graph candidate = ProjectGraphs.buildGraph(project);
+        IRI graphIri = rdf.createIRI(iris.registryGraph());
+        Graph candidate = ProjectGraphs.buildGraph(iris, project);
         // description/defaultLanguage are never part of ProjectGraphs#buildGraph (see that
         // class's javadoc and this class's javadoc on updateAttributes): they are written here,
         // additively, only because this is a brand-new identity with nothing to preserve or
@@ -175,7 +179,7 @@ public class KognioRdfProjectRegistry implements ProjectRegistry {
                     rdf.createLiteral(maintained));
         }
 
-        funnel.create(SYSTEM_DATASET, ArkprjVocabulary.REGISTRY_GRAPH, projectIriString, project.label(),
+        funnel.create(SYSTEM_DATASET, iris.registryGraph(), projectIriString, project.label(),
                 candidate,
                 () -> new ResourceAlreadyExistsException(project.id()),
                 () -> new DuplicateProjectLabelException(project.label()),
@@ -186,12 +190,12 @@ public class KognioRdfProjectRegistry implements ProjectRegistry {
     @Override
     public void compareAndUpdate(RevisionToken expectedHead, Project project) {
         Objects.requireNonNull(project, "project");
-        String projectIriString = ProjectGraphs.projectIri(project.id());
+        String projectIriString = iris.projectIri(project.id());
         String projectSubject = SparqlTerms.iriRef(projectIriString);
-        IRI graphIri = rdf.createIRI(ArkprjVocabulary.REGISTRY_GRAPH);
-        Graph candidate = ProjectGraphs.buildGraph(project);
+        IRI graphIri = rdf.createIRI(iris.registryGraph());
+        Graph candidate = ProjectGraphs.buildGraph(iris, project);
 
-        funnel.compareAndUpdate(SYSTEM_DATASET, ArkprjVocabulary.REGISTRY_GRAPH, projectIriString,
+        funnel.compareAndUpdate(SYSTEM_DATASET, iris.registryGraph(), projectIriString,
                 expectedHead == null ? null : (String) expectedHead.value(), candidate, null,
                 () -> new ProjectNotFoundException(project.id()),
                 () -> new StaleProjectException(project.id()),
@@ -222,10 +226,10 @@ public class KognioRdfProjectRegistry implements ProjectRegistry {
                 .orElseThrow(() -> new ProjectNotFoundException(projectId));
         Project currentProject = current.project();
 
-        String projectIriString = ProjectGraphs.projectIri(projectId);
+        String projectIriString = iris.projectIri(projectId);
         IRI projectIri = rdf.createIRI(projectIriString);
         String projectSubject = SparqlTerms.iriRef(projectIriString);
-        IRI graphIri = rdf.createIRI(ArkprjVocabulary.REGISTRY_GRAPH);
+        IRI graphIri = rdf.createIRI(iris.registryGraph());
 
         // Only the predicate(s) actually being replaced go into the gate's candidate; the
         // project's own type, identifier and anchors - untouched by this method, but required by
@@ -236,7 +240,7 @@ public class KognioRdfProjectRegistry implements ProjectRegistry {
         assertedContext.add(projectIri, VocabDct.IDENTIFIER, rdf.createLiteral(currentProject.label()));
         for (Anchor anchor : currentProject.anchors()) {
             assertedContext.add(projectIri, rdf.createIRI(ArkprjVocabulary.ANCHOR),
-                    rdf.createIRI(ProjectGraphs.anchorIri(anchor)));
+                    rdf.createIRI(iris.anchorIri(anchor)));
         }
         if (description != null) {
             writeCandidate.add(projectIri, rdf.createIRI(ArkprjVocabulary.DESCRIPTION),
@@ -251,7 +255,7 @@ public class KognioRdfProjectRegistry implements ProjectRegistry {
                     rdf.createLiteral(maintained));
         }
 
-        funnel.compareAndUpdate(SYSTEM_DATASET, ArkprjVocabulary.REGISTRY_GRAPH, projectIriString,
+        funnel.compareAndUpdate(SYSTEM_DATASET, iris.registryGraph(), projectIriString,
                 expectedHead == null ? null : (String) expectedHead.value(), writeCandidate, assertedContext,
                 () -> new ProjectNotFoundException(projectId),
                 () -> new StaleProjectException(projectId),
@@ -299,8 +303,8 @@ public class KognioRdfProjectRegistry implements ProjectRegistry {
     }
 
     /** Deletes every existing triple of {@code subject} on {@code predicateIri} - a no-op if none exists. */
-    private static String deleteAllTriplesOf(String subject, String predicateIri) {
-        return "DELETE WHERE { GRAPH <" + ArkprjVocabulary.REGISTRY_GRAPH + "> { "
+    private String deleteAllTriplesOf(String subject, String predicateIri) {
+        return "DELETE WHERE { GRAPH <" + iris.registryGraph() + "> { "
                 + subject + " <" + predicateIri + "> ?o } }";
     }
 
@@ -333,15 +337,15 @@ public class KognioRdfProjectRegistry implements ProjectRegistry {
      * untagged) variant survives untouched. {@code lang(?o)} is {@code ""} for a plain, untagged
      * literal, which is exactly what {@code language == null} maps {@code tag} to below.
      */
-    private static String deleteDescriptionOfLanguage(String subject, String language) {
+    private String deleteDescriptionOfLanguage(String subject, String language) {
         // The DELETE WHERE {...} shorthand only accepts quad patterns, no FILTER - the general
         // DELETE {...} WHERE {...} form is required to scope the delete by language.
         // LCASE: kognio-rdf 0.4.0 stores every tag lower-cased (de-CH -> de-ch), while older data
         // and arknet's canonical form keep the region upper-case - compare case-insensitively.
         String tag = language == null ? "" : SparqlTerms.escape(language.toLowerCase(Locale.ROOT));
-        return "DELETE { GRAPH <" + ArkprjVocabulary.REGISTRY_GRAPH + "> { "
+        return "DELETE { GRAPH <" + iris.registryGraph() + "> { "
                 + subject + " <" + ArkprjVocabulary.DESCRIPTION + "> ?o } } "
-                + "WHERE { GRAPH <" + ArkprjVocabulary.REGISTRY_GRAPH + "> { "
+                + "WHERE { GRAPH <" + iris.registryGraph() + "> { "
                 + subject + " <" + ArkprjVocabulary.DESCRIPTION + "> ?o . "
                 + "FILTER(LCASE(lang(?o)) = \"" + tag + "\") } }";
     }
@@ -370,9 +374,9 @@ public class KognioRdfProjectRegistry implements ProjectRegistry {
     @Override
     public void delete(ProjectId projectId) {
         Objects.requireNonNull(projectId, "projectId");
-        String projectIriString = ProjectGraphs.projectIri(projectId);
+        String projectIriString = iris.projectIri(projectId);
         String projectSubject = SparqlTerms.iriRef(projectIriString);
-        funnel.delete(SYSTEM_DATASET, ArkprjVocabulary.REGISTRY_GRAPH, projectIriString,
+        funnel.delete(SYSTEM_DATASET, iris.registryGraph(), projectIriString,
                 () -> new ProjectNotFoundException(projectId),
                 tx -> deleteEntirely(tx, projectSubject));
     }
@@ -435,10 +439,10 @@ public class KognioRdfProjectRegistry implements ProjectRegistry {
      * resource.</p>
      */
     private boolean labelHeldByAnotherProject(Project project) {
-        String query = "ASK { GRAPH <" + ArkprjVocabulary.REGISTRY_GRAPH + "> { "
+        String query = "ASK { GRAPH <" + iris.registryGraph() + "> { "
                 + "?other <" + VocabDct.IDENTIFIER.getIRIString() + "> \""
                 + SparqlTerms.escape(project.label()) + "\" "
-                + "FILTER (?other != " + SparqlTerms.iriRef(ProjectGraphs.projectIri(project.id())) + ") } }";
+                + "FILTER (?other != " + SparqlTerms.iriRef(iris.projectIri(project.id())) + ") } }";
 
         try (DatasetHandle handle = lifecycle.acquire(SYSTEM_DATASET)) {
             return handle.sparqlQuery().ask(query);
@@ -496,8 +500,8 @@ public class KognioRdfProjectRegistry implements ProjectRegistry {
         // The DELETE WHERE {...} shorthand only accepts quad patterns, no FILTER - the general
         // DELETE {...} WHERE {...} form is required to exclude
         // description/defaultLanguage/maintainedLanguage.
-        tx.update("DELETE { GRAPH <" + ArkprjVocabulary.REGISTRY_GRAPH + "> { " + projectSubject + " ?p ?o } } "
-                + "WHERE { GRAPH <" + ArkprjVocabulary.REGISTRY_GRAPH + "> { "
+        tx.update("DELETE { GRAPH <" + iris.registryGraph() + "> { " + projectSubject + " ?p ?o } } "
+                + "WHERE { GRAPH <" + iris.registryGraph() + "> { "
                 + projectSubject + " ?p ?o . "
                 + "FILTER(?p != <" + ArkprjVocabulary.DESCRIPTION + "> && ?p != <"
                 + ArkprjVocabulary.DEFAULT_LANGUAGE + "> && ?p != <"
@@ -515,21 +519,21 @@ public class KognioRdfProjectRegistry implements ProjectRegistry {
      */
     private void deleteEntirely(DatasetTx tx, String projectSubject) {
         List<IRI> anchors = anchorsOf(tx, projectSubject);
-        tx.update("DELETE WHERE { GRAPH <" + ArkprjVocabulary.REGISTRY_GRAPH + "> { " + projectSubject
+        tx.update("DELETE WHERE { GRAPH <" + iris.registryGraph() + "> { " + projectSubject
                 + " ?p ?o } }");
         deleteAnchorNodes(tx, anchors);
     }
 
     /** Reads the anchor nodes a project holds - before its {@code arkprj:anchor} edges are deleted. */
-    private static List<IRI> anchorsOf(DatasetTx tx, String projectSubject) {
-        String selectAnchors = "SELECT ?a WHERE { GRAPH <" + ArkprjVocabulary.REGISTRY_GRAPH + "> { "
+    private List<IRI> anchorsOf(DatasetTx tx, String projectSubject) {
+        String selectAnchors = "SELECT ?a WHERE { GRAPH <" + iris.registryGraph() + "> { "
                 + projectSubject + " <" + ArkprjVocabulary.ANCHOR + "> ?a } }";
         return tx.select(selectAnchors).map(row -> iriOf(row, "a")).toList();
     }
 
-    private static void deleteAnchorNodes(DatasetTx tx, List<IRI> anchors) {
+    private void deleteAnchorNodes(DatasetTx tx, List<IRI> anchors) {
         for (IRI anchor : anchors) {
-            tx.update("DELETE WHERE { GRAPH <" + ArkprjVocabulary.REGISTRY_GRAPH + "> { "
+            tx.update("DELETE WHERE { GRAPH <" + iris.registryGraph() + "> { "
                     + SparqlTerms.iriRef(anchor.getIRIString()) + " ?p ?o } }");
         }
     }
@@ -564,7 +568,7 @@ public class KognioRdfProjectRegistry implements ProjectRegistry {
      */
     private void checkAnchorUniqueness(DatasetTx tx, IRI graphIri, Project project) {
         for (Anchor anchor : project.anchors()) {
-            IRI anchorIri = rdf.createIRI(ProjectGraphs.anchorIri(anchor));
+            IRI anchorIri = rdf.createIRI(iris.anchorIri(anchor));
             if (tx.contains(graphIri, anchorIri, null, null)) {
                 throw new AnchorAlreadyRegisteredException(anchor, ownerOf(tx, anchorIri));
             }
@@ -578,12 +582,12 @@ public class KognioRdfProjectRegistry implements ProjectRegistry {
      * a plain {@code tx.select} suffices.
      */
     private ProjectId ownerOf(DatasetTx tx, IRI anchorIri) {
-        String query = "SELECT ?project WHERE { GRAPH <" + ArkprjVocabulary.REGISTRY_GRAPH + "> { "
+        String query = "SELECT ?project WHERE { GRAPH <" + iris.registryGraph() + "> { "
                 + "?project <" + ArkprjVocabulary.ANCHOR + "> " + SparqlTerms.iriRef(anchorIri.getIRIString())
                 + " } }";
         return tx.select(query)
                 .findFirst()
-                .map(row -> ProjectGraphs.projectIdOf(iriOf(row, "project").getIRIString()))
+                .map(row -> iris.projectIdOf(iriOf(row, "project").getIRIString()))
                 .orElseThrow(() -> new IllegalStateException(
                         "anchor " + anchorIri.getIRIString() + " exists but has no owning project - "
                                 + "registry graph is inconsistent"));
@@ -593,8 +597,8 @@ public class KognioRdfProjectRegistry implements ProjectRegistry {
     public Optional<Project> findByAnchor(Anchor anchor) {
         Objects.requireNonNull(anchor, "anchor");
 
-        String anchorIriString = ProjectGraphs.anchorIri(anchor);
-        String query = "SELECT ?project WHERE { GRAPH <" + ArkprjVocabulary.REGISTRY_GRAPH + "> { "
+        String anchorIriString = iris.anchorIri(anchor);
+        String query = "SELECT ?project WHERE { GRAPH <" + iris.registryGraph() + "> { "
                 + "?project <" + ArkprjVocabulary.ANCHOR + "> " + SparqlTerms.iriRef(anchorIriString) + " } }";
 
         try (DatasetHandle handle = lifecycle.acquire(SYSTEM_DATASET)) {
@@ -613,7 +617,7 @@ public class KognioRdfProjectRegistry implements ProjectRegistry {
         Objects.requireNonNull(id, "id");
 
         try (DatasetHandle handle = lifecycle.acquire(SYSTEM_DATASET)) {
-            return readProject(handle, ProjectGraphs.projectIri(id));
+            return readProject(handle, iris.projectIri(id));
         }
     }
 
@@ -634,7 +638,7 @@ public class KognioRdfProjectRegistry implements ProjectRegistry {
      */
     @Override
     public List<Project> findAll() {
-        String query = "SELECT ?project ?label WHERE { GRAPH <" + ArkprjVocabulary.REGISTRY_GRAPH + "> { "
+        String query = "SELECT ?project ?label WHERE { GRAPH <" + iris.registryGraph() + "> { "
                 + "?project a <" + ArkprjVocabulary.PROJECT_TYPE + "> ; <" + VocabDct.IDENTIFIER.getIRIString()
                 + "> ?label } }";
 
@@ -649,7 +653,7 @@ public class KognioRdfProjectRegistry implements ProjectRegistry {
                         String defaultLanguage = defaultLanguagesByProject.get(projectIriString);
                         String description = selectDescription(
                                 descriptionsByProject.getOrDefault(projectIriString, List.of()), defaultLanguage);
-                        return new Project(ProjectGraphs.projectIdOf(projectIriString),
+                        return new Project(iris.projectIdOf(projectIriString),
                                 literalOf(row, "label").getLexicalForm(),
                                 anchorsByProject.get(projectIriString),
                                 description,
@@ -672,10 +676,10 @@ public class KognioRdfProjectRegistry implements ProjectRegistry {
     public Optional<ProjectRegistry.CurrentProject> findCurrentById(ProjectId id) {
         Objects.requireNonNull(id, "id");
 
-        String projectIriString = ProjectGraphs.projectIri(id);
+        String projectIriString = iris.projectIri(id);
         String projectSubject = SparqlTerms.iriRef(projectIriString);
         String query = "SELECT ?label ?description ?defaultLanguage WHERE { GRAPH <"
-                + ArkprjVocabulary.REGISTRY_GRAPH + "> { "
+                + iris.registryGraph() + "> { "
                 + projectSubject + " <" + VocabDct.IDENTIFIER.getIRIString() + "> ?label . "
                 + "OPTIONAL { " + projectSubject + " <" + ArkprjVocabulary.DESCRIPTION + "> ?description } "
                 + "OPTIONAL { " + projectSubject + " <" + ArkprjVocabulary.DEFAULT_LANGUAGE + "> ?defaultLanguage } } }";
@@ -683,7 +687,7 @@ public class KognioRdfProjectRegistry implements ProjectRegistry {
         try (DatasetHandle handle = lifecycle.acquire(SYSTEM_DATASET)) {
             // The token is read first, the state after it, so it is never fresher than the state.
             RevisionToken head = new RevisionToken(
-                    RegistryWrites.stateToken(handle.sparqlQuery()::select, projectIriString));
+                    RegistryWrites.stateToken(iris.registryGraph(), handle.sparqlQuery()::select, projectIriString));
             List<BindingSet> rows = handle.sparqlQuery().select(query).toList();
             if (rows.isEmpty()) {
                 return Optional.empty();
@@ -702,7 +706,7 @@ public class KognioRdfProjectRegistry implements ProjectRegistry {
     private Optional<Project> readProject(DatasetHandle handle, String projectIriString) {
         String projectSubject = SparqlTerms.iriRef(projectIriString);
         String query = "SELECT ?label ?description ?defaultLanguage WHERE { GRAPH <"
-                + ArkprjVocabulary.REGISTRY_GRAPH + "> { "
+                + iris.registryGraph() + "> { "
                 + projectSubject + " <" + VocabDct.IDENTIFIER.getIRIString() + "> ?label . "
                 + "OPTIONAL { " + projectSubject + " <" + ArkprjVocabulary.DESCRIPTION + "> ?description } "
                 + "OPTIONAL { " + projectSubject + " <" + ArkprjVocabulary.DEFAULT_LANGUAGE
@@ -717,7 +721,7 @@ public class KognioRdfProjectRegistry implements ProjectRegistry {
         String description = selectDescription(descriptionCandidates(rows), defaultLanguage);
         List<Anchor> anchors = readAnchors(handle.sparqlQuery()::select, projectSubject);
         List<String> maintained = readMaintainedLanguages(handle.sparqlQuery()::select, projectSubject);
-        return Optional.of(new Project(ProjectGraphs.projectIdOf(projectIriString), label, anchors,
+        return Optional.of(new Project(iris.projectIdOf(projectIriString), label, anchors,
                 description, defaultLanguage, maintained));
     }
 
@@ -780,7 +784,7 @@ public class KognioRdfProjectRegistry implements ProjectRegistry {
      * positionally).
      */
     private List<Anchor> readAnchors(Function<String, Stream<BindingSet>> selectFn, String projectSubject) {
-        String query = "SELECT ?value ?type WHERE { GRAPH <" + ArkprjVocabulary.REGISTRY_GRAPH + "> { "
+        String query = "SELECT ?value ?type WHERE { GRAPH <" + iris.registryGraph() + "> { "
                 + projectSubject + " <" + ArkprjVocabulary.ANCHOR + "> ?a . "
                 + "?a <" + ArkprjVocabulary.ANCHOR_VALUE + "> ?value . "
                 + "?a <" + ArkprjVocabulary.ANCHOR_TYPE + "> ?type } } ORDER BY ?value";
@@ -801,9 +805,9 @@ public class KognioRdfProjectRegistry implements ProjectRegistry {
      * to the already multi-valued {@code dcterms:description} would multiply the two into a cross
      * product of rows that every extraction below would then have to de-duplicate.</p>
      */
-    private static List<String> readMaintainedLanguages(Function<String, Stream<BindingSet>> selectFn,
+    private List<String> readMaintainedLanguages(Function<String, Stream<BindingSet>> selectFn,
             String projectSubject) {
-        String query = "SELECT ?maintained WHERE { GRAPH <" + ArkprjVocabulary.REGISTRY_GRAPH + "> { "
+        String query = "SELECT ?maintained WHERE { GRAPH <" + iris.registryGraph() + "> { "
                 + projectSubject + " <" + ArkprjVocabulary.MAINTAINED_LANGUAGE + "> ?maintained } } "
                 + "ORDER BY ?maintained";
         return selectFn.apply(query)
@@ -814,7 +818,7 @@ public class KognioRdfProjectRegistry implements ProjectRegistry {
 
     /** Bulk variant of {@link #readMaintainedLanguages}: every project's set, for {@link #findAll}. */
     private Map<String, List<String>> readMaintainedLanguagesByProject(DatasetHandle handle) {
-        String query = "SELECT ?project ?maintained WHERE { GRAPH <" + ArkprjVocabulary.REGISTRY_GRAPH + "> { "
+        String query = "SELECT ?project ?maintained WHERE { GRAPH <" + iris.registryGraph() + "> { "
                 + "?project <" + ArkprjVocabulary.MAINTAINED_LANGUAGE + "> ?maintained } } "
                 + "ORDER BY ?project ?maintained";
         Map<String, List<String>> byProject = new LinkedHashMap<>();
@@ -826,7 +830,7 @@ public class KognioRdfProjectRegistry implements ProjectRegistry {
 
     /** Bulk variant of {@link #readAnchors}: every project's anchors in one query, for {@link #findAll}. */
     private Map<String, List<Anchor>> readAnchorsByProject(DatasetHandle handle) {
-        String query = "SELECT ?project ?value ?type WHERE { GRAPH <" + ArkprjVocabulary.REGISTRY_GRAPH + "> { "
+        String query = "SELECT ?project ?value ?type WHERE { GRAPH <" + iris.registryGraph() + "> { "
                 + "?project <" + ArkprjVocabulary.ANCHOR + "> ?a . "
                 + "?a <" + ArkprjVocabulary.ANCHOR_VALUE + "> ?value . "
                 + "?a <" + ArkprjVocabulary.ANCHOR_TYPE + "> ?type } } ORDER BY ?project ?value";
@@ -840,7 +844,7 @@ public class KognioRdfProjectRegistry implements ProjectRegistry {
 
     /** Bulk variant of {@link #descriptionCandidates}: every project's description candidates, for {@link #findAll}. */
     private Map<String, List<LocalizedLiteral>> readDescriptionsByProject(DatasetHandle handle) {
-        String query = "SELECT ?project ?description WHERE { GRAPH <" + ArkprjVocabulary.REGISTRY_GRAPH + "> { "
+        String query = "SELECT ?project ?description WHERE { GRAPH <" + iris.registryGraph() + "> { "
                 + "?project <" + ArkprjVocabulary.DESCRIPTION + "> ?description } }";
         Map<String, List<LocalizedLiteral>> byProject = new LinkedHashMap<>();
         handle.sparqlQuery().select(query).forEach(row -> byProject
@@ -852,7 +856,7 @@ public class KognioRdfProjectRegistry implements ProjectRegistry {
 
     /** Bulk variant of {@link #defaultLanguageOf}: every project's default language, for {@link #findAll}. */
     private Map<String, String> readDefaultLanguagesByProject(DatasetHandle handle) {
-        String query = "SELECT ?project ?defaultLanguage WHERE { GRAPH <" + ArkprjVocabulary.REGISTRY_GRAPH + "> { "
+        String query = "SELECT ?project ?defaultLanguage WHERE { GRAPH <" + iris.registryGraph() + "> { "
                 + "?project <" + ArkprjVocabulary.DEFAULT_LANGUAGE + "> ?defaultLanguage } }";
         Map<String, String> byProject = new LinkedHashMap<>();
         handle.sparqlQuery().select(query).forEach(row -> byProject

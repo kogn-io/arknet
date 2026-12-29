@@ -36,9 +36,7 @@ import io.kogn.rdf.terms.vocab.VocabRdf;
 import io.kogn.rdf.versioning.EntryDetails;
 
 import de.hauschel.arknet.kernel.ProjectId;
-import de.hauschel.arknet.persistence.InfrastructureGraphs;
 import de.hauschel.arknet.prj.domain.DatasetInUseException;
-import de.hauschel.arknet.persistence.ContentGraph;
 import de.hauschel.arknet.persistence.VersionedWriteFunnel;
 import de.hauschel.arknet.kernel.DisplayLocale;
 
@@ -50,8 +48,8 @@ import de.hauschel.arknet.kernel.DisplayLocale;
 class KognioRdfProjectDatasetsTest {
 
     private static final ProjectId PROJECT = new ProjectId("arknet-plugin");
-    private static final String REQUIREMENTS_GRAPH = "https://w3id.org/arknet/model/content";
-    private static final String TERMS_GRAPH = "https://w3id.org/arknet/model/content";
+    private static final String REQUIREMENTS_GRAPH = "https://example.org/graph/content";
+    private static final String TERMS_GRAPH = "https://example.org/graph/content";
     private static final String ARKREQ = "https://w3id.org/arknet/requirements#";
     private static final String SKOS_CONCEPT = "http://www.w3.org/2004/02/skos/core#Concept";
 
@@ -67,7 +65,8 @@ class KognioRdfProjectDatasetsTest {
         final DatasetLifecycle datasetLifecycle =
                 new DatasetLifecycleRdf4j(DatasetStoreConfig.persistentDefault(), storageDir);
         lifecycle = (DatasetLifecycleRdf4j) datasetLifecycle;
-        datasets = new KognioRdfProjectDatasets(datasetLifecycle, ExportFixtures.metadata(), TestPrefixes.domain(), 2, Duration.ofMillis(1));
+        datasets = new KognioRdfProjectDatasets(datasetLifecycle, ExampleIris.STORE,
+                ExportFixtures.metadata(), TestPrefixes.domain(), 2, Duration.ofMillis(1));
     }
 
     @AfterEach
@@ -92,7 +91,7 @@ class KognioRdfProjectDatasetsTest {
      */
     @Test
     void theSelfDescriptionIsNoModelResource() {
-        insert(ArkprjVocabulary.IDENTITY_GRAPH, "<urn:project> a <" + ArkprjVocabulary.PROJECT_TYPE + "> .");
+        insert(ExampleIris.REGISTRY.identityGraph(), "<urn:project> a <" + ArkprjVocabulary.PROJECT_TYPE + "> .");
 
         assertEquals(Map.of(), datasets.modelResourceCounts(PROJECT));
     }
@@ -105,7 +104,7 @@ class KognioRdfProjectDatasetsTest {
     void countsTheEntriesOfTheLibraryHistory() {
         DatasetId dataset = new DatasetId(PROJECT.value());
         VersionedWriteFunnel funnel = new VersionedWriteFunnel(lifecycle,
-                PROJECTS.buildGate(DisplayLocale.DEFAULT), ContentGraph.GRAPH_IRI,
+                PROJECTS.buildGate(DisplayLocale.DEFAULT), ExampleIris.STORE,
                 VersionedWriteFunnel.DEFAULT_WRITE_CONFLICT);
         SimpleRdf rdf = new SimpleRdf();
         funnel.writeAll(dataset, EntryDetails.NONE, conflict -> null, batch -> batch.create("urn:req:1", "FR-1", null,
@@ -139,8 +138,8 @@ class KognioRdfProjectDatasetsTest {
     /** The count reads the content graph alone, so no graph of the infrastructure list contributes. */
     @Test
     void noInfrastructureGraphContributesToTheModelCount() {
-        final List<String> graphs = new ArrayList<>(InfrastructureGraphs.IRIS);
-        graphs.addAll(KognioRdfProjectRepositoryFactory.infrastructureGraphs());
+        final List<String> graphs = new ArrayList<>(ExampleIris.STORE.infrastructureGraphs());
+        graphs.addAll(ExampleIris.REGISTRY.infrastructureGraphs());
         for (final String graph : graphs) {
             insert(graph, "<urn:infra:" + graph.hashCode() + "> a <" + ARKREQ + "FunctionalRequirement> .");
         }
@@ -235,7 +234,8 @@ class KognioRdfProjectDatasetsTest {
                 return lifecycle.list();
             }
         };
-        final KognioRdfProjectDatasets patient = new KognioRdfProjectDatasets(counting, ExportFixtures.metadata(), TestPrefixes.domain(), 50, Duration.ofSeconds(1));
+        final KognioRdfProjectDatasets patient = new KognioRdfProjectDatasets(counting, ExampleIris.STORE,
+                ExportFixtures.metadata(), TestPrefixes.domain(), 50, Duration.ofSeconds(1));
 
         try (DatasetHandle lease = lifecycle.acquire(new DatasetId(PROJECT.value()))) {
             Thread.currentThread().interrupt();

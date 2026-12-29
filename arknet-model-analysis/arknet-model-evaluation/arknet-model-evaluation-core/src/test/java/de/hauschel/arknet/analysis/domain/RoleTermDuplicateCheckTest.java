@@ -41,7 +41,7 @@ class RoleTermDuplicateCheckTest {
      */
     @Test
     void reportsARoleAndATermSharingANameAcrossOneOfTheRolesLanguageVariants() {
-        StoreSnapshot snapshot = StoreSnapshot.of(List.of(
+        StoreSnapshot snapshot = StoreSnapshot.of(ID, List.of(
                 iri(ID + "role1", RDF_TYPE, ARKPROC + "Role"),
                 literal(ID + "role1", DCTERMS + "identifier", "ROLE-1", null),
                 literal(ID + "role1", ARKNET_CORE + "name", "Requirements Engineer", "en"),
@@ -58,7 +58,7 @@ class RoleTermDuplicateCheckTest {
 
     @Test
     void reportsNothingWhenTheRoleAndTheTermNameDifferentThings() {
-        StoreSnapshot snapshot = StoreSnapshot.of(List.of(
+        StoreSnapshot snapshot = StoreSnapshot.of(ID, List.of(
                 iri(ID + "role1", RDF_TYPE, ARKPROC + "Role"),
                 literal(ID + "role1", DCTERMS + "identifier", "ROLE-1", null),
                 literal(ID + "role1", ARKNET_CORE + "name", "Product Owner", "en"),
@@ -71,7 +71,7 @@ class RoleTermDuplicateCheckTest {
 
     @Test
     void matchesCaseInsensitivelyAndTrimmed() {
-        StoreSnapshot snapshot = StoreSnapshot.of(List.of(
+        StoreSnapshot snapshot = StoreSnapshot.of(ID, List.of(
                 iri(ID + "role1", RDF_TYPE, ARKPROC + "Role"),
                 literal(ID + "role1", DCTERMS + "identifier", "ROLE-1", null),
                 literal(ID + "role1", ARKNET_CORE + "name", " architect ", "en"),
@@ -91,7 +91,7 @@ class RoleTermDuplicateCheckTest {
      */
     @Test
     void ignoresAnActorCarryingTheSameNameAsATerm() {
-        StoreSnapshot snapshot = StoreSnapshot.of(List.of(
+        StoreSnapshot snapshot = StoreSnapshot.of(ID, List.of(
                 iri(ID + "actor1", RDF_TYPE, ARKPROC + "HumanActor"),
                 literal(ID + "actor1", DCTERMS + "identifier", "ACTOR-1", null),
                 literal(ID + "actor1", ARKNET_CORE + "name", "Architect", null),
@@ -104,7 +104,7 @@ class RoleTermDuplicateCheckTest {
 
     @Test
     void skipsARoleWithoutABusinessCodeRatherThanGuessingOne() {
-        StoreSnapshot snapshot = StoreSnapshot.of(List.of(
+        StoreSnapshot snapshot = StoreSnapshot.of(ID, List.of(
                 iri(ID + "role1", RDF_TYPE, ARKPROC + "Role"),
                 literal(ID + "role1", ARKNET_CORE + "name", "Architect", "en"),
                 iri(ID + "term1", RDF_TYPE, SKOS + "Concept"),
@@ -116,7 +116,7 @@ class RoleTermDuplicateCheckTest {
 
     @Test
     void skipsATermWithoutABusinessCodeRatherThanGuessingOne() {
-        StoreSnapshot snapshot = StoreSnapshot.of(List.of(
+        StoreSnapshot snapshot = StoreSnapshot.of(ID, List.of(
                 iri(ID + "role1", RDF_TYPE, ARKPROC + "Role"),
                 literal(ID + "role1", DCTERMS + "identifier", "ROLE-1", null),
                 literal(ID + "role1", ARKNET_CORE + "name", "Architect", "en"),
@@ -128,7 +128,7 @@ class RoleTermDuplicateCheckTest {
 
     @Test
     void reportsNothingWhenTheStoreHasNoRolesOrNoTermsAtAll() {
-        StoreSnapshot snapshot = StoreSnapshot.of(List.of(
+        StoreSnapshot snapshot = StoreSnapshot.of(ID, List.of(
                 literal(ID + "r1", DCTERMS + "identifier", "FR-1", null)));
 
         assertThat(RoleTermDuplicateCheck.run(snapshot)).isEmpty();
@@ -136,7 +136,7 @@ class RoleTermDuplicateCheckTest {
 
     @Test
     void ordersFindingsByRoleCodeThenTermCodeSoTwoRunsOverAnUnchangedStoreAgree() {
-        StoreSnapshot snapshot = StoreSnapshot.of(List.of(
+        StoreSnapshot snapshot = StoreSnapshot.of(ID, List.of(
                 iri(ID + "role2", RDF_TYPE, ARKPROC + "Role"),
                 literal(ID + "role2", DCTERMS + "identifier", "ROLE-2", null),
                 literal(ID + "role2", ARKNET_CORE + "name", "Architect", "en"),

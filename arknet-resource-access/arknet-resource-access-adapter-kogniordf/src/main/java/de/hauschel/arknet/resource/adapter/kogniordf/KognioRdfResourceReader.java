@@ -25,9 +25,9 @@ import io.kogn.rdf.terms.Triple;
 import io.kogn.rdf.terms.vocab.VocabRdf;
 
 import de.hauschel.arknet.kernel.ProjectId;
-import de.hauschel.arknet.persistence.ContentGraph;
 import de.hauschel.arknet.persistence.DeletedResource;
 import de.hauschel.arknet.persistence.RdfNode;
+import de.hauschel.arknet.persistence.StoreIris;
 import de.hauschel.arknet.persistence.StoreReader;
 import de.hauschel.arknet.persistence.VersionEntry;
 import de.hauschel.arknet.resource.application.port.out.ResourceReader;
@@ -40,13 +40,14 @@ import de.hauschel.arknet.resource.application.port.out.ResourceReader;
 final class KognioRdfResourceReader implements ResourceReader {
 
     private static final RDF RDF_FACTORY = new SimpleRdf();
-    private static final IRI CONTENT_GRAPH = RDF_FACTORY.createIRI(ContentGraph.GRAPH_IRI);
     private static final String BLANK_NODE_PREFIX = "_:";
 
     private final StoreReader storeReader;
+    private final IRI contentGraph;
 
-    KognioRdfResourceReader(final StoreReader storeReader) {
+    KognioRdfResourceReader(final StoreReader storeReader, final StoreIris iris) {
         this.storeReader = Objects.requireNonNull(storeReader, "storeReader");
+        this.contentGraph = RDF_FACTORY.createIRI(iris.contentGraph());
     }
 
     @Override
@@ -71,7 +72,7 @@ final class KognioRdfResourceReader implements ResourceReader {
 
         @Override
         public ReadableGraph pointingAt(final IRI resource) {
-            return copy(tx.match(CONTENT_GRAPH, null, null, resource));
+            return copy(tx.match(contentGraph, null, null, resource));
         }
 
         @Override
@@ -83,7 +84,7 @@ final class KognioRdfResourceReader implements ResourceReader {
                 if (!visited.add(current)) {
                     continue;
                 }
-                for (Triple triple : tx.match(CONTENT_GRAPH, null, null, current).stream().toList()) {
+                for (Triple triple : tx.match(contentGraph, null, null, current).stream().toList()) {
                     if (triple.getSubject() instanceof IRI subject) {
                         return Optional.of(subject);
                     }
@@ -126,7 +127,7 @@ final class KognioRdfResourceReader implements ResourceReader {
         @Override
         public Set<IRI> typedWith(final Set<IRI> classes) {
             return classes.stream()
-                    .flatMap(type -> tx.match(CONTENT_GRAPH, null, VocabRdf.TYPE, type).stream())
+                    .flatMap(type -> tx.match(contentGraph, null, VocabRdf.TYPE, type).stream())
                     .map(Triple::getSubject)
                     .filter(IRI.class::isInstance)
                     .map(IRI.class::cast)

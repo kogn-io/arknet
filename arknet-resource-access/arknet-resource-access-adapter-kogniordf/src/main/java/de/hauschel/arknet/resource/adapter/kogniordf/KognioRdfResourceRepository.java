@@ -98,7 +98,7 @@ final class KognioRdfResourceRepository implements ResourceRepository {
             DatasetTx tx = batch.tx();
             List<String> codes = Stream.concat(
                     identifiers(tx, funnel.contentGraph()),
-                    identifiers(tx, VersionedWriteFunnel.RETAINED_CODES_GRAPH)).toList();
+                    identifiers(tx, funnel.retainedCodesGraph())).toList();
             return CodeCounter.highestRunningNumber(codePrefix, codes, code -> code);
         }
 

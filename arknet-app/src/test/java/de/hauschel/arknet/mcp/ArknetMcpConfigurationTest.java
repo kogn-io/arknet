@@ -23,7 +23,6 @@ import de.hauschel.arknet.mcpsupport.ProjectResolver;
 import de.hauschel.arknet.mcpsupport.UnresolvedProjectAnchorException;
 import de.hauschel.arknet.persistence.StorageBackend;
 import de.hauschel.arknet.persistence.StoreReader;
-import de.hauschel.arknet.prj.adapter.kogniordf.ArkprjVocabulary;
 import de.hauschel.arknet.resource.adapter.mcp.ResourceReadMcpTools;
 import de.hauschel.arknet.prj.adapter.mcp.ProjectMcpTools;
 import de.hauschel.arknet.prj.application.ProjectService;
@@ -126,7 +125,7 @@ class ArknetMcpConfigurationTest {
 
                     DatasetLifecycle lifecycle = context.getBean(DatasetLifecycle.class);
                     assertThat(graphSize(lifecycle, ProjectId.RESERVED_SYSTEM_DATASET,
-                            ArkprjVocabulary.REGISTRY_GRAPH))
+                            ArknetIris.REGISTRY.registryGraph()))
                             .as("the registry belongs in the reserved system dataset")
                             .isPositive();
                 });
@@ -154,7 +153,7 @@ class ArknetMcpConfigurationTest {
 
                     DatasetLifecycle lifecycle = context.getBean(DatasetLifecycle.class);
                     assertThat(graphSize(lifecycle, registered.id().value(),
-                            ArkprjVocabulary.IDENTITY_GRAPH))
+                            ArknetIris.REGISTRY.identityGraph()))
                             .as("the self-description belongs in the project's own dataset, "
                                     + "so a restored backup carries its identity with it")
                             .isPositive();
@@ -177,7 +176,7 @@ class ArknetMcpConfigurationTest {
 
                     DatasetLifecycle lifecycle = context.getBean(DatasetLifecycle.class);
                     assertThat(graphSize(lifecycle, registered.id().value(),
-                            ArkprjVocabulary.REGISTRY_GRAPH))
+                            ArknetIris.REGISTRY.registryGraph()))
                             .as("the registry must not be duplicated into the project's dataset")
                             .isZero();
                 });

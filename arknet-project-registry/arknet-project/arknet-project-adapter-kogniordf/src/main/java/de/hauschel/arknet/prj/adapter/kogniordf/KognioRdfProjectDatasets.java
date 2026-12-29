@@ -24,9 +24,10 @@ import io.kogn.rdf.versioning.VersioningGraphs;
 import io.kogn.rdf.versioning.VocabVersioning;
 
 import de.hauschel.arknet.kernel.ProjectId;
-import de.hauschel.arknet.persistence.ContentGraph;
 import de.hauschel.arknet.persistence.ExportMetadata;
 import de.hauschel.arknet.persistence.Prefixes;
+import de.hauschel.arknet.persistence.SparqlTerms;
+import de.hauschel.arknet.persistence.StoreIris;
 import de.hauschel.arknet.prj.application.port.out.ProjectDatasets;
 import de.hauschel.arknet.prj.domain.DatasetInUseException;
 
@@ -41,7 +42,7 @@ import de.hauschel.arknet.prj.domain.DatasetInUseException;
  * adoption.</p>
  *
  * <p><strong>What counts as a model resource.</strong> Every subject carrying an {@code rdf:type}
- * in the project's content graph ({@link ContentGraph}) - the same graph {@code StoreReader} reads
+ * in the project's content graph ({@link StoreIris#contentGraph()}) - the same graph {@code StoreReader} reads
  * for {@code store_overview}, so a project that report shows as empty is one this port reports as
  * empty. A resource carrying two types is counted under each; the types are shortened to the
  * prefixed names the store report uses.</p>
@@ -90,15 +91,13 @@ public final class KognioRdfProjectDatasets implements ProjectDatasets {
     /** How long {@link #delete} waits between two attempts. */
     static final Duration DEFAULT_DELETE_PAUSE = Duration.ofMillis(50);
 
-    private static final String COUNT_BY_TYPE = "SELECT ?type (COUNT(DISTINCT ?s) AS ?count) WHERE { "
-            + "GRAPH " + ContentGraph.SPARQL_IRIREF + " { ?s a ?type } } GROUP BY ?type";
-
     /** One history entry - a publish or a tombstone - is one subject with a sequence number. */
     private static final String COUNT_HISTORY_ENTRIES = "SELECT (COUNT(DISTINCT ?e) AS ?count) WHERE { GRAPH <"
             + VersioningGraphs.HISTORY.getIRIString() + "> { ?e <" + VocabVersioning.SEQUENCE.getIRIString()
             + "> ?sequence } }";
 
     private final DatasetLifecycle lifecycle;
+    private final String countByType;
     private final ExportMetadata exportMetadata;
     private final Prefixes prefixes;
     private final int deleteAttempts;
@@ -106,27 +105,32 @@ public final class KognioRdfProjectDatasets implements ProjectDatasets {
 
     /**
      * @param lifecycle      the shared dataset lifecycle every project dataset is acquired through
+     * @param iris           names the content graph the model resources are counted in
      * @param exportMetadata the envelope appended to every backup (must not be {@code null}) - not
      *                       optional, because a dump that sometimes states its origin and sometimes
      *                       does not is worse than one that never does: the absence would read as a
      *                       fact about the exporting server rather than about the wiring
      * @param prefixes       the bindings that shorten the type names of the model resource counts
      */
-    public KognioRdfProjectDatasets(final DatasetLifecycle lifecycle, final ExportMetadata exportMetadata,
-            final Prefixes prefixes) {
-        this(lifecycle, exportMetadata, prefixes, DEFAULT_DELETE_ATTEMPTS, DEFAULT_DELETE_PAUSE);
+    public KognioRdfProjectDatasets(final DatasetLifecycle lifecycle, final StoreIris iris,
+            final ExportMetadata exportMetadata, final Prefixes prefixes) {
+        this(lifecycle, iris, exportMetadata, prefixes, DEFAULT_DELETE_ATTEMPTS, DEFAULT_DELETE_PAUSE);
     }
 
     /**
      * @param lifecycle      the shared dataset lifecycle every project dataset is acquired through
+     * @param iris           names the content graph the model resources are counted in
      * @param exportMetadata the envelope appended to every backup
      * @param prefixes       the bindings that shorten the type names of the model resource counts
      * @param deleteAttempts how often {@link #delete} tries before reporting an open lease, at least 1
      * @param deletePause    the wait between two attempts
      */
-    KognioRdfProjectDatasets(final DatasetLifecycle lifecycle, final ExportMetadata exportMetadata,
-            final Prefixes prefixes, final int deleteAttempts, final Duration deletePause) {
+    KognioRdfProjectDatasets(final DatasetLifecycle lifecycle, final StoreIris iris,
+            final ExportMetadata exportMetadata, final Prefixes prefixes, final int deleteAttempts,
+            final Duration deletePause) {
         this.lifecycle = Objects.requireNonNull(lifecycle, "lifecycle");
+        this.countByType = "SELECT ?type (COUNT(DISTINCT ?s) AS ?count) WHERE { GRAPH "
+                + SparqlTerms.iriRef(iris.contentGraph()) + " { ?s a ?type } } GROUP BY ?type";
         this.exportMetadata = Objects.requireNonNull(exportMetadata, "exportMetadata");
         this.prefixes = Objects.requireNonNull(prefixes, "prefixes");
         if (deleteAttempts < 1) {
@@ -144,7 +148,7 @@ public final class KognioRdfProjectDatasets implements ProjectDatasets {
         }
         final Map<String, Long> counts = new LinkedHashMap<>();
         try (DatasetHandle handle = lifecycle.acquire(dataset)) {
-            handle.sparqlQuery().select(COUNT_BY_TYPE)
+            handle.sparqlQuery().select(countByType)
                     .map(this::toEntry)
                     .sorted(Map.Entry.comparingByKey())
                     .forEachOrdered(entry -> counts.merge(entry.getKey(), entry.getValue(), Long::sum));
