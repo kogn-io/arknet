@@ -213,7 +213,7 @@ public final class SubmittedDocument {
         if (refusal.isPresent()) {
             problems.add("a create may not name its new resource " + object + ": " + refusal.get() + ". Name a whole"
                     + " IRI that starts with <" + base.value() + "> and goes on after it, or write the new resource"
-                    + " as a blank node to have its IRI assigned");
+                    + " as a blank node to have its IRI assigned. " + ResourceIriBase.ADVICE);
             return Optional.empty();
         }
         Set<IRI> types = graph.stream(resource, VocabRdf.TYPE, null).map(Triple::getObject)

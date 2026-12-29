@@ -9,11 +9,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.ai.mcp.annotation.McpTool;
 import org.springframework.ai.mcp.annotation.context.McpSyncRequestContext;
 
 import io.modelcontextprotocol.common.McpTransportContext;
@@ -235,6 +237,29 @@ class ResourceAccessMcpToolsTest {
                 + " rejects the whole document"), catalog);
         assertTrue(type.contains("write a whole IRI starting with https://example.org/id/ instead of the blank node"),
                 type);
+    }
+
+    @Test
+    void submitAndDescribeTellWhenToChooseAnIri() {
+        // given
+        String advice = "Choose an IRI only if you already have a stable key of your own for the resource, so that"
+                + " the create can be repeated safely; otherwise write a blank node and let the store assign the IRI."
+                + " Do not invent a descriptive IRI, such as one ending in /login.";
+
+        // when
+        String catalog = tools.describe(null, null, "en", null);
+        String type = tools.describe(null, "m:Thing", "en", null);
+        List<String> submit = Arrays.stream(ResourceAccessMcpTools.class.getDeclaredMethods())
+                .map(method -> method.getAnnotation(McpTool.class))
+                .filter(tool -> tool != null && tool.name().equals("submit"))
+                .map(McpTool::description)
+                .toList();
+
+        // then
+        assertTrue(catalog.contains(advice), catalog);
+        assertTrue(type.contains(advice), type);
+        assertEquals(1, submit.size());
+        assertTrue(submit.getFirst().contains(advice), submit.getFirst());
     }
 
     @Test

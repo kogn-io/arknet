@@ -92,8 +92,9 @@ public final class ResourceAccessMcpTools {
     @McpTool(name = "describe",
             description = "Describe what a Turtle document for submit may write. Without a type: every resource"
                     + " type, the activities a document consists of (Create, Update, AddTo, RemoveFrom, UpdateIn,"
-                    + " Delete) with their properties, how a create names its own IRI, and the prefix declarations"
-                    + " behind every name. With a type (prefixed name as listed, or full IRI): its fields with presence, cardinality and value"
+                    + " Delete) with their properties, when and how a create names its own IRI, and the prefix"
+                    + " declarations behind every name. With a type (prefixed name as listed, or full IRI): its"
+                    + " fields with presence, cardinality and value"
                     + " kind, the edges to other resources, the children it owns, the rules of its shapes in"
                     + " plain sentences, its status rules (initial status, the transitions a document may make"
                     + " with their conditions and default values, the statuses a resource may be deleted in,"
@@ -134,7 +135,8 @@ public final class ResourceAccessMcpTools {
                     + " transaction. Each activity is a node typed with an activity class (describe without a"
                     + " type lists them) whose arkres:object is the resource it acts on: a new resource as a"
                     + " blank node, or under a whole IRI you choose, with its type and fields, an existing one"
-                    + " by its IRI or by its business code as a relative IRI such as <ITEM-12>. A chosen IRI"
+                    + " by its IRI or by its business code as a relative IRI such as <ITEM-12>. "
+                    + SubmitDocument.IRI_ADVICE + ". A chosen IRI"
                     + " starts with the base describe names; creating it again with the same content succeeds"
                     + " as UNCHANGED and writes nothing, so a create can be repeated after an interruption, and"
                     + " any difference rejects the document. The prefixes describe lists need no declaration; declare any other prefix the document uses. A document writes only the"
@@ -187,10 +189,11 @@ public final class ResourceAccessMcpTools {
         out.append("\nActivity vocabulary of a submit document:\n");
         catalog.activityVocabulary().forEach(term -> out.append("- ").append(term.name()).append(" (")
                 .append(term.label()).append(')').append(sentence(term.comment())).append('\n'));
-        out.append("\nIRI of a new resource:\nWrite the new resource as a blank node and submit assigns its IRI. To")
-                .append(" choose the IRI yourself, for example from a key of your own, write the whole IRI instead of")
-                .append(" the blank node, as the arkres:object of the create and as the subject of the fields. It")
-                .append(" starts with ").append(catalog.resourceBase()).append(" and goes on after it, without a '#'")
+        out.append("\nIRI of a new resource:\nWrite the new resource as a blank node and submit assigns its IRI. ")
+                .append(SubmitDocument.IRI_ADVICE).append(". To choose the IRI yourself, write the whole IRI")
+                .append(" instead of the blank node, as the arkres:object of the create and as the subject of the")
+                .append(" fields. It starts with ").append(catalog.resourceBase())
+                .append(" and goes on after it, without a '#'")
                 .append(" and without a path segment \".\" or \"..\"; the business code and the IRIs of children stay")
                 .append(" assigned. If the project already holds a resource of that IRI, submit compares it as it is")
                 .append(" now, status included, with what the create would write: the same content succeeds as")
@@ -208,7 +211,8 @@ public final class ResourceAccessMcpTools {
                 .append(" and are assigned by submit.\n"));
         out.append("The IRI is assigned by submit for a resource written as a blank node, as in the example below; to")
                 .append(" choose it yourself, write a whole IRI starting with ").append(description.resourceBase())
-                .append(" instead of the blank node (describe without a type says what then holds).\n");
+                .append(" instead of the blank node (describe without a type says what then holds). ")
+                .append(SubmitDocument.IRI_ADVICE).append(".\n");
         out.append("\nFields:\n");
         description.fields().forEach(field -> field(out, field, ""));
         description.status().ifPresent(status -> status(out, status));

@@ -4,6 +4,7 @@
 package io.kogn.resourceengine.resource.application.port.in;
 
 import io.kogn.resourceengine.kernel.ProjectId;
+import io.kogn.resourceengine.resource.domain.ResourceIriBase;
 
 /**
  * Applies a submitted Turtle document of activities ({@code arkres:Create}, {@code arkres:Update},
@@ -17,6 +18,9 @@ import io.kogn.resourceengine.kernel.ProjectId;
  * RDF technology.</p>
  */
 public interface SubmitDocument {
+
+    /** When a create names its IRI itself: {@value}. Advice for the caller, checked by nothing. */
+    String IRI_ADVICE = ResourceIriBase.ADVICE;
 
     /**
      * Applies the document.

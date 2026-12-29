@@ -360,7 +360,10 @@ A document is a set of activities, each a node typed with an activity class whos
 
 - `arkres:Create` -- a new resource, written with its type and fields as a blank node, and the
   server mints its IRI; or under a whole IRI of your choice, starting with the base `describe`
-  names. The business code is always assigned. Creating a chosen IRI again with the same content
+  names. Choose an IRI only if you already have a stable key of your own for the resource, so that
+  the create can be repeated safely; otherwise write a blank node and let the store assign the IRI.
+  Do not invent a descriptive IRI, such as one ending in /login. The business code is always
+  assigned. Creating a chosen IRI again with the same content
   succeeds as `UNCHANGED` and writes nothing, so a document that only creates resources under
   chosen IRIs can be repeated after an interruption; any difference from the current content,
   status included, rejects the document.

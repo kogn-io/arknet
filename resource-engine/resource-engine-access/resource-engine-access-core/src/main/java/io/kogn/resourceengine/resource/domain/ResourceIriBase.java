@@ -23,6 +23,14 @@ import io.kogn.resourceengine.kernel.UuidResourceIdFactory;
  */
 public record ResourceIriBase(String value) {
 
+    /**
+     * When a create names its IRI itself, as every text for a caller says it: advice, checked by nothing.
+     * It ends without a full stop, so that a text can go on after it.
+     */
+    public static final String ADVICE = "Choose an IRI only if you already have a stable key of your own for the"
+            + " resource, so that the create can be repeated safely; otherwise write a blank node and let the store"
+            + " assign the IRI. Do not invent a descriptive IRI, such as one ending in /login";
+
     /** {@code .} and {@code ..} as a path segment, each dot also as {@code %2e}. */
     private static final Pattern DOT_SEGMENT = Pattern.compile("(?i)(?:^|/)(?:\\.|%2e){1,2}(?:/|$)");
     private static final char FRAGMENT = '#';

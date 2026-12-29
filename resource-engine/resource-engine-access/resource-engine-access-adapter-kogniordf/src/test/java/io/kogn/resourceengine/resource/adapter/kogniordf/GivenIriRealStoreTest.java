@@ -430,6 +430,7 @@ class GivenIriRealStoreTest {
         // then
         assertTrue(rejected.getMessage().contains("a create may not name its new resource"), rejected.getMessage());
         assertTrue(rejected.getMessage().contains("starts with <" + BASE + ">"), rejected.getMessage());
+        assertTrue(rejected.getMessage().contains("let the store assign the IRI"), rejected.getMessage());
         assertTrue(reader.findByIdentifier(PROJECT, "BOOK-1").isEmpty());
     }
 
@@ -462,6 +463,7 @@ class GivenIriRealStoreTest {
 
         // then
         assertTrue(rejected.getMessage().contains("by the relative IRI <" + handle + ">"), rejected.getMessage());
+        assertTrue(rejected.getMessage().contains("let the store assign the IRI"), rejected.getMessage());
     }
 
     @Test

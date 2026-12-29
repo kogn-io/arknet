@@ -239,7 +239,7 @@ public final class SubmitService implements SubmitDocument {
             throw new SubmitRejectedException("a create names its new resource by the relative IRI "
                     + String.join(", ", named) + ", which stands for the business code of an existing resource. Name"
                     + " the whole IRI, starting with <" + base.value() + ">, or write the new resource as a blank"
-                    + " node to have its IRI assigned; its code is always assigned");
+                    + " node to have its IRI assigned; its code is always assigned. " + ResourceIriBase.ADVICE);
         }
     }
 
