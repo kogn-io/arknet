@@ -48,6 +48,7 @@ import io.kogn.resourceengine.resource.application.port.in.ResourceHistory;
 import io.kogn.resourceengine.resource.application.port.out.HandleLookup;
 import io.kogn.resourceengine.resource.application.port.out.ResourceRepository;
 import io.kogn.resourceengine.resource.domain.PrefixBindings;
+import io.kogn.resourceengine.resource.domain.ResourceIriBase;
 import io.kogn.resourceengine.resource.domain.ResourceSchema;
 
 /**
@@ -211,7 +212,7 @@ public final class KognioRdfResourceRepositoryFactory {
         PrefixBindings prefixes = prefixes();
         return new ReadService(new KognioRdfResourceReader(new StoreReader(lifecycle, iris), iris),
                 schema, ontology, prefixes,
-                new DescribeService(shapes, ontology, schema, prefixes, displayLocale), displayLocale);
+                new DescribeService(shapes, ontology, schema, prefixes, resourceIriBase(), displayLocale), displayLocale);
     }
 
     /**
@@ -337,7 +338,11 @@ public final class KognioRdfResourceRepositoryFactory {
         ReadableGraph shapes = shapes();
         return new DescribeService(shapes, union(describedOntologies()),
                 ResourceSchema.of(shapes, union(ontologyResources())), prefixes(),
-                displayLocale);
+                resourceIriBase(), displayLocale);
+    }
+
+    private ResourceIriBase resourceIriBase() {
+        return new ResourceIriBase(iris.resourceBase());
     }
 
     /**

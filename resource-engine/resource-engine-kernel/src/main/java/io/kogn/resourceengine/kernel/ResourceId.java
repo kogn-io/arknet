@@ -17,7 +17,8 @@ import java.util.regex.Pattern;
  *
  * <p>Sealed to {@link DefaultResourceId}: {@link #of(String)} is the only way to obtain an
  * instance, so every {@link ResourceId} in the system was either minted by a
- * {@link ResourceIdFactory} or wraps an IRI actually read back from the store.</p>
+ * {@link ResourceIdFactory} or wraps an IRI chosen by the writer
+ * or read back from the store.</p>
  */
 public sealed interface ResourceId permits DefaultResourceId {
 

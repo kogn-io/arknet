@@ -16,7 +16,7 @@ import io.kogn.resourceengine.resource.domain.ArkresVocabulary;
  * renames it in every test that builds a document as well.
  *
  * <p>Each activity is rendered as one Turtle statement over full IRIs; a created resource is the
- * blank node {@code _:new<n>}, a nested node (a child) a {@code [ ... ]} blank node.</p>
+ * blank node {@code _:new<n>} unless the case gives its IRI, a nested node (a child) a {@code [ ... ]} blank node.</p>
  */
 public final class Document {
 
@@ -73,6 +73,19 @@ public final class Document {
         String handle = "_:new" + created++;
         activities.add("[] a <" + ArkresVocabulary.CREATE + "> ; <" + ArkresVocabulary.OBJECT + "> " + handle
                 + " .\n" + handle + " " + node.body() + " .");
+        return this;
+    }
+
+    /**
+     * Creates a resource under a given IRI.
+     *
+     * @param iri  the IRI of the new resource
+     * @param node the new resource, its type and its fields
+     * @return this document
+     */
+    public Document create(final String iri, final Node node) {
+        activities.add("[] a <" + ArkresVocabulary.CREATE + "> ; <" + ArkresVocabulary.OBJECT + "> <" + iri
+                + "> .\n<" + iri + "> " + node.body() + " .");
         return this;
     }
 

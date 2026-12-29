@@ -27,9 +27,11 @@ import java.util.Optional;
  *                {@link ChangeExample#PLACEHOLDER} is replaced by the code or IRI submit returned for it
  * @param prefixDeclarations a Turtle prefix declaration for every prefix any of the components writes -
  *                type, field and value names, datatypes, choices, rule sentences and the example
+ * @param resourceBase what the IRI a create names for its new resource starts with
  */
 public record ResourceTypeDescription(ResourceTypeSummary summary, List<FieldDescription> fields,
-        Optional<StatusRules> status, List<String> rules, List<UniqueKeyDescription> uniqueKeys, String example, List<ChangeExample> changeExamples, String prefixDeclarations) {
+        Optional<StatusRules> status, List<String> rules, List<UniqueKeyDescription> uniqueKeys, String example, List<ChangeExample> changeExamples, String prefixDeclarations,
+        String resourceBase) {
 
     /**
      * Copies the lists.
@@ -42,6 +44,7 @@ public record ResourceTypeDescription(ResourceTypeSummary summary, List<FieldDes
      * @param example the runnable example
      * @param changeExamples the documents that change the resource of the example
      * @param prefixDeclarations the prefix declarations behind every name
+     * @param resourceBase the base of resource IRIs
      */
     public ResourceTypeDescription {
         Objects.requireNonNull(summary, "summary");
@@ -52,5 +55,6 @@ public record ResourceTypeDescription(ResourceTypeSummary summary, List<FieldDes
         Objects.requireNonNull(example, "example");
         changeExamples = List.copyOf(Objects.requireNonNull(changeExamples, "changeExamples"));
         Objects.requireNonNull(prefixDeclarations, "prefixDeclarations");
+        Objects.requireNonNull(resourceBase, "resourceBase");
     }
 }

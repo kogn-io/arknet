@@ -6,10 +6,10 @@ package io.kogn.resourceengine.resource.application.port.in;
 import java.util.Objects;
 
 /**
- * One resource an accepted document changed.
+ * One resource an accepted document changed, or created again without a change.
  *
- * @param kind whether the resource was created, updated or deleted
- * @param iri  the resource's IRI; for a created resource the one the store minted
+ * @param kind whether the resource was created, found unchanged, updated or deleted
+ * @param iri  the resource's IRI; for a created resource the one the document named or the store minted
  * @param code the resource's business code, {@code null} for a type without codes
  */
 public record SubmittedChange(Kind kind, String iri, String code) {
@@ -30,6 +30,8 @@ public record SubmittedChange(Kind kind, String iri, String code) {
     public enum Kind {
         /** The document created the resource. */
         CREATED,
+        /** The document creates a resource that exists already with the same content; nothing was written. */
+        UNCHANGED,
         /** The document changed fields or children of the resource. */
         UPDATED,
         /** The document deleted the resource; its history and its code stay. */

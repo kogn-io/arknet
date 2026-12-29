@@ -20,6 +20,7 @@ import io.kogn.resourceengine.resource.application.port.in.ResourceReading;
 final class ReadingRenderer {
 
     private static final String INDENT = "  ";
+    private static final String IRI_START = "https://";
 
     /** Stands in a history line whose write named no actor. */
     static final String NO_CREATOR = "actor not given";
@@ -45,11 +46,19 @@ final class ReadingRenderer {
             switch (reading) {
                 case ResourceReading.Found found -> found(out, found.resource());
                 case ResourceReading.Deleted deleted -> deleted(out, deleted, true);
-                case ResourceReading.Unresolved unresolved -> out.append("# ").append(unresolved.handle())
-                        .append(" NOT FOUND\n- ").append(unresolved.reason()).append('\n');
+                case ResourceReading.Unresolved unresolved -> unresolved(out, unresolved);
             }
         }
         return out.toString();
+    }
+
+    private static void unresolved(final StringBuilder out, final ResourceReading.Unresolved unresolved) {
+        String handle = unresolved.handle();
+        out.append("# ").append(handle).append(" NOT FOUND\n- ").append(unresolved.reason()).append('\n');
+        if (handle.startsWith(IRI_START) && handle.contains(",")) {
+            out.append("- the comma was read as part of the IRI; if another handle follows it, put a space after the"
+                    + " IRI or write the IRI in angle brackets\n");
+        }
     }
 
     /**

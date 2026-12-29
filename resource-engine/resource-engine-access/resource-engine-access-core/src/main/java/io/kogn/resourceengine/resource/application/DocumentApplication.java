@@ -127,6 +127,12 @@ import io.kogn.resourceengine.resource.domain.SubmittedDocument.Update;
  * swapping its pair leaves its key as it is. An end-state shape cannot do this: the gate validates what is written and what it reaches,
  * and the stored resource a new one duplicates is reached by neither.</p>
  *
+ * <p><strong>Given IRIs.</strong> A create may name the IRI of its new resource (ADR-77). If the store
+ * holds a resource of that IRI, the slice the create would write is compared with the stored one
+ * ({@link SliceComparison}): the same content fulfils the create without a write, a revision or a
+ * code, any difference rejects the document. A deleted resource holds no slice, so its IRI is free
+ * again and the new resource gets a new code.</p>
+ *
  * <p><strong>Codes and children.</strong> A created resource of a type with a code prefix gets the
  * next free code of that prefix, counted over living resources and codes kept by deleted ones. An
  * owned child is the fragment {@code <resource>#<kind>-<id>} of its resource and keeps that name
@@ -147,6 +153,8 @@ final class DocumentApplication {
     private final Map<BlankNode, IRI> minted = new HashMap<>();
     private final Map<IRI, Graph> after = new LinkedHashMap<>();
     private final Map<IRI, String> codes = new HashMap<>();
+    private final Set<IRI> created = new LinkedHashSet<>();
+    private final Set<IRI> unchanged = new LinkedHashSet<>();
     private final Set<IRI> deleted = new HashSet<>();
     private final Map<IRI, Set<IRI>> deletedTypes = new HashMap<>();
     private final Map<Set<IRI>, Set<IRI>> fieldsByTypes = new HashMap<>();
@@ -170,15 +178,23 @@ final class DocumentApplication {
     /**
      * Builds every new slice and names the writes on the batch.
      *
-     * @return the changes, created resources first, then updated, then deleted
+     * @return the changes, created resources first, then the existing ones a create found unchanged, then
+     *         updated, then deleted
      */
     List<SubmittedChange> apply() {
-        document.creates().forEach(create -> minted.put(create.object(), RDF_FACTORY.createIRI(ids.newId().value())));
-        List<IRI> created = new ArrayList<>();
+        document.creates().forEach(create -> {
+            if (create.object() instanceof BlankNode node) {
+                minted.put(node, RDF_FACTORY.createIRI(ids.newId().value()));
+            }
+        });
         for (Create create : document.creates()) {
-            IRI subject = minted.get(create.object());
+            IRI subject = create.object() instanceof IRI given ? given : minted.get(create.object());
             Graph slice = createdSlice(create, subject);
             startInInitialStatus(subject, slice);
+            if (create.object() instanceof IRI && existsAlready(subject, slice)) {
+                continue;
+            }
+            assignCode(create, subject, slice);
             after.put(subject, slice);
             created.add(subject);
         }
@@ -223,6 +239,10 @@ final class DocumentApplication {
             batch.create(subject, codes.get(subject), after.get(subject), context(subject));
             changes.add(new SubmittedChange(SubmittedChange.Kind.CREATED, subject.getIRIString(), codes.get(subject)));
         }
+        for (IRI subject : unchanged) {
+            changes.add(new SubmittedChange(SubmittedChange.Kind.UNCHANGED, subject.getIRIString(),
+                    codes.get(subject)));
+        }
         for (IRI subject : updated) {
             batch.update(subject, after.get(subject), context(subject));
             changes.add(new SubmittedChange(SubmittedChange.Kind.UPDATED, subject.getIRIString(), codes.get(subject)));
@@ -232,6 +252,37 @@ final class DocumentApplication {
             changes.add(new SubmittedChange(SubmittedChange.Kind.DELETED, subject.getIRIString(), codes.get(subject)));
         }
         return changes;
+    }
+
+    /**
+     * Whether the store holds a resource of the IRI a create names. The same content fulfils the
+     * create; any other is recorded as a rejection.
+     */
+    private boolean existsAlready(final IRI subject, final ReadableGraph slice) {
+        ReadableGraph stored = batch.slice(subject);
+        if (stored.isEmpty()) {
+            return false;
+        }
+        Optional<String> code = codeOf(stored, subject);
+        code.ifPresent(assigned -> codes.put(subject, assigned));
+        List<String> differences = SliceComparison.differences(schema, subject, stored, slice);
+        if (differences.isEmpty()) {
+            unchanged.add(subject);
+        } else {
+            problems.add(code.map(assigned -> assigned + " ").orElse("") + subject.getIRIString()
+                    + " exists already and is not the resource this create would write; they differ in "
+                    + String.join(", ", differences) + ". A create changes no existing resource: read it, then"
+                    + " leave it as it is, change it with " + ArkresVocabulary.UPDATE + ", or name another IRI");
+        }
+        return true;
+    }
+
+    private void assignCode(final Create create, final IRI subject, final Graph slice) {
+        create.type().codePrefix().ifPresent(prefix -> {
+            String code = prefix + next(prefix);
+            codes.put(subject, code);
+            slice.add(subject, IDENTIFIER, RDF_FACTORY.createLiteral(code));
+        });
     }
 
     private Graph createdSlice(final Create create, final IRI subject) {
@@ -260,11 +311,6 @@ final class DocumentApplication {
                 problems.add(property.getIRIString() + " owns its children: a created resource writes each new"
                         + " child inline as a blank node, not " + triple.getObject());
             }
-        });
-        create.type().codePrefix().ifPresent(prefix -> {
-            String code = prefix + next(prefix);
-            codes.put(subject, code);
-            slice.add(subject, IDENTIFIER, RDF_FACTORY.createLiteral(code));
         });
         ChildNames fragments = batch.childNames(subject, RDF_FACTORY.createGraph());
         children.forEach((property, nodes) -> {
@@ -1005,7 +1051,7 @@ final class DocumentApplication {
     /** Names a resource the document writes: its code if it has one, and its IRI. */
     private String written(final IRI subject) {
         String code = codes.containsKey(subject) ? codes.get(subject) + " " : "";
-        String created = minted.containsValue(subject) ? " (created by this document)" : "";
+        String created = this.created.contains(subject) ? " (created by this document)" : "";
         return code + subject.getIRIString() + created;
     }
 
@@ -1061,7 +1107,7 @@ final class DocumentApplication {
 
     /** Names the holder of an edge in a slice the document writes: the node, or its resource. */
     private String holderOf(final Triple edge, final IRI resource) {
-        String created = minted.containsValue(resource) ? " (created by this document)" : "";
+        String created = this.created.contains(resource) ? " (created by this document)" : "";
         return edge.getSubject() instanceof IRI holder ? holder.getIRIString() + created
                 : "a blank node of " + resource.getIRIString() + created;
     }

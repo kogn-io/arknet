@@ -33,6 +33,7 @@ import io.kogn.resourceengine.resource.application.port.in.ListResources;
 import io.kogn.resourceengine.resource.application.port.in.ReadResources;
 import io.kogn.resourceengine.resource.application.port.in.ResourceHistory;
 import io.kogn.resourceengine.resource.application.port.out.ResourceRepository;
+import io.kogn.resourceengine.resource.domain.ResourceIriBase;
 
 /**
  * Wires generic resource access (ADR-69) over one shared {@link DatasetLifecycle}, as Spring Boot
@@ -196,7 +197,8 @@ public class ResourceStoreAutoConfiguration {
             final ResourceIdFactory resourceIdFactory, final DatasetLifecycle datasetLifecycle,
             final StoreIris storeIris) {
         return new SubmitService(resourceRepositoryFactory.schema(), resourceRepository,
-                graphImport, resourceIdFactory, resourceRepositoryFactory.prefixes(),
+                graphImport, resourceIdFactory, new ResourceIriBase(storeIris.resourceBase()),
+                resourceRepositoryFactory.prefixes(),
                 KognioRdfResourceRepositoryFactory.handles(datasetLifecycle, storeIris), Clock.systemDefaultZone());
     }
 

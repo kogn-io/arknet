@@ -34,8 +34,10 @@ import io.kogn.resourceengine.resource.application.port.out.Authorship;
 import io.kogn.resourceengine.resource.application.port.out.HandleLookup;
 import io.kogn.resourceengine.resource.application.port.out.ResourceBatch;
 import io.kogn.resourceengine.resource.application.port.out.ResourceRepository;
+import io.kogn.resourceengine.resource.domain.ArkresVocabulary;
 import io.kogn.resourceengine.resource.domain.HandleReferences;
 import io.kogn.resourceengine.resource.domain.PrefixBindings;
+import io.kogn.resourceengine.resource.domain.ResourceIriBase;
 import io.kogn.resourceengine.resource.domain.ResourceSchema;
 import io.kogn.resourceengine.resource.domain.SubmitConflictException;
 import io.kogn.resourceengine.resource.domain.SubmitRejectedException;
@@ -57,6 +59,13 @@ import io.kogn.resourceengine.resource.domain.SubmittedDocument;
  * before it reads the activities, outside the write transaction, and rejects the document if one
  * names no resource or more than one. A resource deleted between that lookup and the write is
  * caught by the write itself, which finds no type for the reference.</p>
+ *
+ * <p><strong>Given IRIs.</strong> A create may name the whole IRI of its new resource, under the base
+ * of the application. If the project already holds a resource of that IRI, the create
+ * succeeds without a change when its current content is the same, and rejects the document
+ * otherwise - also after a lost race, since the second run compares with what the winner wrote. A
+ * handle names an existing resource and never a new one, so a create naming one is rejected before
+ * the handles are resolved.</p>
  *
  * <p><strong>Creator.</strong> A submitter may name an actor by its business code. The engine resolves
  * the code like a handle and, inside the write transaction, checks that the resource it names is an
@@ -86,12 +95,15 @@ public final class SubmitService implements SubmitDocument {
     static final String CLIENT_COMMENT_PREFIX = "client: ";
 
     private static final SimpleRdf RDF_FACTORY = new SimpleRdf();
+    private static final IRI CREATE = RDF_FACTORY.createIRI(ArkresVocabulary.CREATE);
+    private static final IRI OBJECT = RDF_FACTORY.createIRI(ArkresVocabulary.OBJECT);
     private static final IRI AGENT = RDF_FACTORY.createIRI(PROV_AGENT);
 
     private final ResourceSchema schema;
     private final ResourceRepository repository;
     private final GraphImport parser;
     private final ResourceIdFactory ids;
+    private final ResourceIriBase base;
     private final PrefixBindings prefixes;
     private final HandleLookup handles;
     private final Clock clock;
@@ -102,18 +114,20 @@ public final class SubmitService implements SubmitDocument {
      * @param schema     the resource types and owned fields, read from the shapes
      * @param repository the store
      * @param parser     reads Turtle
-     * @param ids        mints the IRIs of created resources
+     * @param ids        mints the IRIs of created resources a document names none for
+     * @param base       the base an IRI a document names for a created resource lies under
      * @param prefixes   the prefixes the shipped files bind, known to every document and declared in rejections
      * @param handles    finds the resource a handle names
      * @param clock      supplies the day a default value {@code arkres:today} stands for, in its zone
      */
     public SubmitService(final ResourceSchema schema, final ResourceRepository repository, final GraphImport parser,
-            final ResourceIdFactory ids, final PrefixBindings prefixes, final HandleLookup handles,
-            final Clock clock) {
+            final ResourceIdFactory ids, final ResourceIriBase base, final PrefixBindings prefixes,
+            final HandleLookup handles, final Clock clock) {
         this.schema = Objects.requireNonNull(schema, "schema");
         this.repository = Objects.requireNonNull(repository, "repository");
         this.parser = Objects.requireNonNull(parser, "parser");
         this.ids = Objects.requireNonNull(ids, "ids");
+        this.base = Objects.requireNonNull(base, "base");
         this.prefixes = Objects.requireNonNull(prefixes, "prefixes");
         this.handles = Objects.requireNonNull(handles, "handles");
         this.clock = Objects.requireNonNull(clock, "clock");
@@ -129,7 +143,8 @@ public final class SubmitService implements SubmitDocument {
             Optional<Creator> creator = submitter.actor().map(code -> creator(projectId, code));
             Authorship authorship = new Authorship(creator.map(Creator::iri),
                     submitter.client().map(client -> CLIENT_COMMENT_PREFIX + client));
-            return apply(projectId, SubmittedDocument.of(resolveHandles(projectId, graph), schema), creator,
+            rejectHandlesOfNewResources(graph);
+            return apply(projectId, SubmittedDocument.of(resolveHandles(projectId, graph), schema, base), creator,
                     authorship);
         } catch (SubmitRejectedException e) {
             throw explained(e.getMessage(), prefixes.usedIn(e.getMessage()));
@@ -211,6 +226,21 @@ public final class SubmitService implements SubmitDocument {
                 .toList();
         return named.stream().map(type -> "<" + type.getIRIString() + ">").sorted()
                 .collect(Collectors.joining(" or "));
+    }
+
+    /** Resolved, a handle would look like an IRI the create gives its new resource. */
+    private void rejectHandlesOfNewResources(final Graph graph) {
+        List<String> named = graph.stream(null, VocabRdf.TYPE, CREATE)
+                .flatMap(create -> graph.stream(create.getSubject(), OBJECT, null))
+                .map(Triple::getObject).filter(IRI.class::isInstance).map(IRI.class::cast)
+                .map(IRI::getIRIString).filter(iri -> iri.startsWith(HandleReferences.BASE))
+                .map(iri -> "<" + iri.substring(HandleReferences.BASE.length()) + ">").sorted().toList();
+        if (!named.isEmpty()) {
+            throw new SubmitRejectedException("a create names its new resource by the relative IRI "
+                    + String.join(", ", named) + ", which stands for the business code of an existing resource. Name"
+                    + " the whole IRI, starting with <" + base.value() + ">, or write the new resource as a blank"
+                    + " node to have its IRI assigned; its code is always assigned. " + ResourceIriBase.ADVICE);
+        }
     }
 
     private Graph resolveHandles(final ProjectId projectId, final Graph graph) {

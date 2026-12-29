@@ -47,6 +47,7 @@ import io.kogn.resourceengine.resource.application.port.in.SubmitResult;
 import io.kogn.resourceengine.resource.application.port.in.SubmittedChange;
 import io.kogn.resourceengine.resource.application.port.out.ResourceRepository;
 import io.kogn.resourceengine.resource.domain.HandleReferences;
+import io.kogn.resourceengine.resource.domain.ResourceIriBase;
 import io.kogn.resourceengine.resource.domain.SubmitRejectedException;
 
 /**
@@ -94,6 +95,7 @@ class SubmitRealStoreTest {
     SubmitService service(final ResourceRepository store) {
         return new SubmitService(RESOURCES.schema(), store,
                 TURTLE, new UuidResourceIdFactory(ExampleIris.STORE.resourceBase()),
+                new ResourceIriBase(ExampleIris.STORE.resourceBase()),
                 RESOURCES.prefixes(), KognioRdfResourceRepositoryFactory.handles(lifecycle, ExampleIris.STORE),
                 Clock.systemDefaultZone());
     }

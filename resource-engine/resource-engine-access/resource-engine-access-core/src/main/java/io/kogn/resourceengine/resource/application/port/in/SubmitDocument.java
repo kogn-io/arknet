@@ -4,17 +4,23 @@
 package io.kogn.resourceengine.resource.application.port.in;
 
 import io.kogn.resourceengine.kernel.ProjectId;
+import io.kogn.resourceengine.resource.domain.ResourceIriBase;
 
 /**
  * Applies a submitted Turtle document of activities ({@code arkres:Create}, {@code arkres:Update},
  * {@code arkres:AddTo}, {@code arkres:RemoveFrom}, {@code arkres:UpdateIn}, {@code arkres:Delete}) to the
  * resources of one project: all of it in one transaction, or nothing (ADR-59). Every resource the
- * document changes gets one revision (ADR-66).
+ * document changes gets one revision (ADR-66). A create may name the whole IRI of its new resource;
+ * a resource that already exists under it with the same content stays unchanged and gets none
+ * (ADR-77).
  *
  * <p>The port carries strings and kernel types only: the driving adapter that calls it knows no
  * RDF technology.</p>
  */
 public interface SubmitDocument {
+
+    /** When a create names its IRI itself: {@value}. Advice for the caller, checked by nothing. */
+    String IRI_ADVICE = ResourceIriBase.ADVICE;
 
     /**
      * Applies the document.

@@ -45,6 +45,7 @@ import io.kogn.resourceengine.resource.application.port.in.SubmitResult;
 import io.kogn.resourceengine.resource.application.port.in.SubmittedChange;
 import io.kogn.resourceengine.resource.application.port.out.ResourceRepository;
 import io.kogn.resourceengine.resource.domain.PrefixBindings;
+import io.kogn.resourceengine.resource.domain.ResourceIriBase;
 import io.kogn.resourceengine.resource.domain.ResourceSchema;
 import io.kogn.resourceengine.resource.domain.SubmitRejectedException;
 
@@ -233,7 +234,7 @@ class BeforeAfterRulesRealStoreTest {
         Graph shapes = turtle(SHAPES);
         Graph ontology = turtle(ONTOLOGY);
         DescribeService describer = new DescribeService(shapes, ontology, ResourceSchema.of(shapes, ontology),
-                BINDINGS, DisplayLocale.DEFAULT);
+                BINDINGS, new ResourceIriBase(ExampleIris.STORE.resourceBase()), DisplayLocale.DEFAULT);
         ResourceTypeDescription description = describer.describe("fx:Paper", "en");
         String paper = created(submit(description.example()));
         String code = StoreReads.outgoing(reader, PROJECT, paper).stream()
@@ -268,7 +269,8 @@ class BeforeAfterRulesRealStoreTest {
     /** The engine over the paper fixture's rule data, the given store side and the fixed clock. */
     static SubmitService service(final DatasetLifecycle lifecycle, final ResourceRepository repository) {
         return new SubmitService(ResourceSchema.of(turtle(SHAPES), turtle(ONTOLOGY)), repository,
-                TURTLE, new UuidResourceIdFactory(ExampleIris.STORE.resourceBase()), BINDINGS,
+                TURTLE, new UuidResourceIdFactory(ExampleIris.STORE.resourceBase()),
+                new ResourceIriBase(ExampleIris.STORE.resourceBase()), BINDINGS,
                 KognioRdfResourceRepositoryFactory.handles(lifecycle, ExampleIris.STORE), CLOCK);
     }
 

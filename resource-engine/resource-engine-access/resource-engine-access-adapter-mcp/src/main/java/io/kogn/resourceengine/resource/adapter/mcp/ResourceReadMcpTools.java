@@ -3,9 +3,9 @@
 
 package io.kogn.resourceengine.resource.adapter.mcp;
 
-import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
+import java.util.regex.MatchResult;
 import java.util.regex.Pattern;
 
 import org.springframework.ai.mcp.annotation.McpTool;
@@ -33,7 +33,13 @@ public final class ResourceReadMcpTools {
     /** The most handles one {@code resource_get} call reads. */
     static final int MAX_HANDLES = 50;
 
-    private static final Pattern HANDLE_SEPARATOR = Pattern.compile("[,\\s]+");
+    /**
+     * One handle: an IRI in angle brackets; an IRI without them, which a comma ends only where white
+     * space, the end or the next IRI follows; or anything else up to a comma or white space. The
+     * possessive quantifiers keep the matching linear and free of recursion, however many commas follow.
+     */
+    private static final Pattern HANDLE = Pattern.compile(
+            "<https://[^<>\\s]+>|https://[^,\\s]+(?:,++(?!<?https://|\\s|$)[^,\\s]+)*+|[^,\\s]+");
 
     private final ReadResources reader;
     private final ResourceHistory histories;
@@ -57,7 +63,8 @@ public final class ResourceReadMcpTools {
      * Reads one or more resources by handle.
      *
      * @param context       the request context carrying the anchor
-     * @param id            one or more handles, separated by commas or white space
+     * @param id            one or more handles, separated by commas or white space; an IRI may carry commas, so
+     *                      only white space, or a comma before the next IRI, ends one without angle brackets
      * @param displayLocale the display language, blank for the project's default
      * @param allLanguages  whether a multilingual field shows every language instead of one
      * @param projectAnchor an explicit anchor overriding the context's
@@ -83,7 +90,9 @@ public final class ResourceReadMcpTools {
     public String resourceGet(
             final McpSyncRequestContext context,
             @McpToolParam(description = "One or more resource handles, separated by commas or spaces: business"
-                    + " code (ITEM-1), full IRI, or prefixed name; at most " + MAX_HANDLES)
+                    + " code (ITEM-1), full IRI, or prefixed name; at most " + MAX_HANDLES + ". An IRI may"
+                    + " contain commas: angle brackets around it always delimit it exactly; a space after it is"
+                    + " enough unless it ends in a comma or contains ,https://")
             final String id,
             @McpToolParam(description = ToolParameterDescriptions.DISPLAY_LOCALE_DESCRIPTION, required = false)
             final String displayLocale,
@@ -135,7 +144,8 @@ public final class ResourceReadMcpTools {
     }
 
     /**
-     * Splits the {@code id} argument into handles.
+     * Splits the {@code id} argument into handles. A create may choose an IRI with a comma, so a comma
+     * inside an IRI belongs to it.
      *
      * @param id the argument
      * @return the handles, in their order
@@ -143,7 +153,7 @@ public final class ResourceReadMcpTools {
      */
     static List<String> handles(final String id) {
         List<String> handles = id == null ? List.of()
-                : Arrays.stream(HANDLE_SEPARATOR.split(id.strip())).filter(handle -> !handle.isEmpty()).toList();
+                : HANDLE.matcher(id).results().map(MatchResult::group).toList();
         if (handles.isEmpty()) {
             throw new IllegalArgumentException("Pass at least one handle: a business code such as ITEM-1, a full IRI"
                     + " or a prefixed name.");

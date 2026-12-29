@@ -33,6 +33,7 @@ import io.kogn.resourceengine.persistence.Triple;
 import io.kogn.resourceengine.resource.application.SubmitService;
 import io.kogn.resourceengine.resource.application.port.in.SubmitResult;
 import io.kogn.resourceengine.resource.application.port.out.ResourceRepository;
+import io.kogn.resourceengine.resource.domain.ResourceIriBase;
 
 /**
  * Two writers of one project through {@code submit} on the real on-disk store, one of them pinned
@@ -148,6 +149,7 @@ final class SubmitRace implements AutoCloseable {
     private SubmitService service(final ResourceRepository store) {
         return new SubmitService(RESOURCES.schema(), store,
                 TURTLE, new UuidResourceIdFactory(ExampleIris.STORE.resourceBase()),
+                new ResourceIriBase(ExampleIris.STORE.resourceBase()),
                 RESOURCES.prefixes(), KognioRdfResourceRepositoryFactory.handles(lifecycle, ExampleIris.STORE),
                 Clock.systemDefaultZone());
     }

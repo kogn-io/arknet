@@ -33,6 +33,7 @@ import io.kogn.resourceengine.kernel.UuidResourceIdFactory;
 import io.kogn.resourceengine.persistence.StoreReader;
 import io.kogn.resourceengine.resource.application.SubmitService;
 import io.kogn.resourceengine.resource.application.port.in.SubmitResult;
+import io.kogn.resourceengine.resource.domain.ResourceIriBase;
 import io.kogn.resourceengine.resource.domain.SubmitRejectedException;
 
 /**
@@ -86,6 +87,7 @@ class EdgeAndRequiredFieldRulesRealStoreTest {
         submit = new SubmitService(RESOURCES.schema(),
                 RESOURCES.over(lifecycle, DisplayLocale.DEFAULT),
                 TURTLE, new UuidResourceIdFactory(ArknetIris.STORE.resourceBase()),
+                new ResourceIriBase(ArknetIris.STORE.resourceBase()),
                 RESOURCES.prefixes(), KognioRdfResourceRepositoryFactory.handles(lifecycle, ArknetIris.STORE),
                 Clock.systemDefaultZone());
         reader = new StoreReader(lifecycle, ArknetIris.STORE);

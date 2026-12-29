@@ -37,6 +37,7 @@ import io.kogn.resourceengine.resource.application.port.in.ResourceReading;
 import io.kogn.resourceengine.resource.application.port.out.ResourceReader;
 import io.kogn.resourceengine.resource.domain.ArkresVocabulary;
 import io.kogn.resourceengine.resource.domain.PrefixBindings;
+import io.kogn.resourceengine.resource.domain.ResourceIriBase;
 import io.kogn.resourceengine.resource.domain.ResourceSchema;
 
 /**
@@ -555,7 +556,8 @@ class ReadServiceTest {
         Graph ontology = ontology();
         ResourceSchema schema = ResourceSchema.of(shapes, ontology);
         PrefixBindings prefixes = new PrefixBindings(Map.of("fx", FX, "dcterms", "http://purl.org/dc/terms/"));
-        DescribeService describer = new DescribeService(shapes, ontology, schema, prefixes, DisplayLocale.DEFAULT);
+        DescribeService describer = new DescribeService(shapes, ontology, schema, prefixes,
+                new ResourceIriBase("https://example.org/id/"), DisplayLocale.DEFAULT);
         return new ReadService(reader, schema, ontology, prefixes, describer, DisplayLocale.DEFAULT);
     }
 

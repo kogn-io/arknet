@@ -45,6 +45,7 @@ import io.kogn.resourceengine.resource.application.port.in.StatusRules;
 import io.kogn.resourceengine.resource.application.port.in.UniqueKeyDescription;
 import io.kogn.resourceengine.resource.domain.ArkresVocabulary;
 import io.kogn.resourceengine.resource.domain.PrefixBindings;
+import io.kogn.resourceengine.resource.domain.ResourceIriBase;
 import io.kogn.resourceengine.resource.domain.ResourceSchema;
 import io.kogn.resourceengine.resource.domain.ResourceSchema.OwnedField;
 import io.kogn.resourceengine.resource.domain.ResourceSchema.UniqueKey;
@@ -128,6 +129,7 @@ public final class DescribeService implements DescribeResourceType {
     private final ReadableGraph ontology;
     private final ResourceSchema schema;
     private final PrefixBindings prefixes;
+    private final ResourceIriBase base;
     private final DisplayLocale defaultLocale;
 
     /**
@@ -138,14 +140,16 @@ public final class DescribeService implements DescribeResourceType {
      * @param schema        the rule data read off {@code shapes}, and the node shapes of a type over the class
      *                      hierarchy - the same that decide which predicates {@code submit} knows
      * @param prefixes      the prefixes the shipped files bind
+     * @param base          the base an IRI a create names for its new resource lies under
      * @param defaultLocale the display language when a call names none
      */
     public DescribeService(final ReadableGraph shapes, final ReadableGraph ontology, final ResourceSchema schema,
-            final PrefixBindings prefixes, final DisplayLocale defaultLocale) {
+            final PrefixBindings prefixes, final ResourceIriBase base, final DisplayLocale defaultLocale) {
         this.shapes = Objects.requireNonNull(shapes, "shapes");
         this.ontology = Objects.requireNonNull(ontology, "ontology");
         this.schema = Objects.requireNonNull(schema, "schema");
         this.prefixes = Objects.requireNonNull(prefixes, "prefixes");
+        this.base = Objects.requireNonNull(base, "base");
         this.defaultLocale = Objects.requireNonNull(defaultLocale, "defaultLocale");
     }
 
@@ -166,7 +170,7 @@ public final class DescribeService implements DescribeResourceType {
                 .toList();
         String names = types.stream().map(ResourceTypeSummary::name).collect(Collectors.joining(" "))
                 + " " + vocabulary.stream().map(VocabularyTerm::name).collect(Collectors.joining(" "));
-        return new ResourceCatalog(types, vocabulary, prefixes.usedIn(names).declarations());
+        return new ResourceCatalog(types, vocabulary, prefixes.usedIn(names).declarations(), base.value());
     }
 
     @Override
@@ -190,7 +194,7 @@ public final class DescribeService implements DescribeResourceType {
                 .flatMap(names -> names)
                 .collect(Collectors.joining("\n"));
         return new ResourceTypeDescription(summary, fields, status, rules, uniqueKeys, example, changeExamples,
-                prefixes.usedIn(rendered).declarations());
+                prefixes.usedIn(rendered).declarations(), base.value());
     }
 
     private UniqueKeyDescription uniqueKey(final UniqueKey key) {

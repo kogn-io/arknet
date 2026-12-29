@@ -42,6 +42,7 @@ import io.kogn.resourceengine.resource.application.port.in.StatusRules;
 import io.kogn.resourceengine.resource.application.port.in.SubmitResult;
 import io.kogn.resourceengine.resource.application.port.in.SubmittedChange;
 import io.kogn.resourceengine.resource.application.port.in.UniqueKeyDescription;
+import io.kogn.resourceengine.resource.domain.ResourceIriBase;
 
 /**
  * What {@code describe} answers for the resource types arknet ships: each example runs as it stands,
@@ -65,6 +66,7 @@ class ShippedDescriptionsRealStoreTest {
         submit = new SubmitService(RESOURCES.schema(),
                 RESOURCES.over(lifecycle, DisplayLocale.DEFAULT),
                 TURTLE, new UuidResourceIdFactory(ArknetIris.STORE.resourceBase()),
+                new ResourceIriBase(ArknetIris.STORE.resourceBase()),
                 RESOURCES.prefixes(), KognioRdfResourceRepositoryFactory.handles(lifecycle, ArknetIris.STORE),
                 Clock.systemDefaultZone());
     }

@@ -13,9 +13,10 @@ import java.util.Objects;
  * @param types              every resource type, sorted by name
  * @param activityVocabulary the activities and their properties a document consists of
  * @param prefixDeclarations a Turtle prefix declaration for every prefix the names use, ready to copy
+ * @param resourceBase       what the IRI a create names for its new resource starts with
  */
 public record ResourceCatalog(List<ResourceTypeSummary> types, List<VocabularyTerm> activityVocabulary,
-        String prefixDeclarations) {
+        String prefixDeclarations, String resourceBase) {
 
     /**
      * Copies the lists.
@@ -23,11 +24,13 @@ public record ResourceCatalog(List<ResourceTypeSummary> types, List<VocabularyTe
      * @param types              the resource types
      * @param activityVocabulary the activity vocabulary
      * @param prefixDeclarations the prefix declarations
+     * @param resourceBase       the base of resource IRIs
      */
     public ResourceCatalog {
         types = List.copyOf(Objects.requireNonNull(types, "types"));
         activityVocabulary = List.copyOf(Objects.requireNonNull(activityVocabulary, "activityVocabulary"));
         Objects.requireNonNull(prefixDeclarations, "prefixDeclarations");
+        Objects.requireNonNull(resourceBase, "resourceBase");
     }
 
     /**
