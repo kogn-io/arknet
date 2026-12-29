@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import io.kogn.resourceengine.kernel.ProjectId;
 import io.kogn.resourceengine.mcpsupport.ProjectResolver;
@@ -116,6 +117,59 @@ class ResourceReadMcpToolsTest {
                 Arguments.of("<" + iri + ">,T-1", List.of("<" + iri + ">", "T-1")),
                 Arguments.of("<" + iri + ",>,<" + other + ">", List.of("<" + iri + ",>", "<" + other + ">")),
                 Arguments.of(other + ",T-1", List.of(other + ",T-1")));
+    }
+
+    /** Only angle brackets delimit an IRI that ends in a comma or contains one before {@code https://}. */
+    @Test
+    void anIriEndingInACommaOrContainingAnotherIriAfterOneIsExactInAngleBracketsOnly() {
+        String ending = "https://example.org/id/a,";
+        String containing = "https://example.org/id/a,https://example.org/id/b";
+
+        assertEquals(List.of("https://example.org/id/a", "T-1"), ResourceReadMcpTools.handles(ending + " T-1"));
+        assertEquals(List.of("https://example.org/id/a", "https://example.org/id/b"),
+                ResourceReadMcpTools.handles(containing));
+        assertEquals(List.of("<" + ending + ">", "<" + containing + ">", "T-1"),
+                ResourceReadMcpTools.handles("<" + ending + ">,<" + containing + ">,T-1"));
+    }
+
+    /**
+     * Splitting takes time linear in the length and does not recurse per comma: quadratic time would run
+     * into the time limit all tests share, recursion into a stack overflow.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {",", ",b"})
+    void anIriWithVeryManyCommasIsOneHandle(final String repeated) {
+        String iri = "https://example.org/id/a" + repeated.repeat(100_000) + "c";
+
+        assertEquals(List.of(iri, "T-1"), ResourceReadMcpTools.handles(iri + " T-1"));
+    }
+
+    @Test
+    void anIriWithACommaThatNamesNothingAnswersHowToSeparateTheNextHandle() {
+        // given
+        String joined = "https://example.org/id/a,T-1";
+        answers.add(new ResourceReading.Unresolved(joined, "no resource " + joined));
+
+        // when
+        String answer = tools.resourceGet(null, joined, null, null, null);
+
+        // then
+        assertEquals("# " + joined + " NOT FOUND\n- no resource " + joined + "\n"
+                + "- the comma was read as part of the IRI; if another handle follows it, put a space after the IRI"
+                + " or write the IRI in angle brackets\n", answer);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"T-1", "https://example.org/id/a", "<https://example.org/id/a,b>"})
+    void anyOtherHandleThatNamesNothingAnswersTheReasonOnly(final String handle) {
+        // given
+        answers.add(new ResourceReading.Unresolved(handle, "the reason"));
+
+        // when
+        String answer = tools.resourceGet(null, handle, null, null, null);
+
+        // then
+        assertEquals("# " + handle + " NOT FOUND\n- the reason\n", answer);
     }
 
     @Test

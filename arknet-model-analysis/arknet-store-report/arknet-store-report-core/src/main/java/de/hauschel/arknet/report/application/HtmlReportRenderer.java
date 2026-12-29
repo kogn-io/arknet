@@ -1201,12 +1201,13 @@ final class HtmlReportRenderer {
      * {@code .../a.b} and {@code .../a-b} both become {@code a-b}). An IRI the store
      * assigns carries a UUID and never collides this way, but a create may choose its IRI, and the
      * "Other resources" section renders arbitrary store IRIs by design (issue #150) -
-     * appending a short hash of the untouched, full IRI is what makes two sanitized-collapsed IRIs diverge again with overwhelming
-     * probability, while the sanitized CURIE in front keeps it readable in a browser's address
-     * bar. {@link #shortHash} is a SHA-256 digest, not merely {@link String#hashCode()}
-     * (issue #305 part 2): a 32-bit {@code hashCode} is trivially collidable by construction, so
-     * it never actually delivered the injectivity this method used to claim - the same collision
-     * risk {@link io.kogn.resourceengine.mcpsupport.FileNameSanitizer#uniqueSegment} closes for
+     * appending a short hash of the untouched, full IRI is what makes two sanitized-collapsed
+     * IRIs diverge again with overwhelming probability, while the sanitized CURIE in front
+     * keeps it readable in a browser's address bar. {@link #shortHash} is a SHA-256 digest,
+     * not merely {@link String#hashCode()} (issue #305 part 2): a 32-bit
+     * {@code hashCode} is trivially collidable by construction, so it never actually delivered
+     * the injectivity this method used to claim - the same collision risk
+     * {@link io.kogn.resourceengine.mcpsupport.FileNameSanitizer#uniqueSegment} closes for
      * on-disk path segments with the identical SHA-256-suffix design, only duplicated here rather
      * than shared: the report pages are rebuilt on the generic read path (#747) and move to model
      * analysis (#642), and this copy goes with them.</p>

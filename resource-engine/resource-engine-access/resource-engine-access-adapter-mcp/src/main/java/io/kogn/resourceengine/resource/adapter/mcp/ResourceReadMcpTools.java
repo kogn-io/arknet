@@ -35,10 +35,11 @@ public final class ResourceReadMcpTools {
 
     /**
      * One handle: an IRI in angle brackets; an IRI without them, which a comma ends only where white
-     * space, the end or the next IRI follows; or anything else up to a comma or white space.
+     * space, the end or the next IRI follows; or anything else up to a comma or white space. The
+     * possessive quantifiers keep the matching linear and free of recursion, however many commas follow.
      */
     private static final Pattern HANDLE = Pattern.compile(
-            "<https://[^<>\\s]+>|https://\\S+?(?=,*(?:\\s|$|,<?https://))|[^,\\s]+");
+            "<https://[^<>\\s]+>|https://[^,\\s]+(?:,++(?!<?https://|\\s|$)[^,\\s]+)*+|[^,\\s]+");
 
     private final ReadResources reader;
     private final ResourceHistory histories;
@@ -90,7 +91,8 @@ public final class ResourceReadMcpTools {
             final McpSyncRequestContext context,
             @McpToolParam(description = "One or more resource handles, separated by commas or spaces: business"
                     + " code (ITEM-1), full IRI, or prefixed name; at most " + MAX_HANDLES + ". An IRI may"
-                    + " contain commas: put a space after it, or write it in angle brackets")
+                    + " contain commas: angle brackets around it always delimit it exactly; a space after it is"
+                    + " enough unless it ends in a comma or contains ,https://")
             final String id,
             @McpToolParam(description = ToolParameterDescriptions.DISPLAY_LOCALE_DESCRIPTION, required = false)
             final String displayLocale,
