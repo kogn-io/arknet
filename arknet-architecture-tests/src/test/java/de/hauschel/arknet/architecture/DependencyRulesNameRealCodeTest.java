@@ -119,20 +119,17 @@ class DependencyRulesNameRealCodeTest {
 
     /**
      * A module outside every root, or one missing from the test classpath of this module, would be
-     * invisible to every rule that names no package of it. One module is missing on purpose: the test
-     * support of the core ships an example vocabulary with an index, which would enter every ontology
-     * cross-check of this module.
+     * invisible to every rule that names no package of it.
      */
     @Test
-    void theRulesSeeEveryProductionPackageOfTheBuildButThoseOfTheTestSupport() {
+    void theRulesSeeEveryProductionPackageOfTheBuild() {
         final Map<Path, Set<String>> unseen = new TreeMap<>(ReactorModules.productionPackages());
         assertFalse(unseen.isEmpty(), "no production source found in the build");
         final Set<String> seen = CLASSES.stream().map(JavaClass::getPackageName).collect(Collectors.toSet());
         unseen.values().forEach(packages -> packages.removeAll(seen));
         unseen.values().removeIf(Set::isEmpty);
 
-        assertEquals(Set.of(ReactorModules.directoryOf(ReactorModules.PERSISTENCE_TEST)), unseen.keySet(),
-                "modules with a package no rule sees: " + unseen);
+        assertEquals(Map.of(), unseen, "modules with a package no rule sees");
     }
 
     private static boolean matchesAClass(final String name) {

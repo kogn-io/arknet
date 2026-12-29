@@ -13,8 +13,8 @@ import java.nio.file.SimpleFileVisitor;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.List;
 import java.util.Map;
-import java.util.TreeMap;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.function.Predicate;
 
@@ -44,6 +44,8 @@ public final class ReactorModules {
     public static final String STORAGE_BACKEND_PREFIX = CORE + "-backend-";
 
     private static final Path MAIN_SOURCES = Path.of("src", "main", "java");
+
+    private static final Path MAIN_CLASSES = Path.of("target", "classes");
 
     private static final Path MAIN_RESOURCES = Path.of("src", "main", "resources");
 
@@ -104,6 +106,17 @@ public final class ReactorModules {
                     .forEach(name -> packages.computeIfAbsent(module, key -> new TreeSet<>()).add(name));
         }
         return packages;
+    }
+
+    /**
+     * The build directory of the production classes of a module. It is up to date if the module is built
+     * before this one, which takes a dependency in the POM.
+     *
+     * @param name the name of the module
+     * @return the absolute directory, whether it exists or not
+     */
+    public static Path classesOf(final String name) {
+        return directoryOf(name).resolve(MAIN_CLASSES);
     }
 
     /**

@@ -9,6 +9,7 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
 
+import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
@@ -22,7 +23,10 @@ import com.tngtech.archunit.junit.LocationProvider;
  * of the Maven modules are in {@link ReactorModules}.
  *
  * <p>The generic core has a root of its own, {@link #CORE}. As a {@link LocationProvider} this class
- * hands both roots to the rules.</p>
+ * hands both roots to the rules, as the classpath has them, and beside them the classes of the test
+ * support of the core. That module ships an example vocabulary with an ontology index; on the
+ * classpath the index would enter every ontology cross-check of this module, so its classes are read
+ * from its build directory instead.</p>
  */
 public final class ProductionCode implements LocationProvider {
 
@@ -56,10 +60,12 @@ public final class ProductionCode implements LocationProvider {
 
     @Override
     public Set<Location> get(final Class<?> testClass) {
-        return ROOTS.stream()
+        final Set<Location> locations = ROOTS.stream()
                 .map(Locations::ofPackage)
                 .flatMap(Collection::stream)
                 .collect(Collectors.toSet());
+        locations.add(Location.of(ReactorModules.classesOf(ReactorModules.PERSISTENCE_TEST)));
+        return locations;
     }
 
     /**
@@ -68,7 +74,13 @@ public final class ProductionCode implements LocationProvider {
      * @return the classes below every root
      */
     public static JavaClasses classes() {
-        return new ClassFileImporter()
+        return Imported.CLASSES;
+    }
+
+    /** Imported once, on first use: a scan asks for the classes of one package after the other. */
+    private static final class Imported {
+
+        private static final JavaClasses CLASSES = new ClassFileImporter()
                 .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
                 .importLocations(new ProductionCode().get(ProductionCode.class));
     }
@@ -94,9 +106,7 @@ public final class ProductionCode implements LocationProvider {
      * @throws IllegalStateException if there is none, for a scan of no class proves nothing
      */
     public static JavaClasses classesIn(final String packageName) {
-        final JavaClasses classes = new ClassFileImporter()
-                .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
-                .importPackages(packageName);
+        final JavaClasses classes = classes().that(JavaClass.Predicates.resideInAPackage(packageName + ".."));
         if (classes.isEmpty()) {
             throw new IllegalStateException("no production class seen under " + packageName);
         }

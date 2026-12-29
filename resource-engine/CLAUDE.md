@@ -11,7 +11,8 @@ Kein Modul haengt an einem `arknet-*`-Modul, in keinem Scope, auch nicht im Test
 Die eine Verbindung ist der Parent dieses POMs, `arknet-parent`: von dort kommen Build-Einstellungen und verwaltete Versionen, keine Abhaengigkeit.
 Welche Namensraeume der Kern nennen darf, haelt `CoreNamesNoModelNamespaceTest`: `arkres:` ueberall, `arkprj:` nur in der Projekt-Registry, `arknet:` und die Namensraeume der Modellkontexte nirgends.
 
-Diese Namen des Kerns beginnen mit `arknet`, weil sie Vertrag gegenueber Betrieb, Clients oder gespeicherten Daten sind: die Properties `arknet.*`, der Header `X-Arknet-Project-Anchor`, die Vokabular-IRIs unter `https://w3id.org/arknet/`, die Dateien `arknet-resource.ttl` und `arknet-project.ttl` (ihre Namen sind veroeffentlichte Adressen), die Dataset-Id `urn:arknet:system` und der Ordner `.arknet-backups`.
+Diese Namen des Kerns beginnen mit `arknet`, weil sie Vertrag gegenueber Betrieb, Clients oder gespeicherten Daten sind: die Properties `arknet.*`, die Header `X-Arknet-Project-Anchor` und `X-Arknet-Actor`, die Vokabular-IRIs unter `https://w3id.org/arknet/`, die Dateien `arknet-resource.ttl` und `arknet-project.ttl` (ihre Namen sind veroeffentlichte Adressen), die Dataset-Id `urn:arknet:system` und der Ordner `.arknet-backups`.
+Kein Vertrag sind die Schluessel des MCP-Transport-Kontexts (`arknet.project.anchor`, `arknet.resource-access.actor`) und das Wort arknet in Meldungstexten.
 
 ## Module
 

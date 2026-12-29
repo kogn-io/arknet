@@ -47,6 +47,17 @@
             <scope>test</scope>
         </dependency>
 
+        <!-- Jede Regel: das Test-Support-Modul des Kerns. type=pom, weil sein Beispielvokabular mit
+             ontology.index nicht auf diesen Classpath gehoert; die Abhaengigkeit stellt die
+             Baureihenfolge sicher, ProductionCode liest die Klassen aus seinem target/classes. -->
+        <dependency>
+            <groupId>io.kogn.resourceengine</groupId>
+            <artifactId>resource-engine-persistence-test</artifactId>
+            <version>${project.version}</version>
+            <type>pom</type>
+            <scope>test</scope>
+        </dependency>
+
         <!-- Regel 1: die Out-Adapter, die ohne RDF4J auskommen.
              Sie ziehen die *-core transitiv mit, die Regel 3 prueft. Diese sind unten trotzdem
              explizit deklariert: ein Architektur-Test-Modul soll benennen, worueber es urteilt,
