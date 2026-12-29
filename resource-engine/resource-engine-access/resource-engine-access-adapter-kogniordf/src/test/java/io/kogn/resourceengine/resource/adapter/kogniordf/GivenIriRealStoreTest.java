@@ -72,9 +72,7 @@ class GivenIriRealStoreTest {
     @BeforeEach
     void setUp() {
         lifecycle = new DatasetLifecycleRdf4j(DatasetStoreConfig.persistentDefault(), storageRoot);
-        submit = new SubmitService(RESOURCES.schema(), RESOURCES.over(lifecycle, DisplayLocale.DEFAULT), TURTLE,
-                new UuidResourceIdFactory(BASE), new ResourceIriBase(BASE), RESOURCES.prefixes(),
-                KognioRdfResourceRepositoryFactory.handles(lifecycle, ExampleIris.STORE), Clock.systemDefaultZone());
+        submit = submitOver(BASE);
         reader = new StoreReader(lifecycle, ExampleIris.STORE);
     }
 
@@ -435,6 +433,24 @@ class GivenIriRealStoreTest {
         assertTrue(reader.findByIdentifier(PROJECT, "BOOK-1").isEmpty());
     }
 
+    @Test
+    void afterAChangeOfTheBaseTheIriOfAStoredResourceIsRejectedToo() {
+        // given
+        submit(BOOK);
+        Set<Triple> before = stored(IRI);
+        String otherBase = "https://example.com/id/";
+
+        // when the same create reaches a store service over another base
+        SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class,
+                () -> submitOver(otherBase).submit(PROJECT, SubmitRealStoreTest.PREFIXES + BOOK));
+
+        // then
+        assertTrue(rejected.getMessage().contains("a create may not name its new resource"), rejected.getMessage());
+        assertTrue(rejected.getMessage().contains("starts with <" + otherBase + ">"), rejected.getMessage());
+        assertEquals(before, stored(IRI));
+        assertEquals(1, history(IRI).size());
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"BOOK-1", "BOOK-7", "moby-dick"})
     void aRelativeIriIsNoNameForANewResource(final String handle) {
@@ -470,6 +486,12 @@ class GivenIriRealStoreTest {
     private static String section(final String name) {
         return create("<" + BASE + name + ">", " a lib:Section ; lib:name \"" + name + "\"@en ;"
                 + " lib:purpose \"Lends novels.\"@en .\n");
+    }
+
+    private SubmitService submitOver(final String base) {
+        return new SubmitService(RESOURCES.schema(), RESOURCES.over(lifecycle, DisplayLocale.DEFAULT), TURTLE,
+                new UuidResourceIdFactory(base), new ResourceIriBase(base), RESOURCES.prefixes(),
+                KognioRdfResourceRepositoryFactory.handles(lifecycle, ExampleIris.STORE), Clock.systemDefaultZone());
     }
 
     private SubmitResult submit(final String body) {

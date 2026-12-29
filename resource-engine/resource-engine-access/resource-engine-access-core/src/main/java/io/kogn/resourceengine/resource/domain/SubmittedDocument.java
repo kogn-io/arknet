@@ -116,7 +116,7 @@ public final class SubmittedDocument {
         });
         if (hasBlankNodeCycle(graph, createObjects)) {
             problems.add("blank nodes in the document form a cycle; a value written inline is a tree, and new"
-                    + " resources refer to each other through their own blank nodes only");
+                    + " resources refer to each other through the blank node or the IRI their create names");
         }
         changes.forEach((object, activities) -> {
             if (activities.size() > 1 && activities.stream().anyMatch(Delete.class::isInstance)) {

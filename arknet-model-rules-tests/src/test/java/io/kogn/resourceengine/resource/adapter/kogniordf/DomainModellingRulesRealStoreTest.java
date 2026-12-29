@@ -38,6 +38,8 @@ import io.kogn.resourceengine.persistence.StoreReader;
 import io.kogn.resourceengine.persistence.Triple;
 import io.kogn.resourceengine.resource.application.SubmitService;
 import io.kogn.resourceengine.resource.application.port.in.SubmitResult;
+import io.kogn.resourceengine.resource.application.port.in.SubmittedChange;
+import io.kogn.resourceengine.resource.application.port.in.SubmittedChange.Kind;
 import io.kogn.resourceengine.resource.domain.ResourceIriBase;
 import io.kogn.resourceengine.resource.domain.SubmitRejectedException;
 
@@ -406,6 +408,28 @@ class DomainModellingRulesRealStoreTest {
     }
 
     @Test
+    void theSameContextRelationshipAgainIsUnchangedUnderItsGivenIriAndRejectedUnderAnother() {
+        // given
+        String upstream = storedContext("Ordering", "BC-1");
+        String downstream = storedContext("Billing", "BC-2");
+        String iri = ArknetIris.STORE.resourceBase() + "ordering-supplies-billing";
+        String document = relationship("<" + iri + ">", upstream, downstream, "CustomerSupplier");
+        SubmitResult created = submit.submit(PROJECT, document);
+
+        // when
+        SubmitResult repeated = submit.submit(PROJECT, document);
+        SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class, () -> submit.submit(PROJECT,
+                relationship("<" + iri + "-2>", upstream, downstream, "CustomerSupplier")));
+
+        // then
+        assertEquals(List.of(Kind.CREATED), created.changes().stream().map(SubmittedChange::kind).toList());
+        assertEquals(List.of(Kind.UNCHANGED), repeated.changes().stream().map(SubmittedChange::kind).toList());
+        assertMessage(rejected, iri + " already holds the same " + DDD + "downstream");
+        assertEquals(List.of(iri), relationshipsFrom(upstream));
+        assertEquals(1, StoreReads.history(reader, PROJECT, iri).size());
+    }
+
+    @Test
     void twoContextRelationshipsWithTheSameTripleInOneDocumentAreRejected() {
         // given
         String upstream = storedContext("Ordering", "BC-1");
@@ -573,7 +597,13 @@ class DomainModellingRulesRealStoreTest {
     }
 
     private static String relationship(final String upstream, final String downstream, final String type) {
-        return PREFIXES + "[] a arkres:Create ; arkres:object _:rel .\n_:rel a arkddd:ContextRelationship ;"
+        return relationship("_:rel", upstream, downstream, type);
+    }
+
+    private static String relationship(final String node, final String upstream, final String downstream,
+            final String type) {
+        return PREFIXES + "[] a arkres:Create ; arkres:object " + node + " .\n"
+                + node + " a arkddd:ContextRelationship ;"
                 + " arkddd:upstream <" + upstream + "> ; arkddd:downstream <" + downstream + "> ;"
                 + " arkddd:relationshipType arkddd:" + type + " .\n";
     }

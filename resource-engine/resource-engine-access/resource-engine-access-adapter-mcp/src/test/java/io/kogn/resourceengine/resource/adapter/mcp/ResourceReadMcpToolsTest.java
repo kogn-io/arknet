@@ -12,8 +12,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import io.kogn.resourceengine.kernel.ProjectId;
 import io.kogn.resourceengine.mcpsupport.ProjectResolver;
@@ -88,6 +92,30 @@ class ResourceReadMcpToolsTest {
         // then
         assertEquals(List.of("/anchor"), resolvedAnchors);
         assertEquals(List.of("p [T-1, T-2, <https://example.org/id/3>] de false"), requests);
+    }
+
+    /** A create may choose an IRI with a comma, so a comma inside an IRI does not end the handle. */
+    @ParameterizedTest
+    @MethodSource("argumentsWithAnIriCarryingAComma")
+    void aCommaInsideAnIriDoesNotEndTheHandle(final String id, final List<String> handles) {
+        assertEquals(handles, ResourceReadMcpTools.handles(id));
+    }
+
+    private static Stream<Arguments> argumentsWithAnIriCarryingAComma() {
+        String iri = "https://example.org/id/a,b";
+        String other = "https://example.org/id/c";
+        return Stream.of(
+                Arguments.of(iri, List.of(iri)),
+                Arguments.of("https://example.org/id/a,,b", List.of("https://example.org/id/a,,b")),
+                Arguments.of("T-1,T-2," + iri, List.of("T-1", "T-2", iri)),
+                Arguments.of(iri + "," + other, List.of(iri, other)),
+                Arguments.of(iri + ",<" + other + ">", List.of(iri, "<" + other + ">")),
+                Arguments.of(iri + ", T-1,m:thing", List.of(iri, "T-1", "m:thing")),
+                Arguments.of(iri + " T-1", List.of(iri, "T-1")),
+                Arguments.of(iri + ",, ", List.of(iri)),
+                Arguments.of("<" + iri + ">,T-1", List.of("<" + iri + ">", "T-1")),
+                Arguments.of("<" + iri + ",>,<" + other + ">", List.of("<" + iri + ",>", "<" + other + ">")),
+                Arguments.of(other + ",T-1", List.of(other + ",T-1")));
     }
 
     @Test

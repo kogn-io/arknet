@@ -1198,10 +1198,10 @@ final class HtmlReportRenderer {
      *
      * <p>{@link #sanitize} collapses any run of non-alphanumeric characters to a single
      * {@code -}, so two different IRIs can collapse to the same sanitized text (e.g.
-     * {@code .../a.b} and {@code .../a-b} both become {@code a-b}). Model resources are
-     * UUID-minted and never collide this way, but the "Other resources" section renders
-     * arbitrary store IRIs by design (issue #150) - appending a short hash of the untouched,
-     * full IRI is what makes two sanitized-collapsed IRIs diverge again with overwhelming
+     * {@code .../a.b} and {@code .../a-b} both become {@code a-b}). An IRI the store
+     * assigns carries a UUID and never collides this way, but a create may choose its IRI, and the
+     * "Other resources" section renders arbitrary store IRIs by design (issue #150) -
+     * appending a short hash of the untouched, full IRI is what makes two sanitized-collapsed IRIs diverge again with overwhelming
      * probability, while the sanitized CURIE in front keeps it readable in a browser's address
      * bar. {@link #shortHash} is a SHA-256 digest, not merely {@link String#hashCode()}
      * (issue #305 part 2): a 32-bit {@code hashCode} is trivially collidable by construction, so

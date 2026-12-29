@@ -23,8 +23,8 @@ import io.kogn.rdf.terms.vocab.VocabDct;
 import io.kogn.resourceengine.resource.domain.ResourceSchema;
 
 /**
- * Compares the stored slice of a resource with the slice a create of the same IRI would write
- *: equal means the same content, not that one contains the other.
+ * Compares the stored slice of a resource with the slice a create of the same IRI would write:
+ * equal means the same content, not that one contains the other.
  *
  * <p>What only the engine assigns does not count: the business code, and the names of owned children,
  * which are compared by their fields, their position included. A blank node is compared by its
