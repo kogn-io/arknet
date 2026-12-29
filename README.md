@@ -353,13 +353,17 @@ pair of tools and read through a handful of generic ones. No resource type has t
 | Tool | Description |
 |------|-------------|
 | `describe` | Without a type: the resource types of the store and the activity classes a document can use. With a type (prefixed name such as `arkreq:FunctionalRequirement`, or full IRI): its fields with cardinality and value range, the edges it carries and receives, its rules (status transitions, fields fixed after a decision, defaults), and a runnable example document. |
-| `submit` | Apply one Turtle document of activities completely or not at all, in one transaction. The answer lists every created, updated and deleted resource with its IRI and business code; a rejection names what failed and changes nothing. |
+| `submit` | Apply one Turtle document of activities completely or not at all, in one transaction. The answer lists every created, unchanged, updated and deleted resource with its IRI and business code; a rejection names what failed and changes nothing. |
 
 A document is a set of activities, each a node typed with an activity class whose
 `arkres:object` is the resource it acts on:
 
-- `arkres:Create` -- a new resource, written as a blank node with its type and fields; the
-  server mints its IRI and business code.
+- `arkres:Create` -- a new resource, written with its type and fields as a blank node, and the
+  server mints its IRI; or under a whole IRI of your choice, starting with the base `describe`
+  names. The business code is always assigned. Creating a chosen IRI again with the same content
+  succeeds as `UNCHANGED` and writes nothing, so a document that only creates resources under
+  chosen IRIs can be repeated after an interruption; any difference from the current content,
+  status included, rejects the document.
 - `arkres:Update` -- `arkres:set` replaces field values (a language-tagged literal replaces only
   its own language), `arkres:clear` empties a field; a status changes only along a declared
   transition.

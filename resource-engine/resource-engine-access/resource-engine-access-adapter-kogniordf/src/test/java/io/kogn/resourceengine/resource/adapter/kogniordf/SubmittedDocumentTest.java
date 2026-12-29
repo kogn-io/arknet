@@ -21,6 +21,7 @@ import io.kogn.rdf.terms.ReadableGraph;
 
 import io.kogn.resourceengine.kernel.UuidResourceIdFactory;
 import io.kogn.resourceengine.resource.application.SubmitService;
+import io.kogn.resourceengine.resource.domain.ResourceIriBase;
 import io.kogn.resourceengine.resource.domain.ResourceSchema;
 import io.kogn.resourceengine.resource.domain.SubmitRejectedException;
 import io.kogn.resourceengine.resource.domain.SubmittedDocument;
@@ -30,6 +31,7 @@ import io.kogn.resourceengine.resource.domain.SubmittedDocument;
  */
 class SubmittedDocumentTest {
 
+    private static final ResourceIriBase BASE = new ResourceIriBase(ExampleIris.STORE.resourceBase());
     private static final ResourceSchema SCHEMA = RESOURCES.schema();
 
     @Test
@@ -48,13 +50,22 @@ class SubmittedDocumentTest {
     }
 
     @Test
+    void aTripleAboutAnIriNoCreateNamesBelongsToNoActivity() {
+        assertRejected("no activity", "[] a arkres:Create ; arkres:object <https://example.org/id/x> .\n"
+                + "<https://example.org/id/x> a top:Topic ; top:word \"A\"@en .\n"
+                + "<https://example.org/id/x#Chapter-1> top:word \"A\"@en .");
+    }
+
+    @Test
     void aDocumentWithoutActivityIsRejected() {
         assertRejected("no activity", "<https://example.org/id/x> top:word \"A\"@en .");
     }
 
     @Test
-    void aCreateNamesANewBlankNodeOfOneResourceType() {
-        assertRejected("blank node", "[] a arkres:Create ; arkres:object <https://example.org/id/x> .");
+    void aCreateNamesANewResourceOfOneResourceType() {
+        assertRejected("a blank node or an IRI", "[] a arkres:Create ; arkres:object \"x\" .");
+        assertRejected("one resource type", "[] a arkres:Create ; arkres:object <https://example.org/id/x> .\n"
+                + "<https://example.org/id/x> a lib:Work ; lib:title \"A\"@en .");
         assertRejected("one resource type",
                 "[] a arkres:Create ; arkres:object _:x .\n_:x a lib:Work ; lib:title \"A\"@en .");
     }
@@ -87,7 +98,7 @@ class SubmittedDocumentTest {
         assertEquals(2, SubmittedDocument.of(parse(SubmitRealStoreTest.PREFIXES
                 + "[] a arkres:Create ; arkres:object _:a .\n[] a arkres:Create ; arkres:object _:b .\n"
                 + "_:a a top:Topic ; top:word \"A\"@en ; top:related _:b .\n"
-                + "_:b a top:Topic ; top:word \"B\"@en ; top:related _:a ."), SCHEMA).creates().size());
+                + "_:b a top:Topic ; top:word \"B\"@en ; top:related _:a ."), SCHEMA, BASE).creates().size());
     }
 
     @Test
@@ -101,7 +112,7 @@ class SubmittedDocumentTest {
         SubmitService service = new SubmitService(SCHEMA, (projectId, authorship, writes) -> {
             throw new AssertionError("an unparseable document reaches the store");
         }, TURTLE, new UuidResourceIdFactory(ExampleIris.STORE.resourceBase()),
-                RESOURCES.prefixes(), (projectId, handle) -> {
+                BASE, RESOURCES.prefixes(), (projectId, handle) -> {
                     throw new AssertionError("an unparseable document names no handle");
                 }, Clock.systemDefaultZone());
 
@@ -116,7 +127,7 @@ class SubmittedDocumentTest {
 
     private static void assertRejected(final String reason, final String body) {
         SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class,
-                () -> SubmittedDocument.of(parse(SubmitRealStoreTest.PREFIXES + body), SCHEMA));
+                () -> SubmittedDocument.of(parse(SubmitRealStoreTest.PREFIXES + body), SCHEMA, BASE));
         assertTrue(rejected.getMessage().contains(reason), rejected.getMessage());
         assertFalse(rejected.getMessage().contains("belongs to no activity") && !reason.equals("no activity"),
                 rejected.getMessage());

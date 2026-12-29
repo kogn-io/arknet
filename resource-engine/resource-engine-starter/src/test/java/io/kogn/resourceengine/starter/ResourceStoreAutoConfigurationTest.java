@@ -4,6 +4,7 @@
 package io.kogn.resourceengine.starter;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
@@ -136,6 +137,22 @@ class ResourceStoreAutoConfigurationTest {
                     assertThat(context.getBean(ResourceIdFactory.class)).isSameAs(ApplicationDefaults.IDS);
                     assertThat(context).hasSingleBean(DisplayLocale.class);
                     assertThat(context.getBean(DisplayLocale.class)).isSameAs(ApplicationDefaults.LANGUAGE);
+                });
+    }
+
+    /** The base an IRI is chosen under is the setting, also when the application mints the other IRIs elsewhere. */
+    @Test
+    void aCreateMayNameAnIriUnderTheConfiguredBase() {
+        contextRunner
+                .withPropertyValues("arknet.rdf.storage=" + storageDir)
+                .withUserConfiguration(ApplicationDefaults.class)
+                .run(context -> {
+                    SubmitDocument submit = context.getBean(SubmitDocument.class);
+                    assertThat(submit.submit(PROJECT, TOPIC.replace("_:t ", "<https://example.org/id/order> "))
+                            .changes().getFirst().iri()).isEqualTo("https://example.org/id/order");
+                    assertThatThrownBy(() -> submit.submit(PROJECT,
+                            TOPIC.replace("_:t ", "<https://example.org/own/order> ")))
+                            .hasMessageContaining("it does not start with <https://example.org/id/>");
                 });
     }
 

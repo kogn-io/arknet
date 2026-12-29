@@ -40,6 +40,7 @@ import io.kogn.resourceengine.resource.application.port.in.SubmitResult;
 import io.kogn.resourceengine.resource.application.port.in.SubmittedChange;
 import io.kogn.resourceengine.resource.application.port.out.ResourceRepository;
 import io.kogn.resourceengine.resource.domain.PrefixBindings;
+import io.kogn.resourceengine.resource.domain.ResourceIriBase;
 import io.kogn.resourceengine.resource.domain.ResourceSchema;
 import io.kogn.resourceengine.resource.domain.SubmitRejectedException;
 
@@ -295,7 +296,7 @@ class StatusTransitionsRealStoreTest {
         Graph shapes = turtle(SHAPES);
         Graph ontology = turtle(ONTOLOGY);
         DescribeService describer = new DescribeService(shapes, ontology, ResourceSchema.of(shapes, ontology),
-                BINDINGS, DisplayLocale.DEFAULT);
+                BINDINGS, new ResourceIriBase(ExampleIris.STORE.resourceBase()), DisplayLocale.DEFAULT);
 
         // when
         String example = describer.describe("fx:Ticket", "en").example();
@@ -330,7 +331,8 @@ class StatusTransitionsRealStoreTest {
     /** The engine over the ticket fixture's rule data and the given store side. */
     static SubmitService service(final DatasetLifecycle lifecycle, final ResourceRepository repository) {
         return new SubmitService(ResourceSchema.of(turtle(SHAPES), turtle(ONTOLOGY)), repository,
-                TURTLE, new UuidResourceIdFactory(ExampleIris.STORE.resourceBase()), BINDINGS,
+                TURTLE, new UuidResourceIdFactory(ExampleIris.STORE.resourceBase()),
+                new ResourceIriBase(ExampleIris.STORE.resourceBase()), BINDINGS,
                 KognioRdfResourceRepositoryFactory.handles(lifecycle, ExampleIris.STORE), Clock.systemDefaultZone());
     }
 

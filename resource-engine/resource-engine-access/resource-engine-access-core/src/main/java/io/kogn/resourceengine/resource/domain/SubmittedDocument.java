@@ -32,8 +32,8 @@ import io.kogn.rdf.terms.vocab.VocabRdf;
  * A parsed submit document: its activities and the graph they point into.
  *
  * <p>A document is a set of triples and has no order. Every triple belongs to an activity - to the
- * activity node itself or to a blank node reachable from it (the new resource of a create, the
- * values of an update, a new child); a triple about anything else is rejected, since the only way
+ * activity node itself, to a blank node reachable from it (the new resource of a create, the
+ * values of an update, a new child) or to the new resource a create names by an IRI of its own; a triple about anything else is rejected, since the only way
  * to change a stored resource is an activity naming it. The checks here need nothing but the
  * document and the {@link ResourceSchema}; whether a named resource exists is the engine's to
  * check against the store.</p>
@@ -65,12 +65,15 @@ public final class SubmittedDocument {
      *
      * @param graph  the parsed document
      * @param schema the resource types and owned fields
+     * @param base   the base an IRI a create names for its new resource lies under
      * @return the document
      * @throws SubmitRejectedException naming every problem found
      */
-    public static SubmittedDocument of(final ReadableGraph graph, final ResourceSchema schema) {
+    public static SubmittedDocument of(final ReadableGraph graph, final ResourceSchema schema,
+            final ResourceIriBase base) {
         Objects.requireNonNull(graph, "graph");
         Objects.requireNonNull(schema, "schema");
+        Objects.requireNonNull(base, "base");
         List<String> problems = new ArrayList<>();
         List<Create> creates = new ArrayList<>();
         Map<IRI, List<Activity>> changes = new LinkedHashMap<>();
@@ -80,7 +83,8 @@ public final class SubmittedDocument {
             if (typing.getObject() instanceof IRI type && type.getIRIString().startsWith(ArkresVocabulary.NAMESPACE)) {
                 activityNodes.add(typing.getSubject());
             }
-            Optional<Activity> activity = read(graph, schema, typing.getSubject(), typing.getObject(), problems);
+            Optional<Activity> activity = read(graph, schema, base, typing.getSubject(), typing.getObject(),
+                    problems);
             activity.ifPresent(found -> {
                 if (found instanceof Create create) {
                     creates.add(create);
@@ -95,11 +99,19 @@ public final class SubmittedDocument {
                     + ", " + ArkresVocabulary.REMOVE_FROM + ", " + ArkresVocabulary.UPDATE_IN + " or "
                     + ArkresVocabulary.DELETE);
         }
-        Set<BlankNode> createObjects = new HashSet<>();
+        Set<BlankNodeOrIRI> createObjects = new HashSet<>();
         creates.forEach(create -> {
             if (!createObjects.add(create.object())) {
-                problems.add("one blank node is the " + ArkresVocabulary.OBJECT + " of two creates; each new"
-                        + " resource is created once");
+                problems.add(create.object() instanceof IRI given
+                        ? given.getIRIString() + " is the " + ArkresVocabulary.OBJECT + " of two creates; each new"
+                                + " resource is created once"
+                        : "one blank node is the " + ArkresVocabulary.OBJECT + " of two creates; each new"
+                                + " resource is created once");
+            }
+            if (create.object() instanceof IRI given && changes.containsKey(given)) {
+                problems.add(given.getIRIString() + " is created and also changed or deleted in the same document;"
+                        + " a document has no order, so write every value into the create, or submit the change"
+                        + " after it");
             }
         });
         if (hasBlankNodeCycle(graph, createObjects)) {
@@ -147,6 +159,7 @@ public final class SubmittedDocument {
     }
 
     private static Optional<Activity> read(final ReadableGraph graph, final ResourceSchema schema,
+            final ResourceIriBase base,
             final BlankNodeOrIRI node, final RDFTerm type, final List<String> problems) {
         if (!(type instanceof IRI typeIri) || !typeIri.getIRIString().startsWith(ArkresVocabulary.NAMESPACE)) {
             return Optional.empty();
@@ -160,7 +173,7 @@ public final class SubmittedDocument {
         }
         RDFTerm object = objects.get(0);
         if (ArkresVocabulary.CREATE.equals(kind)) {
-            return readCreate(graph, schema, object, problems);
+            return readCreate(graph, schema, base, object, problems);
         }
         if (!(object instanceof IRI target)) {
             problems.add("the " + ArkresVocabulary.OBJECT + " of an activity of type " + kind
@@ -189,10 +202,18 @@ public final class SubmittedDocument {
     }
 
     private static Optional<Activity> readCreate(final ReadableGraph graph, final ResourceSchema schema,
-            final RDFTerm object, final List<String> problems) {
-        if (!(object instanceof BlankNode resource)) {
-            problems.add("the " + ArkresVocabulary.OBJECT + " of a create is the new resource written inline as a"
-                    + " blank node; the store mints its IRI, but this one is " + object);
+            final ResourceIriBase base, final RDFTerm object, final List<String> problems) {
+        if (!(object instanceof BlankNodeOrIRI resource)) {
+            problems.add("the " + ArkresVocabulary.OBJECT + " of a create is the new resource, a blank node or an"
+                    + " IRI under <" + base.value() + ">, not " + object);
+            return Optional.empty();
+        }
+        Optional<String> refusal = resource instanceof IRI given ? base.refusal(given.getIRIString())
+                : Optional.empty();
+        if (refusal.isPresent()) {
+            problems.add("a create may not name its new resource " + object + ": " + refusal.get() + ". Name a whole"
+                    + " IRI that starts with <" + base.value() + "> and goes on after it, or write the new resource"
+                    + " as a blank node to have its IRI assigned");
             return Optional.empty();
         }
         Set<IRI> types = graph.stream(resource, VocabRdf.TYPE, null).map(Triple::getObject)
@@ -348,7 +369,7 @@ public final class SubmittedDocument {
      * Whether blank nodes other than new resources reach themselves again - inline values and children
      * are trees; only the new resources of the document may refer to each other in a cycle.
      */
-    private static boolean hasBlankNodeCycle(final ReadableGraph graph, final Set<BlankNode> createObjects) {
+    private static boolean hasBlankNodeCycle(final ReadableGraph graph, final Set<BlankNodeOrIRI> createObjects) {
         Map<BlankNode, Boolean> onPath = new HashMap<>();
         for (Triple triple : graph.stream().toList()) {
             if (triple.getSubject() instanceof BlankNode node && !createObjects.contains(node)
@@ -360,7 +381,7 @@ public final class SubmittedDocument {
     }
 
     private static boolean reachesItself(final ReadableGraph graph, final BlankNode node,
-            final Set<BlankNode> createObjects, final Map<BlankNode, Boolean> onPath) {
+            final Set<BlankNodeOrIRI> createObjects, final Map<BlankNode, Boolean> onPath) {
         Boolean visiting = onPath.get(node);
         if (visiting != null) {
             return visiting;
@@ -376,14 +397,18 @@ public final class SubmittedDocument {
     }
 
     private static List<BlankNode> children(final ReadableGraph graph, final BlankNode node,
-            final Set<BlankNode> createObjects) {
+            final Set<BlankNodeOrIRI> createObjects) {
         return graph.stream(node, null, null).map(Triple::getObject).filter(BlankNode.class::isInstance)
                 .map(BlankNode.class::cast).filter(child -> !createObjects.contains(child)).toList();
     }
 
     private static List<Triple> strayTriples(final ReadableGraph graph, final Set<BlankNodeOrIRI> activityNodes) {
         Set<BlankNodeOrIRI> reachable = new HashSet<>(activityNodes);
-        Deque<BlankNodeOrIRI> pending = new ArrayDeque<>(activityNodes);
+        graph.stream(null, VocabRdf.TYPE, RDF_FACTORY.createIRI(ArkresVocabulary.CREATE))
+                .flatMap(create -> graph.stream(create.getSubject(), OBJECT, null))
+                .map(Triple::getObject).filter(IRI.class::isInstance).map(IRI.class::cast)
+                .forEach(reachable::add);
+        Deque<BlankNodeOrIRI> pending = new ArrayDeque<>(reachable);
         while (!pending.isEmpty()) {
             graph.stream(pending.pop(), null, null).map(Triple::getObject)
                     .filter(BlankNode.class::isInstance).map(BlankNode.class::cast)
@@ -397,7 +422,8 @@ public final class SubmittedDocument {
     public sealed interface Activity permits Create, Update, AddTo, RemoveFrom, UpdateIn, Delete {
 
         /**
-         * The resource the activity acts on: the blank node of a create, the IRI otherwise.
+         * The resource the activity acts on: the blank node or the given IRI of a create, the IRI of an
+         * existing resource otherwise.
          *
          * @return the object
          */
@@ -407,10 +433,10 @@ public final class SubmittedDocument {
     /**
      * Creates a resource.
      *
-     * @param object the new resource as written in the document
+     * @param object the new resource as written in the document: a blank node, or the IRI it is to have
      * @param type   its resource type
      */
-    public record Create(BlankNode object, ResourceSchema.ResourceType type) implements Activity {
+    public record Create(BlankNodeOrIRI object, ResourceSchema.ResourceType type) implements Activity {
     }
 
     /**

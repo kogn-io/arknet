@@ -69,6 +69,8 @@ class ResourceAccessMcpToolsTest {
             "m:related", "Related", "", Kind.REFERENCE, Presence.OPTIONAL, Optional.empty(), Optional.empty(),
             List.of("m:Thing"), List.of(), false, false, false, List.of(), Optional.empty());
 
+    private static final String BASE = "https://example.org/id/";
+
     private final List<String> requestedLocales = new ArrayList<>();
     private final List<String> resolvedAnchors = new ArrayList<>();
     private final List<String> submitted = new ArrayList<>();
@@ -79,7 +81,7 @@ class ResourceAccessMcpToolsTest {
         public ResourceCatalog catalog(final String displayLocale) {
             requestedLocales.add(displayLocale);
             return new ResourceCatalog(List.of(TYPE), List.of(new VocabularyTerm("arkres:Create", "Create",
-                    "Creates a new resource.")), "@prefix m: <https://example.org/m#> .\n");
+                    "Creates a new resource.")), "@prefix m: <https://example.org/m#> .\n", BASE);
         }
 
         @Override
@@ -92,7 +94,7 @@ class ResourceAccessMcpToolsTest {
                                     List.of("m:Strong", "m:Weak"))))),
                     "@prefix m: <https://example.org/m#> .\n[] a arkres:Create .\n",
                     List.of(new ChangeExample("arkres:Delete", "[] a arkres:Delete ; arkres:object <T-1> .\n")),
-                    "@prefix m: <https://example.org/m#> .\n@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .\n");
+                    "@prefix m: <https://example.org/m#> .\n@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .\n", BASE);
         }
     };
 
@@ -198,7 +200,7 @@ class ResourceAccessMcpToolsTest {
             @Override
             public ResourceTypeDescription describe(final String type, final String displayLocale) {
                 return new ResourceTypeDescription(TYPE, List.of(TITLE), Optional.empty(), List.of(), List.of(), "", List.of(),
-                        "");
+                        "", BASE);
             }
         }, (projectId, document, submitter) -> new SubmitResult(List.of()), projects);
 
@@ -219,6 +221,35 @@ class ResourceAccessMcpToolsTest {
         assertEquals(List.of("p:doc"), submitted);
         assertEquals("Applied 2 change(s):\n- CREATED T-1 <https://x/1>\n- UPDATED <https://x/2>", answer);
         assertEquals(List.of(Submitter.UNNAMED), submitters);
+    }
+
+    @Test
+    void describeTellsWhereAChosenIriStartsAndWhatARepeatedCreateDoes() {
+        // when
+        String catalog = tools.describe(null, null, "en", null);
+        String type = tools.describe(null, "m:Thing", "en", null);
+
+        // then
+        assertTrue(catalog.contains("It starts with https://example.org/id/ and goes on after it"), catalog);
+        assertTrue(catalog.contains("the same content succeeds as UNCHANGED and writes nothing, any difference"
+                + " rejects the whole document"), catalog);
+        assertTrue(type.contains("write a whole IRI starting with https://example.org/id/ instead of the blank node"),
+                type);
+    }
+
+    @Test
+    void anUnchangedResourceIsNotCountedAsAChange() {
+        // given
+        SubmittedChange unchanged = new SubmittedChange(SubmittedChange.Kind.UNCHANGED, "https://x/1", "T-1");
+        SubmittedChange created = new SubmittedChange(SubmittedChange.Kind.CREATED, "https://x/2", "T-2");
+
+        // then
+        assertEquals("Applied 1 change(s); 1 resource(s) existed already with the same content and stay UNCHANGED:\n"
+                + "- CREATED T-2 <https://x/2>\n- UNCHANGED T-1 <https://x/1>",
+                ResourceAccessMcpTools.render(new SubmitResult(List.of(created, unchanged))));
+        assertEquals("Applied 0 change(s); 1 resource(s) existed already with the same content and stay UNCHANGED:\n"
+                + "- UNCHANGED T-1 <https://x/1>",
+                ResourceAccessMcpTools.render(new SubmitResult(List.of(unchanged))));
     }
 
     @Test

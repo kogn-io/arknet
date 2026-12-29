@@ -20,6 +20,7 @@ import io.kogn.resourceengine.resource.application.ReadService;
 import io.kogn.resourceengine.resource.application.SubmitService;
 import io.kogn.resourceengine.resource.application.port.in.SubmitResult;
 import io.kogn.resourceengine.resource.application.port.in.SubmittedChange;
+import io.kogn.resourceengine.resource.domain.ResourceIriBase;
 
 /**
  * Seeds a real store for a test the way production writes it: through {@code submit}, one Turtle
@@ -44,6 +45,7 @@ public final class SubmitSeed {
         final var repository = RESOURCES.over(lifecycle, DisplayLocale.DEFAULT);
         this.submit = new SubmitService(RESOURCES.schema(), repository,
                 TURTLE, new UuidResourceIdFactory(ArknetIris.STORE.resourceBase()),
+                new ResourceIriBase(ArknetIris.STORE.resourceBase()),
                 RESOURCES.prefixes(), KognioRdfResourceRepositoryFactory.handles(lifecycle, ArknetIris.STORE),
                 Clock.systemDefaultZone());
     }

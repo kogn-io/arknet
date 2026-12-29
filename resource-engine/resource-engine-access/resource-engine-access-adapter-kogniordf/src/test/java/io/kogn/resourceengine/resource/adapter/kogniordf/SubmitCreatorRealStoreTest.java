@@ -38,6 +38,7 @@ import io.kogn.resourceengine.resource.application.port.in.SubmitResult;
 import io.kogn.resourceengine.resource.application.port.in.SubmittedChange;
 import io.kogn.resourceengine.resource.application.port.in.Submitter;
 import io.kogn.resourceengine.resource.application.port.out.ResourceRepository;
+import io.kogn.resourceengine.resource.domain.ResourceIriBase;
 import io.kogn.resourceengine.resource.domain.SubmitRejectedException;
 
 /**
@@ -68,6 +69,7 @@ class SubmitCreatorRealStoreTest {
         submit = new SubmitService(RESOURCES.schema(),
                 RESOURCES.over(lifecycle, DisplayLocale.DEFAULT),
                 TURTLE, new UuidResourceIdFactory(ExampleIris.STORE.resourceBase()),
+                new ResourceIriBase(ExampleIris.STORE.resourceBase()),
                 RESOURCES.prefixes(), KognioRdfResourceRepositoryFactory.handles(lifecycle, ExampleIris.STORE),
                 Clock.systemDefaultZone());
         reading = RESOURCES.reading(lifecycle, DisplayLocale.DEFAULT);
@@ -216,6 +218,7 @@ class SubmitCreatorRealStoreTest {
         };
         SubmitService racing = new SubmitService(RESOURCES.schema(), deletingFirst,
                 TURTLE, new UuidResourceIdFactory(ExampleIris.STORE.resourceBase()),
+                new ResourceIriBase(ExampleIris.STORE.resourceBase()),
                 RESOURCES.prefixes(), KognioRdfResourceRepositoryFactory.handles(lifecycle, ExampleIris.STORE),
                 Clock.systemDefaultZone());
 

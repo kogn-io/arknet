@@ -54,6 +54,7 @@ import io.kogn.resourceengine.resource.application.port.in.SubmittedChange;
 import io.kogn.resourceengine.resource.application.port.out.Authorship;
 import io.kogn.resourceengine.resource.domain.ResourceSchema;
 import io.kogn.resourceengine.kernel.UuidResourceIdFactory;
+import io.kogn.resourceengine.resource.domain.ResourceIriBase;
 
 /**
  * The generic read against the example shapes and a real store: every resource type reads back what
@@ -85,6 +86,7 @@ class ResourceReadRealStoreTest {
         lifecycle = new DatasetLifecycleRdf4j(DatasetStoreConfig.persistentDefault(), storageRoot);
         submit = new SubmitService(SCHEMA, RESOURCES.over(lifecycle, DisplayLocale.DEFAULT),
                 TURTLE, new UuidResourceIdFactory(ExampleIris.STORE.resourceBase()),
+                new ResourceIriBase(ExampleIris.STORE.resourceBase()),
                 RESOURCES.prefixes(), KognioRdfResourceRepositoryFactory.handles(lifecycle, ExampleIris.STORE),
                 Clock.systemDefaultZone());
         ReadService reading = RESOURCES.reading(lifecycle, DisplayLocale.DEFAULT);

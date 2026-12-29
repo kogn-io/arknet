@@ -38,6 +38,7 @@ import io.kogn.resourceengine.persistence.StoreReader;
 import io.kogn.resourceengine.persistence.Triple;
 import io.kogn.resourceengine.persistence.testsupport.LibraryVocabulary;
 import io.kogn.resourceengine.resource.application.SubmitService;
+import io.kogn.resourceengine.resource.domain.ResourceIriBase;
 import io.kogn.resourceengine.resource.domain.SubmitRejectedException;
 
 /**
@@ -74,6 +75,7 @@ class EngineGuaranteesRealStoreTest {
         submit = new SubmitService(RESOURCES.schema(),
                 RESOURCES.over(lifecycle, DisplayLocale.DEFAULT),
                 TURTLE, new UuidResourceIdFactory(ExampleIris.STORE.resourceBase()),
+                new ResourceIriBase(ExampleIris.STORE.resourceBase()),
                 RESOURCES.prefixes(), KognioRdfResourceRepositoryFactory.handles(lifecycle, ExampleIris.STORE),
                 Clock.systemDefaultZone());
         reader = new StoreReader(lifecycle, ExampleIris.STORE);

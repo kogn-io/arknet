@@ -29,6 +29,7 @@ import io.kogn.rdf.terms.vocab.VocabRdf;
 
 import io.kogn.resourceengine.kernel.ResourceId;
 import io.kogn.resourceengine.resource.domain.ArkresVocabulary;
+import io.kogn.resourceengine.resource.domain.ResourceIriBase;
 import io.kogn.resourceengine.resource.domain.ResourceSchema;
 import io.kogn.resourceengine.resource.domain.SubmitRejectedException;
 import io.kogn.resourceengine.resource.domain.SubmittedDocument;
@@ -232,7 +233,8 @@ class DocumentApplicationStatusTest {
         delete(ticket);
 
         SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class,
-                () -> new DocumentApplication(SubmittedDocument.of(document, schema), schema, batch,
+                () -> new DocumentApplication(SubmittedDocument.of(document, schema, new ResourceIriBase(STORE)),
+                schema, batch,
                         () -> ResourceId.of(STORE + UUID.randomUUID()), LocalDate.EPOCH).apply());
 
         assertTrue(rejected.getMessage().contains("initial status " + OPEN), rejected.getMessage());
@@ -279,7 +281,8 @@ class DocumentApplicationStatusTest {
     }
 
     private void apply() {
-        new DocumentApplication(SubmittedDocument.of(document, SCHEMA), SCHEMA, batch,
+        new DocumentApplication(SubmittedDocument.of(document, SCHEMA, new ResourceIriBase(STORE)),
+                SCHEMA, batch,
                 () -> ResourceId.of(STORE + UUID.randomUUID()), LocalDate.EPOCH).apply();
     }
 

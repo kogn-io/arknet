@@ -9,7 +9,8 @@ import java.util.Objects;
 /**
  * What an accepted document changed, one entry per resource.
  *
- * @param changes the changed resources, created ones first, then updated, then deleted
+ * @param changes the resources, created ones first, then existing ones a create found unchanged, then
+ *                updated, then deleted
  */
 public record SubmitResult(List<SubmittedChange> changes) {
 

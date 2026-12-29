@@ -27,6 +27,7 @@ import io.kogn.rdf.terms.vocab.VocabXsd;
 
 import io.kogn.resourceengine.kernel.ResourceId;
 import io.kogn.resourceengine.resource.domain.ArkresVocabulary;
+import io.kogn.resourceengine.resource.domain.ResourceIriBase;
 import io.kogn.resourceengine.resource.domain.ResourceSchema;
 import io.kogn.resourceengine.resource.domain.SubmitRejectedException;
 import io.kogn.resourceengine.resource.domain.SubmittedDocument;
@@ -403,7 +404,8 @@ class DocumentApplicationTest {
     }
 
     private void apply() {
-        new DocumentApplication(SubmittedDocument.of(document, SCHEMA), SCHEMA, batch,
+        new DocumentApplication(SubmittedDocument.of(document, SCHEMA, new ResourceIriBase(STORE)),
+                SCHEMA, batch,
                 () -> ResourceId.of(STORE + UUID.randomUUID()), LocalDate.EPOCH).apply();
     }
 

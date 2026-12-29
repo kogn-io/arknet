@@ -92,8 +92,8 @@ public final class ResourceAccessMcpTools {
     @McpTool(name = "describe",
             description = "Describe what a Turtle document for submit may write. Without a type: every resource"
                     + " type, the activities a document consists of (Create, Update, AddTo, RemoveFrom, UpdateIn,"
-                    + " Delete) with their properties, and the prefix declarations behind every name. With a type"
-                    + " (prefixed name as listed, or full IRI): its fields with presence, cardinality and value"
+                    + " Delete) with their properties, how a create names its own IRI, and the prefix declarations"
+                    + " behind every name. With a type (prefixed name as listed, or full IRI): its fields with presence, cardinality and value"
                     + " kind, the edges to other resources, the children it owns, the rules of its shapes in"
                     + " plain sentences, its status rules (initial status, the transitions a document may make"
                     + " with their conditions and default values, the statuses a resource may be deleted in,"
@@ -133,17 +133,19 @@ public final class ResourceAccessMcpTools {
             description = "Apply one Turtle document of activities completely or not at all, in one"
                     + " transaction. Each activity is a node typed with an activity class (describe without a"
                     + " type lists them) whose arkres:object is the resource it acts on: a new resource as a"
-                    + " blank node with its type and fields, an existing one by its IRI or by its business"
-                    + " code as a relative IRI such as <ITEM-12>. The prefixes describe lists need no"
-                    + " declaration; declare any other prefix the document uses. A document writes only the"
+                    + " blank node, or under a whole IRI you choose, with its type and fields, an existing one"
+                    + " by its IRI or by its business code as a relative IRI such as <ITEM-12>. A chosen IRI"
+                    + " starts with the base describe names; creating it again with the same content succeeds"
+                    + " as UNCHANGED and writes nothing, so a create can be repeated after an interruption, and"
+                    + " any difference rejects the document. The prefixes describe lists need no declaration; declare any other prefix the document uses. A document writes only the"
                     + " fields describe lists for a type; a stored value outside them can still be cleared."
                     + " Text in a multilingual field carries a language tag. UpdateIn changes a child of a"
                     + " list in place, named by its position; the child keeps its IRI and position. A"
                     + " delete is rejected while a resource the document leaves in place still points at the"
                     + " deleted one. The document is validated against the shapes of every resource it"
                     + " touches; a rejection names what failed, declares the namespaces it mentions and"
-                    + " changes nothing. The answer lists every created, updated and deleted resource with"
-                    + " its IRI and business code.")
+                    + " changes nothing. The answer lists every created, unchanged, updated and deleted resource"
+                    + " with its IRI and business code.")
     public String submit(
             final McpSyncRequestContext context,
             @McpToolParam(description = "The Turtle document of activities; known prefixes need no declaration")
@@ -185,6 +187,16 @@ public final class ResourceAccessMcpTools {
         out.append("\nActivity vocabulary of a submit document:\n");
         catalog.activityVocabulary().forEach(term -> out.append("- ").append(term.name()).append(" (")
                 .append(term.label()).append(')').append(sentence(term.comment())).append('\n'));
+        out.append("\nIRI of a new resource:\nWrite the new resource as a blank node and submit assigns its IRI. To")
+                .append(" choose the IRI yourself, for example from a key of your own, write the whole IRI instead of")
+                .append(" the blank node, as the arkres:object of the create and as the subject of the fields. It")
+                .append(" starts with ").append(catalog.resourceBase()).append(" and goes on after it, without a '#'")
+                .append(" and without a path segment \".\" or \"..\"; the business code and the IRIs of children stay")
+                .append(" assigned. If the project already holds a resource of that IRI, submit compares it as it is")
+                .append(" now, status included, with what the create would write: the same content succeeds as")
+                .append(" UNCHANGED and writes nothing, any difference rejects the whole document. The IRI of a")
+                .append(" deleted resource is free again. Only a document that does nothing but create resources")
+                .append(" under chosen IRIs is safe to repeat.\n");
         out.append("\nPrefixes:\n").append(catalog.prefixDeclarations());
         return out.toString();
     }
@@ -194,6 +206,9 @@ public final class ResourceAccessMcpTools {
         StringBuilder out = new StringBuilder(summaryLine(type)).append('\n');
         type.codePrefix().ifPresent(prefix -> out.append("Business codes start with ").append(prefix)
                 .append(" and are assigned by submit.\n"));
+        out.append("The IRI is assigned by submit for a resource written as a blank node, as in the example below; to")
+                .append(" choose it yourself, write a whole IRI starting with ").append(description.resourceBase())
+                .append(" instead of the blank node (describe without a type says what then holds).\n");
         out.append("\nFields:\n");
         description.fields().forEach(field -> field(out, field, ""));
         description.status().ifPresent(status -> status(out, status));
@@ -227,7 +242,12 @@ public final class ResourceAccessMcpTools {
         if (result.changes().isEmpty()) {
             return "Applied; the document changed nothing.";
         }
-        return "Applied " + result.changes().size() + " change(s):\n" + result.changes().stream()
+        long unchanged = result.changes().stream().filter(change -> change.kind() == SubmittedChange.Kind.UNCHANGED)
+                .count();
+        String kept = unchanged == 0 ? "" : "; " + unchanged + " resource(s) existed already with the same content"
+                + " and stay UNCHANGED";
+        return "Applied " + (result.changes().size() - unchanged) + " change(s)" + kept + ":\n"
+                + result.changes().stream()
                 .map(ResourceAccessMcpTools::changeLine)
                 .collect(Collectors.joining("\n"));
     }

@@ -45,6 +45,7 @@ import io.kogn.resourceengine.persistence.RdfNode;
 import io.kogn.resourceengine.persistence.ShaclWriteGate;
 import io.kogn.resourceengine.persistence.StoreReader;
 import io.kogn.resourceengine.resource.application.SubmitService;
+import io.kogn.resourceengine.resource.domain.ResourceIriBase;
 import io.kogn.resourceengine.resource.domain.SubmitRejectedException;
 
 /**
@@ -73,6 +74,7 @@ class ProductRequirementsRulesRealStoreTest {
         submit = new SubmitService(RESOURCES.schema(),
                 RESOURCES.over(lifecycle, DisplayLocale.DEFAULT),
                 TURTLE, new UuidResourceIdFactory(ArknetIris.STORE.resourceBase()),
+                new ResourceIriBase(ArknetIris.STORE.resourceBase()),
                 RESOURCES.prefixes(), KognioRdfResourceRepositoryFactory.handles(lifecycle, ArknetIris.STORE),
                 Clock.systemDefaultZone());
         reader = new StoreReader(lifecycle, ArknetIris.STORE);

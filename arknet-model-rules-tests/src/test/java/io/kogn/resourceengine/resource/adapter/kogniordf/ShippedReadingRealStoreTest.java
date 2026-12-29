@@ -46,6 +46,7 @@ import io.kogn.resourceengine.resource.application.port.in.ResourceReading;
 import io.kogn.resourceengine.resource.application.port.in.ResourceTypeDescription;
 import io.kogn.resourceengine.resource.application.port.in.ResourceTypeSummary;
 import io.kogn.resourceengine.resource.application.port.in.SubmittedChange;
+import io.kogn.resourceengine.resource.domain.ResourceIriBase;
 import io.kogn.resourceengine.resource.domain.ResourceSchema;
 
 /**
@@ -71,6 +72,7 @@ class ShippedReadingRealStoreTest {
         submit = new SubmitService(RESOURCES.schema(),
                 RESOURCES.over(lifecycle, DisplayLocale.DEFAULT),
                 TURTLE, new UuidResourceIdFactory(ArknetIris.STORE.resourceBase()),
+                new ResourceIriBase(ArknetIris.STORE.resourceBase()),
                 RESOURCES.prefixes(), KognioRdfResourceRepositoryFactory.handles(lifecycle, ArknetIris.STORE),
                 Clock.systemDefaultZone());
         reading = RESOURCES.reading(lifecycle, DisplayLocale.DEFAULT);
