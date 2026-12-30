@@ -13,6 +13,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.mcp.annotation.McpTool;
@@ -37,6 +38,8 @@ import io.kogn.resourceengine.resource.application.port.in.ResourceTypeSummary;
 import io.kogn.resourceengine.resource.application.port.in.StatusRules;
 import io.kogn.resourceengine.resource.application.port.in.SubmitResult;
 import io.kogn.resourceengine.resource.application.port.in.SubmittedChange;
+import io.kogn.resourceengine.resource.application.port.in.SubmittedChange.Child;
+import io.kogn.resourceengine.resource.application.port.in.SubmittedChange.WrittenText;
 import io.kogn.resourceengine.resource.application.port.in.Submitter;
 import io.kogn.resourceengine.resource.application.port.in.UniqueKeyDescription;
 
@@ -221,8 +224,79 @@ class ResourceAccessMcpToolsTest {
 
         // then
         assertEquals(List.of("p:doc"), submitted);
-        assertEquals("Applied 2 change(s):\n- CREATED T-1 <https://x/1>\n- UPDATED <https://x/2>", answer);
+        assertEquals("Applied 2 change(s):\n- CREATED T-1 <https://x/1>\n- UPDATED <https://x/2>\n\ndataset: p", answer);
         assertEquals(List.of(Submitter.UNNAMED), submitters);
+    }
+
+    @Test
+    void submitNamesTheDatasetAlsoWhenTheDocumentChangedNothing() {
+        // given
+        ResourceAccessMcpTools unchanging = new ResourceAccessMcpTools(describer,
+                (datasetKey, document, submitter) -> new SubmitResult(List.of()), datasets);
+
+        // when
+        String answer = unchanging.submit(null, "doc", "/anchor", null);
+
+        // then
+        assertEquals("Applied; the document changed nothing.\n\ndataset: p", answer);
+    }
+
+    @Test
+    void submitNamesTheDatasetOfTheExplicitAnchorNotOfTheHeader() {
+        // given
+        DatasetResolver byAnchor = anchor -> new ResolvedDataset(new DatasetKey(anchor), "en", List.of(),
+                "name of " + anchor);
+        ResourceAccessMcpTools routed = new ResourceAccessMcpTools(describer, (datasetKey, document, submitter) -> {
+            submitted.add(datasetKey.value());
+            return new SubmitResult(List.of());
+        }, byAnchor);
+        McpSyncRequestContext header = transportContext(Map.of(DatasetResolver.ANCHOR_KEY, "header"), null);
+
+        // when
+        String explicit = routed.submit(header, "doc", "explicit", null);
+        String fromHeader = routed.submit(header, "doc", null, null);
+
+        // then
+        assertEquals(List.of("explicit", "header"), submitted);
+        assertTrue(explicit.endsWith("\n\ndataset: name of explicit"), explicit);
+        assertTrue(fromHeader.endsWith("\n\ndataset: name of header"), fromHeader);
+    }
+
+    @Test
+    void submitNamesPossiblyStaleTranslationsBetweenTheChangesAndTheDataset() {
+        // given
+        WrittenText title = new WrittenText(Optional.empty(), "https://example.org/m#title", Set.of("de"),
+                Set.of("de"), Set.of("de", "en"));
+        WrittenText part = new WrittenText(Optional.of(new Child("https://example.org/m#part", 2)),
+                "https://example.org/m/text", Set.of("de"), Set.of("de"), Set.of("de", "en"));
+        ResourceAccessMcpTools updating = new ResourceAccessMcpTools(describer,
+                (datasetKey, document, submitter) -> new SubmitResult(List.of(
+                        new SubmittedChange(SubmittedChange.Kind.UPDATED, "https://x/1", "T-1", List.of(title, part)),
+                        new SubmittedChange(SubmittedChange.Kind.UPDATED, "https://x/2", null, List.of(title)))),
+                anchor -> new ResolvedDataset(DATASET, "de", List.of("de", "en"), "library"));
+
+        // when
+        String answer = updating.submit(null, "doc", "/anchor", null);
+
+        // then
+        assertEquals("Applied 2 change(s):\n- UPDATED T-1 <https://x/1>\n- UPDATED <https://x/2>"
+                + "\n\nPossibly stale translations - this document changed the text of these fields but did not write"
+                + " the maintained languages in brackets, which they also carry:"
+                + "\n- T-1: title (en), part[2].text (en)"
+                + "\n- <https://x/2>: title (en)"
+                + "\nWhere the meaning changed, submit a document that sets these fields in those languages."
+                + "\n\ndataset: library", answer);
+    }
+
+    @Test
+    void theSubmitDescriptionAnnouncesTheHintAndTheDatasetLine() {
+        // when
+        String description = submitDescription();
+
+        // then
+        assertTrue(description.contains("another maintained language stayed as it was"), description);
+        assertTrue(description.contains("ends with a line \"dataset: <name>\", also when nothing changed"),
+                description);
     }
 
     @Test
@@ -249,17 +323,12 @@ class ResourceAccessMcpToolsTest {
         // when
         String catalog = tools.describe(null, null, "en", null);
         String type = tools.describe(null, "m:Thing", "en", null);
-        List<String> submit = Arrays.stream(ResourceAccessMcpTools.class.getDeclaredMethods())
-                .map(method -> method.getAnnotation(McpTool.class))
-                .filter(tool -> tool != null && tool.name().equals("submit"))
-                .map(McpTool::description)
-                .toList();
+        String submit = submitDescription();
 
         // then
         assertTrue(catalog.contains(advice), catalog);
         assertTrue(type.contains(advice), type);
-        assertEquals(1, submit.size());
-        assertTrue(submit.getFirst().contains(advice), submit.getFirst());
+        assertTrue(submit.contains(advice), submit);
     }
 
     @Test
@@ -322,10 +391,25 @@ class ResourceAccessMcpToolsTest {
                 ResourceAccessMcpTools.ACTOR_DESCRIPTION);
     }
 
-    /** A dynamic proxy: the interface has some thirty methods, and the tool reads only these two. */
+    private static String submitDescription() {
+        List<String> descriptions = Arrays.stream(ResourceAccessMcpTools.class.getDeclaredMethods())
+                .map(method -> method.getAnnotation(McpTool.class))
+                .filter(tool -> tool != null && tool.name().equals("submit"))
+                .map(McpTool::description)
+                .toList();
+        assertEquals(1, descriptions.size());
+        return descriptions.getFirst();
+    }
+
     private static McpSyncRequestContext context(final String actorHeader, final McpSchema.Implementation client) {
-        McpTransportContext transport = actorHeader == null ? McpTransportContext.EMPTY
-                : McpTransportContext.create(Map.of(ResourceAccessMcpTools.ACTOR_KEY, actorHeader));
+        return transportContext(actorHeader == null ? Map.of()
+                : Map.of(ResourceAccessMcpTools.ACTOR_KEY, actorHeader), client);
+    }
+
+    /** A dynamic proxy: the interface has some thirty methods, and the tool reads only these two. */
+    private static McpSyncRequestContext transportContext(final Map<String, Object> headers,
+            final McpSchema.Implementation client) {
+        McpTransportContext transport = McpTransportContext.create(headers);
         return (McpSyncRequestContext) Proxy.newProxyInstance(McpSyncRequestContext.class.getClassLoader(),
                 new Class<?>[] {McpSyncRequestContext.class}, (proxy, method, args) -> switch (method.getName()) {
                     case "transportContext" -> transport;

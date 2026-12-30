@@ -71,7 +71,7 @@ class StaleTranslationFieldsMatchShapesTest {
 
     static Stream<Arguments> updateTools() {
         // dataset_update is the one type-specific update tool left: the model is written through
-        // submit, which reports no stale translation.
+        // submit, whose engine reads the multilingual fields from the shapes and lists no key.
         return Stream.of(Arguments.of(DatasetMcpTools.class, ArkprjVocabulary.PROJECT_TYPE, Set.of()));
     }
 

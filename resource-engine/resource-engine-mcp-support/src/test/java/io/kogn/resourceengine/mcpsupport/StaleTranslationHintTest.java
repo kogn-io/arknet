@@ -160,6 +160,76 @@ class StaleTranslationHintTest {
         assertFalse(hint.toLowerCase(java.util.Locale.ROOT).contains("revision"), hint);
     }
 
+    // --- the document entry point (kogn-io/arknet#863) ------------------------
+
+    @Test
+    void aDocumentHintNamesEachResourceOnceWithItsFieldsAndTheLanguagesLeftBehind() {
+        final String hint = StaleTranslationHint.forDocument(List.of(
+                written("FR-3", "title", Set.of("de"), Set.of("de"), Set.of("de", "en", "fr")),
+                written("FR-3", "acceptanceCriterion[2].text", Set.of("de"), Set.of("de"), Set.of("de", "en")),
+                written("<https://x/1>", "name", Set.of("en"), Set.of("en"), Set.of("de", "en"))),
+                List.of("de", "en", "fr"));
+
+        assertEquals("\n\nPossibly stale translations - this document changed the text of these fields but did not"
+                + " write the maintained languages in brackets, which they also carry:"
+                + "\n- FR-3: title (en, fr), acceptanceCriterion[2].text (en)"
+                + "\n- <https://x/1>: name (de)"
+                + "\nWhere the meaning changed, submit a document that sets these fields in those languages.", hint);
+    }
+
+    @Test
+    void aDocumentWritingEveryCarriedLanguageGetsNoHint() {
+        assertEquals("", forDocument(Set.of("de", "en"), Set.of("de", "en"), Set.of("de", "en")));
+    }
+
+    /** Written again as it was, the other language is confirmed, not forgotten. */
+    @Test
+    void aDocumentRestatingTheOtherLanguageGetsNoHint() {
+        assertEquals("", forDocument(Set.of("de", "en"), Set.of("de"), Set.of("de", "en")));
+    }
+
+    @Test
+    void aDocumentWritingTheSameTextAgainGetsNoHint() {
+        assertEquals("", forDocument(Set.of("de"), Set.of(), Set.of("de", "en")));
+    }
+
+    @Test
+    void aDocumentAddingATranslationGetsNoHint() {
+        assertEquals("", forDocument(Set.of("en"), Set.of("en"), Set.of("de")));
+    }
+
+    /** The removed language is missing from what the field still carries. */
+    @Test
+    void aDocumentRemovingTheOtherLanguageGetsNoHint() {
+        assertEquals("", forDocument(Set.of("de"), Set.of("de"), Set.of("de")));
+    }
+
+    @Test
+    void aDocumentHintIgnoresLanguagesTheDatasetDoesNotMaintain() {
+        assertEquals("", forDocument(Set.of("de"), Set.of("de"), Set.of("de", "it")));
+        assertEquals("", StaleTranslationHint.forDocument(List.of(
+                written("T-1", "title", Set.of("de"), Set.of("de"), Set.of("de", "en"))), List.of()));
+    }
+
+    @Test
+    void aDocumentHintComparesTagsCaseInsensitivelyAndShowsThemAsMaintained() {
+        final String hint = StaleTranslationHint.forDocument(List.of(
+                written("T-1", "title", Set.of("de"), Set.of("de"), Set.of("de", "de-ch"))), List.of("DE", "de-CH"));
+
+        assertTrue(hint.contains("\n- T-1: title (de-CH)\n"), hint);
+    }
+
+    private static String forDocument(final Set<String> written, final Set<String> changed,
+            final Set<String> carried) {
+        return StaleTranslationHint.forDocument(List.of(written("T-1", "title", written, changed, carried)),
+                List.of("de", "en"));
+    }
+
+    private static StaleTranslationHint.WrittenField written(final String resource, final String field,
+            final Set<String> written, final Set<String> changed, final Set<String> carried) {
+        return new StaleTranslationHint.WrittenField(resource, field, written, changed, carried);
+    }
+
     // --- the lookup-backed entry points ---------------------------------------
 
     @Test

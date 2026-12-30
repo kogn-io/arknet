@@ -3,6 +3,8 @@
 
 package io.kogn.resourceengine.mcpsupport;
 
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -13,10 +15,12 @@ import java.util.Set;
 import io.kogn.resourceengine.kernel.DatasetKey;
 
 /**
- * The signal a single-language write leaves behind (kogn-io/arknet#474): {@code dataset_update}
- * writes exactly one language, so correcting the German dataset description leaves the English
- * one standing - without an error and, before this, without a word. This renders that word, once,
- * for every update tool that touches a multilingual field ({@code dataset_update}).
+ * The signal a write leaves behind that corrects one language of a multilingual field
+ * (kogn-io/arknet#474, kogn-io/arknet#863): correcting the German dataset description leaves the
+ * English one standing - without an error and, before this, without a word. This renders that word,
+ * once, for every tool that writes a multilingual field: {@code dataset_update}, which writes one
+ * language of one record ({@link #forDatasetRegistration}), and {@code submit}, whose document
+ * writes any number of fields and languages ({@link #forDocument}). Both ask the same rule.
  *
  * <p><strong>Never blocks, never guesses.</strong> The result is a block the tool appends to its
  * answer once the write has succeeded, nothing more. A hint is produced only where all four of
@@ -24,7 +28,8 @@ import io.kogn.resourceengine.kernel.DatasetKey;
  *
  * <ul>
  *   <li>the call wrote a language (a write that resolved to no tag at all - {@code
- *       dataset_update} without a {@code language} - has nothing to compare against);</li>
+ *       dataset_update} without a {@code language} - has nothing to compare against), and where the
+ *       caller knows the text did not change by it, as {@code submit} does, that is no correction;</li>
  *   <li>the dataset maintains a language other than the one written (an empty or single-entry
  *       set is no promise, and without a promise incompleteness is undefined - the whole point of
  *       kogn-io/arknet#412);</li>
@@ -51,15 +56,19 @@ import io.kogn.resourceengine.kernel.DatasetKey;
  * description; a field pooled over a child edge would not satisfy it, so a caller must not report
  * one.</p>
  *
+ * <p>{@code submit} needs neither the lookup nor the assumption: its engine reports, from the
+ * transaction that wrote, which languages each field carried before the document and still carries
+ * after it, a child's fields for each child on its own. {@link #forDocument} renders that once the
+ * write has succeeded.</p>
+ *
  * <h2>What the store can and cannot say</h2>
  *
  * <p>The wording deliberately stops at "this call did not write it". The store versions
  * <em>per resource</em> - one history entry per write that changes it, never one per literal - so
  * there is no version entry to attribute an individual language variant to and no timestamp to
- * call it older by. What is certain is narrower and enough: a write resolves exactly one language tag per field
- * ({@link io.kogn.resourceengine.kernel.LanguageTag#resolveWriteLanguage}), so any other tag the
- * field carries afterwards was put there by an earlier write. The hint says that and no more -
- * inventing a per-language version would be a claim the store cannot back.</p>
+ * call it older by. What is certain is narrower and enough: the call names the languages it writes,
+ * so any other tag the field carries afterwards was put there by an earlier write. The hint says that
+ * and no more - inventing a per-language version would be a claim the store cannot back.</p>
  */
 public final class StaleTranslationHint {
 
@@ -142,15 +151,12 @@ public final class StaleTranslationHint {
             final SequencedMap<String, Set<String>> languagesByField) {
         Objects.requireNonNull(maintainedLanguages, "maintainedLanguages");
         Objects.requireNonNull(languagesByField, "languagesByField");
-        final List<String> otherLanguages = otherLanguages(writtenLanguage, maintainedLanguages);
-        if (otherLanguages.isEmpty() || languagesByField.isEmpty()) {
-            return "";
-        }
+        final Set<String> written = writtenLanguages(writtenLanguage);
         final SequencedMap<String, List<String>> fieldsByLanguage = new LinkedHashMap<>();
-        for (final String language : otherLanguages) {
+        for (final String language : otherLanguages(written, maintainedLanguages)) {
             final List<String> fields = languagesByField.entrySet().stream()
-                    .filter(field -> containsIgnoringCase(field.getValue(), writtenLanguage))
-                    .filter(field -> containsIgnoringCase(field.getValue(), language))
+                    .filter(field -> staleLanguages(written, written, field.getValue(), maintainedLanguages)
+                            .contains(language))
                     .map(Map.Entry::getKey)
                     .toList();
             if (!fields.isEmpty()) {
@@ -169,25 +175,92 @@ public final class StaleTranslationHint {
     }
 
     /**
+     * One multilingual field a document wrote, with the languages involved.
+     *
+     * @param resource the resource as the hint names it: its business code, else its IRI
+     * @param field    the field as the hint names it
+     * @param written  the languages the document wrote
+     * @param changed  the written languages whose text the document changed; a text written again as
+     *                 it was corrects nothing, but confirms that language
+     * @param carried  the languages the field carried before the document and still carries after it - a
+     *                 language the document removed is not left behind
+     */
+    public record WrittenField(String resource, String field, Set<String> written, Set<String> changed,
+            Set<String> carried) {
+    }
+
+    /**
+     * The hint for an applied document ({@code submit}), one line per resource.
+     *
+     * @param fieldsWritten       the multilingual fields the document wrote in resources that existed
+     *                            before it, in the order they should be reported
+     * @param maintainedLanguages the dataset's declared language set
+     * @return the block to append, as in {@link #forResource}
+     */
+    public static String forDocument(final List<WrittenField> fieldsWritten, final List<String> maintainedLanguages) {
+        Objects.requireNonNull(fieldsWritten, "fieldsWritten");
+        Objects.requireNonNull(maintainedLanguages, "maintainedLanguages");
+        final SequencedMap<String, List<String>> fieldsByResource = new LinkedHashMap<>();
+        for (final WrittenField field : fieldsWritten) {
+            final List<String> stale = staleLanguages(field.written(), field.changed(), field.carried(),
+                    maintainedLanguages);
+            if (!stale.isEmpty()) {
+                fieldsByResource.computeIfAbsent(field.resource(), key -> new ArrayList<>())
+                        .add(field.field() + " (" + String.join(", ", stale) + ")");
+            }
+        }
+        if (fieldsByResource.isEmpty()) {
+            return "";
+        }
+        final StringBuilder hint = new StringBuilder("\n\nPossibly stale translations - this document changed the"
+                + " text of these fields but did not write the maintained languages in brackets, which they also"
+                + " carry:");
+        fieldsByResource.forEach((resource, fields) ->
+                hint.append("\n- ").append(resource).append(": ").append(String.join(", ", fields)));
+        return hint.append("\nWhere the meaning changed, submit a document that sets these fields in those languages.")
+                .toString();
+    }
+
+    /**
+     * The rule itself: the maintained languages a field still carries that the call did not write,
+     * provided the call changed the text of a language the field already carried.
+     */
+    private static List<String> staleLanguages(final Collection<String> written, final Collection<String> changed,
+            final Collection<String> carried, final List<String> maintainedLanguages) {
+        if (changed.stream().noneMatch(language -> containsIgnoringCase(carried, language))) {
+            return List.of();
+        }
+        return otherLanguages(written, maintainedLanguages).stream()
+                .filter(language -> containsIgnoringCase(carried, language))
+                .toList();
+    }
+
+    /**
      * Whether the answer is already known to be "no hint" without asking the store - the guard
      * that keeps a single-language dataset, and a call that touched no multilingual field, from
      * paying for a read whose result cannot matter.
      */
     private static boolean nothingCanBeStale(final String writtenLanguage, final List<String> maintainedLanguages,
             final List<String> fieldsWritten) {
-        return fieldsWritten.isEmpty() || otherLanguages(writtenLanguage, maintainedLanguages).isEmpty();
+        return fieldsWritten.isEmpty()
+                || otherLanguages(writtenLanguages(writtenLanguage), maintainedLanguages).isEmpty();
     }
 
-    /** The maintained languages this call did not write, in the order the dataset declared them. */
-    private static List<String> otherLanguages(final String writtenLanguage,
+    /** The maintained languages a call that wrote any did not write, in the order the dataset declared them. */
+    private static List<String> otherLanguages(final Collection<String> written,
             final List<String> maintainedLanguages) {
-        if (writtenLanguage == null || writtenLanguage.isBlank()) {
+        if (written.isEmpty()) {
             return List.of();
         }
         return maintainedLanguages.stream()
-                .filter(language -> !language.equalsIgnoreCase(writtenLanguage))
+                .filter(language -> !containsIgnoringCase(written, language))
                 .distinct()
                 .toList();
+    }
+
+    /** The one language a single-language call writes, or none if it resolved to no tag. */
+    private static Set<String> writtenLanguages(final String writtenLanguage) {
+        return writtenLanguage == null || writtenLanguage.isBlank() ? Set.of() : Set.of(writtenLanguage);
     }
 
     /**
@@ -206,7 +279,7 @@ public final class StaleTranslationHint {
     }
 
     /** Tag comparison is case-insensitive, exactly as {@code store_check}'s LANGUAGE check is. */
-    private static boolean containsIgnoringCase(final Set<String> tags, final String language) {
+    private static boolean containsIgnoringCase(final Collection<String> tags, final String language) {
         return tags.stream().anyMatch(tag -> tag.equalsIgnoreCase(language));
     }
 }

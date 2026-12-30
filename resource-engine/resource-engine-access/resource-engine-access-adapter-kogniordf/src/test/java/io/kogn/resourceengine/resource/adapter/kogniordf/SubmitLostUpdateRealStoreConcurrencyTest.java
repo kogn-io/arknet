@@ -13,6 +13,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Path;
+import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.ExecutionException;
@@ -25,6 +27,9 @@ import org.junit.jupiter.api.io.TempDir;
 import io.kogn.resourceengine.persistence.Triple;
 import io.kogn.resourceengine.persistence.testsupport.LibraryVocabulary;
 import io.kogn.resourceengine.resource.adapter.kogniordf.Document.Node;
+import io.kogn.resourceengine.resource.application.port.in.SubmitResult;
+import io.kogn.resourceengine.resource.application.port.in.SubmittedChange.Child;
+import io.kogn.resourceengine.resource.application.port.in.SubmittedChange.WrittenText;
 import io.kogn.resourceengine.resource.domain.SubmitRejectedException;
 
 /**
@@ -198,6 +203,88 @@ class SubmitLostUpdateRealStoreConcurrencyTest {
         }
         assertEquals(Set.of(winner), transfers);
         assertEquals(2, outcome.runs(), "the lost commit runs the document once more");
+    }
+
+    /**
+     * The languages an update reports are those of the state it was applied to (kogn-io/arknet#863):
+     * the racer's lost run saw the English name, the winner removed it, and the racer's second run
+     * reports the German one alone.
+     */
+    @Test
+    void aLanguageRemovedMeanwhileIsNotReportedByTheSecondRun() throws Exception {
+        // given
+        String reader = race.created(bilingualReader());
+
+        // when
+        SubmitRace.Outcome outcome = race.race(PausingBatch.Read.SLICE, reader,
+                document().update(reader, Node.fields().with(LibraryVocabulary.NAME, text("Leserunde", DE))),
+                document().removeFrom(reader, LibraryVocabulary.NAME, text("Reading circle", EN)));
+
+        // then
+        assertEquals(List.of(name(Set.of(DE))), texts(outcome.racerResult()));
+        assertEquals(2, outcome.runs(), "the lost commit runs the document once more");
+    }
+
+    /** The mirrored case: the winner adds the English name the racer's lost run did not see. */
+    @Test
+    void aLanguageAddedMeanwhileIsReportedByTheSecondRun() throws Exception {
+        // given
+        String reader = race.created(document().create(Node.typed(LibraryVocabulary.READER_TYPE)
+                .with(LibraryVocabulary.NAME, text("Lesekreis", DE))));
+
+        // when
+        SubmitRace.Outcome outcome = race.race(PausingBatch.Read.SLICE, reader,
+                document().update(reader, Node.fields().with(LibraryVocabulary.NAME, text("Leserunde", DE))),
+                document().update(reader, Node.fields().with(LibraryVocabulary.NAME, text("Reading circle", EN))));
+
+        // then
+        assertEquals(List.of(name(Set.of(DE, EN))), texts(outcome.racerResult()));
+        assertEquals(2, outcome.runs(), "the lost commit runs the document once more");
+    }
+
+    @Test
+    void aChildChangedInPlaceReportsItsOwnLanguages() {
+        // given
+        String book = race.created(document().create(Node.typed(LibraryVocabulary.BOOK_TYPE)
+                .with(LibraryVocabulary.TITLE, text("Moby-Dick", EN))
+                .with(LibraryVocabulary.SUMMARY, text("A captain hunts a whale.", EN))
+                .with(LibraryVocabulary.CHAPTER, Node.fields()
+                        .with(LibraryVocabulary.POSITION, integer(1))
+                        .with(LibraryVocabulary.HEADING, text("Loomings", EN))
+                        .with(LibraryVocabulary.HEADING, text("Schemen", DE)).value())
+                .with(LibraryVocabulary.CHAPTER, Node.fields()
+                        .with(LibraryVocabulary.POSITION, integer(2))
+                        .with(LibraryVocabulary.HEADING, text("The Carpet-Bag", EN)).value())));
+
+        // when
+        SubmitResult result = race.submit(document()
+                .updateIn(book, LibraryVocabulary.CHAPTER, 1, Node.fields()
+                        .with(LibraryVocabulary.HEADING, text("Looming shapes", EN)))
+                .updateIn(book, LibraryVocabulary.CHAPTER, 2, Node.fields()
+                        .with(LibraryVocabulary.HEADING, text("The Bag", EN))));
+
+        // then
+        assertEquals(List.of(heading(1, Set.of(DE, EN)), heading(2, Set.of(EN))), texts(result));
+    }
+
+    private static List<WrittenText> texts(final SubmitResult result) {
+        assertEquals(1, result.changes().size());
+        return result.changes().getFirst().texts();
+    }
+
+    private static WrittenText name(final Set<String> kept) {
+        return new WrittenText(Optional.empty(), LibraryVocabulary.NAME, Set.of(DE), Set.of(DE), kept);
+    }
+
+    private static WrittenText heading(final int position, final Set<String> kept) {
+        return new WrittenText(Optional.of(new Child(LibraryVocabulary.CHAPTER, position)), LibraryVocabulary.HEADING,
+                Set.of(EN), Set.of(EN), kept);
+    }
+
+    private static Document bilingualReader() {
+        return document().create(Node.typed(LibraryVocabulary.READER_TYPE)
+                .with(LibraryVocabulary.NAME, text("Reading circle", EN))
+                .with(LibraryVocabulary.NAME, text("Lesekreis", DE)));
     }
 
     private static Document reader(final String name) {
