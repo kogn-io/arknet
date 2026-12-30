@@ -149,7 +149,7 @@ class OrphanCheckTest {
     /**
      * Mirrors {@link #reportsATextMentionOfATermWithoutTheBackingEdge()} for the second mention
      * source a bounded context's {@code arkddd:domainVision} - the only fixture, before
-     * kogn-io/arknet#473, that pinned {@code edgeLocalName = "ubiquitousLanguageTerm"}.
+     * kogn-io/arknet#473, that pinned the {@code edgeLocalName} of a bounded context.
      */
     @Test
     void reportsABoundedContextDomainVisionMentionOfATermWithoutTheBackingEdge() {
@@ -165,7 +165,8 @@ class OrphanCheckTest {
         OrphanCheck.Result result = OrphanCheck.run(TraceabilityGraph.of(snapshot, DisplayLocale.DEFAULT));
 
         assertThat(result.unlinkedMentions()).containsExactly(
-                new MentionFinding(ID + "bc-2", "BC-2", ID + "term-8", "TERM-8", "Bestellung", "ubiquitousLanguageTerm",
+                new MentionFinding(ID + "bc-2", "BC-2", ID + "term-8", "TERM-8", "Bestellung",
+                        "ubiquitousLanguageTerm or delimitsTerm",
                         List.of("domainVision")));
     }
 

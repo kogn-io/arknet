@@ -117,7 +117,11 @@ class SpecificationRendererTest {
     }
 
     private String render(final ReportSections views, final DisplayLocale locale) {
-        return renderer.render(Optional.of("Town library"), Optional.of("Lends books."), views, locale);
+        return render(views, CoverageGaps.NONE, locale);
+    }
+
+    private String render(final ReportSections views, final CoverageGaps coverage, final DisplayLocale locale) {
+        return renderer.render(Optional.of("Town library"), Optional.of("Lends books."), views, coverage, locale);
     }
 
     private static int count(final String text, final String needle) {
@@ -142,6 +146,57 @@ class SpecificationRendererTest {
             assertThat(at).as(heading).isGreaterThan(last);
             last = at;
         }
+    }
+
+    @Test
+    void theCoverageChapterClosesTheDocumentWithBothTables() {
+        final CoverageGaps gaps = new CoverageGaps(List.of(
+                new CoverageGaps.Requirement(IRI_PREFIX + "FR-2", "FR-2", "x", false, Optional.of("WontHave")),
+                new CoverageGaps.Requirement(IRI_PREFIX + "NFR-1", "NFR-1", "x", true, Optional.empty())),
+                List.of(new CoverageGaps.UseCase(IRI_PREFIX + "UC-1", "UC-1", "x")));
+
+        final String html = render(fixture(), gaps, GERMAN);
+
+        final String chapter = html.substring(html.indexOf("<h2 id=\"k8\">"));
+        assertThat(html.indexOf("<h2 id=\"k8\">")).isGreaterThan(html.indexOf("<h2 id=\"k7\">"));
+        assertThat(chapter).startsWith("<h2 id=\"k8\"><span class=\"num\">8</span> Abdeckung</h2>")
+                .contains("<h3 id=\"k81\"><span class=\"num\">8.1</span> Anforderungen ohne Ablauf</h3>")
+                .contains("<h3 id=\"k82\"><span class=\"num\">8.2</span> Abl\u00e4ufe ohne Anforderung</h3>")
+                .contains("<tr><td><a class=\"ref\" href=\"#a-fr-2\" data-ref=\"a-fr-2\">FR-2 A requirement whose title"
+                        + " is far longer than forty characters</a></td><td>Funktionale Anforderung</td>"
+                        + "<td>Nicht</td></tr>")
+                .contains("NFR-1 Fast lookups</a></td><td>Qualit\u00e4tsanforderung</td><td>nicht angegeben</td></tr>")
+                .contains("<tr><td><a class=\"ref\" href=\"#a-uc-1\" data-ref=\"a-uc-1\">UC-1 Lend a book</a></td></tr>");
+        assertThat(html).contains("<a href=\"#k8\">8 Abdeckung</a>")
+                .contains("<a href=\"#k81\">8.1 Anforderungen ohne Ablauf</a>");
+        assertThat(render(fixture(), gaps, ENGLISH)).contains("</span> Coverage</h2>")
+                .contains("Requirements without a process</h3>").contains("Processes without a requirement</h3>")
+                .contains("<td>Won&#39;t</td>").contains("<td>not given</td>");
+    }
+
+    @Test
+    void withoutAGapThereIsNoCoverageChapter() {
+        assertThat(render(fixture(), GERMAN)).doesNotContain("id=\"k8\"").doesNotContain("href=\"#k8\"")
+                .doesNotContain("Abdeckung");
+    }
+
+    @Test
+    void aCoverageTableWithoutARowIsLeftOutAndTheOtherIsNumberedFirst() {
+        final String html = render(fixture(), new CoverageGaps(List.of(),
+                List.of(new CoverageGaps.UseCase(IRI_PREFIX + "UC-1", "UC-1", "x"))), ENGLISH);
+
+        assertThat(html).contains("<span class=\"num\">8.1</span> Processes without a requirement</h3>")
+                .doesNotContain("Requirements without a process</h3>").doesNotContain("8.2");
+    }
+
+    /** A requirement no card could be built of has no place to link to, but it stays in the list. */
+    @Test
+    void aGapWithoutAPlaceInTheDocumentIsNamedAsPlainText() {
+        final String html = render(fixture(), new CoverageGaps(List.of(new CoverageGaps.Requirement(
+                IRI_PREFIX + "FR-9", "FR-9", "Lost <b>card</b>", false, Optional.of("MustHave"))), List.of()), ENGLISH);
+
+        assertThat(html).contains("<tr><td>FR-9 Lost &lt;b&gt;card&lt;/b&gt;</td><td>Functional requirement</td>"
+                + "<td>Must</td></tr>");
     }
 
     @Test
@@ -190,7 +245,7 @@ class SpecificationRendererTest {
                 Block.Prose.plain(CardLabels.DEFINITION, hostile + "\"onmouseover=\"x"));
         final String html = renderer.render(Optional.of(hostile), Optional.of(hostile),
                 new ReportSections(List.of(section(SectionTitles.REQUIREMENTS, evil),
-                        section(SectionTitles.GLOSSARY, term)), List.of()), ENGLISH);
+                        section(SectionTitles.GLOSSARY, term)), List.of()), CoverageGaps.NONE, ENGLISH);
 
         assertThat(html).doesNotContain("<img src=x").doesNotContain("<script>alert");
         assertThat(count(html, "<script>")).isEqualTo(1);
@@ -215,7 +270,7 @@ class SpecificationRendererTest {
     @Test
     void failuresRenderAsAVisibleNoticeWithoutTheirDetails() {
         final String html = renderer.render(Optional.empty(), Optional.empty(), new ReportSections(List.of(),
-                List.of("Glossary: could not be read (IllegalStateException: secret detail)")), ENGLISH);
+                List.of("Glossary: could not be read (IllegalStateException: secret detail)")), CoverageGaps.NONE, ENGLISH);
 
         assertThat(html).contains("class=\"notice\"").contains("<li>Glossary</li>")
                 .doesNotContain("secret detail");

@@ -182,7 +182,8 @@ public final class StoreCheckRenderer {
      * {@code TraceabilityGraph#classifiedMentions} assigns per source type.
      */
     static final String MISSING_EDGE_LEGEND = "Missing edge by source type: requirement, use case or decision "
-            + "-> usesTerm; bounded context -> ubiquitousLanguageTerm; glossary term -> broader/narrower/related.";
+            + "-> usesTerm; bounded context -> ubiquitousLanguageTerm or delimitsTerm; glossary term "
+            + "-> broader/narrower/related.";
 
     /** Legend under the hint list: the reason is implied unless a covering reference is named. */
     static final String HINT_LEGEND = "A group marked \"covered by\" names the term next to a reference "

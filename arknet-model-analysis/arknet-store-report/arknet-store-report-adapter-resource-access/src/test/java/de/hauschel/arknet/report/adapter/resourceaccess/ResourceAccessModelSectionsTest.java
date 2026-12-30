@@ -104,6 +104,18 @@ class ResourceAccessModelSectionsTest {
         assertThat(views.failures()).singleElement().asString().startsWith("Glossary: could not be read");
     }
 
+    /** The decisions follow the language of the report like every other section. */
+    @Test
+    void readsEverySectionInTheRequestedLanguage() {
+        final FakeListing listing = new FakeListing();
+
+        views(listing).of(DATASET, "de");
+
+        assertThat(listing.languages).containsKeys("arkarch:ADR", "arkreq:Requirement", "arkreq:UseCase",
+                "arkddd:BoundedContext", "skos:Concept");
+        assertThat(listing.languages.values()).containsOnly("de");
+    }
+
     private static RenderedResource requirement(final String handle) {
         return Rendered.resource(handle, ArkreqVocabulary.FUNCTIONAL_REQUIREMENT_TYPE, Rendered.text(TITLE, "t"),
                 Rendered.text(DESCRIPTION, "d"));
@@ -113,6 +125,7 @@ class ResourceAccessModelSectionsTest {
 
         private final Map<String, List<RenderedResource>> byType = new HashMap<>();
         private final List<Integer> offsets = new ArrayList<>();
+        private final Map<String, String> languages = new HashMap<>();
         private final Set<String> failing = new HashSet<>();
         private boolean full;
 
@@ -123,6 +136,7 @@ class ResourceAccessModelSectionsTest {
         @Override
         public ResourceListing list(final DatasetKey datasetKey, final String type, final String status,
                 final String displayLocale, final boolean full, final int offset) {
+            languages.put(type, displayLocale);
             if (failing.contains(type)) {
                 throw new IllegalStateException("the store cannot be read");
             }
