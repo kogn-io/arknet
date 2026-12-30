@@ -29,9 +29,9 @@ import io.kogn.resourceengine.kernel.DatasetKey;
  * physically there.
  *
  * <p>The reserved registry dataset is the case worth a test of its own. It is always present once
- * anything has been registered, is not a dataset, and {@link DatasetKey} rejects its value in its
- * constructor - so an implementation that mapped before filtering would not merely report one entry
- * too many, it would throw on every call and take adoption down with it.</p>
+ * anything has been registered, is not a registered dataset, and {@link DatasetKey} rejects its
+ * value in its constructor - so an implementation that mapped before filtering would not merely
+ * report one entry too many, it would throw on every call and take adoption down with it.</p>
  */
 class KognioRdfDatasetInventoryTest {
 
