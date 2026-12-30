@@ -56,7 +56,6 @@ public final class OntologyVersions {
             "/arknet-actor.ttl",
             "/arknet-requirements.ttl",
             "/arknet-architecture.ttl",
-            "/arknet-provenance.ttl",
             "/arknet-project.ttl",
             "/arknet-resource.ttl");
 
