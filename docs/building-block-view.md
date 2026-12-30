@@ -191,7 +191,8 @@ As built (from the POMs):
 - Every `-adapter-mcp` and `arknet-app` depend on `resource-engine-mcp-support`; it is not
   reachable transitively, because no core depends on it.
 - No `-adapter-mcp` depends on a neighbouring core.
-- The adapters of `resource-engine-access` depend on their own core, its core on the `api` module; none
+- The adapters of `resource-engine-access` depend on their own core and on the `api` module, its core on the
+  `api` module; none
   of the four depends on a module of a
   Bounded Context; it reads their resource types at runtime from ontology and shapes, found
   through the `META-INF/resource-engine/ontology.index` of every ontology module on the classpath (ADR-69,
