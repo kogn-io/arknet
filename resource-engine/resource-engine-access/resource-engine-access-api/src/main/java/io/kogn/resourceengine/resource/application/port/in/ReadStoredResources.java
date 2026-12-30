@@ -17,6 +17,7 @@ import io.kogn.resourceengine.permission.User;
 import io.kogn.resourceengine.resource.domain.Deletion;
 import io.kogn.resourceengine.resource.domain.HistoryEntry;
 import io.kogn.resourceengine.resource.domain.PublishState;
+import io.kogn.resourceengine.resource.domain.ResourceReadConflictException;
 
 /**
  * Reads resources as they are stored, as RDF (ADR-82). It knows nothing about rendering: it picks no
@@ -42,6 +43,7 @@ public interface ReadStoredResources {
      *                   must not be used after it returned; what it read may
      * @param <T>        the result type
      * @return what {@code reading} returned
+     * @throws ResourceReadConflictException if writes got in the way on every attempt
      */
     <T> T read(DatasetKey datasetKey, User user, Function<Stored, T> reading);
 
@@ -86,7 +88,8 @@ public interface ReadStoredResources {
          * The resource a blank node belongs to.
          *
          * @param node a blank node of a statement this call returned
-         * @return the resource's IRI, empty if the node hangs under none
+         * @return the resource's IRI; empty if the node hangs under none, or comes from the last version of
+         *         a deleted resource, which {@link Deletion#resource} names
          */
         Optional<IRI> resourceHolding(BlankNode node);
 

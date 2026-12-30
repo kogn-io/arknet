@@ -306,7 +306,7 @@ class ResourceStoreAutoConfigurationTest {
                 .withPropertyValues("arknet.rdf.storage=" + storageDir)
                 .run(context -> assertThat(context).getFailure()
                         .isInstanceOf(IllegalStateException.class)
-                        .hasMessageContaining("No complete storage backend")
+                        .hasMessageContaining("No storage backend")
                         .hasMessageContainingAll("StorageBackend", "ShaclValidation", "GraphImport", "GraphExport",
                                 "TurtlePrefixes")
                         .hasMessageContaining("Add the module of one storage backend to the dependencies"));
@@ -319,7 +319,7 @@ class ResourceStoreAutoConfigurationTest {
                 .withBean(DatasetLifecycle.class, () -> new Rdf4jStorageBackend().open(storageDir),
                         definition -> definition.setDestroyMethodName("shutDownAll"))
                 .run(context -> assertThat(context).getFailure()
-                        .hasMessageContaining("No complete storage backend"));
+                        .hasMessageContaining("No storage backend"));
     }
 
     @Test
@@ -331,7 +331,8 @@ class ResourceStoreAutoConfigurationTest {
                 .withBean(GraphImport.class, GraphImportRdf4j::new)
                 .withBean(GraphExport.class, GraphExportRdf4j::new)
                 .run(context -> assertThat(context).getFailure()
-                        .hasMessageContaining("no bean for TurtlePrefixes."));
+                        .hasMessageContaining("Incomplete storage backend: no bean for TurtlePrefixes.")
+                        .hasMessageContaining("declare the missing ones as well"));
     }
 
     /**

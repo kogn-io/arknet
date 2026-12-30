@@ -226,7 +226,7 @@ class ResourceStoreDatasetAutoConfigurationTest {
         withoutBackend
                 .withPropertyValues("arknet.rdf.storage=" + storageDir, "arknet.export.dir=" + exportDir)
                 .run(context -> assertThat(context).getFailure()
-                        .hasMessageContaining("No complete storage backend"));
+                        .hasMessageContaining("No storage backend"));
     }
 
     @Test

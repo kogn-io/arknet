@@ -24,6 +24,11 @@
         <!-- Generischer Ressourcenzugriff (ADR-69): die In-Ports und die MCP-Tools darueber. -->
         <dependency>
             <groupId>io.kogn.resourceengine</groupId>
+            <artifactId>resource-engine-access-api</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>io.kogn.resourceengine</groupId>
             <artifactId>resource-engine-access-core</artifactId>
             <version>${project.version}</version>
         </dependency>

@@ -57,8 +57,13 @@ final class ExactlyOneStorageBackend implements BeanFactoryPostProcessor {
                     + "module its data was written with and remove the other one, or the additional beans, "
                     + "from the application.");
         }
+        if (!missing.isEmpty() && missing.size() < PORTS.size()) {
+            throw new IllegalStateException("Incomplete storage backend: no bean for " + String.join(", ", missing)
+                    + ". The application has beans for the other ports of a storage backend, so declare the missing "
+                    + "ones as well. Adding a second backend module instead would leave two.");
+        }
         if (!missing.isEmpty()) {
-            throw new IllegalStateException("No complete storage backend: no bean for " + String.join(", ", missing)
+            throw new IllegalStateException("No storage backend: no bean for " + String.join(", ", missing)
                     + ". The resource store starters bring no backend along. Add the module of one storage "
                     + "backend to the dependencies of the application, for example "
                     + "resource-engine-backend-rdf4j.");

@@ -8,6 +8,7 @@ import static io.kogn.resourceengine.resource.adapter.kogniordf.OnRdf4j.TURTLE;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.ByteArrayInputStream;
@@ -22,6 +23,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -66,6 +68,7 @@ import io.kogn.resourceengine.resource.application.port.out.ResourceBatch;
 import io.kogn.resourceengine.resource.domain.Deletion;
 import io.kogn.resourceengine.resource.domain.HistoryEntry;
 import io.kogn.resourceengine.resource.domain.PublishState;
+import io.kogn.resourceengine.resource.domain.ResourceReadConflictException;
 
 /**
  * Resources read as they are stored, as a graph and as a document, against a real store. The section
@@ -259,6 +262,35 @@ class StoredResourcesRealStoreTest {
         assertTrue(read(stored -> stored.resource(noIri)).isEmpty());
         assertTrue(read(stored -> stored.pointingAt(noIri)).isEmpty());
         assertEquals(Optional.empty(), read(stored -> stored.deletion(noIri)));
+        assertEquals(Set.of(NOVELS, ATLASES), read(stored -> stored.typedWith(Set.of(SECTION, noIri))));
+    }
+
+    /** An IRI may contain spaces beyond ASCII; such a resource is found under its code and its IRI. */
+    @ParameterizedTest
+    @ValueSource(strings = {"\u00A0", "\u2003", "\u00E4", "\u8A9E"})
+    void aResourceWithCharactersBeyondAsciiInItsIriIsFound(final String character) {
+        IRI maps = RDF.createIRI("https://example.org/id/old" + character + "maps");
+        write(batch -> batch.create(maps, "SECTION-3", graph(ATLASES_TURTLE
+                .replace("https://example.org/id/atlases", maps.getIRIString())
+                .replace("SECTION-2", "SECTION-3").replace("Atlases", "Old maps")), RDF.createGraph()));
+
+        assertEquals(List.of(maps), read(stored -> stored.named("SECTION-3")));
+        assertEquals(maps.getIRIString(), found(User.NOT_NAMED, "SECTION-3", TURTLE_TYPE).iri());
+        assertEquals(maps.getIRIString(), found(User.NOT_NAMED, maps.getIRIString(), TURTLE_TYPE).iri());
+    }
+
+    @Test
+    void aReadThatLosesToWritesOnEveryAttemptFailsWithATypeTheCallerSees() {
+        AtomicInteger runs = new AtomicInteger();
+
+        assertThrows(ResourceReadConflictException.class, () -> read(stored -> {
+            String purpose = "Changed " + runs.incrementAndGet();
+            int before = stored.resource(NOVELS).stream().toList().size();
+            inAnotherThread(() -> write(batch -> batch.update(NOVELS,
+                    graph(NOVELS_TURTLE.replace("Lends novels.", purpose)), RDF.createGraph())));
+            return before;
+        }));
+        assertTrue(runs.get() > 1);
     }
 
     // --- as a document ------------------------------------------------------------------
@@ -314,7 +346,9 @@ class StoredResourcesRealStoreTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"SECTION-9", "https://example.org/id/none", "https://example.org/id/novels#Shelf-1",
-            "none:x", "", "_:b0", "https://example.org/id/a b", "<>", "urn:", "https://example.org/<x>"})
+            "none:x", "", "_:b0", "https://example.org/id/a b", "<>", "urn:", "https://example.org/<x>",
+            "https://example.org:abc/x", "urn:a[b]", "https://u@h@x/", "https://example.org/?a[]=1",
+            "https://example.org/%zz"})
     void aHandleThatNamesNothingIsAnsweredWithTheReason(final String handle) {
         DocumentReading.Unresolved unresolved = assertInstanceOf(DocumentReading.Unresolved.class,
                 documents.read(DATASET, User.NOT_NAMED, handle, TURTLE_TYPE));

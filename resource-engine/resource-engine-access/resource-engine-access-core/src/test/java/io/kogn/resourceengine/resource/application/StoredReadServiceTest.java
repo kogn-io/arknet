@@ -84,8 +84,7 @@ class StoredReadServiceTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"", " ", "TASK-9", "unbound:42", "_:b0", "https://example.org/a b", "<x>",
-            "https://example.org/?a[]=1"})
+    @ValueSource(strings = {"", " ", "TASK-9", "unbound:42", "_:b0", "https://example.org/a b"})
     void aHandleThatMeansNothingStandsForNoIri(final String handle) {
         assertEquals(List.of(), read(stored -> stored.named(handle)));
     }

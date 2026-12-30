@@ -39,6 +39,7 @@ import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
 
 import de.hauschel.arknet.architecture.support.ProductionCode;
+import de.hauschel.arknet.architecture.support.ReactorModules;
 import de.hauschel.arknet.modelanalysis.ArkreqVocabulary;
 import de.hauschel.arknet.modelanalysis.ArknetVocabulary;
 import io.kogn.resourceengine.dataset.adapter.kogniordf.ArkprjVocabulary;
@@ -161,8 +162,11 @@ class CoreNamesNoModelNamespaceTest {
                 .map(JavaClass::getPackageName)
                 .collect(Collectors.toSet());
 
-        assertTrue(packages.stream().anyMatch(p -> !p.contains(".adapter")),
+        assertTrue(packages.contains(RESOURCE_ACCESS + ".application.port.out"),
                 "no class of resource-engine-access-core seen: " + packages);
+        assertTrue(classesIn(RESOURCE_ACCESS).stream().anyMatch(type -> type.getSource()
+                        .filter(source -> source.getUri().toString().contains(ReactorModules.ACCESS_API)).isPresent()),
+                "no class of resource-engine-access-api seen: " + packages);
         assertTrue(packages.contains(RESOURCE_ACCESS + ".adapter.kogniordf"),
                 "no class of resource-engine-access-adapter-kogniordf seen: " + packages);
         assertTrue(packages.contains(RESOURCE_ACCESS + ".adapter.mcp"),

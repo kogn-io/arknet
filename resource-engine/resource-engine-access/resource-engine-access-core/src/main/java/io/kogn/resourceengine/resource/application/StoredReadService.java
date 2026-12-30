@@ -3,13 +3,12 @@
 
 package io.kogn.resourceengine.resource.application;
 
-import java.net.URI;
-import java.net.URISyntaxException;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import io.kogn.rdf.terms.BlankNode;
 import io.kogn.rdf.terms.IRI;
@@ -77,12 +76,12 @@ public final class StoredReadService implements ReadStoredResources {
         @Override
         public List<IRI> named(final String handle) {
             return Handles.named(snapshot, prefixes, Objects.requireNonNull(handle, "handle")).stream()
-                    .filter(StoredReadService::isIri).toList();
+                    .filter(snapshot::accepts).toList();
         }
 
         @Override
         public ReadableGraph pointingAt(final IRI object) {
-            return isIri(Objects.requireNonNull(object, "object")) ? snapshot.pointingAt(object)
+            return snapshot.accepts(Objects.requireNonNull(object, "object")) ? snapshot.pointingAt(object)
                     : RDF_FACTORY.createGraph();
         }
 
@@ -108,7 +107,8 @@ public final class StoredReadService implements ReadStoredResources {
 
         @Override
         public Set<IRI> typedWith(final Set<IRI> classes) {
-            return snapshot.typedWith(Set.copyOf(classes));
+            return snapshot.typedWith(classes.stream().filter(snapshot::accepts)
+                    .collect(Collectors.toUnmodifiableSet()));
         }
 
         @Override
@@ -118,19 +118,10 @@ public final class StoredReadService implements ReadStoredResources {
             }
             return snapshot.literalsContaining(text);
         }
-    }
 
-    private static boolean namesAResource(final IRI iri) {
-        return Objects.requireNonNull(iri, "resource").getIRIString().indexOf(FRAGMENT) < 0 && isIri(iri);
-    }
-
-    /** The basic RDF types take any string for an IRI, the store does not. */
-    private static boolean isIri(final IRI iri) {
-        try {
-            URI uri = new URI(iri.getIRIString());
-            return uri.isAbsolute() && (uri.getRawQuery() == null || !uri.getRawQuery().matches(".*[\\[\\]].*"));
-        } catch (URISyntaxException e) {
-            return false;
+        private boolean namesAResource(final IRI iri) {
+            return Objects.requireNonNull(iri, "resource").getIRIString().indexOf(FRAGMENT) < 0
+                    && snapshot.accepts(iri);
         }
     }
 

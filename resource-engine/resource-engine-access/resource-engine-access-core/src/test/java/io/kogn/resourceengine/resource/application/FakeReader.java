@@ -39,6 +39,9 @@ import io.kogn.resourceengine.resource.domain.PublishState;
  */
 final class FakeReader implements ResourceReader {
 
+    /** What this store refuses in an IRI; an example of a rule only the store knows. */
+    static final String REFUSED = " ";
+
     private static final RDF RDF_FACTORY = new SimpleRdf();
 
     final Graph content = RDF_FACTORY.createGraph();
@@ -61,6 +64,11 @@ final class FakeReader implements ResourceReader {
     }
 
     private final class InMemory implements Snapshot {
+
+        @Override
+        public boolean accepts(final IRI iri) {
+            return !iri.getIRIString().contains(REFUSED);
+        }
 
         @Override
         public ReadableGraph slice(final IRI resource) {

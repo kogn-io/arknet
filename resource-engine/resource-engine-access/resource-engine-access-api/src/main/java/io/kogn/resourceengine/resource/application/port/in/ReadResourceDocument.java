@@ -5,6 +5,7 @@ package io.kogn.resourceengine.resource.application.port.in;
 
 import io.kogn.resourceengine.kernel.DatasetKey;
 import io.kogn.resourceengine.permission.User;
+import io.kogn.resourceengine.resource.domain.ResourceReadConflictException;
 
 /**
  * Reads a resource as it is stored, as an RDF document in a format the caller chooses: its own
@@ -31,6 +32,7 @@ public interface ReadResourceDocument {
      *                   any case
      * @return the resource, its deletion, or why the handle names no single resource
      * @throws IllegalArgumentException if the format is not available; the message lists those that are
+     * @throws ResourceReadConflictException if writes got in the way on every attempt
      */
     DocumentReading read(DatasetKey datasetKey, User user, String handle, String mediaType);
 }

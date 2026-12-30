@@ -16,6 +16,7 @@ import io.kogn.resourceengine.kernel.DatasetKey;
 import io.kogn.resourceengine.resource.domain.Deletion;
 import io.kogn.resourceengine.resource.domain.HistoryEntry;
 import io.kogn.resourceengine.resource.domain.PublishState;
+import io.kogn.resourceengine.resource.domain.ResourceReadConflictException;
 
 /**
  * The read side of the store for generic access: every read of one call runs in one read
@@ -33,11 +34,21 @@ public interface ResourceReader {
      * @param reading   the reads; they must not write and may run more than once
      * @param <T>       the result type
      * @return what {@code reading} returned
+     * @throws ResourceReadConflictException if writes got in the way on every attempt
      */
     <T> T read(DatasetKey datasetKey, Function<Snapshot, T> reading);
 
     /** The reads available inside one {@link #read} call. */
     interface Snapshot {
+
+        /**
+         * Whether the store takes a string for an IRI. The basic RDF types take any; the store has rules of
+         * its own, and every other read of a snapshot fails for an IRI it refuses.
+         *
+         * @param iri the string as an IRI
+         * @return whether the other reads take it
+         */
+        boolean accepts(IRI iri);
 
         /**
          * The current slice of a resource: its triples, those of its fragment children and of the
