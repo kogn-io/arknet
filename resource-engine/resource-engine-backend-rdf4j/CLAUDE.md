@@ -1,11 +1,11 @@
 # resource-engine-backend-rdf4j
 
-Speicher-Backend auf RDF4J (ADR-74): implementiert die technologieneutralen Ports, ueber die alles andere den Store oeffnet, sichert, prueft und Turtle liest.
+Speicher-Backend auf RDF4J (ADR-74): implementiert die technologieneutralen Ports, ueber die alles andere den Store oeffnet, sichert, prueft, Turtle liest und Graphen schreibt.
 Der einzige Produktivcode, der RDF4J (`org.eclipse.rdf4j`) oder die RDF4J-Umsetzungen von kognio-rdf (`io.kogn.rdf.rdf4j`) nennt, gehalten von `DependencyRulesTest` Regel 1.
 Gehoert zu keiner Komponente und keinem Bounded Context; Package `io.kogn.resourceengine.storebackend.rdf4j`.
 Haengt an `resource-engine-persistence`, nie umgekehrt.
 
-## Die vier Ports
+## Die fuenf Ports
 
 | Port | Herkunft | Umsetzung |
 |---|---|---|
@@ -13,6 +13,7 @@ Haengt an `resource-engine-persistence`, nie umgekehrt.
 | `TurtlePrefixes` (Praefixe eines Turtle-Dokuments) | `resource-engine-persistence` | `Rdf4jTurtlePrefixes` |
 | `ShaclValidation` | kognio-rdf | `ShaclValidationRdf4j` |
 | `GraphImport` | kognio-rdf | `GraphImportRdf4j` |
+| `GraphExport` (bestimmt, in welchen Formaten eine Ressource lesbar ist) | kognio-rdf | `GraphExportRdf4j` |
 
 Wer an einem dieser Ports arbeitet, bekommt ihn uebergeben; keine Produktivklasse ausserhalb nennt eine Klasse dieses Moduls (Regel 27).
 

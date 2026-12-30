@@ -19,6 +19,7 @@ Kein Vertrag sind die Schluessel des MCP-Transport-Kontexts (`arknet.dataset.anc
 | Modul | Rolle |
 |---|---|
 | `resource-engine-kernel` | Shared Kernel (ADR-56) |
+| `resource-engine-permission` | der Nutzer, in dessen Namen eine Anwendung aufruft (ADR-81) |
 | `resource-engine-ontology` | das Vokabular `arkres:` des generischen Ressourcenzugriffs |
 | `resource-engine-persistence` | technische Bibliothek der kognio-rdf-Adapter: SHACL-Gate, Schreibtrichter, Lesepfad, Migration |
 | `resource-engine-persistence-test` | deren Testseite und das Beispielvokabular, nur im Test-Scope |

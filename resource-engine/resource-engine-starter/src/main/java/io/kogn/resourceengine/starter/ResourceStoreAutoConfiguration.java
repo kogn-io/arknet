@@ -12,6 +12,7 @@ import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;
 
+import io.kogn.rdf.dataset.GraphExport;
 import io.kogn.rdf.dataset.GraphImport;
 import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
 import io.kogn.rdf.shacl.ShaclValidation;
@@ -30,7 +31,9 @@ import io.kogn.resourceengine.resource.application.SubmitService;
 import io.kogn.resourceengine.resource.application.port.in.DescribeResourceType;
 import io.kogn.resourceengine.resource.application.port.in.FindText;
 import io.kogn.resourceengine.resource.application.port.in.ListResources;
+import io.kogn.resourceengine.resource.application.port.in.ReadResourceDocument;
 import io.kogn.resourceengine.resource.application.port.in.ReadResources;
+import io.kogn.resourceengine.resource.application.port.in.ReadStoredResources;
 import io.kogn.resourceengine.resource.application.port.in.ResourceHistory;
 import io.kogn.resourceengine.resource.application.port.out.ResourceRepository;
 import io.kogn.resourceengine.resource.domain.ResourceIriBase;
@@ -41,7 +44,8 @@ import io.kogn.resourceengine.resource.domain.ResourceIriBase;
  *
  * <p><strong>What a consumer gets.</strong> The in-ports of generic resource access as beans:
  * {@link SubmitService} and {@link DescribeResourceType} for the write path, {@link ReadService} for
- * reading, history, listing and text search. Which resource types exist is decided by the ontologies
+ * reading, history, listing and text search, {@link ReadStoredResources} and {@link ReadResourceDocument} for
+ * the statements as they are stored. Which resource types exist is decided by the ontologies
  * and shapes on the classpath, not here.</p>
  *
  * <p><strong>What it leaves out</strong> (ADR-73). No dataset registry, no MCP and no model analysis:
@@ -53,7 +57,7 @@ import io.kogn.resourceengine.resource.domain.ResourceIriBase;
  * is not deployable and carries no application logic (ADR-73).</p>
  *
  * <p><strong>What an application has to bring.</strong> The storage backend: the module that
- * implements {@link StorageBackend}, {@link ShaclValidation}, {@link GraphImport} and
+ * implements {@link StorageBackend}, {@link ShaclValidation}, {@link GraphImport}, {@link GraphExport} and
  * {@link TurtlePrefixes} with one storage technology. This module names none and works against the
  * ports alone (ADR-75); without a backend, or with two, the application does not start, see
  * {@link ExactlyOneStorageBackend}.</p>
@@ -181,6 +185,20 @@ public class ResourceStoreAutoConfiguration {
     ReadService resourceReadService(final KognioRdfResourceRepositoryFactory resourceRepositoryFactory,
             final DatasetLifecycle datasetLifecycle, final DisplayLocale displayLocale) {
         return resourceRepositoryFactory.reading(datasetLifecycle, displayLocale);
+    }
+
+    /** Resources as they are stored, as RDF (ADR-82): the read without any rendering. */
+    @Bean
+    ReadStoredResources storedResourceReader(final KognioRdfResourceRepositoryFactory resourceRepositoryFactory,
+            final DatasetLifecycle datasetLifecycle) {
+        return resourceRepositoryFactory.stored(datasetLifecycle);
+    }
+
+    /** A resource as a document, in the formats the storage backend offers. */
+    @Bean
+    ReadResourceDocument resourceDocumentReader(final KognioRdfResourceRepositoryFactory resourceRepositoryFactory,
+            final ReadStoredResources storedResourceReader, final GraphExport graphExport) {
+        return resourceRepositoryFactory.documents(storedResourceReader, graphExport);
     }
 
     // --- Generic resource access: describe and submit --------------------------------

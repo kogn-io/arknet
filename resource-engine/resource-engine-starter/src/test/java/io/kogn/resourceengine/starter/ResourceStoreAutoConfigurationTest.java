@@ -7,12 +7,17 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -26,22 +31,29 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
 import org.springframework.util.ClassUtils;
 
+import io.kogn.rdf.dataset.GraphExport;
 import io.kogn.rdf.dataset.GraphImport;
 import io.kogn.rdf.dataset.RdfFormat;
 import io.kogn.rdf.dataset.hosting.DatasetHandle;
 import io.kogn.rdf.dataset.hosting.DatasetId;
 import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
+import io.kogn.rdf.rdf4j.dataset.GraphExportRdf4j;
 import io.kogn.rdf.rdf4j.dataset.GraphImportRdf4j;
 import io.kogn.rdf.rdf4j.shacl.ShaclValidationRdf4j;
 import io.kogn.rdf.shacl.ShaclValidation;
+import io.kogn.rdf.terms.ReadableGraph;
 
 import io.kogn.resourceengine.kernel.DatasetKey;
 import io.kogn.resourceengine.kernel.DisplayLocale;
 import io.kogn.resourceengine.kernel.ResourceIdFactory;
 import io.kogn.resourceengine.kernel.UuidResourceIdFactory;
+import io.kogn.resourceengine.permission.User;
 import io.kogn.resourceengine.persistence.StorageBackend;
 import io.kogn.resourceengine.persistence.TurtlePrefixes;
+import io.kogn.resourceengine.resource.application.port.in.DocumentReading;
+import io.kogn.resourceengine.resource.application.port.in.ReadResourceDocument;
 import io.kogn.resourceengine.resource.application.port.in.ReadResources;
+import io.kogn.resourceengine.resource.application.port.in.ReadStoredResources;
 import io.kogn.resourceengine.resource.application.port.in.RenderedResource;
 import io.kogn.resourceengine.resource.application.port.in.ResourceReading;
 import io.kogn.resourceengine.resource.application.port.in.SubmitDocument;
@@ -245,8 +257,46 @@ class ResourceStoreAutoConfigurationTest {
                 .withUserConfiguration(SubstituteBackend.class)
                 .run(context -> {
                     assertThat(context).hasNotFailed();
-                    assertThat(readBack(context, submitTopic(context)).label()).isPresent();
+                    String code = submitTopic(context);
+                    assertThat(readBack(context, code).label()).isPresent();
+                    assertThat(document(context, code, "text/turtle")).contains("Order");
                     assertThat(context.getBean(Used.class).ports()).containsExactlyInAnyOrder(Port.values());
+                });
+    }
+
+    @Test
+    void aSubmittedResourceIsReadAsItIsStored() {
+        contextRunner
+                .withPropertyValues("arknet.rdf.storage=" + storageDir)
+                .run(context -> {
+                    String code = submitTopic(context);
+
+                    ReadableGraph topic = context.getBean(ReadStoredResources.class).read(DATASET, User.NOT_NAMED,
+                            stored -> stored.resource(stored.named(code).getFirst()));
+
+                    assertThat(topic.stream().map(statement -> statement.getPredicate().getIRIString()))
+                            .contains("https://example.org/topics#word", "https://example.org/topics#meaning");
+                    assertThat(document(context, code, "application/n-triples"))
+                            .contains("<https://example.org/topics#word> \"Order\"@en .");
+                });
+    }
+
+    /** A format only the backend knows: no port, no wiring and no caller names it. */
+    @Test
+    void aFormatTheBackendAddsIsReadWithoutAChangeElsewhere() {
+        withoutBackend
+                .withPropertyValues("arknet.rdf.storage=" + storageDir)
+                .withBean(StorageBackend.class, Rdf4jStorageBackend::new)
+                .withBean(ShaclValidation.class, ShaclValidationRdf4j::new)
+                .withBean(GraphImport.class, GraphImportRdf4j::new)
+                .withBean(TurtlePrefixes.class, Rdf4jTurtlePrefixes::new)
+                .withBean(GraphExport.class, WithPredicateList::new)
+                .run(context -> {
+                    String code = submitTopic(context);
+
+                    assertThat(document(context, code, WithPredicateList.FORMAT))
+                            .contains("https://example.org/topics#word\n");
+                    assertThat(document(context, code, "text/turtle")).contains("Order");
                 });
     }
 
@@ -257,7 +307,8 @@ class ResourceStoreAutoConfigurationTest {
                 .run(context -> assertThat(context).getFailure()
                         .isInstanceOf(IllegalStateException.class)
                         .hasMessageContaining("No complete storage backend")
-                        .hasMessageContainingAll("StorageBackend", "ShaclValidation", "GraphImport", "TurtlePrefixes")
+                        .hasMessageContainingAll("StorageBackend", "ShaclValidation", "GraphImport", "GraphExport",
+                                "TurtlePrefixes")
                         .hasMessageContaining("Add the module of one storage backend to the dependencies"));
     }
 
@@ -278,6 +329,7 @@ class ResourceStoreAutoConfigurationTest {
                 .withBean(StorageBackend.class, Rdf4jStorageBackend::new)
                 .withBean(ShaclValidation.class, ShaclValidationRdf4j::new)
                 .withBean(GraphImport.class, GraphImportRdf4j::new)
+                .withBean(GraphExport.class, GraphExportRdf4j::new)
                 .run(context -> assertThat(context).getFailure()
                         .hasMessageContaining("no bean for TurtlePrefixes."));
     }
@@ -296,7 +348,7 @@ class ResourceStoreAutoConfigurationTest {
                             .isInstanceOf(IllegalStateException.class)
                             .hasMessageContaining("More than one storage backend")
                             .hasMessageContainingAll("rdf4jStorageBackend", "storageBackend", "rdf4jShaclValidation",
-                                    "rdf4jGraphImport", "rdf4jTurtlePrefixes")
+                                    "rdf4jGraphImport", "rdf4jGraphExport", "rdf4jTurtlePrefixes")
                             .hasMessageContaining("remove the other one");
                     assertThat(storageDir).isEmptyDirectory();
                 });
@@ -330,12 +382,52 @@ class ResourceStoreAutoConfigurationTest {
         return context.getBean(SubmitDocument.class).submit(DATASET, TOPIC).changes().getFirst().code();
     }
 
+    private static String document(final AssertableApplicationContext context, final String code,
+            final String format) {
+        DocumentReading reading = context.getBean(ReadResourceDocument.class)
+                .read(DATASET, User.NOT_NAMED, code, format);
+        assertThat(reading).isInstanceOf(DocumentReading.Found.class);
+        return new String(((DocumentReading.Found) reading).document().bytes(), StandardCharsets.UTF_8);
+    }
+
     private static RenderedResource readBack(
             final AssertableApplicationContext context, final String code) {
         ResourceReading reading = context.getBean(ReadResources.class)
                 .read(DATASET, List.of(code), null, false).getFirst();
         assertThat(reading).isInstanceOf(ResourceReading.Found.class);
         return ((ResourceReading.Found) reading).resource();
+    }
+
+    /** The formats of RDF4J and a made-up one: the predicates of a graph, one per line. */
+    private static final class WithPredicateList implements GraphExport {
+
+        static final String FORMAT = "application/x-predicate-list";
+
+        private final GraphExport rdf4j = new GraphExportRdf4j();
+
+        @Override
+        public Set<String> mediaTypes() {
+            Set<String> formats = new HashSet<>(rdf4j.mediaTypes());
+            formats.add(FORMAT);
+            return Set.copyOf(formats);
+        }
+
+        @Override
+        public void write(final OutputStream out, final ReadableGraph graph, final String mediaType,
+                final Map<String, String> prefixes) {
+            if (!FORMAT.equals(mediaType)) {
+                rdf4j.write(out, graph, mediaType, prefixes);
+                return;
+            }
+            graph.stream().map(statement -> statement.getPredicate().getIRIString() + "\n").sorted()
+                    .forEach(line -> {
+                        try {
+                            out.write(line.getBytes(StandardCharsets.UTF_8));
+                        } catch (IOException e) {
+                            throw new UncheckedIOException(e);
+                        }
+                    });
+        }
     }
 
     /** Another backend module on the classpath, in the form that is hardest to notice. */
@@ -358,6 +450,12 @@ class ResourceStoreAutoConfigurationTest {
         @Primary
         GraphImport graphImport() {
             return new GraphImportRdf4j();
+        }
+
+        @Bean
+        @Primary
+        GraphExport graphExport() {
+            return new GraphExportRdf4j();
         }
 
         @Bean

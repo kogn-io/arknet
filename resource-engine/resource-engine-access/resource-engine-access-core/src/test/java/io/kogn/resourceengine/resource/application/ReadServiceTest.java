@@ -34,8 +34,9 @@ import io.kogn.resourceengine.resource.application.port.in.RenderedField;
 import io.kogn.resourceengine.resource.application.port.in.RenderedResource;
 import io.kogn.resourceengine.resource.application.port.in.RenderedValue;
 import io.kogn.resourceengine.resource.application.port.in.ResourceReading;
-import io.kogn.resourceengine.resource.application.port.out.ResourceReader;
 import io.kogn.resourceengine.resource.domain.ArkresVocabulary;
+import io.kogn.resourceengine.resource.domain.Deletion;
+import io.kogn.resourceengine.resource.domain.HistoryEntry;
 import io.kogn.resourceengine.resource.domain.PrefixBindings;
 import io.kogn.resourceengine.resource.domain.ResourceIriBase;
 import io.kogn.resourceengine.resource.domain.ResourceSchema;
@@ -277,9 +278,9 @@ class ReadServiceTest {
     void theHeadCarriesCodeTypeLabelStatusAndTheHistoryDates() {
         storeT1();
         reader.histories.put(T1, List.of(
-                new ResourceReader.HistoryEntry(1, false, "2026-01-01T00:00:00Z", Optional.of("v1"), Optional.empty(),
+                new HistoryEntry(1, false, "2026-01-01T00:00:00Z", Optional.of("v1"), Optional.empty(),
                         Optional.empty()),
-                new ResourceReader.HistoryEntry(2, false, "2026-02-01T00:00:00Z", Optional.of("v2"),
+                new HistoryEntry(2, false, "2026-02-01T00:00:00Z", Optional.of("v2"),
                         Optional.empty(), Optional.empty())));
 
         RenderedResource t1 = found("T-1");
@@ -298,7 +299,7 @@ class ReadServiceTest {
         last.add(GONE, VocabRdf.TYPE, THING);
         last.add(GONE, NAME, RDF_FACTORY.createLiteral("Gone", "en"));
         reader.retainedCodes.put("T-9", GONE);
-        reader.deletions.put(GONE, new ResourceReader.Deletion(GONE, Optional.of("2026-03-01T00:00:00Z"),
+        reader.deletions.put(GONE, new Deletion(GONE, Optional.of("2026-03-01T00:00:00Z"),
                 Optional.empty(), Optional.of("T-9"), last));
 
         ResourceReading.Deleted deleted = assertInstanceOf(ResourceReading.Deleted.class,
@@ -451,12 +452,12 @@ class ReadServiceTest {
     void theHistoryNamesStateEntriesAndTheDeletion() {
         storeT1();
         reader.histories.put(GONE, List.of(
-                new ResourceReader.HistoryEntry(1, false, "2026-01-01T00:00:00Z", Optional.of("v1"), Optional.empty(),
+                new HistoryEntry(1, false, "2026-01-01T00:00:00Z", Optional.of("v1"), Optional.empty(),
                         Optional.of(T1)),
-                new ResourceReader.HistoryEntry(2, true, "2026-03-01T00:00:00Z", Optional.empty(),
+                new HistoryEntry(2, true, "2026-03-01T00:00:00Z", Optional.empty(),
                         Optional.of("gone"), Optional.of(GONE))));
         reader.retainedCodes.put("T-9", GONE);
-        reader.deletions.put(GONE, new ResourceReader.Deletion(GONE, Optional.of("2026-03-01T00:00:00Z"),
+        reader.deletions.put(GONE, new Deletion(GONE, Optional.of("2026-03-01T00:00:00Z"),
                 Optional.of("gone"), Optional.of("T-9"), RDF_FACTORY.createGraph()));
 
         HistoryReading history = service.history(DATASET, "T-9", "en");

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>io.kogn.resourceengine</groupId>
+        <artifactId>resource-engine-access</artifactId>
+        <version>${revision}</version>
+    </parent>
+
+    <artifactId>resource-engine-access-api</artifactId>
+    <description>In-ports of generic resource access for callers outside the component: describe, submit, and reading a resource as it is stored, as a graph or as a document. Depends on the basic RDF types alone (ADR-82), not on the core.</description>
+
+    <dependencies>
+        <dependency>
+            <groupId>io.kogn.resourceengine</groupId>
+            <artifactId>resource-engine-kernel</artifactId>
+        </dependency>
+        <!-- The user a read names. -->
+        <dependency>
+            <groupId>io.kogn.resourceengine</groupId>
+            <artifactId>resource-engine-permission</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.kogn.rdf</groupId>
+            <artifactId>rdf-terms</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+</project>

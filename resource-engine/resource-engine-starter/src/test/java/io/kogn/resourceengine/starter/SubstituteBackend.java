@@ -5,21 +5,26 @@ package io.kogn.resourceengine.starter;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.nio.file.Path;
 import java.util.EnumSet;
+import java.util.Map;
 import java.util.SequencedMap;
 import java.util.Set;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import io.kogn.rdf.dataset.GraphExport;
 import io.kogn.rdf.dataset.GraphImport;
 import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
+import io.kogn.rdf.rdf4j.dataset.GraphExportRdf4j;
 import io.kogn.rdf.rdf4j.dataset.GraphImportRdf4j;
 import io.kogn.rdf.rdf4j.shacl.ShaclValidationRdf4j;
 import io.kogn.rdf.shacl.ShaclValidation;
 import io.kogn.rdf.terms.Graph;
 import io.kogn.rdf.terms.IRI;
+import io.kogn.rdf.terms.ReadableGraph;
 
 import io.kogn.resourceengine.persistence.DatasetNameLookup;
 import io.kogn.resourceengine.persistence.MigrationBackup;
@@ -38,7 +43,7 @@ class SubstituteBackend {
 
     /** The ports, by what each of them is for. */
     enum Port {
-        STORAGE_BACKEND, SHACL_VALIDATION, GRAPH_IMPORT, TURTLE_PREFIXES
+        STORAGE_BACKEND, SHACL_VALIDATION, GRAPH_IMPORT, GRAPH_EXPORT, TURTLE_PREFIXES
     }
 
     /** The substitutes the wiring used so far. */
@@ -97,6 +102,24 @@ class SubstituteBackend {
             public Graph readTurtle(final InputStream turtle) {
                 used.ports.add(Port.GRAPH_IMPORT);
                 return real.readTurtle(turtle);
+            }
+        };
+    }
+
+    @Bean
+    GraphExport substituteGraphExport(final Used used) {
+        GraphExport real = new GraphExportRdf4j();
+        return new GraphExport() {
+            @Override
+            public Set<String> mediaTypes() {
+                return real.mediaTypes();
+            }
+
+            @Override
+            public void write(final OutputStream out, final ReadableGraph graph, final String mediaType,
+                    final Map<String, String> prefixes) {
+                used.ports.add(Port.GRAPH_EXPORT);
+                real.write(out, graph, mediaType, prefixes);
             }
         };
     }

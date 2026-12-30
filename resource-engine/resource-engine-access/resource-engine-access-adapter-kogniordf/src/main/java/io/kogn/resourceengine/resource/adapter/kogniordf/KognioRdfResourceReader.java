@@ -31,6 +31,9 @@ import io.kogn.resourceengine.persistence.StoreIris;
 import io.kogn.resourceengine.persistence.StoreReader;
 import io.kogn.resourceengine.persistence.VersionEntry;
 import io.kogn.resourceengine.resource.application.port.out.ResourceReader;
+import io.kogn.resourceengine.resource.domain.Deletion;
+import io.kogn.resourceengine.resource.domain.HistoryEntry;
+import io.kogn.resourceengine.resource.domain.PublishState;
 
 /**
  * {@link ResourceReader} over the generic store read path of {@code resource-engine-persistence}:
@@ -120,8 +123,13 @@ final class KognioRdfResourceReader implements ResourceReader {
         }
 
         @Override
-        public String publishState(final IRI resource) {
-            return storeReader.publishState(tx, resource.getIRIString()).name();
+        public PublishState publishState(final IRI resource) {
+            return switch (storeReader.publishState(tx, resource.getIRIString())) {
+                case NEVER_PUBLISHED -> PublishState.NEVER_PUBLISHED;
+                case PUBLISHED_UNCHANGED -> PublishState.PUBLISHED_UNCHANGED;
+                case PUBLISHED_WITH_UNPUBLISHED_CHANGES -> PublishState.PUBLISHED_WITH_UNPUBLISHED_CHANGES;
+                case DELETED -> PublishState.DELETED;
+            };
         }
 
         @Override

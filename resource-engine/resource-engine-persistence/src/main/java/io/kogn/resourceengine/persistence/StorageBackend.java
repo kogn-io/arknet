@@ -12,9 +12,10 @@ import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
  * knows where and how the data lies.
  *
  * <p><strong>What a backend is.</strong> The implementation of technology-neutral ports with one
- * storage technology, in a module of its own that belongs to no component (ADR-74). It provides four:
+ * storage technology, in a module of its own that belongs to no component (ADR-74). It provides five:
  * this one, {@link TurtlePrefixes}, and the RDF library's
- * {@code io.kogn.rdf.shacl.ShaclValidation} and {@code io.kogn.rdf.dataset.GraphImport}. Whoever
+ * {@code io.kogn.rdf.shacl.ShaclValidation}, {@code io.kogn.rdf.dataset.GraphImport} and
+ * {@code io.kogn.rdf.dataset.GraphExport}, which decides the formats a resource can be read in. Whoever
  * works on the store gets them handed in and names no backend; the application includes the module of
  * the one backend it runs on (ADR-75).</p>
  *

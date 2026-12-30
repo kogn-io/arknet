@@ -18,6 +18,7 @@
     <modules>
         <!-- What the components below build on. -->
         <module>resource-engine-kernel</module>
+        <module>resource-engine-permission</module>
         <module>resource-engine-ontology</module>
         <module>resource-engine-persistence</module>
         <module>resource-engine-persistence-test</module>

@@ -39,6 +39,8 @@ import io.kogn.resourceengine.dataset.application.port.out.DatasetContents;
 import io.kogn.resourceengine.dataset.domain.Anchor;
 import io.kogn.resourceengine.dataset.domain.AnchorType;
 import io.kogn.resourceengine.kernel.DatasetKey;
+import io.kogn.resourceengine.mcpsupport.DatasetResolver;
+import io.kogn.resourceengine.permission.User;
 import io.kogn.resourceengine.persistence.ExportIris;
 import io.kogn.resourceengine.persistence.ExportMetadata;
 import io.kogn.resourceengine.persistence.LabelPredicates;
@@ -48,6 +50,8 @@ import io.kogn.resourceengine.persistence.StoreReader;
 import io.kogn.resourceengine.persistence.StoreSnapshot;
 import io.kogn.resourceengine.resource.adapter.mcp.ResourceAccessMcpTools;
 import io.kogn.resourceengine.resource.adapter.mcp.ResourceReadMcpTools;
+import io.kogn.resourceengine.resource.application.port.in.DocumentReading;
+import io.kogn.resourceengine.resource.application.port.in.ReadResourceDocument;
 import io.kogn.resourceengine.resource.application.port.in.SubmitDocument;
 import io.kogn.resourceengine.starter.ResourceStoreAutoConfiguration;
 import io.kogn.resourceengine.starter.dataset.SubstituteBackend.Port;
@@ -208,8 +212,11 @@ class ResourceStoreDatasetAutoConfigurationTest {
                     assertThat(used.ports()).contains(Port.SHACL_VALIDATION);
 
                     // then
-                    assertThat(code(context.getBean(ResourceAccessMcpTools.class).submit(null, TOPIC, anchor, null),
-                            "TOPIC")).isNotBlank();
+                    String topic = code(context.getBean(ResourceAccessMcpTools.class).submit(null, TOPIC, anchor,
+                            null), "TOPIC");
+                    DatasetKey dataset = context.getBean(DatasetResolver.class).resolve(anchor).id();
+                    assertThat(context.getBean(ReadResourceDocument.class).read(dataset, User.NOT_NAMED, topic,
+                            "text/turtle")).isInstanceOf(DocumentReading.Found.class);
                     assertThat(used.ports()).containsExactlyInAnyOrder(Port.values());
                 });
     }

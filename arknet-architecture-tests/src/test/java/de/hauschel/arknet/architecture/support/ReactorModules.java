@@ -36,6 +36,9 @@ public final class ReactorModules {
     /** The base of the two resource store starters. */
     public static final String BASE_STARTER = CORE + "-starter";
 
+    /** The in-ports of generic resource access, for callers outside the component. */
+    public static final String ACCESS_API = CORE + "-access-api";
+
     /** The two resource store starters (ADR-73). */
     public static final List<String> STARTERS =
             List.of(BASE_STARTER, CORE + "-dataset-starter");

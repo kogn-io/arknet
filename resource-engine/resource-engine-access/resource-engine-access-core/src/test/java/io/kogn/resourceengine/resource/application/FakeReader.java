@@ -28,6 +28,9 @@ import io.kogn.rdf.terms.vocab.VocabRdf;
 
 import io.kogn.resourceengine.kernel.DatasetKey;
 import io.kogn.resourceengine.resource.application.port.out.ResourceReader;
+import io.kogn.resourceengine.resource.domain.Deletion;
+import io.kogn.resourceengine.resource.domain.HistoryEntry;
+import io.kogn.resourceengine.resource.domain.PublishState;
 
 /**
  * An in-memory {@link ResourceReader}: the content graph, the history and the deletions are what the
@@ -134,11 +137,12 @@ final class FakeReader implements ResourceReader {
         }
 
         @Override
-        public String publishState(final IRI resource) {
+        public PublishState publishState(final IRI resource) {
             if (deletions.containsKey(resource)) {
-                return "DELETED";
+                return PublishState.DELETED;
             }
-            return histories.containsKey(resource) ? "PUBLISHED_UNCHANGED" : "NEVER_PUBLISHED";
+            return histories.containsKey(resource) ? PublishState.PUBLISHED_UNCHANGED
+                    : PublishState.NEVER_PUBLISHED;
         }
 
         @Override

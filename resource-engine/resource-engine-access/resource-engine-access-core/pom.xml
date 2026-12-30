@@ -16,6 +16,14 @@
     <dependencies>
         <dependency>
             <groupId>io.kogn.resourceengine</groupId>
+            <artifactId>resource-engine-access-api</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.kogn.resourceengine</groupId>
+            <artifactId>resource-engine-permission</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.kogn.resourceengine</groupId>
             <artifactId>resource-engine-kernel</artifactId>
         </dependency>
         <dependency>

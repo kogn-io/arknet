@@ -72,11 +72,12 @@ Beschreibung des Moduls. Hier nur die Landkarte; wie die Module zu Komponenten u
 gehoeren (Bausteinsicht), steht in `docs/building-block-view.md`.
 
 - `resource-engine`: Parent des generischen Kerns, eigene GroupId und Package-Wurzel `io.kogn.resourceengine`; keines seiner Module haengt an einem `arknet-*`-Modul
-  - `resource-engine-access`: generischer Ressourcenzugriff ausserhalb jedes BC (ADR-69) -- `describe`/`submit` als einziger Schreibweg, `resource_get`/`resource_list`/`resource_history`/`text_search` als Lesepfad
+  - `resource-engine-access`: generischer Ressourcenzugriff ausserhalb jedes BC (ADR-69) -- `describe`/`submit` als einziger Schreibweg, `resource_get`/`resource_list`/`resource_history`/`text_search` als Lesepfad; fuer Java-Anwendungen im `api`-Modul dazu der Zugang zu Ressourcen, wie sie gespeichert sind, als RDF (ADR-82)
   - `resource-engine-dataset` (BC-5): Dataset-Registry (`dataset_*`), Anker, Registry-Dataset (`arkprj:`), mit Ontologiemodul `resource-engine-dataset-ontology`
   - `resource-engine-starter`: Auto-Configuration ausserhalb jedes BC (ADR-73), verdrahtet allein den generischen Ressourcenzugriff und oeffnet den Speicher ueber das Backend, das die Anwendung einbindet (ADR-75); nicht deploybar
   - `resource-engine-dataset-starter`: setzt darauf auf und ergaenzt Dataset-Registry und MCP-Tools, ohne Modellanalyse; nicht deploybar
   - `resource-engine-kernel`: Shared Kernel (ADR-56), zugelassene Liste als ArchUnit-Regel
+  - `resource-engine-permission`: der Nutzer, in dessen Namen eine Anwendung aufruft (ADR-81)
   - `resource-engine-ontology`: das Vokabular `arkres:`
   - technische Bibliotheken `resource-engine-persistence`, `resource-engine-mcp-support`, `resource-engine-persistence-test` und das Speicher-Backend `resource-engine-backend-rdf4j`, der einzige Produktivcode mit RDF4J (ADR-74)
 - Bounded Contexts von arknet, je ein Kontext-Parent ohne Code; BC-1 bis BC-4 mit Ontologiemodul `<bc>-ontology`:

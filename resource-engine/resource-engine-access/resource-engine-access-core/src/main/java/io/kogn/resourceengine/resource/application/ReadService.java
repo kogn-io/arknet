@@ -56,6 +56,8 @@ import io.kogn.resourceengine.resource.application.port.in.TextHit;
 import io.kogn.resourceengine.resource.application.port.in.TextSearchResult;
 import io.kogn.resourceengine.resource.application.port.out.ResourceReader;
 import io.kogn.resourceengine.resource.domain.ArkresVocabulary;
+import io.kogn.resourceengine.resource.domain.Deletion;
+import io.kogn.resourceengine.resource.domain.HistoryEntry;
 import io.kogn.resourceengine.resource.domain.PrefixBindings;
 import io.kogn.resourceengine.resource.domain.ResourceSchema;
 import io.kogn.resourceengine.resource.domain.ResourceSchema.OwnedField;
@@ -109,6 +111,7 @@ public final class ReadService implements ReadResources, ResourceHistory, ListRe
     private final ResourceSchema schema;
     private final ReadableGraph ontology;
     private final PrefixBindings prefixes;
+    private final Handles handles;
     private final DescribeService describer;
     private final DisplayLocale defaultLocale;
     private final Set<IRI> symmetric;
@@ -133,6 +136,7 @@ public final class ReadService implements ReadResources, ResourceHistory, ListRe
         this.schema = Objects.requireNonNull(schema, "schema");
         this.ontology = Objects.requireNonNull(ontology, "ontology");
         this.prefixes = Objects.requireNonNull(prefixes, "prefixes");
+        this.handles = new Handles(prefixes, "it renders the nodes of its slice in place");
         this.describer = Objects.requireNonNull(describer, "describer");
         this.defaultLocale = Objects.requireNonNull(defaultLocale, "defaultLocale");
         this.symmetric = ontology.stream(null, VocabRdf.TYPE, SYMMETRIC_PROPERTY)
@@ -205,19 +209,19 @@ public final class ReadService implements ReadResources, ResourceHistory, ListRe
         DisplayLocale locale = defaultLocale.withRequestedOverride(displayLocale);
         return reader.read(datasetKey, snapshot -> {
             Rendering rendering = new Rendering(snapshot, locale, false);
-            Resolution resolution = rendering.resolve(handle);
+            Handles.Resolution resolution = rendering.resolve(handle);
             IRI iri = resolution.iri().orElseThrow(() -> new IllegalArgumentException(resolution.problem()));
             List<HistoryReading.Entry> entries = snapshot.history(iri).stream()
                     .map(entry -> new HistoryReading.Entry(entry.sequence(), entry.tombstone(), entry.created(),
                             entry.version(), entry.comment(), entry.creator().map(rendering::reference)))
                     .toList();
             boolean living = !snapshot.slice(iri).isEmpty();
-            Optional<ResourceReader.Deletion> deletion = living ? Optional.empty() : snapshot.deletion(iri);
+            Optional<Deletion> deletion = living ? Optional.empty() : snapshot.deletion(iri);
             if (!living && deletion.isEmpty() && entries.isEmpty()) {
                 throw new IllegalArgumentException("no resource " + iri.getIRIString());
             }
             Optional<ResourceReading.Deleted> deleted = deletion.map(found -> rendering.deleted(handle, found));
-            return new HistoryReading(handle, iri.getIRIString(), snapshot.publishState(iri), entries, deleted);
+            return new HistoryReading(handle, iri.getIRIString(), snapshot.publishState(iri).name(), entries, deleted);
         });
     }
 
@@ -334,18 +338,6 @@ public final class ReadService implements ReadResources, ResourceHistory, ListRe
         return code.matches() && code.group(2).length() < 18 ? Long.parseLong(code.group(2)) : -1;
     }
 
-    /** A handle resolved to an IRI, or why it resolves to none. */
-    private record Resolution(Optional<IRI> iri, String problem) {
-
-        static Resolution of(final IRI iri) {
-            return new Resolution(Optional.of(iri), "");
-        }
-
-        static Resolution failed(final String problem) {
-            return new Resolution(Optional.empty(), problem);
-        }
-    }
-
     /** The reads and caches of one call. */
     private final class Rendering {
 
@@ -364,7 +356,7 @@ public final class ReadService implements ReadResources, ResourceHistory, ListRe
         }
 
         ResourceReading read(final String handle) {
-            Resolution resolution = resolve(handle);
+            Handles.Resolution resolution = resolve(handle);
             if (resolution.iri().isEmpty()) {
                 return new ResourceReading.Unresolved(handle, resolution.problem());
             }
@@ -403,51 +395,9 @@ public final class ReadService implements ReadResources, ResourceHistory, ListRe
             return new ListedResource(iri.getIRIString(), handleOf(iri, slice), typeLabel(types), label, status);
         }
 
-        Resolution resolve(final String written) {
-            String handle = written.strip();
-            if (handle.isEmpty()) {
-                return Resolution.failed("an empty handle names no resource; pass a business code such as"
-                        + " ITEM-1, a full IRI or a prefixed name");
-            }
-            if (handle.startsWith(BLANK_NODE_PREFIX)) {
-                return Resolution.failed("a blank node \"" + handle + "\" has no handle that stays the same"
-                        + " between two reads; pass the business code or IRI of the resource holding it");
-            }
-            if (handle.indexOf(':') < 0) {
-                return byCode(handle);
-            }
-            Optional<String> expanded = prefixes.expand(handle);
-            if (expanded.isEmpty()) {
-                return Resolution.failed("the prefix of \"" + handle + "\" is not bound; the prefixes are "
-                        + prefixes.byPrefix().keySet().stream().sorted().toList()
-                        + ". Pass a full IRI or a business code instead");
-            }
-            String iri = expanded.get();
-            int fragment = iri.indexOf(FRAGMENT);
-            if (fragment >= 0 && !snapshot.slice(RDF_FACTORY.createIRI(iri.substring(0, fragment))).isEmpty()) {
-                return Resolution.failed("<" + iri + "> is part of <" + iri.substring(0, fragment)
-                        + ">; read that resource, it renders the nodes of its slice in place");
-            }
-            if (fragment >= 0) {
-                return Resolution.failed("<" + iri + "> names no resource, the IRI of a resource carries no '#';"
-                        + " it is a term of the ontology, which describe explains, or part of a resource that"
-                        + " does not exist");
-            }
-            return Resolution.of(RDF_FACTORY.createIRI(iri));
-        }
-
-        private Resolution byCode(final String code) {
-            List<IRI> living = snapshot.withCode(code);
-            if (living.size() > 1) {
-                return Resolution.failed("the code " + code + " names several resources: "
-                        + living.stream().map(IRI::getIRIString).sorted().toList()
-                        + "; pass the IRI of the one you mean");
-            }
-            if (living.size() == 1) {
-                return Resolution.of(living.get(0));
-            }
-            return snapshot.deletedWithCode(code).map(Resolution::of)
-                    .orElseGet(() -> Resolution.failed("no resource carries the code " + code));
+        Handles.Resolution resolve(final String written) {
+            return handles.resolve(written, handle -> Handles.named(snapshot, prefixes, handle),
+                    iri -> !snapshot.slice(iri).isEmpty());
         }
 
         private RenderedResource resource(final IRI iri, final ReadableGraph slice) {
@@ -483,8 +433,8 @@ public final class ReadService implements ReadResources, ResourceHistory, ListRe
                             .filter(RenderedValue.Reference.class::isInstance)
                             .map(RenderedValue.Reference.class::cast)
                             .findFirst());
-            List<ResourceReader.HistoryEntry> history = snapshot.history(iri);
-            Optional<String> created = history.stream().findFirst().map(ResourceReader.HistoryEntry::created);
+            List<HistoryEntry> history = snapshot.history(iri);
+            Optional<String> created = history.stream().findFirst().map(HistoryEntry::created);
             Optional<String> lastChanged = history.isEmpty() ? Optional.empty()
                     : Optional.of(history.get(history.size() - 1).created());
             List<RenderedField> incomingFields = incoming.entrySet().stream()
@@ -498,7 +448,7 @@ public final class ReadService implements ReadResources, ResourceHistory, ListRe
                     label, status, created, lastChanged, fields.shaped(), incomingFields, fields.others());
         }
 
-        ResourceReading.Deleted deleted(final String handle, final ResourceReader.Deletion deletion) {
+        ResourceReading.Deleted deleted(final String handle, final Deletion deletion) {
             ReadableGraph last = deletion.lastVersion();
             Fields fields = fields(deletion.resource(), last, typesOf(deletion.resource(), last), Map.of(),
                     Map.of(), Set.of());
