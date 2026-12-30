@@ -107,7 +107,7 @@ steht in seinen `.ttl`-Dateien im zustaendigen Ontologiemodul -- hier nur, wo si
 
 ## Ubiquitous Language
 
-Die Begriffsdefinitionen des Projekts (Metamodell, Architekturmodell, Projekt, Anker, ...) leben
+Die Begriffsdefinitionen des Projekts (Metamodell, Architekturmodell, Dataset, Anker, ...) leben
 als Glossar im arknet-Store selbst, nicht hier -- Zweitpflege in Markdown wuerde vom Store
 abdriften. Abfragbar ueber `resource_list skos:Concept`/`resource_get TERM-n`.
 
