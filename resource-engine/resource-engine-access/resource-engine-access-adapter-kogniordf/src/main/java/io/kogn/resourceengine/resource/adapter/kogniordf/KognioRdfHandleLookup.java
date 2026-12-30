@@ -6,7 +6,7 @@ package io.kogn.resourceengine.resource.adapter.kogniordf;
 import java.util.Objects;
 import java.util.regex.Pattern;
 
-import io.kogn.resourceengine.kernel.ProjectId;
+import io.kogn.resourceengine.kernel.DatasetKey;
 import io.kogn.resourceengine.persistence.HandleResolver;
 import io.kogn.resourceengine.resource.application.port.out.HandleLookup;
 
@@ -32,11 +32,11 @@ final class KognioRdfHandleLookup implements HandleLookup {
     }
 
     @Override
-    public String resolve(final ProjectId projectId, final String handle) {
+    public String resolve(final DatasetKey datasetKey, final String handle) {
         if (handle.isBlank() || NOT_A_CODE.matcher(handle).find()) {
             throw new IllegalArgumentException("a handle is a bare business code such as ITEM-12, not '" + handle
                     + "'; name any other resource by its full IRI");
         }
-        return resolver.resolve(projectId, handle);
+        return resolver.resolve(datasetKey, handle);
     }
 }

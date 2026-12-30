@@ -39,7 +39,7 @@ import de.hauschel.arknet.modelanalysis.ArkdddVocabulary;
  * nothing checking they agreed. {@link ArkdddVocabulary}'s own
  * javadoc used to claim {@code arkddd:BoundedContext}/{@code ubiquitousLanguageTerm} "stay local"
  * - a claim this very drift risk proved false. The bidirectional check below is the same seam
- * {@code ProvenanceVocabularyMatchesOntologyTest}/{@code ProjectVocabularyMatchesOntologyTest}/
+ * {@code ProvenanceVocabularyMatchesOntologyTest}/{@code ArkprjVocabularyMatchesOntologyTest}/
  * {@code ArchitectureVocabularyMatchesOntologyTest} guard for their modules.
  *
  * <p>Deliberately bidirectional. A constant without an ontology term ships a statement arknet

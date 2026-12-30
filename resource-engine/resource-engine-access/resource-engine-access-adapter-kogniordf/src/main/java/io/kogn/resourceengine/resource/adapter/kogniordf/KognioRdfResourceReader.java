@@ -24,7 +24,7 @@ import io.kogn.rdf.terms.SimpleRdf;
 import io.kogn.rdf.terms.Triple;
 import io.kogn.rdf.terms.vocab.VocabRdf;
 
-import io.kogn.resourceengine.kernel.ProjectId;
+import io.kogn.resourceengine.kernel.DatasetKey;
 import io.kogn.resourceengine.persistence.DeletedResource;
 import io.kogn.resourceengine.persistence.RdfNode;
 import io.kogn.resourceengine.persistence.StoreIris;
@@ -34,7 +34,7 @@ import io.kogn.resourceengine.resource.application.port.out.ResourceReader;
 
 /**
  * {@link ResourceReader} over the generic store read path of {@code resource-engine-persistence}:
- * every call runs in one read transaction ({@link StoreReader#read}), the model in the project's
+ * every call runs in one read transaction ({@link StoreReader#read}), the model in the dataset's
  * content graph, history and deletions in the library versioning.
  */
 final class KognioRdfResourceReader implements ResourceReader {
@@ -51,9 +51,9 @@ final class KognioRdfResourceReader implements ResourceReader {
     }
 
     @Override
-    public <T> T read(final ProjectId projectId, final Function<Snapshot, T> reading) {
+    public <T> T read(final DatasetKey datasetKey, final Function<Snapshot, T> reading) {
         Objects.requireNonNull(reading, "reading");
-        return storeReader.read(projectId, tx -> reading.apply(new InTransaction(tx)));
+        return storeReader.read(datasetKey, tx -> reading.apply(new InTransaction(tx)));
     }
 
     /** The reads of one transaction. */

@@ -22,7 +22,7 @@ Der Preis ist eine Kopplung an die Ontologien, die kein Compiler sieht; darum st
 - Regel 8: die MCP-Adapter sehen aus `..application..` nur `..port.in..`; der Schnappschuss kommt ueber einen Out-Port herein.
 
 Die Services halten keinen Zustand: eine Auswertung, die zwischenspeichert, antwortete ueber ein Modell, das seither geschrieben wurde.
-Die Anker-Aufloesung je Aufruf liegt wie in jedem treibenden Adapter privat in der Werkzeugklasse; `TraceabilityMcpTools` und `store_check ORPHAN` mischen dabei die `defaultLanguage` des Projekts in die `DisplayLocale`.
+Die Anker-Aufloesung je Aufruf liegt wie in jedem treibenden Adapter privat in der Werkzeugklasse; `TraceabilityMcpTools` und `store_check ORPHAN` mischen dabei die `defaultLanguage` des Datasets in die `DisplayLocale`.
 
 ## Traversierung (`impact_analysis`, `trace_matrix`)
 
@@ -51,7 +51,7 @@ Jede Pruefung nennt ihre blinde Stelle in Tool-Description **und** Ausgabe (`Sto
 Eine Ressource ohne eigenen Business-Code wird mit IRI gezeigt oder uebersprungen, nie mit einem geratenen Code.
 Nur `ORPHAN` liest den `TraceabilityGraph` und bekommt eine `DisplayLocale`; die uebrigen bleiben auf dem rohen Schnappschuss, weil eine Sprachpruefung auf einer aufgeloesten Anzeigesprache nur noch diese saehe.
 
-- `LANGUAGE` (`LanguageGapCheck`): eine strukturelle Regel ohne je-Kontext-Feldliste -- traegt ein Feld mindestens ein getaggtes Literal, fehlt jede gepflegte Sprache ohne Literal. Ohne Sprachsatz sagt die Ausgabe "not checked" und nennt `project_update languages`, weil ohne Zusage kein Sollzustand existiert.
+- `LANGUAGE` (`LanguageGapCheck`): eine strukturelle Regel ohne je-Kontext-Feldliste -- traegt ein Feld mindestens ein getaggtes Literal, fehlt jede gepflegte Sprache ohne Literal. Ohne Sprachsatz sagt die Ausgabe "not checked" und nennt `dataset_update languages`, weil ohne Zusage kein Sollzustand existiert.
 - `ROLE_TERM_DUPLICATE` (`RoleTermDuplicateCheck`): Rolle und Glossarbegriff mit demselben Namen; meldet nur, verbindet beim Schreiben nichts (die Aussage, die ADR-39 hielt, ohne die von ADR-37 vermiedene Kante).
 - `STEP_ACCEPTANCE` (`StepAcceptanceCheck`): Step --`realises`--> Requirement --`acceptanceCriterion`--> Kriterium; fehlende Kante und unbelegte Anforderung getrennt. Geprueft werden allein `mainStep`-Kanten, weil Extension-Schritte keine `realises`-Kante tragen; kaeme sie, muesste der Umfang hier ausdruecklich erweitert werden.
 - `ORPHAN` (`OrphanCheck`): Requirements, die kein Use Case per `satisfies` bindet oder per `realises` realisiert (eine ADR- oder `dependsOn`-Kante genuegt nicht), nie referenzierte Terme und Constraints, plus die Erwaehnungslisten. Als Referenz eines Terms zaehlt nur die eingehende Kante.
@@ -71,4 +71,4 @@ Prueft den Korpus, nicht den einzelnen Write: eine korpusweite Regel als SHACL-G
 ## Was nicht hier liegt
 
 Der Store-Bericht (`store_overview`, `/report`, `/specification`) ist die zweite Komponente dieses Kontexts: `arknet-model-analysis/arknet-store-report/CLAUDE.md`.
-`resource_get`, `resource_history`, `resource_list` und `text_search` liegen im generischen Ressourcenzugriff (ADR-69), `project_export` in der Projekt-Registry.
+`resource_get`, `resource_history`, `resource_list` und `text_search` liegen im generischen Ressourcenzugriff (ADR-69), `dataset_export` in der Dataset-Registry.

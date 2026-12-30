@@ -30,8 +30,8 @@ import de.hauschel.arknet.analysis.adapter.kogniordf.KognioRdfDecisionRecords;
 import de.hauschel.arknet.analysis.domain.DecisionCorpus;
 import de.hauschel.arknet.analysis.domain.DecisionRecord;
 import de.hauschel.arknet.mcp.StoreReaders;
+import io.kogn.resourceengine.kernel.DatasetKey;
 import io.kogn.resourceengine.kernel.DisplayLocale;
-import io.kogn.resourceengine.kernel.ProjectId;
 
 /**
  * The out-adapter behind {@code adr_check} over a real dataset, asked directly rather than through
@@ -40,7 +40,7 @@ import io.kogn.resourceengine.kernel.ProjectId;
  */
 class KognioRdfDecisionRecordsTest {
 
-    private static final ProjectId PROJECT = new ProjectId("decision-records-adapter");
+    private static final DatasetKey DATASET = new DatasetKey("decision-records-adapter");
     private static final DisplayLocale LOCALE = new DisplayLocale(Locale.ENGLISH, Locale.ENGLISH);
 
     private static final String FIXTURE = """
@@ -80,7 +80,7 @@ class KognioRdfDecisionRecordsTest {
     @BeforeEach
     void setUp() {
         lifecycle = STORAGE.open(storageDir);
-        try (DatasetHandle handle = lifecycle.acquire(new DatasetId(PROJECT.value()))) {
+        try (DatasetHandle handle = lifecycle.acquire(new DatasetId(DATASET.value()))) {
             handle.transactor().inTransaction(tx -> {
                 tx.update(FIXTURE);
                 return null;
@@ -94,7 +94,7 @@ class KognioRdfDecisionRecordsTest {
     @AfterEach
     void tearDown() {
         logger().detachAppender(logs);
-        lifecycle.shutDown(new DatasetId(PROJECT.value()));
+        lifecycle.shutDown(new DatasetId(DATASET.value()));
     }
 
     @Test
@@ -115,7 +115,7 @@ class KognioRdfDecisionRecordsTest {
 
     @Test
     void countsTheUnreadableRecordsAsSkipped() {
-        DecisionCorpus corpus = new KognioRdfDecisionRecords(StoreReaders.over(lifecycle)).read(PROJECT, LOCALE);
+        DecisionCorpus corpus = new KognioRdfDecisionRecords(StoreReaders.over(lifecycle)).read(DATASET, LOCALE);
 
         assertThat(corpus.records()).extracting(DecisionRecord::code)
                 .containsExactlyInAnyOrder("ADR-1", "ADR-2", "ADR-3", "ADR-4");
@@ -138,7 +138,7 @@ class KognioRdfDecisionRecordsTest {
     }
 
     private Map<String, DecisionRecord> read() {
-        return new KognioRdfDecisionRecords(StoreReaders.over(lifecycle)).read(PROJECT, LOCALE).records().stream()
+        return new KognioRdfDecisionRecords(StoreReaders.over(lifecycle)).read(DATASET, LOCALE).records().stream()
                 .collect(Collectors.toMap(DecisionRecord::code, Function.identity()));
     }
 

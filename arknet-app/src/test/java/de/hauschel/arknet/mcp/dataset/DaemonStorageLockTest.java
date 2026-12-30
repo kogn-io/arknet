@@ -119,7 +119,7 @@ class DaemonStorageLockTest {
 
     @Test
     void createsTheStorageDirectoryIfItDoesNotExistYet() {
-        final Path notYetCreated = storageDir.resolve("nested/project-root");
+        final Path notYetCreated = storageDir.resolve("nested/dataset-root");
 
         final DaemonStorageLock lock = DaemonStorageLock.acquire(notYetCreated);
         try {

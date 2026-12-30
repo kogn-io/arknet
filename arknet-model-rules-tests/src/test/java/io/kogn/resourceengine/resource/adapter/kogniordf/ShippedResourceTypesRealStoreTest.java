@@ -36,8 +36,8 @@ import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
 import io.kogn.rdf.dataset.hosting.DatasetStoreConfig;
 import io.kogn.rdf.rdf4j.dataset.hosting.DatasetLifecycleRdf4j;
 
+import io.kogn.resourceengine.kernel.DatasetKey;
 import io.kogn.resourceengine.kernel.DisplayLocale;
-import io.kogn.resourceengine.kernel.ProjectId;
 import io.kogn.resourceengine.kernel.UuidResourceIdFactory;
 import io.kogn.resourceengine.persistence.RdfNode;
 import io.kogn.resourceengine.persistence.StoreReader;
@@ -57,7 +57,7 @@ import io.kogn.resourceengine.resource.domain.SubmitRejectedException;
  */
 class ShippedResourceTypesRealStoreTest {
 
-    private static final ProjectId PROJECT = ShippedModelFixtures.PROJECT;
+    private static final DatasetKey DATASET = ShippedModelFixtures.DATASET;
     private static final String PREFIXES = ShippedModelFixtures.PREFIXES;
     private static final String REQ = "https://w3id.org/arknet/requirements#";
     private static final String ARCH = "https://w3id.org/arknet/architecture#";
@@ -113,7 +113,7 @@ class ShippedResourceTypesRealStoreTest {
      * the ontology of a bounded context marked by mistake has to turn up here.
      */
     @Test
-    void onlyTheProjectRegistryAndTheProvenanceVocabularyAreMarkedAsOutsideGenericAccess() {
+    void onlyTheDatasetRegistryAndTheProvenanceVocabularyAreMarkedAsOutsideGenericAccess() {
         assertEquals(Set.of("/arknet-project.ttl", "/arknet-provenance.ttl", "/project-shapes.ttl"),
                 KognioRdfResourceRepositoryFactory.indexedFiles().stream()
                         .filter(IndexEntry::outsideGenericAccess)
@@ -122,7 +122,7 @@ class ShippedResourceTypesRealStoreTest {
     }
 
     @Test
-    void theProjectRegistryAndTheProvenanceVocabularyStayOutsideGenericAccess() {
+    void theDatasetRegistryAndTheProvenanceVocabularyStayOutsideGenericAccess() {
         // when
         Set<String> prefixes = RESOURCES.prefixes().byPrefix().keySet();
 
@@ -135,7 +135,7 @@ class ShippedResourceTypesRealStoreTest {
     @Test
     void oneDocumentCreatesAResourceOfEveryTypeWiredToEachOther() {
         // when
-        SubmitResult result = submit.submit(PROJECT, PREFIXES + """
+        SubmitResult result = submit.submit(DATASET, PREFIXES + """
                 [] a arkres:Create ; arkres:object _:term .
                 _:term a skos:Concept ; skos:prefLabel "Resource"@en ; skos:definition "Kept under an identity."@en .
                 [] a arkres:Create ; arkres:object _:con .
@@ -249,11 +249,11 @@ class ShippedResourceTypesRealStoreTest {
     void aResourceOfEachTypeIsCreatedUpdatedAndDeleted(final String typeAndFields, final String field,
             final String code) {
         // given
-        String iri = iriOf(submit.submit(PROJECT, PREFIXES
+        String iri = iriOf(submit.submit(DATASET, PREFIXES
                 + "[] a arkres:Create ; arkres:object _:new .\n_:new a " + typeAndFields + " .\n"), code);
 
         // when
-        submit.submit(PROJECT, PREFIXES + "[] a arkres:Update ; arkres:object <" + iri + "> ;"
+        submit.submit(DATASET, PREFIXES + "[] a arkres:Update ; arkres:object <" + iri + "> ;"
                 + " arkres:set [ " + field + " \"New text, long enough.\"@en ] .\n");
 
         // then
@@ -262,18 +262,18 @@ class ShippedResourceTypesRealStoreTest {
         assertEquals(2, history(iri).size());
 
         // when
-        SubmitResult deleted = submit.submit(PROJECT, PREFIXES + "[] a arkres:Delete ; arkres:object <" + iri + "> .\n");
+        SubmitResult deleted = submit.submit(DATASET, PREFIXES + "[] a arkres:Delete ; arkres:object <" + iri + "> .\n");
 
         // then
         assertEquals(List.of(new SubmittedChange(SubmittedChange.Kind.DELETED, iri, code)), deleted.changes());
-        assertTrue(StoreReads.outgoing(reader, PROJECT, iri).isEmpty());
+        assertTrue(StoreReads.outgoing(reader, DATASET, iri).isEmpty());
         assertTrue(history(iri).get(history(iri).size() - 1).tombstone());
     }
 
     @Test
     void aContextRelationshipWithoutCodeIsCreatedUpdatedAndDeleted() {
         // given
-        SubmitResult contexts = submit.submit(PROJECT, PREFIXES + """
+        SubmitResult contexts = submit.submit(DATASET, PREFIXES + """
                 [] a arkres:Create ; arkres:object _:a .
                 _:a a arkddd:BoundedContext ; arknet:name "Modelling"@en ; arkddd:domainVision "Keeps the model."@en .
                 [] a arkres:Create ; arkres:object _:b .
@@ -287,7 +287,7 @@ class ShippedResourceTypesRealStoreTest {
         assertNull(relationship.code());
 
         // when
-        submit.submit(PROJECT, PREFIXES + "[] a arkres:Update ; arkres:object <" + relationship.iri() + "> ;"
+        submit.submit(DATASET, PREFIXES + "[] a arkres:Update ; arkres:object <" + relationship.iri() + "> ;"
                 + " arkres:set [ arkddd:relationshipType arkddd:Conformist ] .\n");
 
         // then
@@ -295,10 +295,10 @@ class ShippedResourceTypesRealStoreTest {
                 fields(relationship.iri()).get("https://w3id.org/arknet/ddd#relationshipType"));
 
         // when
-        submit.submit(PROJECT, PREFIXES + "[] a arkres:Delete ; arkres:object <" + relationship.iri() + "> .\n");
+        submit.submit(DATASET, PREFIXES + "[] a arkres:Delete ; arkres:object <" + relationship.iri() + "> .\n");
 
         // then
-        assertTrue(StoreReads.outgoing(reader, PROJECT, relationship.iri()).isEmpty());
+        assertTrue(StoreReads.outgoing(reader, DATASET, relationship.iri()).isEmpty());
     }
 
     static Stream<Arguments> everyOwnedField() {
@@ -329,27 +329,27 @@ class ShippedResourceTypesRealStoreTest {
     void anUntypedChildIsValidatedByTheShapeOfItsField(final String ownerAndField, final String childFields,
             final String fragmentKind, final String textProperty) {
         // given
-        String role = iriOf(submit.submit(PROJECT, PREFIXES
+        String role = iriOf(submit.submit(DATASET, PREFIXES
                 + "[] a arkres:Create ; arkres:object _:r .\n_:r a arkact:Role ; arknet:name \"Modeller\"@en .\n"),
                 "ROLE-1");
         String owner = "[] a arkres:Create ; arkres:object _:new .\n_:new a " + ownerAndField.replace("ROLE", role);
 
         // when - a child without rdf:type whose text breaks its shape (too short, twice in one language)
-        SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class, () -> submit.submit(PROJECT,
+        SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class, () -> submit.submit(DATASET,
                 PREFIXES + owner + " [ " + childFields + " \"x\"@en , \"y\"@en ] .\n"));
 
         // then - the child's own node shape rejected its text
         assertChildTextRejected(rejected, fragmentKind, textProperty);
-        assertEquals(List.of(), reader.findByIdentifier(PROJECT, "UC1"));
-        assertEquals(List.of(), reader.findByIdentifier(PROJECT, "FR-1"));
-        assertEquals(List.of(), reader.findByIdentifier(PROJECT, "ADR-1"));
+        assertEquals(List.of(), reader.findByIdentifier(DATASET, "UC1"));
+        assertEquals(List.of(), reader.findByIdentifier(DATASET, "FR-1"));
+        assertEquals(List.of(), reader.findByIdentifier(DATASET, "ADR-1"));
     }
 
     @Test
     void anUnknownActorCodeIsRejectedNamingTheTypeTheActorsAreListedBy() {
         // when
         SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class,
-                () -> submit.submit(PROJECT, PREFIXES + "[] a arkres:Create ; arkres:object _:t .\n"
+                () -> submit.submit(DATASET, PREFIXES + "[] a arkres:Create ; arkres:object _:t .\n"
                         + "_:t a skos:Concept ; skos:prefLabel \"Resource\"@en ; skos:definition \"Kept.\"@en .\n",
                         new Submitter(Optional.of("ACTOR-9"), Optional.empty())));
 
@@ -362,11 +362,11 @@ class ShippedResourceTypesRealStoreTest {
     @ValueSource(strings = {"HumanActor", "SystemActor", "LegalActor", "GroupActor"})
     void everyKindOfActorCanBeTheCreatorOfAWrite(final String kind) {
         // given
-        SubmittedChange actor = submit.submit(PROJECT, PREFIXES + "[] a arkres:Create ; arkres:object _:a .\n"
+        SubmittedChange actor = submit.submit(DATASET, PREFIXES + "[] a arkres:Create ; arkres:object _:a .\n"
                 + "_:a a arkact:" + kind + " ; arknet:name \"Fred\"@en .\n").changes().get(0);
 
         // when
-        String term = iriOf(submit.submit(PROJECT, PREFIXES + "[] a arkres:Create ; arkres:object _:t .\n"
+        String term = iriOf(submit.submit(DATASET, PREFIXES + "[] a arkres:Create ; arkres:object _:t .\n"
                 + "_:t a skos:Concept ; skos:prefLabel \"Resource\"@en ; skos:definition \"Kept.\"@en .\n",
                 new Submitter(Optional.of(actor.code()), Optional.empty())), "TERM-1");
 
@@ -383,7 +383,7 @@ class ShippedResourceTypesRealStoreTest {
 
     Map<String, Set<String>> fields(final String iri) {
         Map<String, Set<String>> fields = new TreeMap<>();
-        for (Triple triple : StoreReads.outgoing(reader, PROJECT, iri)) {
+        for (Triple triple : StoreReads.outgoing(reader, DATASET, iri)) {
             fields.computeIfAbsent(triple.predicate(), key -> new TreeSet<>()).add(render(triple.object()));
         }
         return fields;
@@ -404,6 +404,6 @@ class ShippedResourceTypesRealStoreTest {
     }
 
     List<VersionEntry> history(final String iri) {
-        return StoreReads.history(reader, PROJECT, iri);
+        return StoreReads.history(reader, DATASET, iri);
     }
 }

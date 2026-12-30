@@ -3,7 +3,7 @@
 
 package de.hauschel.arknet.analysis.application.port.out;
 
-import io.kogn.resourceengine.kernel.ProjectId;
+import io.kogn.resourceengine.kernel.DatasetKey;
 
 /**
  * Resolves a caller's resource handle against the store, for the one tool that takes a resource
@@ -16,9 +16,9 @@ import io.kogn.resourceengine.kernel.ProjectId;
 public interface ResourceHandleLookup {
 
     /**
-     * @param projectId the project the handle is resolved in
+     * @param datasetKey the dataset the handle is resolved in
      * @param handle    CURIE, full IRI, or bare business code
      * @return the resolved IRI, or the handle unchanged when nothing matches
      */
-    String resolve(ProjectId projectId, String handle);
+    String resolve(DatasetKey datasetKey, String handle);
 }

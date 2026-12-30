@@ -13,7 +13,7 @@
     <groupId>io.kogn.resourceengine</groupId>
     <artifactId>resource-engine</artifactId>
     <packaging>pom</packaging>
-    <description>Generic resource engine: writes and reads the resources of any ontology, with a project registry, MCP tools and a storage backend as modules of their own. Aggregation only; none of its modules depends on an arknet module, only the build settings come from the arknet parent.</description>
+    <description>Generic resource engine: writes and reads the resources of any ontology, with a dataset registry, MCP tools and a storage backend as modules of their own. Aggregation only; none of its modules depends on an arknet module, only the build settings come from the arknet parent.</description>
 
     <modules>
         <!-- What the components below build on. -->
@@ -27,12 +27,12 @@
         <!-- Component outside every bounded context: generic resource access (ADR-69). -->
         <module>resource-engine-access</module>
 
-        <!-- Bounded context "Project Registry" (BC-5) with its only component. -->
-        <module>resource-engine-project</module>
+        <!-- Bounded context "Dataset Registry" (BC-5) with its only component. -->
+        <module>resource-engine-dataset</module>
 
         <!-- Starters outside every bounded context (ADR-73): the base wires generic resource access,
-             the second one adds the project registry and the MCP tools. -->
+             the second one adds the dataset registry and the MCP tools. -->
         <module>resource-engine-starter</module>
-        <module>resource-engine-project-starter</module>
+        <module>resource-engine-dataset-starter</module>
     </modules>
 </project>

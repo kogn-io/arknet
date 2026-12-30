@@ -26,16 +26,16 @@ import org.springframework.ai.mcp.server.webmvc.transport.WebMvcStreamableServer
 
 import tools.jackson.databind.json.JsonMapper;
 
-import io.kogn.resourceengine.mcpsupport.ProjectResolver;
+import io.kogn.resourceengine.mcpsupport.DatasetResolver;
 import io.kogn.resourceengine.resource.adapter.mcp.ResourceAccessMcpTools;
 
 /**
- * Pins the project-anchor transport wiring: the context extractor lifts the client's
+ * Pins the dataset-anchor transport wiring: the context extractor lifts the client's
  * {@value AnchorHttpTransportConfiguration#ANCHOR_HEADER} header into the per-call transport
  * context (where the in-adapters read it), and the provider bean assembles.
  *
  * <p>A missing header yielding an <em>empty</em> context is the load-bearing case here. It used to
- * mean "fall back to the server's own directory"; it now means "this call names no project", which
+ * mean "fall back to the server's own directory"; it now means "this call names no dataset", which
  * the in-adapters turn into a caller error. The two tests below therefore pin behaviour that has
  * changed meaning without changing shape.</p>
  *
@@ -52,7 +52,7 @@ class AnchorHttpTransportConfigurationTest {
 
         McpTransportContext context = AnchorHttpTransportConfiguration.extractContext(request);
 
-        assertThat(context.get(ProjectResolver.ANCHOR_KEY)).isEqualTo("/home/dev/projects/sample-project");
+        assertThat(context.get(DatasetResolver.ANCHOR_KEY)).isEqualTo("/home/dev/projects/sample-project");
     }
 
     @Test
@@ -79,7 +79,7 @@ class AnchorHttpTransportConfigurationTest {
 
         McpTransportContext context = AnchorHttpTransportConfiguration.extractContext(request);
 
-        assertThat(context.get(ProjectResolver.ANCHOR_KEY)).isEqualTo("/home/dev/projects/sample-project");
+        assertThat(context.get(DatasetResolver.ANCHOR_KEY)).isEqualTo("/home/dev/projects/sample-project");
         assertThat(context.get(ResourceAccessMcpTools.ACTOR_KEY)).isEqualTo("ACTOR-2");
     }
 
@@ -89,7 +89,7 @@ class AnchorHttpTransportConfigurationTest {
 
         McpTransportContext context = AnchorHttpTransportConfiguration.extractContext(request);
 
-        assertThat(context.get(ProjectResolver.ANCHOR_KEY)).isNull();
+        assertThat(context.get(DatasetResolver.ANCHOR_KEY)).isNull();
         assertThat(context.get(ResourceAccessMcpTools.ACTOR_KEY)).isEqualTo("ACTOR-2");
     }
 
@@ -123,7 +123,7 @@ class AnchorHttpTransportConfigurationTest {
      * The regression this class exists to prevent: a provider built without the anchor
      * extractor wired in would fall back to {@link McpTransportContextExtractor}'s default
      * ({@code serverRequest -> McpTransportContext.EMPTY}), so every real request would silently
-     * carry no project - exactly the production failure anchor routing depends on this bean to
+     * carry no dataset - exactly the production failure anchor routing depends on this bean to
      * avoid. The extractor is package-private state with no accessor, so this pins the built
      * object's actual field rather than trusting the builder call alone.
      */
@@ -142,7 +142,7 @@ class AnchorHttpTransportConfigurationTest {
         McpTransportContext extracted =
                 wiredExtractor.extract(requestWithHeader("/home/dev/projects/sample-project"));
 
-        assertThat(extracted.get(ProjectResolver.ANCHOR_KEY)).isEqualTo("/home/dev/projects/sample-project");
+        assertThat(extracted.get(DatasetResolver.ANCHOR_KEY)).isEqualTo("/home/dev/projects/sample-project");
     }
 
     /**
@@ -152,7 +152,7 @@ class AnchorHttpTransportConfigurationTest {
      */
     @Test
     void theAnchorHeaderIsTheDocumentedLiteral() {
-        assertThat(AnchorHttpTransportConfiguration.ANCHOR_HEADER).isEqualTo("X-Arknet-Project-Anchor");
+        assertThat(AnchorHttpTransportConfiguration.ANCHOR_HEADER).isEqualTo("X-Arknet-Dataset-Anchor");
     }
 
     /**

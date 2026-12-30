@@ -24,7 +24,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import io.kogn.resourceengine.kernel.DisplayLocale;
-import io.kogn.resourceengine.kernel.ProjectId;
+import io.kogn.resourceengine.kernel.DatasetKey;
 import io.kogn.rdf.dataset.hosting.DatasetHandle;
 import io.kogn.rdf.dataset.hosting.DatasetId;
 import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
@@ -58,9 +58,9 @@ class SchemaMigrationRealStoreTest {
     private static final String RENAME = "0001-fixture-rename";
     private static final String STATUS = FixtureDefaultStatusStep.ID;
     private static final String RETIRED = "0000-fixture-retired";
-    private static final DatasetId PROJECT = new DatasetId("project-a");
+    private static final DatasetId DATASET = new DatasetId("project-a");
     private static final DatasetId OTHER = new DatasetId("project-b");
-    private static final DatasetId SYSTEM = new DatasetId(ProjectId.RESERVED_SYSTEM_DATASET);
+    private static final DatasetId REGISTRY_DATASET = new DatasetId(DatasetKey.RESERVED_REGISTRY_DATASET);
     private static final String A = "https://w3id.org/arknet/id/a";
     private static final String B = "https://w3id.org/arknet/id/b";
     private static final String C = "https://w3id.org/arknet/id/c";
@@ -96,11 +96,11 @@ class SchemaMigrationRealStoreTest {
     @Test
     void theStepsRunOnceInOrderPublishOnlyChangedResourcesAndASecondRunDoesNothing() {
         // given - a resource in the old vocabulary and one the steps leave alone
-        seed(PROJECT, A, OLD + "Thing", OLD + "title", "FIX-1", "draft");
-        seed(PROJECT, B, NS + "Other", NS + "title", "FIX-2", null);
+        seed(DATASET, A, OLD + "Thing", OLD + "title", "FIX-1", "draft");
+        seed(DATASET, B, NS + "Other", NS + "title", "FIX-2", null);
 
         // when
-        SchemaMigrationReport report = migration(fromClasspath()).migrate(lifecycle, PROJECT);
+        SchemaMigrationReport report = migration(fromClasspath()).migrate(lifecycle, DATASET);
 
         // then - renamed, defaulted, published once more with the step ids, recorded
         assertEquals(SchemaMigrationReport.Outcome.MIGRATED, report.outcome(), report.failure());
@@ -108,7 +108,7 @@ class SchemaMigrationRealStoreTest {
         assertEquals(List.of(A), report.changedResources());
         assertEquals(List.of(), report.violations());
         assertEquals(List.of(STATUS + ": set the default status on 0 things"), report.notes());
-        Set<String> content = content(PROJECT);
+        Set<String> content = content(DATASET);
         assertTrue(content.contains(A + " " + VocabRdf.TYPE.getIRIString() + " " + NS + "Thing"), content::toString);
         assertTrue(content.contains(A + " " + NS + "title t-FIX-1"), content::toString);
         assertFalse(content.stream().anyMatch(line -> line.contains(OLD)), content::toString);
@@ -116,11 +116,11 @@ class SchemaMigrationRealStoreTest {
         assertEquals(2, history.size());
         assertEquals("schema migration: " + RENAME + ", " + STATUS, history.get(1).comment());
         assertEquals(1, history(B).size(), "an unchanged resource gets no history entry");
-        assertEquals(Set.of(RETIRED, RENAME, STATUS), applied(PROJECT));
-        assertEquals(List.of(PROJECT.value() + " " + RENAME + "," + STATUS), backups);
+        assertEquals(Set.of(RETIRED, RENAME, STATUS), applied(DATASET));
+        assertEquals(List.of(DATASET.value() + " " + RENAME + "," + STATUS), backups);
 
         // when - a second start
-        SchemaMigrationReport second = migration(fromClasspath()).migrate(lifecycle, PROJECT);
+        SchemaMigrationReport second = migration(fromClasspath()).migrate(lifecycle, DATASET);
 
         // then - nothing happens
         assertEquals(SchemaMigrationReport.Outcome.NOT_NEEDED, second.outcome());
@@ -130,51 +130,51 @@ class SchemaMigrationRealStoreTest {
 
     @Test
     void aJavaStepAddsWhatIsMissingAndAResourceViolatingTheGateIsCarriedOverAndListed() {
-        seed(PROJECT, A, OLD + "Thing", null, "FIX-1", null);
-        seed(PROJECT, C, NS + "Thing", null, "FIX-3", "final");
+        seed(DATASET, A, OLD + "Thing", null, "FIX-1", null);
+        seed(DATASET, C, NS + "Thing", null, "FIX-3", "final");
 
-        SchemaMigrationReport report = migration(fromClasspath()).migrate(lifecycle, PROJECT);
+        SchemaMigrationReport report = migration(fromClasspath()).migrate(lifecycle, DATASET);
 
         assertEquals(SchemaMigrationReport.Outcome.MIGRATED, report.outcome(), report.failure());
         assertEquals(List.of(A), report.changedResources(), "C already has a status and a current type");
         assertEquals(1, report.violations().size(), report.violations()::toString);
         assertTrue(report.violations().get(0).startsWith("FIX-1 <" + A + ">: focusNode=" + A),
                 report.violations()::toString);
-        assertTrue(content(PROJECT).contains(A + " " + NS + "status draft"));
+        assertTrue(content(DATASET).contains(A + " " + NS + "status draft"));
         assertEquals(2, history(A).size(), "carried over past the gate, still published");
     }
 
     @Test
-    void everyProjectIsMigratedAndTheSystemDatasetIsLeftAlone() {
-        seed(PROJECT, A, OLD + "Thing", OLD + "title", "FIX-1", "draft");
+    void everyDatasetIsMigratedAndTheRegistryDatasetIsLeftAlone() {
+        seed(DATASET, A, OLD + "Thing", OLD + "title", "FIX-1", "draft");
         seed(OTHER, B, OLD + "Thing", OLD + "title", "FIX-2", "draft");
-        insert(SYSTEM, ExampleIris.STORE.contentGraph(), "<urn:registry> <" + OLD + "title> \"x\"");
+        insert(REGISTRY_DATASET, ExampleIris.STORE.contentGraph(), "<urn:registry> <" + OLD + "title> \"x\"");
 
         List<SchemaMigrationReport> reports = migration(fromClasspath()).migrateAll(lifecycle);
 
-        assertEquals(List.of(PROJECT.value(), OTHER.value()).stream().sorted().toList(),
+        assertEquals(List.of(DATASET.value(), OTHER.value()).stream().sorted().toList(),
                 reports.stream().map(SchemaMigrationReport::dataset).toList());
         assertTrue(reports.stream().allMatch(r -> r.outcome() == SchemaMigrationReport.Outcome.MIGRATED));
-        assertEquals(Set.of(), applied(SYSTEM), "the system dataset gets no schema state");
-        assertTrue(content(SYSTEM).contains("urn:registry " + OLD + "title x"));
+        assertEquals(Set.of(), applied(REGISTRY_DATASET), "the registry dataset gets no schema state");
+        assertTrue(content(REGISTRY_DATASET).contains("urn:registry " + OLD + "title x"));
     }
 
     @Test
     void aFailingStepRollsTheWholeDatasetBack() {
-        seed(PROJECT, A, OLD + "Thing", OLD + "title", "FIX-1", "draft");
-        Set<String> before = content(PROJECT);
+        seed(DATASET, A, OLD + "Thing", OLD + "title", "FIX-1", "draft");
+        Set<String> before = content(DATASET);
         SchemaMigrationStep failing = step("0003-fixture-failing", work -> {
             throw new IllegalStateException("broken step");
         });
 
         SchemaMigrationReport report = migration(SchemaMigrationSteps.of(
                 List.of(new MappingTableStep(RENAME, java.util.Map.of(OLD + "title", NS + "title")), failing),
-                List.of(RETIRED))).migrate(lifecycle, PROJECT);
+                List.of(RETIRED))).migrate(lifecycle, DATASET);
 
         assertEquals(SchemaMigrationReport.Outcome.FAILED, report.outcome());
         assertTrue(report.failure().contains("broken step"), report.failure());
-        assertEquals(before, content(PROJECT));
-        assertEquals(Set.of(RETIRED), applied(PROJECT));
+        assertEquals(before, content(DATASET));
+        assertEquals(Set.of(RETIRED), applied(DATASET));
         assertEquals(1, history(A).size());
     }
 
@@ -183,9 +183,9 @@ class SchemaMigrationRealStoreTest {
         // given - a resource and a graph outside the content graph that a dataset-wide step clears
         String earlierLayout = "https://example.org/fixture-earlier-layout";
         String elsewhere = "https://example.org/fixture-elsewhere";
-        seed(PROJECT, A, OLD + "Thing", OLD + "title", "FIX-1", "draft");
-        insert(PROJECT, earlierLayout, "<urn:fixture:old> <urn:fixture:p> \"kept\"");
-        Set<String> before = content(PROJECT);
+        seed(DATASET, A, OLD + "Thing", OLD + "title", "FIX-1", "draft");
+        insert(DATASET, earlierLayout, "<urn:fixture:old> <urn:fixture:p> \"kept\"");
+        Set<String> before = content(DATASET);
         SchemaMigrationStep reshaping = step("0003-fixture-reshape", work -> {
             work.tx().clear(rdf.createIRI(earlierLayout));
             Graph moved = rdf.createGraph();
@@ -199,15 +199,15 @@ class SchemaMigrationRealStoreTest {
 
         // when
         SchemaMigrationReport report = migration(SchemaMigrationSteps.of(List.of(reshaping, failing),
-                List.of(RETIRED))).migrate(lifecycle, PROJECT);
+                List.of(RETIRED))).migrate(lifecycle, DATASET);
 
         // then - the writes through the transaction are gone with the rest, the state is unchanged
         assertEquals(SchemaMigrationReport.Outcome.FAILED, report.outcome());
         assertTrue(report.failure().contains("broken step"), report.failure());
-        assertEquals(Set.of("urn:fixture:old urn:fixture:p kept"), triples(PROJECT, earlierLayout));
-        assertEquals(Set.of(), triples(PROJECT, elsewhere));
-        assertEquals(before, content(PROJECT));
-        assertEquals(Set.of(RETIRED), applied(PROJECT));
+        assertEquals(Set.of("urn:fixture:old urn:fixture:p kept"), triples(DATASET, earlierLayout));
+        assertEquals(Set.of(), triples(DATASET, elsewhere));
+        assertEquals(before, content(DATASET));
+        assertEquals(Set.of(RETIRED), applied(DATASET));
         assertEquals(1, history(A).size());
     }
 
@@ -215,8 +215,8 @@ class SchemaMigrationRealStoreTest {
     void aStepWritingTheContentGraphThroughTheTransactionIsRefusedAndOtherGraphsStillWork() {
         // given - a step that writes another graph, then tries the content graph through the transaction
         String elsewhere = "https://example.org/fixture-elsewhere";
-        seed(PROJECT, A, OLD + "Thing", OLD + "title", "FIX-1", "draft");
-        Set<String> before = content(PROJECT);
+        seed(DATASET, A, OLD + "Thing", OLD + "title", "FIX-1", "draft");
+        Set<String> before = content(DATASET);
         Graph sneaked = rdf.createGraph();
         sneaked.add(rdf.createIRI(A), rdf.createIRI(NS + "title"), rdf.createLiteral("sneaked"));
         IRI contentGraph = rdf.createIRI(ExampleIris.STORE.contentGraph());
@@ -238,24 +238,24 @@ class SchemaMigrationRealStoreTest {
 
         // when
         SchemaMigrationReport report = migration(SchemaMigrationSteps.of(List.of(writing), List.of(RETIRED)))
-                .migrate(lifecycle, PROJECT);
+                .migrate(lifecycle, DATASET);
 
         // then - every content-graph write was refused, the write to the other graph landed
         assertEquals(SchemaMigrationReport.Outcome.MIGRATED, report.outcome(), String.valueOf(report.failure()));
         assertEquals(4, refused.size(), refused::toString);
         assertTrue(refused.get(0).contains(ExampleIris.STORE.contentGraph()), refused.get(0));
-        assertEquals(before, content(PROJECT));
-        assertEquals(Set.of("urn:fixture:new urn:fixture:p moved"), triples(PROJECT, elsewhere));
+        assertEquals(before, content(DATASET));
+        assertEquals(Set.of("urn:fixture:new urn:fixture:p moved"), triples(DATASET, elsewhere));
     }
 
     @Test
     void aViolationOnABlankNodeIsListedUnderTheResourceItBelongsToAndOnlyIfThatResourceChanged() {
         // given - A changes (old type), C does not; both hold an untitled blank-node Thing
-        seedWithUntitledPart(PROJECT, A, OLD + "Thing", "FIX-1");
-        seedWithUntitledPart(PROJECT, C, NS + "Thing", "FIX-3");
+        seedWithUntitledPart(DATASET, A, OLD + "Thing", "FIX-1");
+        seedWithUntitledPart(DATASET, C, NS + "Thing", "FIX-3");
 
         // when
-        SchemaMigrationReport report = migration(fromClasspath()).migrate(lifecycle, PROJECT);
+        SchemaMigrationReport report = migration(fromClasspath()).migrate(lifecycle, DATASET);
 
         // then - the one violation of A is listed under A, the one of the unchanged C is not listed
         assertEquals(SchemaMigrationReport.Outcome.MIGRATED, report.outcome(), report.failure());
@@ -266,20 +266,20 @@ class SchemaMigrationRealStoreTest {
 
     @Test
     void aStepThatRemovesAResourceFailsTheDataset() {
-        seed(PROJECT, A, NS + "Thing", NS + "title", "FIX-1", "draft");
+        seed(DATASET, A, NS + "Thing", NS + "title", "FIX-1", "draft");
         SchemaMigrationStep removing = step("0003-fixture-removing", work -> work.content().clear());
 
         SchemaMigrationReport report = migration(SchemaMigrationSteps.of(List.of(removing), List.of(RETIRED)))
-                .migrate(lifecycle, PROJECT);
+                .migrate(lifecycle, DATASET);
 
         assertEquals(SchemaMigrationReport.Outcome.FAILED, report.outcome());
         assertTrue(report.failure().contains(A), report.failure());
-        assertEquals(Set.of(RETIRED), applied(PROJECT));
+        assertEquals(Set.of(RETIRED), applied(DATASET));
     }
 
     @Test
     void aFailedBackupLeavesTheDatasetUnmigrated() {
-        seed(PROJECT, A, OLD + "Thing", OLD + "title", "FIX-1", "draft");
+        seed(DATASET, A, OLD + "Thing", OLD + "title", "FIX-1", "draft");
         MigrationBackup failing = new MigrationBackup() {
             @Override
             public Copy backUp(DatasetLifecycle ignored, DatasetId id, List<String> dueSteps) {
@@ -292,97 +292,97 @@ class SchemaMigrationRealStoreTest {
         };
 
         SchemaMigrationReport report = new SchemaMigration(ExampleIris.STORE, fromClasspath(), funnel, gate, failing,
-                (ignored, id) -> Optional.empty(), Set.of(), CLOCK).migrate(lifecycle, PROJECT);
+                (ignored, id) -> Optional.empty(), Set.of(), CLOCK).migrate(lifecycle, DATASET);
 
         assertEquals(SchemaMigrationReport.Outcome.FAILED, report.outcome());
         assertTrue(report.failure().contains("backup"), report.failure());
-        assertEquals(Set.of(RETIRED), applied(PROJECT));
-        assertTrue(content(PROJECT).contains(A + " " + OLD + "title t-FIX-1"));
+        assertEquals(Set.of(RETIRED), applied(DATASET));
+        assertTrue(content(DATASET).contains(A + " " + OLD + "title t-FIX-1"));
     }
 
     @Test
     void aDatasetWithoutDataGetsEveryStepRecordedWithoutABackup() {
-        insert(PROJECT, FOREIGN_GRAPH, "<urn:project> <urn:name> \"Shop\"");
+        insert(DATASET, FOREIGN_GRAPH, "<urn:dataset> <urn:name> \"Shop\"");
 
-        SchemaMigrationReport report = migration(fromClasspath()).migrate(lifecycle, PROJECT);
+        SchemaMigrationReport report = migration(fromClasspath()).migrate(lifecycle, DATASET);
 
         assertEquals(SchemaMigrationReport.Outcome.STAMPED, report.outcome());
-        assertEquals(Set.of(RETIRED, RENAME, STATUS), applied(PROJECT));
+        assertEquals(Set.of(RETIRED, RENAME, STATUS), applied(DATASET));
         assertEquals(List.of(), backups);
     }
 
     /** The default is data: a graph nobody declared as infrastructure is migrated, never stamped over. */
     @Test
     void aGraphNotNamedAsInfrastructureCountsAsData() {
-        insert(PROJECT, "https://example.org/graph/forgotten", "<urn:project> <urn:name> \"Shop\"");
+        insert(DATASET, "https://example.org/graph/forgotten", "<urn:dataset> <urn:name> \"Shop\"");
 
-        SchemaMigrationReport report = migration(fromClasspath()).migrate(lifecycle, PROJECT);
+        SchemaMigrationReport report = migration(fromClasspath()).migrate(lifecycle, DATASET);
 
         assertEquals(SchemaMigrationReport.Outcome.NEEDS_EARLIER_VERSION, report.outcome());
-        assertEquals(Set.of(), applied(PROJECT));
+        assertEquals(Set.of(), applied(DATASET));
     }
 
     @Test
     void aDatasetRecordingAStepThisDaemonDoesNotKnowIsLeftAlone() {
-        seed(PROJECT, A, OLD + "Thing", OLD + "title", "FIX-1", "draft");
-        stamp(PROJECT, "9999-from-a-later-version");
+        seed(DATASET, A, OLD + "Thing", OLD + "title", "FIX-1", "draft");
+        stamp(DATASET, "9999-from-a-later-version");
 
-        SchemaMigrationReport report = migration(fromClasspath()).migrate(lifecycle, PROJECT);
+        SchemaMigrationReport report = migration(fromClasspath()).migrate(lifecycle, DATASET);
 
         assertEquals(SchemaMigrationReport.Outcome.UNKNOWN_STEPS, report.outcome());
         assertTrue(report.failure().contains("9999-from-a-later-version"), report.failure());
-        assertEquals(Set.of(RETIRED, "9999-from-a-later-version"), applied(PROJECT));
+        assertEquals(Set.of(RETIRED, "9999-from-a-later-version"), applied(DATASET));
         assertEquals(List.of(), backups);
     }
 
     @Test
     void aRecordedRetiredStepIsNeitherRefusedNorRunAgain() {
-        seed(PROJECT, A, OLD + "Thing", OLD + "title", "FIX-1", "draft");
+        seed(DATASET, A, OLD + "Thing", OLD + "title", "FIX-1", "draft");
 
-        SchemaMigrationReport report = migration(fromClasspath()).migrate(lifecycle, PROJECT);
+        SchemaMigrationReport report = migration(fromClasspath()).migrate(lifecycle, DATASET);
 
         assertEquals(SchemaMigrationReport.Outcome.MIGRATED, report.outcome(), report.failure());
         assertEquals(List.of(RENAME, STATUS), report.steps(), "the retired step does not run");
-        assertEquals(Set.of(RETIRED, RENAME, STATUS), applied(PROJECT));
+        assertEquals(Set.of(RETIRED, RENAME, STATUS), applied(DATASET));
     }
 
     @Test
     void aDatasetWithDataLackingARetiredStepNeedsAnEarlierVersion() {
         recordRetired = false;
-        seed(PROJECT, A, OLD + "Thing", OLD + "title", "FIX-1", "draft");
-        Set<String> before = content(PROJECT);
+        seed(DATASET, A, OLD + "Thing", OLD + "title", "FIX-1", "draft");
+        Set<String> before = content(DATASET);
 
-        SchemaMigrationReport report = migration(fromClasspath()).migrate(lifecycle, PROJECT);
+        SchemaMigrationReport report = migration(fromClasspath()).migrate(lifecycle, DATASET);
 
         assertEquals(SchemaMigrationReport.Outcome.NEEDS_EARLIER_VERSION, report.outcome());
         assertTrue(report.failure().contains(RETIRED), report.failure());
         assertTrue(report.failure().contains("earlier arknet version"), "names the way out: " + report.failure());
-        assertEquals(before, content(PROJECT));
-        assertEquals(Set.of(), applied(PROJECT), "never stamped half-migrated");
+        assertEquals(before, content(DATASET));
+        assertEquals(Set.of(), applied(DATASET), "never stamped half-migrated");
     }
 
     @Test
     void aStepSeesTheDefaultLanguageTheLookupTellsForItsDataset() {
-        seed(PROJECT, A, NS + "Thing", NS + "title", "FIX-1", "draft");
+        seed(DATASET, A, NS + "Thing", NS + "title", "FIX-1", "draft");
 
         List<String> seen = migrateReadingTheDefaultLanguage((ignored, id) -> Optional.of("de-" + id.value()));
 
-        assertEquals(List.of("de-" + PROJECT.value()), seen);
+        assertEquals(List.of("de-" + DATASET.value()), seen);
     }
 
     @Test
     void aMissingDefaultLanguageReachesTheStepAsNoneAndTheMigrationRuns() {
-        seed(PROJECT, A, NS + "Thing", NS + "title", "FIX-1", "draft");
+        seed(DATASET, A, NS + "Thing", NS + "title", "FIX-1", "draft");
 
         List<String> seen = migrateReadingTheDefaultLanguage((ignored, id) -> Optional.empty());
 
         assertEquals(List.of("none"), seen);
-        assertEquals(Set.of(RETIRED, LANGUAGE), applied(PROJECT));
+        assertEquals(Set.of(RETIRED, LANGUAGE), applied(DATASET));
     }
 
     @Test
     void aFailingDefaultLanguageLookupLeavesTheDatasetUnmigratedAndWithoutABackup() {
-        seed(PROJECT, A, NS + "Thing", NS + "title", "FIX-1", "draft");
+        seed(DATASET, A, NS + "Thing", NS + "title", "FIX-1", "draft");
 
         List<String> seen = migrateReadingTheDefaultLanguage((ignored, id) -> {
             throw new IllegalStateException("registry unreadable");
@@ -390,7 +390,7 @@ class SchemaMigrationRealStoreTest {
 
         assertEquals(List.of(), seen);
         assertEquals(List.of(), backups);
-        assertEquals(Set.of(RETIRED), applied(PROJECT));
+        assertEquals(Set.of(RETIRED), applied(DATASET));
     }
 
     // --- helpers ---------------------------------------------------------------
@@ -498,7 +498,7 @@ class SchemaMigrationRealStoreTest {
                 work -> seen.add(work.defaultLanguage().orElse("none")));
         new SchemaMigration(ExampleIris.STORE, SchemaMigrationSteps.of(List.of(reading), List.of(RETIRED)),
                 funnel, gate,
-                recordingBackup(), lookup, Set.of(), CLOCK).migrate(lifecycle, PROJECT);
+                recordingBackup(), lookup, Set.of(), CLOCK).migrate(lifecycle, DATASET);
         return seen;
     }
 
@@ -513,7 +513,7 @@ class SchemaMigrationRealStoreTest {
 
     private List<VersionEntry> history(String subject) {
         StoreReader reader = new StoreReader(lifecycle, ExampleIris.STORE);
-        return reader.read(new ProjectId(PROJECT.value()), tx -> reader.history(tx, subject));
+        return reader.read(new DatasetKey(DATASET.value()), tx -> reader.history(tx, subject));
     }
 
     private Set<String> applied(DatasetId dataset) {

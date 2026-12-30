@@ -40,15 +40,15 @@ public final class ProductionCode implements LocationProvider {
     public static final String PERSISTENCE = CORE + ".persistence";
     public static final String MCP_SUPPORT = CORE + ".mcpsupport";
     public static final String RESOURCE_ACCESS = CORE + ".resource";
-    public static final String PROJECT_REGISTRY = CORE + ".project";
+    public static final String DATASET_REGISTRY = CORE + ".dataset";
 
     /** The storage backends, one package each. */
     public static final String STORAGE_BACKENDS = CORE + ".storebackend";
     public static final String RDF4J_BACKEND = STORAGE_BACKENDS + ".rdf4j";
 
-    /** The resource store starters: the base, and the project starter one package below. */
+    /** The resource store starters: the base, and the dataset starter one package below. */
     public static final String STARTERS = CORE + ".starter";
-    public static final String PROJECT_STARTER = STARTERS + ".project";
+    public static final String DATASET_STARTER = STARTERS + ".dataset";
 
     public static final String COMPOSITION_ROOT = ARKNET + ".mcp";
     public static final String MODEL_ANALYSIS_VOCABULARY = ARKNET + ".modelanalysis";

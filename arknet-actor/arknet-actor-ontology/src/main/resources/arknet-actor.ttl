@@ -61,7 +61,7 @@
 
 # Actor is anchored under prov:Agent, and the writing agent is an actor: a
 # write through submit may name the business code of an actor of the same
-# project as its creator, and the server records that actor as the creator of
+# dataset as its creator, and the server records that actor as the creator of
 # the history entries the write adds. The server accepts a code only if the
 # resource it names is a prov:Agent by this ontology, so this superclass
 # carries the check; taking it out would reject every named creator. The

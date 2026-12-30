@@ -35,8 +35,8 @@ import io.kogn.rdf.rdf4j.dataset.GraphImportRdf4j;
 import io.kogn.rdf.rdf4j.shacl.ShaclValidationRdf4j;
 import io.kogn.rdf.shacl.ShaclValidation;
 
+import io.kogn.resourceengine.kernel.DatasetKey;
 import io.kogn.resourceengine.kernel.DisplayLocale;
-import io.kogn.resourceengine.kernel.ProjectId;
 import io.kogn.resourceengine.kernel.ResourceIdFactory;
 import io.kogn.resourceengine.kernel.UuidResourceIdFactory;
 import io.kogn.resourceengine.persistence.StorageBackend;
@@ -53,14 +53,14 @@ import io.kogn.resourceengine.storebackend.rdf4j.Rdf4jTurtlePrefixes;
 
 /**
  * The resource store starter on its own (ADR-73): it boots a store that writes and reads resources
- * while neither the project registry nor MCP is on the classpath, it steps back
+ * while neither the dataset registry nor MCP is on the classpath, it steps back
  * where an application declares its own bean for one of its defaults, it runs on whatever implements
  * the ports of a storage backend, and it refuses to start without a storage location, without a
  * storage backend and with two.
  */
 class ResourceStoreAutoConfigurationTest {
 
-    private static final ProjectId PROJECT = new ProjectId("base-starter");
+    private static final DatasetKey DATASET = new DatasetKey("base-starter");
 
     private static final String TOPIC = "@prefix arkres: <https://w3id.org/arknet/resource#> .\n"
             + "@prefix top: <https://example.org/topics#> .\n"
@@ -90,13 +90,13 @@ class ResourceStoreAutoConfigurationTest {
     /** One class of each part this module leaves out; a dependency that brings one back turns red here. */
     @ParameterizedTest
     @ValueSource(strings = {
-            "io.kogn.resourceengine.project.application.ProjectService",
-            "io.kogn.resourceengine.project.adapter.kogniordf.KognioRdfProjectRepositoryFactory",
-            "io.kogn.resourceengine.mcpsupport.ProjectResolver",
+            "io.kogn.resourceengine.dataset.application.DatasetService",
+            "io.kogn.resourceengine.dataset.adapter.kogniordf.KognioRdfDatasetRepositoryFactory",
+            "io.kogn.resourceengine.mcpsupport.DatasetResolver",
             "io.kogn.resourceengine.resource.adapter.mcp.ResourceAccessMcpTools",
             "org.springframework.ai.mcp.annotation.McpTool",
             "io.modelcontextprotocol.server.McpServer"})
-    void neitherProjectRegistryNorMcpIsOnTheClasspath(final String className) {
+    void neitherDatasetRegistryNorMcpIsOnTheClasspath(final String className) {
         assertThat(ClassUtils.isPresent(className, getClass().getClassLoader())).isFalse();
     }
 
@@ -122,7 +122,7 @@ class ResourceStoreAutoConfigurationTest {
                     assertThat(context).hasSingleBean(DatasetLifecycle.class);
                     submitTopic(context);
                     assertThat(context.getBean(DatasetLifecycle.class).list())
-                            .containsExactly(new DatasetId(PROJECT.value()));
+                            .containsExactly(new DatasetId(DATASET.value()));
                 });
     }
 
@@ -148,9 +148,9 @@ class ResourceStoreAutoConfigurationTest {
                 .withUserConfiguration(ApplicationDefaults.class)
                 .run(context -> {
                     SubmitDocument submit = context.getBean(SubmitDocument.class);
-                    assertThat(submit.submit(PROJECT, TOPIC.replace("_:t ", "<https://example.org/id/order> "))
+                    assertThat(submit.submit(DATASET, TOPIC.replace("_:t ", "<https://example.org/id/order> "))
                             .changes().getFirst().iri()).isEqualTo("https://example.org/id/order");
-                    assertThatThrownBy(() -> submit.submit(PROJECT,
+                    assertThatThrownBy(() -> submit.submit(DATASET,
                             TOPIC.replace("_:t ", "<https://example.org/own/order> ")))
                             .hasMessageContaining("it does not start with <https://example.org/id/>");
                 });
@@ -163,12 +163,12 @@ class ResourceStoreAutoConfigurationTest {
                 .withPropertyValues("arknet.rdf.storage=" + storageDir)
                 .run(context -> {
                     // given
-                    String iri = context.getBean(SubmitDocument.class).submit(PROJECT, TOPIC)
+                    String iri = context.getBean(SubmitDocument.class).submit(DATASET, TOPIC)
                             .changes().getFirst().iri();
                     assertThat(iri).startsWith("https://example.org/id/");
 
                     // when
-                    context.getBean(SubmitDocument.class).submit(PROJECT,
+                    context.getBean(SubmitDocument.class).submit(DATASET,
                             "@prefix arkres: <https://w3id.org/arknet/resource#> .\n"
                                     + "[] a arkres:Delete ; arkres:object <" + iri + "> .\n");
                     submitTopic(context);
@@ -317,23 +317,23 @@ class ResourceStoreAutoConfigurationTest {
                 .toArray(String[]::new);
     }
 
-    /** Every graph of the project's dataset as TriG. */
+    /** Every graph of the dataset as TriG. */
     private static String dump(final AssertableApplicationContext context) {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
-        try (DatasetHandle handle = context.getBean(DatasetLifecycle.class).acquire(new DatasetId(PROJECT.value()))) {
+        try (DatasetHandle handle = context.getBean(DatasetLifecycle.class).acquire(new DatasetId(DATASET.value()))) {
             handle.datasetExport().export(out, RdfFormat.TRIG);
         }
         return out.toString(StandardCharsets.UTF_8);
     }
 
     private static String submitTopic(final AssertableApplicationContext context) {
-        return context.getBean(SubmitDocument.class).submit(PROJECT, TOPIC).changes().getFirst().code();
+        return context.getBean(SubmitDocument.class).submit(DATASET, TOPIC).changes().getFirst().code();
     }
 
     private static RenderedResource readBack(
             final AssertableApplicationContext context, final String code) {
         ResourceReading reading = context.getBean(ReadResources.class)
-                .read(PROJECT, List.of(code), null, false).getFirst();
+                .read(DATASET, List.of(code), null, false).getFirst();
         assertThat(reading).isInstanceOf(ResourceReading.Found.class);
         return ((ResourceReading.Found) reading).resource();
     }

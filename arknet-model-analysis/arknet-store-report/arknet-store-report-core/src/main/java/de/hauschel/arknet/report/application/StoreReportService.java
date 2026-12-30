@@ -8,18 +8,18 @@ import java.util.Optional;
 
 import de.hauschel.arknet.report.application.port.in.RenderStoreReport;
 import de.hauschel.arknet.report.application.port.in.StoreReport;
+import de.hauschel.arknet.report.application.port.out.DatasetLabels;
+import de.hauschel.arknet.report.application.port.out.DatasetLabels.DatasetLabel;
 import de.hauschel.arknet.report.application.port.out.ModelSections;
-import de.hauschel.arknet.report.application.port.out.ProjectLabels;
-import de.hauschel.arknet.report.application.port.out.ProjectLabels.ProjectLabel;
 import de.hauschel.arknet.report.application.port.out.StoreSnapshots;
 import de.hauschel.arknet.report.domain.ReportSections;
+import io.kogn.resourceengine.kernel.DatasetKey;
 import io.kogn.resourceengine.kernel.DisplayLocale;
-import io.kogn.resourceengine.kernel.ProjectId;
 import io.kogn.resourceengine.persistence.Prefixes;
 import io.kogn.resourceengine.persistence.StoreSnapshot;
 
 /**
- * Renders the store report of a project from one read pass: the snapshot of every statement for
+ * Renders the store report of a dataset from one read pass: the snapshot of every statement for
  * the digest and the raw view, the model sections for the cards of the HTML report and the
  * specification, and the registered label for the headers.
  *
@@ -32,25 +32,25 @@ public final class StoreReportService implements RenderStoreReport {
 
     private final StoreSnapshots snapshots;
     private final ModelViews modelViews;
-    private final ProjectLabels labels;
+    private final DatasetLabels labels;
     private final DisplayLocale displayLocale;
     private final DigestRenderer digestRenderer;
     private final HtmlReportRenderer htmlRenderer;
     private final SpecificationRenderer specificationRenderer;
 
     /**
-     * @param snapshots     reads the snapshot of a project's model
-     * @param sections      reads the model sections of a project
-     * @param labels        looks up a project's registered label for the headers
+     * @param snapshots     reads the snapshot of a dataset's model
+     * @param sections      reads the model sections of a dataset
+     * @param labels        looks up a dataset's registered label for the headers
      * @param prefixes      the CURIE bindings the digest and the raw view name resources with
-     * @param displayLocale the process-wide display language, merged per call with the project's own
+     * @param displayLocale the process-wide display language, merged per call with the dataset's own
      *                      default language - the same fallback chain the model analysis tools apply,
      *                      so the two agree on the label of the same term
      */
     public StoreReportService(
             final StoreSnapshots snapshots,
             final ModelSections sections,
-            final ProjectLabels labels,
+            final DatasetLabels labels,
             final Prefixes prefixes,
             final DisplayLocale displayLocale) {
         this.snapshots = Objects.requireNonNull(snapshots, "snapshots");
@@ -64,18 +64,18 @@ public final class StoreReportService implements RenderStoreReport {
     }
 
     @Override
-    public StoreReport render(final ProjectId projectId, final String projectLanguage) {
-        Objects.requireNonNull(projectId, "projectId");
-        final DisplayLocale effective = displayLocale.withRequestedOverride(projectLanguage);
-        final Optional<ProjectLabel> project = labels.find(projectId);
-        final Optional<String> label = project.map(ProjectLabel::label);
-        final Optional<String> description = project.map(ProjectLabel::description).filter(Objects::nonNull);
+    public StoreReport render(final DatasetKey datasetKey, final String datasetLanguage) {
+        Objects.requireNonNull(datasetKey, "datasetKey");
+        final DisplayLocale effective = displayLocale.withRequestedOverride(datasetLanguage);
+        final Optional<DatasetLabel> dataset = labels.find(datasetKey);
+        final Optional<String> label = dataset.map(DatasetLabel::label);
+        final Optional<String> description = dataset.map(DatasetLabel::description).filter(Objects::nonNull);
 
-        final StoreSnapshot snapshot = snapshots.read(projectId);
-        final String digest = digestRenderer.render(projectId, label, description, snapshot, effective);
-        final ReportSections views = modelViews.of(projectId, projectLanguage);
-        final String html = htmlRenderer.render(projectId, label, description, snapshot, digest, views, effective);
-        return new StoreReport(projectId, digest, html,
+        final StoreSnapshot snapshot = snapshots.read(datasetKey);
+        final String digest = digestRenderer.render(datasetKey, label, description, snapshot, effective);
+        final ReportSections views = modelViews.of(datasetKey, datasetLanguage);
+        final String html = htmlRenderer.render(datasetKey, label, description, snapshot, digest, views, effective);
+        return new StoreReport(datasetKey, digest, html,
                 () -> specificationRenderer.render(label, description, views, effective));
     }
 }

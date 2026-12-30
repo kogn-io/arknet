@@ -82,16 +82,16 @@ class ResourceListRealStoreTest {
     void everyTypeListsWhatItsExampleWroteByLabelAndByPrefixedName(final ResourceTypeSummary type) {
         // given
         ResourceTypeDescription description = DESCRIBER.describe(type.name(), "en");
-        SubmittedChange created = submit.submit(SubmitRealStoreTest.PROJECT, description.example()).changes().stream()
+        SubmittedChange created = submit.submit(SubmitRealStoreTest.DATASET, description.example()).changes().stream()
                 .filter(change -> type.codePrefix().map(prefix -> change.code() != null
                         && change.code().startsWith(prefix)).orElse(change.code() == null))
                 .findFirst().orElseThrow();
         String handle = created.code() != null ? created.code() : created.iri();
 
         // when
-        ResourceListing byLabel = reading.list(SubmitRealStoreTest.PROJECT, type.label(), null, "en", false, 0);
-        ResourceListing byName = reading.list(SubmitRealStoreTest.PROJECT, type.name(), null, "en", false, 0);
-        ResourceListing everyType = reading.list(SubmitRealStoreTest.PROJECT, null, null, "en", false, 0);
+        ResourceListing byLabel = reading.list(SubmitRealStoreTest.DATASET, type.label(), null, "en", false, 0);
+        ResourceListing byName = reading.list(SubmitRealStoreTest.DATASET, type.name(), null, "en", false, 0);
+        ResourceListing everyType = reading.list(SubmitRealStoreTest.DATASET, null, null, "en", false, 0);
 
         // then
         assertTrue(handles(byLabel).contains(handle), byLabel.toString());
@@ -105,11 +105,11 @@ class ResourceListRealStoreTest {
     @Test
     void aStatusFilterKeepsTheWorksInThatStatusAndFullShowsEachOne() {
         // given
-        submit.submit(SubmitRealStoreTest.PROJECT, DESCRIBER.describe("lib:Book", "en").example());
+        submit.submit(SubmitRealStoreTest.DATASET, DESCRIBER.describe("lib:Book", "en").example());
 
         // when
-        ResourceListing drafts = reading.list(SubmitRealStoreTest.PROJECT, "Work", "Draft", "en", true, 0);
-        ResourceListing released = reading.list(SubmitRealStoreTest.PROJECT, "Work", "Released", "en", false,
+        ResourceListing drafts = reading.list(SubmitRealStoreTest.DATASET, "Work", "Draft", "en", true, 0);
+        ResourceListing released = reading.list(SubmitRealStoreTest.DATASET, "Work", "Released", "en", false,
                 0);
 
         // then
@@ -118,9 +118,9 @@ class ResourceListRealStoreTest {
         assertInstanceOf(ResourceReading.Found.class, drafts.readings().get(0));
         assertEquals(0, released.total());
         assertThrows(IllegalArgumentException.class,
-                () -> reading.list(SubmitRealStoreTest.PROJECT, "Work", "Nonsense", "en", false, 0));
+                () -> reading.list(SubmitRealStoreTest.DATASET, "Work", "Nonsense", "en", false, 0));
         assertThrows(IllegalArgumentException.class,
-                () -> reading.list(SubmitRealStoreTest.PROJECT, null, "Draft", "en", false, 0));
+                () -> reading.list(SubmitRealStoreTest.DATASET, null, "Draft", "en", false, 0));
     }
 
     private static List<String> handles(final ResourceListing listing) {

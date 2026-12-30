@@ -45,7 +45,7 @@ class FileNameSanitizerTest {
      * Regression test for the #147 review follow-up (P1): {@link FileNameSanitizer#sanitize}
      * alone is not injective - two different raw values sanitizing to the identical prefix (here
      * {@code "team/main"} and {@code "team_main"}, both {@code "team_main"}) let two different
-     * projects collide on one on-disk segment. {@link FileNameSanitizer#uniqueSegment} closes that
+     * datasets collide on one on-disk segment. {@link FileNameSanitizer#uniqueSegment} closes that
      * gap with a hash of the raw value, so the two remain distinguishable.
      */
     @Test

@@ -36,9 +36,9 @@ import de.hauschel.arknet.report.domain.Ref;
 import de.hauschel.arknet.report.domain.ReportSections;
 import de.hauschel.arknet.report.domain.RichText;
 import de.hauschel.arknet.report.domain.Span;
+import io.kogn.resourceengine.kernel.DatasetKey;
 import io.kogn.resourceengine.kernel.DisplayLocale;
 import io.kogn.resourceengine.kernel.LanguageTag;
-import io.kogn.resourceengine.kernel.ProjectId;
 import io.kogn.resourceengine.persistence.Prefixes;
 import io.kogn.resourceengine.persistence.RdfNode;
 import io.kogn.resourceengine.persistence.StoreResource;
@@ -172,13 +172,13 @@ final class HtmlReportRenderer {
     /**
      * Renders the complete HTML document.
      *
-     * @param projectId     the project the snapshot was read from
-     * @param label         the project's registered label, or {@link Optional#empty()}
-     *                      if {@code projectId} is not (or no longer) found in the registry - the
+     * @param datasetKey    the dataset the snapshot was read from
+     * @param label         the dataset's registered label, or {@link Optional#empty()}
+     *                      if {@code datasetKey} is not (or no longer) found in the registry - the
      *                      header then falls back to the raw id, exactly as before this label was
      *                      available
-     * @param description   the project's optional free-text description (issue #110), already
-     *                      selected for {@code displayLocale} if the project carries it in several
+     * @param description   the dataset's optional free-text description (issue #110), already
+     *                      selected for {@code displayLocale} if the dataset carries it in several
      *                      languages, or {@link Optional#empty()} if it has none - shown in the
      *                      header when present
      * @param snapshot      the flat statement snapshot, used for raw triples and the leftovers
@@ -186,19 +186,19 @@ final class HtmlReportRenderer {
      * @param views         the per-bounded-context sections that make up the report's body
      * @param displayLocale the display language to select among a resource's language-tagged
      *                      labels, resolved per call rather than baked into this renderer, so the
-     *                      caller can merge in the target project's own default language first
+     *                      caller can merge in the target dataset's own default language first
      *                      (issue #276)
      * @return the self-contained HTML document
      */
     public String render(
-            final ProjectId projectId,
+            final DatasetKey datasetKey,
             final Optional<String> label,
             final Optional<String> description,
             final StoreSnapshot snapshot,
             final String digest,
             final ReportSections views,
             final DisplayLocale displayLocale) {
-        Objects.requireNonNull(projectId, "projectId");
+        Objects.requireNonNull(datasetKey, "datasetKey");
         Objects.requireNonNull(label, "label");
         Objects.requireNonNull(description, "description");
         Objects.requireNonNull(snapshot, "snapshot");
@@ -225,7 +225,7 @@ final class HtmlReportRenderer {
                 .append(CSS)
                 .append("\n</style>\n</head>\n<body>\n<div class=\"wrap\">\n");
 
-        appendHeader(html, projectId, label, description, snapshot, carded.size());
+        appendHeader(html, datasetKey, label, description, snapshot, carded.size());
         appendFailures(html, views.failures());
         appendAgentPanel(html, digest);
         appendToolbar(html);
@@ -342,31 +342,31 @@ final class HtmlReportRenderer {
 
     private void appendHeader(
             final StringBuilder html,
-            final ProjectId projectId,
+            final DatasetKey datasetKey,
             final Optional<String> label,
             final Optional<String> description,
             final StoreSnapshot snapshot,
             final int elements) {
         html.append("  <header class=\"top\">\n")
                 .append("    <h1>arknet Store Report</h1>\n")
-                .append("    <span class=\"ws\">project: ").append(escape(headerName(projectId, label)))
+                .append("    <span class=\"ws\">dataset: ").append(escape(headerName(datasetKey, label)))
                 .append("</span>\n")
                 .append("    <span class=\"meta\"><b>").append(elements)
                 .append("</b> model elements &middot; <b>").append(snapshot.resourceCount())
                 .append("</b> resources &middot; <b>").append(snapshot.tripleCount())
                 .append("</b> triples</span>\n")
                 .append("  </header>\n");
-        description.ifPresent(value -> html.append("  <p class=\"project-desc\">")
+        description.ifPresent(value -> html.append("  <p class=\"dataset-desc\">")
                 .append(escape(value)).append("</p>\n"));
     }
 
     /**
-     * The project name shown in the header: the registered label with its id alongside (matching
-     * {@code project_list}'s own {@code "label (id: ...)"} rendering), or the raw id alone when no
+     * The dataset name shown in the header: the registered label with its id alongside (matching
+     * {@code dataset_list}'s own {@code "label (id: ...)"} rendering), or the raw id alone when no
      * label is available.
      */
-    private static String headerName(final ProjectId projectId, final Optional<String> label) {
-        return label.map(value -> value + " (id: " + projectId.value() + ")").orElseGet(projectId::value);
+    private static String headerName(final DatasetKey datasetKey, final Optional<String> label) {
+        return label.map(value -> value + " (id: " + datasetKey.value() + ")").orElseGet(datasetKey::value);
     }
 
     private void appendFailures(final StringBuilder html, final List<String> failures) {
@@ -462,7 +462,7 @@ final class HtmlReportRenderer {
         if (!sections.isEmpty() || !leftovers.isEmpty()) {
             return;
         }
-        html.append("      <p class=\"empty\">This project holds no model yet. Start with"
+        html.append("      <p class=\"empty\">This dataset holds no model yet. Start with"
                 + " <code>describe</code>, then write a document with <code>submit</code>.</p>\n");
     }
 
@@ -922,9 +922,9 @@ final class HtmlReportRenderer {
     }
 
     /**
-     * Renders references as chips. A reference whose target is anywhere in this project links
+     * Renders references as chips. A reference whose target is anywhere in this dataset links
      * to it - to its card if it has one, to its raw card otherwise. A reference to something not
-     * in the project renders as a dead chip rather than a broken link, so the store's dangling
+     * in the dataset renders as a dead chip rather than a broken link, so the store's dangling
      * references stay visible instead of being quietly styled away.
      *
      * <p>The chip shows the target's label; its business code, which is what a human types into
@@ -940,8 +940,8 @@ final class HtmlReportRenderer {
                         .append(escape(ref.label())).append("</a>");
             } else {
                 final String hint = ref.code() == null
-                        ? "not in this project"
-                        : ref.code() + " - not in this project";
+                        ? "not in this dataset"
+                        : ref.code() + " - not in this dataset";
                 html.append("<span class=\"chip dead\"").append(titleAttribute(hint)).append('>')
                         .append(escape(ref.label())).append("</span>");
             }
@@ -1267,7 +1267,7 @@ final class HtmlReportRenderer {
             header.top .ws{font-family:var(--mono);font-size:12.5px;color:var(--iri);}
             header.top .meta{margin-left:auto;color:var(--ink-faint);font-size:12.5px;font-family:var(--mono);}
             header.top .meta b{color:var(--ink-soft);font-weight:600;}
-            .project-desc{margin:0 0 8px;color:var(--ink-soft);font-size:13.5px;}
+            .dataset-desc{margin:0 0 8px;color:var(--ink-soft);font-size:13.5px;}
             .failures{background:var(--bad-bg);border:1px solid var(--bad);border-radius:8px;
               padding:12px 16px;margin:18px 0 0;color:var(--ink);}
             .failures .lbl{margin:0 0 6px;font-size:11px;font-weight:700;letter-spacing:0.06em;
@@ -1447,7 +1447,7 @@ final class HtmlReportRenderer {
               // Language switch: every switchable field is a .lang-group of .lang-variant spans,
               // one per language, only the active one visible. The languages on offer are
               // whatever the document actually contains - discovered here, not hardcoded, since
-              // the report never knows in advance which projects hold which languages.
+              // the report never knows in advance which datasets hold which languages.
               var langSelect = document.getElementById('lang-switch');
               if(langSelect){
                 var langs = [];

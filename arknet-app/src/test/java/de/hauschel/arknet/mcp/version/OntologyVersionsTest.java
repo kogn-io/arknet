@@ -10,7 +10,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /**
- * Unit tests for the ontology-version scan {@code project_export}'s envelope is built from.
+ * Unit tests for the ontology-version scan {@code dataset_export}'s envelope is built from.
  *
  * <p>Deliberately shallow on the values: whether the numbers it reports are the ones the shipped
  * {@code .ttl} files actually declare is decided against a real RDF4J parse in

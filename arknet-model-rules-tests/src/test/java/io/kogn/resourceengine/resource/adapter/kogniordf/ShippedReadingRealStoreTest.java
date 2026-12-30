@@ -93,7 +93,7 @@ class ShippedReadingRealStoreTest {
         // given
         ResourceTypeDescription description = DESCRIBER.describe(type.name(), "en");
         Optional<String> codePrefix = description.summary().codePrefix();
-        SubmittedChange created = submit.submit(ShippedModelFixtures.PROJECT, description.example()).changes().stream()
+        SubmittedChange created = submit.submit(ShippedModelFixtures.DATASET, description.example()).changes().stream()
                 .filter(change -> codePrefix.map(prefix -> change.code() != null && change.code().startsWith(prefix))
                         .orElse(change.code() == null))
                 .findFirst().orElseThrow();
@@ -128,16 +128,16 @@ class ShippedReadingRealStoreTest {
     void everyTypeListsWhatItsExampleWroteByLabelAndByPrefixedName(final ResourceTypeSummary type) {
         // given
         ResourceTypeDescription description = DESCRIBER.describe(type.name(), "en");
-        SubmittedChange created = submit.submit(ShippedModelFixtures.PROJECT, description.example()).changes().stream()
+        SubmittedChange created = submit.submit(ShippedModelFixtures.DATASET, description.example()).changes().stream()
                 .filter(change -> type.codePrefix().map(prefix -> change.code() != null
                         && change.code().startsWith(prefix)).orElse(change.code() == null))
                 .findFirst().orElseThrow();
         String handle = created.code() != null ? created.code() : created.iri();
 
         // when
-        ResourceListing byLabel = reading.list(ShippedModelFixtures.PROJECT, type.label(), null, "en", false, 0);
-        ResourceListing byName = reading.list(ShippedModelFixtures.PROJECT, type.name(), null, "en", false, 0);
-        ResourceListing everyType = reading.list(ShippedModelFixtures.PROJECT, null, null, "en", false, 0);
+        ResourceListing byLabel = reading.list(ShippedModelFixtures.DATASET, type.label(), null, "en", false, 0);
+        ResourceListing byName = reading.list(ShippedModelFixtures.DATASET, type.name(), null, "en", false, 0);
+        ResourceListing everyType = reading.list(ShippedModelFixtures.DATASET, null, null, "en", false, 0);
 
         // then
         assertTrue(handles(byLabel).contains(handle), byLabel.toString());
@@ -151,11 +151,11 @@ class ShippedReadingRealStoreTest {
     @Test
     void aStatusFilterKeepsTheRequirementsInThatStatusAndFullShowsEachOne() {
         // given
-        submit.submit(ShippedModelFixtures.PROJECT, DESCRIBER.describe("arkreq:FunctionalRequirement", "en").example());
+        submit.submit(ShippedModelFixtures.DATASET, DESCRIBER.describe("arkreq:FunctionalRequirement", "en").example());
 
         // when
-        ResourceListing proposed = reading.list(ShippedModelFixtures.PROJECT, "Requirement", "Proposed", "en", true, 0);
-        ResourceListing approved = reading.list(ShippedModelFixtures.PROJECT, "Requirement", "Accepted", "en", false,
+        ResourceListing proposed = reading.list(ShippedModelFixtures.DATASET, "Requirement", "Proposed", "en", true, 0);
+        ResourceListing approved = reading.list(ShippedModelFixtures.DATASET, "Requirement", "Accepted", "en", false,
                 0);
 
         // then
@@ -164,9 +164,9 @@ class ShippedReadingRealStoreTest {
         assertInstanceOf(ResourceReading.Found.class, proposed.readings().get(0));
         assertEquals(0, approved.total());
         assertThrows(IllegalArgumentException.class,
-                () -> reading.list(ShippedModelFixtures.PROJECT, "Requirement", "Nonsense", "en", false, 0));
+                () -> reading.list(ShippedModelFixtures.DATASET, "Requirement", "Nonsense", "en", false, 0));
         assertThrows(IllegalArgumentException.class,
-                () -> reading.list(ShippedModelFixtures.PROJECT, null, "Proposed", "en", false, 0));
+                () -> reading.list(ShippedModelFixtures.DATASET, null, "Proposed", "en", false, 0));
     }
 
     private static List<String> handles(final ResourceListing listing) {
@@ -175,7 +175,7 @@ class ShippedReadingRealStoreTest {
 
     private RenderedResource found(final String handle) {
         return assertInstanceOf(ResourceReading.Found.class,
-                reading.read(ShippedModelFixtures.PROJECT, List.of(handle), "en", false).get(0)).resource();
+                reading.read(ShippedModelFixtures.DATASET, List.of(handle), "en", false).get(0)).resource();
     }
 
     private static List<RenderedValue> values(final List<RenderedField> fields, final String property) {

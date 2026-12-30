@@ -37,9 +37,9 @@ import io.kogn.rdf.terms.vocab.VocabRdf;
 import io.kogn.rdf.terms.vocab.VocabRdfs;
 import io.kogn.rdf.terms.vocab.VocabXsd;
 
+import io.kogn.resourceengine.kernel.DatasetKey;
 import io.kogn.resourceengine.kernel.DisplayLocale;
 import io.kogn.resourceengine.kernel.LocalizedLiteral;
-import io.kogn.resourceengine.kernel.ProjectId;
 import io.kogn.resourceengine.resource.application.port.in.FieldDescription;
 import io.kogn.resourceengine.resource.application.port.in.FindText;
 import io.kogn.resourceengine.resource.application.port.in.HistoryReading;
@@ -156,21 +156,21 @@ public final class ReadService implements ReadResources, ResourceHistory, ListRe
     }
 
     @Override
-    public List<ResourceReading> read(final ProjectId projectId, final List<String> handles,
+    public List<ResourceReading> read(final DatasetKey datasetKey, final List<String> handles,
             final String displayLocale, final boolean allLanguages) {
-        Objects.requireNonNull(projectId, "projectId");
+        Objects.requireNonNull(datasetKey, "datasetKey");
         List<String> requested = List.copyOf(Objects.requireNonNull(handles, "handles"));
         DisplayLocale locale = defaultLocale.withRequestedOverride(displayLocale);
-        return reader.read(projectId, snapshot -> {
+        return reader.read(datasetKey, snapshot -> {
             Rendering rendering = new Rendering(snapshot, locale, allLanguages);
             return requested.stream().map(rendering::read).toList();
         });
     }
 
     @Override
-    public ResourceListing list(final ProjectId projectId, final String type, final String status,
+    public ResourceListing list(final DatasetKey datasetKey, final String type, final String status,
             final String displayLocale, final boolean full, final int offset) {
-        Objects.requireNonNull(projectId, "projectId");
+        Objects.requireNonNull(datasetKey, "datasetKey");
         if (offset < 0) {
             throw new IllegalArgumentException("The offset is " + offset + "; it is 0 or more");
         }
@@ -178,7 +178,7 @@ public final class ReadService implements ReadResources, ResourceHistory, ListRe
         Optional<IRI> wantedStatus = listedStatus(status, types);
         int limit = full ? FULL_LIMIT : COMPACT_LIMIT;
         DisplayLocale locale = defaultLocale.withRequestedOverride(displayLocale);
-        return reader.read(projectId, snapshot -> {
+        return reader.read(datasetKey, snapshot -> {
             Rendering rendering = new Rendering(snapshot, locale, false);
             List<ListedResource> rows = snapshot.typedWith(types).stream()
                     .map(rendering::row)
@@ -199,11 +199,11 @@ public final class ReadService implements ReadResources, ResourceHistory, ListRe
     }
 
     @Override
-    public HistoryReading history(final ProjectId projectId, final String handle, final String displayLocale) {
-        Objects.requireNonNull(projectId, "projectId");
+    public HistoryReading history(final DatasetKey datasetKey, final String handle, final String displayLocale) {
+        Objects.requireNonNull(datasetKey, "datasetKey");
         Objects.requireNonNull(handle, "handle");
         DisplayLocale locale = defaultLocale.withRequestedOverride(displayLocale);
-        return reader.read(projectId, snapshot -> {
+        return reader.read(datasetKey, snapshot -> {
             Rendering rendering = new Rendering(snapshot, locale, false);
             Resolution resolution = rendering.resolve(handle);
             IRI iri = resolution.iri().orElseThrow(() -> new IllegalArgumentException(resolution.problem()));
@@ -222,14 +222,14 @@ public final class ReadService implements ReadResources, ResourceHistory, ListRe
     }
 
     @Override
-    public TextSearchResult find(final ProjectId projectId, final String query, final String type) {
-        Objects.requireNonNull(projectId, "projectId");
+    public TextSearchResult find(final DatasetKey datasetKey, final String query, final String type) {
+        Objects.requireNonNull(datasetKey, "datasetKey");
         if (query == null || query.isBlank()) {
             throw new IllegalArgumentException(
                     "query must not be blank - pass a non-empty substring to search for, e.g. \"login\"");
         }
         Optional<Set<IRI>> wanted = type == null || type.isBlank() ? Optional.empty() : Optional.of(listedTypes(type));
-        return reader.read(projectId, snapshot -> {
+        return reader.read(datasetKey, snapshot -> {
             TextFinder finder = new TextFinder(snapshot, schema, this::handleOf, this::iriHandle);
             List<Triple> matches = TextFinder.matches(snapshot, query);
             // a type filter has to know every owner before it can count; without one only the shown

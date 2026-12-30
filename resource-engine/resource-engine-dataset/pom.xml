@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>io.kogn.resourceengine</groupId>
+        <artifactId>resource-engine</artifactId>
+        <version>${revision}</version>
+    </parent>
+
+    <artifactId>resource-engine-dataset</artifactId>
+    <packaging>pom</packaging>
+    <description>Dataset Registry bounded context (BC-5) with its only component (hexagonal) and its ontology module: registered dataset identity -- a client-sent, opaque typed anchor resolved to the dataset whose dataset holds its model (dataset_add/dataset_adopt/dataset_attach_anchor/dataset_rename/dataset_update/dataset_delete/dataset_list)</description>
+
+    <modules>
+        <module>resource-engine-dataset-ontology</module>
+        <module>resource-engine-dataset-core</module>
+        <module>resource-engine-dataset-adapter-kogniordf</module>
+        <module>resource-engine-dataset-adapter-mcp</module>
+    </modules>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>io.kogn.resourceengine</groupId>
+                <artifactId>resource-engine-dataset-ontology</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.kogn.resourceengine</groupId>
+                <artifactId>resource-engine-dataset-core</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.kogn.resourceengine</groupId>
+                <artifactId>resource-engine-dataset-adapter-mcp</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+</project>

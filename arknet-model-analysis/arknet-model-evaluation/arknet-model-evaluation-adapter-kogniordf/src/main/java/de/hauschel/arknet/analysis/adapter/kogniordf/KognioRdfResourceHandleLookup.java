@@ -6,13 +6,13 @@ package de.hauschel.arknet.analysis.adapter.kogniordf;
 import java.util.Objects;
 
 import de.hauschel.arknet.analysis.application.port.out.ResourceHandleLookup;
-import io.kogn.resourceengine.kernel.ProjectId;
+import io.kogn.resourceengine.kernel.DatasetKey;
 import io.kogn.resourceengine.persistence.HandleResolver;
 
 /**
  * Serves {@link ResourceHandleLookup} with the shared handle contract: a CURIE and a full IRI are
  * resolved from the prefix bindings alone, a bare business code costs one {@code
- * dcterms:identifier} query against the project's dataset.
+ * dcterms:identifier} query against the dataset.
  *
  * <p>A bare code follows the same rule {@code resource_get} applies (unique {@code
  * dcterms:identifier}, ambiguity rejected), so {@code impact_analysis} and {@code resource_get}
@@ -29,7 +29,7 @@ public final class KognioRdfResourceHandleLookup implements ResourceHandleLookup
     }
 
     @Override
-    public String resolve(final ProjectId projectId, final String handle) {
-        return handleResolver.resolve(projectId, handle);
+    public String resolve(final DatasetKey datasetKey, final String handle) {
+        return handleResolver.resolve(datasetKey, handle);
     }
 }

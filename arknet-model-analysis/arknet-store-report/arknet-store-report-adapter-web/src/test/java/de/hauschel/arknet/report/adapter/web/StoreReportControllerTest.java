@@ -27,10 +27,10 @@ import io.modelcontextprotocol.server.transport.DefaultServerTransportSecurityVa
 
 import de.hauschel.arknet.report.application.port.in.RenderStoreReport;
 import de.hauschel.arknet.report.application.port.in.StoreReport;
-import io.kogn.resourceengine.kernel.ProjectId;
-import io.kogn.resourceengine.mcpsupport.ProjectResolver;
-import io.kogn.resourceengine.mcpsupport.ResolvedProject;
-import io.kogn.resourceengine.mcpsupport.UnresolvedProjectAnchorException;
+import io.kogn.resourceengine.kernel.DatasetKey;
+import io.kogn.resourceengine.mcpsupport.DatasetResolver;
+import io.kogn.resourceengine.mcpsupport.ResolvedDataset;
+import io.kogn.resourceengine.mcpsupport.UnresolvedDatasetAnchorException;
 
 /**
  * Pins {@code GET /report} (issue #391): the loopback Host check the endpoint must not skip
@@ -41,33 +41,33 @@ import io.kogn.resourceengine.mcpsupport.UnresolvedProjectAnchorException;
 class StoreReportControllerTest {
 
     private static final String ANCHOR = "/home/dev/projects/sample-project";
-    private static final ProjectId PROJECT = new ProjectId("sample-project");
+    private static final DatasetKey DATASET = new DatasetKey("sample-project");
 
     private final RenderStoreReport report = mock(RenderStoreReport.class);
 
     /** One registered anchor; a missing or any other anchor fails the way the registry does. */
-    private static ResolvedProject resolve(final String anchor) {
+    private static ResolvedDataset resolve(final String anchor) {
         if (ANCHOR.equals(anchor)) {
-            return new ResolvedProject(PROJECT, null);
+            return new ResolvedDataset(DATASET, null);
         }
-        throw new UnresolvedProjectAnchorException(anchor,
-                anchor == null ? "no anchor was sent" : "no project registered for '" + anchor + "'");
+        throw new UnresolvedDatasetAnchorException(anchor,
+                anchor == null ? "no anchor was sent" : "no dataset registered for '" + anchor + "'");
     }
 
     /** The controller with the allowlist of the MCP transport: any port on 127.0.0.1 and localhost. */
     private StoreReportController controller() {
-        final ProjectResolver projects = StoreReportControllerTest::resolve;
-        return new StoreReportController(report, projects, DefaultServerTransportSecurityValidator.builder()
+        final DatasetResolver datasets = StoreReportControllerTest::resolve;
+        return new StoreReportController(report, datasets, DefaultServerTransportSecurityValidator.builder()
                 .allowedHosts(List.of("127.0.0.1:*", "localhost:*")).build());
     }
 
     private static StoreReport pages(final String html, final String specification) {
-        return new StoreReport(PROJECT, "digest", html, () -> specification);
+        return new StoreReport(DATASET, "digest", html, () -> specification);
     }
 
     @Test
     void returnsTheRenderedHtmlForAnAllowedLoopbackHost() {
-        when(report.render(PROJECT, null)).thenReturn(pages("<!doctype html><html></html>", "spec"));
+        when(report.render(DATASET, null)).thenReturn(pages("<!doctype html><html></html>", "spec"));
         final StoreReportController controller = controller();
 
         final ResponseEntity<String> response = controller.report(ANCHOR, requestWithHost("127.0.0.1:47331"));
@@ -78,7 +78,7 @@ class StoreReportControllerTest {
 
     @Test
     void acceptsTheLocalhostSpellingToo() {
-        when(report.render(PROJECT, null)).thenReturn(pages("<!doctype html><html></html>", "spec"));
+        when(report.render(DATASET, null)).thenReturn(pages("<!doctype html><html></html>", "spec"));
         final StoreReportController controller = controller();
 
         final ResponseEntity<String> response = controller.report(ANCHOR, requestWithHost("localhost:47331"));
@@ -91,7 +91,7 @@ class StoreReportControllerTest {
      * the MCP transport does not automatically inherit that transport's own
      * {@code DefaultServerTransportSecurityValidator} - without this check, a page a browser
      * rebinds to {@code evil.example.com} becomes same-origin with the daemon and could read the
-     * whole project model. Rejected with 421, the same status the MCP transport's own validator
+     * whole dataset model. Rejected with 421, the same status the MCP transport's own validator
      * uses, and {@link RenderStoreReport} is never even asked to render.
      */
     @Test
@@ -124,7 +124,7 @@ class StoreReportControllerTest {
      * No anchor at all - the expected first contact for a browser opening {@code /report} cold -
      * gets a remedy a browser user can actually act on (add the query parameter), not {@code
      * unresolved.getMessage()} verbatim: that message is composed for MCP tool callers and names
-     * {@code project_list}/{@code project_add}, tools unreachable from a browser tab (issue #391
+     * {@code dataset_list}/{@code dataset_add}, tools unreachable from a browser tab (issue #391
      * review follow-up).
      */
     @Test
@@ -134,14 +134,14 @@ class StoreReportControllerTest {
         final ResponseEntity<String> response = controller.report(null, requestWithHost("127.0.0.1:47331"));
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat(response.getBody()).contains("?projectAnchor=");
+        assertThat(response.getBody()).contains("?datasetAnchor=");
         assertThat(response.getBody()).doesNotContain("no anchor was sent");
     }
 
     /**
      * An anchor nobody registered - the caller did send something, unlike the case above - names
      * that anchor back in the response rather than reading as if nothing had arrived, the same
-     * distinction {@code RegisteredAnchorProjectResolver} draws between its two remedy messages.
+     * distinction {@code RegisteredAnchorDatasetResolver} draws between its two remedy messages.
      */
     @Test
     void reportsAnUnregisteredAnchorAsABadRequestNamingTheAnchor() {
@@ -151,7 +151,7 @@ class StoreReportControllerTest {
         final ResponseEntity<String> response = controller.report(unregistered, requestWithHost("127.0.0.1:47331"));
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat(response.getBody()).contains(unregistered).contains("?projectAnchor=");
+        assertThat(response.getBody()).contains(unregistered).contains("?datasetAnchor=");
     }
 
     /**
@@ -161,10 +161,10 @@ class StoreReportControllerTest {
      */
     @Test
     void dispatchesGetReportThroughRealSpringMvcRoutingAndReturnsTheHtmlBody() throws Exception {
-        when(report.render(PROJECT, null)).thenReturn(pages("<!doctype html><html></html>", "spec"));
+        when(report.render(DATASET, null)).thenReturn(pages("<!doctype html><html></html>", "spec"));
         final MockMvc mockMvc = MockMvcBuilders.standaloneSetup(controller()).build();
 
-        mockMvc.perform(get("/report").param("projectAnchor", ANCHOR).header("Host", "127.0.0.1:47331"))
+        mockMvc.perform(get("/report").param("datasetAnchor", ANCHOR).header("Host", "127.0.0.1:47331"))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_HTML))
                 .andExpect(content().string("<!doctype html><html></html>"));
@@ -180,7 +180,7 @@ class StoreReportControllerTest {
     void dispatchesRejectsAForeignHostHeaderThroughRealSpringMvcRouting() throws Exception {
         final MockMvc mockMvc = MockMvcBuilders.standaloneSetup(controller()).build();
 
-        mockMvc.perform(get("/report").param("projectAnchor", ANCHOR).header("Host", "evil.example.com:47331"))
+        mockMvc.perform(get("/report").param("datasetAnchor", ANCHOR).header("Host", "evil.example.com:47331"))
                 .andExpect(status().is(421));
 
         verifyNoInteractions(report);
@@ -201,7 +201,7 @@ class StoreReportControllerTest {
     void dispatchesAnAcceptJsonRequestGets406BeforeTheHostCheckEvenWithAForeignHost() throws Exception {
         final MockMvc mockMvc = MockMvcBuilders.standaloneSetup(controller()).build();
 
-        mockMvc.perform(get("/report").param("projectAnchor", ANCHOR)
+        mockMvc.perform(get("/report").param("datasetAnchor", ANCHOR)
                         .header("Host", "evil.example.com:47331")
                         .accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().isNotAcceptable());
@@ -211,10 +211,10 @@ class StoreReportControllerTest {
 
     @Test
     void dispatchesGetSpecificationThroughRealSpringMvcRoutingAndReturnsTheHtmlBody() throws Exception {
-        when(report.render(PROJECT, null)).thenReturn(pages("report", "<!doctype html><html>spec</html>"));
+        when(report.render(DATASET, null)).thenReturn(pages("report", "<!doctype html><html>spec</html>"));
         final MockMvc mockMvc = MockMvcBuilders.standaloneSetup(controller()).build();
 
-        mockMvc.perform(get("/specification").param("projectAnchor", ANCHOR).header("Host", "127.0.0.1:47331"))
+        mockMvc.perform(get("/specification").param("datasetAnchor", ANCHOR).header("Host", "127.0.0.1:47331"))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_HTML))
                 .andExpect(content().string("<!doctype html><html>spec</html>"));
@@ -224,7 +224,7 @@ class StoreReportControllerTest {
     void specificationRejectsAForeignHostHeaderBeforeRenderingAnything() throws Exception {
         final MockMvc mockMvc = MockMvcBuilders.standaloneSetup(controller()).build();
 
-        mockMvc.perform(get("/specification").param("projectAnchor", ANCHOR)
+        mockMvc.perform(get("/specification").param("datasetAnchor", ANCHOR)
                         .header("Host", "evil.example.com:47331"))
                 .andExpect(status().is(421));
 
@@ -235,7 +235,7 @@ class StoreReportControllerTest {
     void specificationAnswers400WithTheBrowserRemedyForAnUnregisteredAnchor() throws Exception {
         final MockMvc mockMvc = MockMvcBuilders.standaloneSetup(controller()).build();
 
-        mockMvc.perform(get("/specification").param("projectAnchor", "/unknown")
+        mockMvc.perform(get("/specification").param("datasetAnchor", "/unknown")
                         .header("Host", "127.0.0.1:47331"))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("/unknown")));

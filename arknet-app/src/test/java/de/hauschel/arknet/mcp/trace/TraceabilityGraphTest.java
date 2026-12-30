@@ -32,8 +32,8 @@ import de.hauschel.arknet.mcp.ArknetIris;
 import de.hauschel.arknet.mcp.SeededResources;
 import de.hauschel.arknet.mcp.StoreReaders;
 import de.hauschel.arknet.mcp.SubmitSeed;
+import io.kogn.resourceengine.kernel.DatasetKey;
 import io.kogn.resourceengine.kernel.DisplayLocale;
-import io.kogn.resourceengine.kernel.ProjectId;
 import io.kogn.resourceengine.persistence.StoreSnapshot;
 
 /**
@@ -50,7 +50,7 @@ import io.kogn.resourceengine.persistence.StoreSnapshot;
  */
 class TraceabilityGraphTest {
 
-    private static final ProjectId PROJECT = new ProjectId("trace-graph-test");
+    private static final DatasetKey DATASET = new DatasetKey("trace-graph-test");
 
     private static final String RDF_TYPE = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type";
     private static final String DCTERMS_DESCRIPTION = "http://purl.org/dc/terms/description";
@@ -79,11 +79,11 @@ class TraceabilityGraphTest {
     private TraceabilityGraph buildBaseFixture(final SubmitSeed seed, final DatasetLifecycle lifecycle) {
         // CON-1: bound to FR-1 via constrainedBy. CON-2: never referenced (orphan, issue #223).
         // CON-3: bound ONLY to UC1 via constrainedBy (issue #329) - never to any requirement.
-        con1 = SeededResources.create(seed, PROJECT, "a arkreq:TechnicalConstraint ; dcterms:title \"JVM only\"@en ;"
+        con1 = SeededResources.create(seed, DATASET, "a arkreq:TechnicalConstraint ; dcterms:title \"JVM only\"@en ;"
                 + " arkreq:statement \"Must run on the JVM.\"@en");
-        con2 = SeededResources.create(seed, PROJECT, "a arkreq:BusinessConstraint ; dcterms:title \"Budget cap\"@en ;"
+        con2 = SeededResources.create(seed, DATASET, "a arkreq:BusinessConstraint ; dcterms:title \"Budget cap\"@en ;"
                 + " arkreq:statement \"Total spend must not exceed the approved budget.\"@en");
-        con3 = SeededResources.create(seed, PROJECT, "a arkreq:RegulatoryConstraint ;"
+        con3 = SeededResources.create(seed, DATASET, "a arkreq:RegulatoryConstraint ;"
                 + " dcterms:title \"Accessibility\"@en ; arkreq:statement \"Must meet WCAG AA.\"@en");
 
         // TERM-1: used by FR-1. TERM-2: never referenced (orphan).
@@ -92,11 +92,11 @@ class TraceabilityGraphTest {
         // Actor (since issue #336, its own resource type in arknet-actor's register, no longer a
         // glossary term): never usesTerm'd, never filledBy'd, never referenced by any use case -
         // must show up in actorIris() regardless (issue #147).
-        actor = SeededResources.create(seed, PROJECT, "a arkact:HumanActor ; arknet:name \"Customer\"@en");
+        actor = SeededResources.create(seed, DATASET, "a arkact:HumanActor ; arknet:name \"Customer\"@en");
         // Role (ADR-37/kogn-io/arknet#405 Part C, its own resource type in the same register):
         // never usesTerm'd but referenced as UC1's primary role - must show up in roleIris()
         // independent of that reference (issue #147), the same way the actor above does.
-        role = SeededResources.create(seed, PROJECT, "a arkact:Role ; arknet:name \"Customer\"@en");
+        role = SeededResources.create(seed, DATASET, "a arkact:Role ; arknet:name \"Customer\"@en");
         // TERM-4: never usesTerm'd, referenced only through BC-1's ubiquitousLanguageTerm edge -
         // must NOT count as an orphan term either.
         term4 = term(seed, "Vertrag", "A binding agreement.");
@@ -105,13 +105,13 @@ class TraceabilityGraphTest {
         term5 = term(seed, "Warenkorb", "Where selected items are held before checkout.");
 
         // FR-1: uses TERM-1, realised by UC1. FR-2: uses nothing, realised by nothing (orphan).
-        fr1 = SeededResources.create(seed, PROJECT, "a arkreq:FunctionalRequirement ; dcterms:title \"Login\"@en ;"
+        fr1 = SeededResources.create(seed, DATASET, "a arkreq:FunctionalRequirement ; dcterms:title \"Login\"@en ;"
                 + " dcterms:description \"The system shall authenticate a user.\"@en ;"
                 + " arkreq:priority arkreq:MustHave ; arkreq:usesTerm <" + term1 + "> ;"
                 + " oslc_rm:constrainedBy <" + con1 + "> ;"
                 + " arkreq:acceptanceCriterion [ arknet:position 1 ;"
                 + " arkreq:criterionText \"Login succeeds with valid credentials\"@en ]");
-        fr2 = SeededResources.create(seed, PROJECT, "a arkreq:FunctionalRequirement ; dcterms:title \"Logout\"@en ;"
+        fr2 = SeededResources.create(seed, DATASET, "a arkreq:FunctionalRequirement ; dcterms:title \"Logout\"@en ;"
                 + " dcterms:description \"The system shall let a user log out.\"@en ;"
                 + " arkreq:priority arkreq:MustHave ;"
                 + " arkreq:acceptanceCriterion [ arknet:position 1 ; arkreq:criterionText \"Logout succeeds\"@en ]");
@@ -119,7 +119,7 @@ class TraceabilityGraphTest {
         // UC1 additionally uses TERM-5 and is bound by CON-3 (issue #329) - neither edge exists
         // on any requirement, so isReferencedTerm(TERM-5)/isConstraintReferenced(CON-3) are only
         // true if the predicate-based traversal is genuinely subject-agnostic.
-        uc1 = SeededResources.create(seed, PROJECT, "a arkreq:UseCase ; dcterms:title \"Log in\"@en ;"
+        uc1 = SeededResources.create(seed, DATASET, "a arkreq:UseCase ; dcterms:title \"Log in\"@en ;"
                 + " arkreq:goal \"Customer authenticates\"@en ; arkreq:primaryRole <" + role + "> ;"
                 + " oslc_rm:satisfies <" + fr1 + "> ;"
                 + " arkreq:mainStep [ arknet:position 1 ; arkreq:stepText \"Customer enters credentials\"@en ;"
@@ -129,17 +129,17 @@ class TraceabilityGraphTest {
         // BC-1: links TERM-4 via ubiquitousLanguageTerm, its own vision text does not name it -
         // graph-level accessors are what is under test here, text-mention matching is a
         // TraceabilityRenderer concern (see TraceabilityRendererTest).
-        bc1 = SeededResources.create(seed, PROJECT, "a arkddd:BoundedContext ; arknet:name \"Ordering\"@en ;"
+        bc1 = SeededResources.create(seed, DATASET, "a arkddd:BoundedContext ; arknet:name \"Ordering\"@en ;"
                 + " arkddd:domainVision \"Wir verarbeiten Bestellungen.\"@en ;"
                 + " arkddd:ubiquitousLanguageTerm <" + term4 + ">");
 
-        StoreSnapshot snapshot = StoreReaders.over(lifecycle).readSnapshot(PROJECT);
+        StoreSnapshot snapshot = StoreReaders.over(lifecycle).readSnapshot(DATASET);
         return TraceabilityGraph.of(snapshot, DisplayLocale.DEFAULT);
     }
 
     /** Creates a glossary term with an English label and definition and returns its IRI. */
     private static String term(final SubmitSeed seed, final String label, final String definition) {
-        return SeededResources.create(seed, PROJECT, "a skos:Concept ; skos:prefLabel \"" + label + "\"@en ;"
+        return SeededResources.create(seed, DATASET, "a skos:Concept ; skos:prefLabel \"" + label + "\"@en ;"
                 + " skos:definition \"" + definition + "\"@en");
     }
 
@@ -166,7 +166,7 @@ class TraceabilityGraphTest {
 
         @AfterAll
         void tearDown() {
-            lifecycle.shutDown(new DatasetId(PROJECT.value()));
+            lifecycle.shutDown(new DatasetId(DATASET.value()));
         }
 
         @Test
@@ -499,7 +499,7 @@ class TraceabilityGraphTest {
 
         @AfterEach
         void tearDown() {
-            lifecycle.shutDown(new DatasetId(PROJECT.value()));
+            lifecycle.shutDown(new DatasetId(DATASET.value()));
         }
 
         /**
@@ -512,7 +512,7 @@ class TraceabilityGraphTest {
             String narrowerIri = "https://w3id.org/arknet/id/trace-test-broader-child";
             seedTermWithBroader(broaderIri, "TERM-BROADER-1", "Actor", "Someone or something acting.", null);
             seedTermWithBroader(narrowerIri, "TERM-BROADER-2", "Human Actor", "A human acting.", broaderIri);
-            StoreSnapshot snapshot = StoreReaders.over(lifecycle).readSnapshot(PROJECT);
+            StoreSnapshot snapshot = StoreReaders.over(lifecycle).readSnapshot(DATASET);
             TraceabilityGraph freshGraph = TraceabilityGraph.of(snapshot, DisplayLocale.DEFAULT);
 
             assertThat(freshGraph.isReferencedTerm(broaderIri)).isTrue();
@@ -526,9 +526,9 @@ class TraceabilityGraphTest {
         void isReferencedTermIsTrueForATermThatIsAnotherTermsRelatedPeer() {
             String peerIri = "https://w3id.org/arknet/id/trace-test-related-peer";
             String namerIri = "https://w3id.org/arknet/id/trace-test-related-namer";
-            seedTermWithRelated(peerIri, "TERM-REL-1", "Projekt", "Ein Vorhaben.", null);
+            seedTermWithRelated(peerIri, "TERM-REL-1", "Dataset", "Ein Vorhaben.", null);
             seedTermWithRelated(namerIri, "TERM-REL-2", "Anker", "Ein opakes Merkmal.", peerIri);
-            StoreSnapshot snapshot = StoreReaders.over(lifecycle).readSnapshot(PROJECT);
+            StoreSnapshot snapshot = StoreReaders.over(lifecycle).readSnapshot(DATASET);
             TraceabilityGraph freshGraph = TraceabilityGraph.of(snapshot, DisplayLocale.DEFAULT);
 
             assertThat(freshGraph.isReferencedTerm(peerIri)).isTrue();
@@ -542,10 +542,10 @@ class TraceabilityGraphTest {
         @Test
         void isReferencedTermIsTrueForATermLinkedOnlyThroughABoundedContextsDelimitsTerm() {
             String delimited = term(seed, "Rechnung", "A request for payment.");
-            SeededResources.create(seed, PROJECT, "a arkddd:BoundedContext ; arknet:name \"Shipping\"@en ;"
+            SeededResources.create(seed, DATASET, "a arkddd:BoundedContext ; arknet:name \"Shipping\"@en ;"
                     + " arkddd:domainVision \"Wir versenden Pakete.\"@en ;"
                     + " arkddd:delimitsTerm <" + delimited + ">");
-            StoreSnapshot snapshot = StoreReaders.over(lifecycle).readSnapshot(PROJECT);
+            StoreSnapshot snapshot = StoreReaders.over(lifecycle).readSnapshot(DATASET);
             TraceabilityGraph freshGraph = TraceabilityGraph.of(snapshot, DisplayLocale.DEFAULT);
 
             assertThat(freshGraph.isReferencedTerm(delimited)).isTrue();
@@ -559,11 +559,11 @@ class TraceabilityGraphTest {
         @Test
         void unlinkedMentionsDoesNotFlagABoundedContextsVisionMentionOfATermItDelimits() {
             String delimited = term(seed, "Rechnung", "A request for payment.");
-            String context = SeededResources.create(seed, PROJECT, "a arkddd:BoundedContext ;"
+            String context = SeededResources.create(seed, DATASET, "a arkddd:BoundedContext ;"
                     + " arknet:name \"Shipping\"@en ;"
                     + " arkddd:domainVision \"Wir versenden Pakete, die Rechnung stellt ein anderer.\"@en ;"
                     + " arkddd:delimitsTerm <" + delimited + ">");
-            StoreSnapshot snapshot = StoreReaders.over(lifecycle).readSnapshot(PROJECT);
+            StoreSnapshot snapshot = StoreReaders.over(lifecycle).readSnapshot(DATASET);
             TraceabilityGraph freshGraph = TraceabilityGraph.of(snapshot, DisplayLocale.DEFAULT);
 
             assertThat(freshGraph.classifiedMentions())
@@ -580,10 +580,10 @@ class TraceabilityGraphTest {
         @Test
         void unlinkedMentionsFlagsABoundedContextsVisionMentionOfATermItNeitherOwnsNorDelimits() {
             String named = term(seed, "Rechnung", "A request for payment.");
-            String context = SeededResources.create(seed, PROJECT, "a arkddd:BoundedContext ;"
+            String context = SeededResources.create(seed, DATASET, "a arkddd:BoundedContext ;"
                     + " arknet:name \"Shipping\"@en ;"
                     + " arkddd:domainVision \"Wir versenden Pakete, die Rechnung stellt ein anderer.\"@en");
-            StoreSnapshot snapshot = StoreReaders.over(lifecycle).readSnapshot(PROJECT);
+            StoreSnapshot snapshot = StoreReaders.over(lifecycle).readSnapshot(DATASET);
             TraceabilityGraph freshGraph = TraceabilityGraph.of(snapshot, DisplayLocale.DEFAULT);
 
             assertThat(freshGraph.unlinkedMentions())
@@ -597,9 +597,9 @@ class TraceabilityGraphTest {
         void relatedTermsReadsBothDirectionsOfTheOneAssertedEdge() {
             String peerIri = "https://w3id.org/arknet/id/trace-test-relatedterms-peer";
             String namerIri = "https://w3id.org/arknet/id/trace-test-relatedterms-namer";
-            seedTermWithRelated(peerIri, "TERM-RT-1", "Projekt", "Ein Vorhaben.", null);
+            seedTermWithRelated(peerIri, "TERM-RT-1", "Dataset", "Ein Vorhaben.", null);
             seedTermWithRelated(namerIri, "TERM-RT-2", "Anker", "Ein opakes Merkmal.", peerIri);
-            StoreSnapshot snapshot = StoreReaders.over(lifecycle).readSnapshot(PROJECT);
+            StoreSnapshot snapshot = StoreReaders.over(lifecycle).readSnapshot(DATASET);
             TraceabilityGraph freshGraph = TraceabilityGraph.of(snapshot, DisplayLocale.DEFAULT);
 
             assertThat(freshGraph.relatedTerms(namerIri)).containsExactly(peerIri);
@@ -616,9 +616,9 @@ class TraceabilityGraphTest {
         void unlinkedMentionsDoesNotFlagATermsMentionOfARelatedPeer() {
             String peerIri = "https://w3id.org/arknet/id/trace-test-mention-related-peer";
             String namerIri = "https://w3id.org/arknet/id/trace-test-mention-related-namer";
-            seedTermWithRelated(peerIri, "TERM-MR-1", "Projekt", "Wird durch einen Anker identifiziert.", null);
-            seedTermWithRelated(namerIri, "TERM-MR-2", "Anker", "Identifiziert ein Projekt.", peerIri);
-            StoreSnapshot snapshot = StoreReaders.over(lifecycle).readSnapshot(PROJECT);
+            seedTermWithRelated(peerIri, "TERM-MR-1", "Dataset", "Wird durch einen Anker identifiziert.", null);
+            seedTermWithRelated(namerIri, "TERM-MR-2", "Anker", "Identifiziert ein Dataset.", peerIri);
+            StoreSnapshot snapshot = StoreReaders.over(lifecycle).readSnapshot(DATASET);
             TraceabilityGraph freshGraph = TraceabilityGraph.of(snapshot, DisplayLocale.DEFAULT);
 
             assertThat(freshGraph.unlinkedMentions())
@@ -632,7 +632,7 @@ class TraceabilityGraphTest {
             String narrowerIri = "https://w3id.org/arknet/id/trace-test-broadertermof-child";
             seedTermWithBroader(broaderIri, "TERM-BT-1", "Actor", "Someone or something acting.", null);
             seedTermWithBroader(narrowerIri, "TERM-BT-2", "Human Actor", "A human acting.", broaderIri);
-            StoreSnapshot snapshot = StoreReaders.over(lifecycle).readSnapshot(PROJECT);
+            StoreSnapshot snapshot = StoreReaders.over(lifecycle).readSnapshot(DATASET);
             TraceabilityGraph freshGraph = TraceabilityGraph.of(snapshot, DisplayLocale.DEFAULT);
 
             assertThat(freshGraph.broaderTerm(narrowerIri)).contains(broaderIri);
@@ -649,7 +649,7 @@ class TraceabilityGraphTest {
             String narrowerIri = "https://w3id.org/arknet/id/trace-test-mention-broader-child";
             seedTermWithBroader(broaderIri, "TERM-MB-1", "Actor", "Someone or something acting.", null);
             seedTermWithBroader(narrowerIri, "TERM-MB-2", "Human Actor", "A human Actor who buys.", broaderIri);
-            StoreSnapshot snapshot = StoreReaders.over(lifecycle).readSnapshot(PROJECT);
+            StoreSnapshot snapshot = StoreReaders.over(lifecycle).readSnapshot(DATASET);
             TraceabilityGraph freshGraph = TraceabilityGraph.of(snapshot, DisplayLocale.DEFAULT);
 
             assertThat(freshGraph.unlinkedMentions())
@@ -674,7 +674,7 @@ class TraceabilityGraphTest {
             String mentioningIri = "https://w3id.org/arknet/id/trace-test-mention-unlinked";
             seedTermWithBroader(mentioningIri, "TERM-MU-1", "Regular Customer",
                     "A Customer who orders repeatedly.", null);
-            StoreSnapshot snapshot = StoreReaders.over(lifecycle).readSnapshot(PROJECT);
+            StoreSnapshot snapshot = StoreReaders.over(lifecycle).readSnapshot(DATASET);
             TraceabilityGraph freshGraph = TraceabilityGraph.of(snapshot, DisplayLocale.DEFAULT);
 
             assertThat(freshGraph.unlinkedMentions())
@@ -697,7 +697,7 @@ class TraceabilityGraphTest {
             String narrowerIri = "https://w3id.org/arknet/id/trace-test-mention-narrower-child";
             seedTermWithBroader(narrowerIri, "TERM-MN-2", "Human Actor", "A human acting.", broaderIri);
             seedTermWithBroader(broaderIri, "TERM-MN-1", "Actor", "Someone acting, e.g. a Human Actor.", null);
-            StoreSnapshot snapshot = StoreReaders.over(lifecycle).readSnapshot(PROJECT);
+            StoreSnapshot snapshot = StoreReaders.over(lifecycle).readSnapshot(DATASET);
             TraceabilityGraph freshGraph = TraceabilityGraph.of(snapshot, DisplayLocale.DEFAULT);
 
             assertThat(freshGraph.unlinkedMentions())
@@ -719,7 +719,7 @@ class TraceabilityGraphTest {
         void termLabelsSelectsTheLiteralMatchingEachGraphsRequestedLanguage() {
             String multilingualTermIri = "https://w3id.org/arknet/id/trace-test-term-multilingual";
             seedMultilingualPrefLabel(multilingualTermIri, "Customer", "en", "Kunde", "de");
-            StoreSnapshot snapshot = StoreReaders.over(lifecycle).readSnapshot(PROJECT);
+            StoreSnapshot snapshot = StoreReaders.over(lifecycle).readSnapshot(DATASET);
 
             TraceabilityGraph germanGraph = TraceabilityGraph.of(
                     snapshot, new DisplayLocale(Locale.GERMAN, Locale.ENGLISH));
@@ -742,7 +742,7 @@ class TraceabilityGraphTest {
             String multilingualTermIri = "https://w3id.org/arknet/id/trace-test-term-multilingual";
             seedMultilingualPrefLabel(multilingualTermIri, "Customer", "en", "Kunde", "de");
             seedRequirementDescription(fr2, "Der Kunde meldet sich ab.");
-            StoreSnapshot snapshot = StoreReaders.over(lifecycle).readSnapshot(PROJECT);
+            StoreSnapshot snapshot = StoreReaders.over(lifecycle).readSnapshot(DATASET);
 
             TraceabilityGraph germanGraph = TraceabilityGraph.of(
                     snapshot, new DisplayLocale(Locale.GERMAN, Locale.ENGLISH));
@@ -764,7 +764,7 @@ class TraceabilityGraphTest {
                     rdf.createLiteral(labelA, languageA));
             graph.add(term, rdf.createIRI("http://www.w3.org/2004/02/skos/core#prefLabel"),
                     rdf.createLiteral(labelB, languageB));
-            try (DatasetHandle handle = lifecycle.acquire(new DatasetId(PROJECT.value()))) {
+            try (DatasetHandle handle = lifecycle.acquire(new DatasetId(DATASET.value()))) {
                 handle.transactor().inTransaction(tx -> {
                     tx.add(rdf.createIRI(ArknetIris.STORE.contentGraph()), graph);
                     return null;
@@ -792,7 +792,7 @@ class TraceabilityGraphTest {
             if (broaderIri != null) {
                 graph.add(term, rdf.createIRI("http://www.w3.org/2004/02/skos/core#broader"), rdf.createIRI(broaderIri));
             }
-            try (DatasetHandle handle = lifecycle.acquire(new DatasetId(PROJECT.value()))) {
+            try (DatasetHandle handle = lifecycle.acquire(new DatasetId(DATASET.value()))) {
                 handle.transactor().inTransaction(tx -> {
                     tx.add(rdf.createIRI(ArknetIris.STORE.contentGraph()), graph);
                     return null;
@@ -819,7 +819,7 @@ class TraceabilityGraphTest {
                 graph.add(term, rdf.createIRI("http://www.w3.org/2004/02/skos/core#related"),
                         rdf.createIRI(relatedIri));
             }
-            try (DatasetHandle handle = lifecycle.acquire(new DatasetId(PROJECT.value()))) {
+            try (DatasetHandle handle = lifecycle.acquire(new DatasetId(DATASET.value()))) {
                 handle.transactor().inTransaction(tx -> {
                     tx.add(rdf.createIRI(ArknetIris.STORE.contentGraph()), graph);
                     return null;
@@ -834,7 +834,7 @@ class TraceabilityGraphTest {
          * #actorIrisIncludesAnActorNoUseCaseReferencesYet()} and its GROUP/LEGAL siblings.
          */
         private String seedActor(final String type, final String name) {
-            return SeededResources.create(seed, PROJECT, "a arkact:" + type + " ; arknet:name \"" + name + "\"@en");
+            return SeededResources.create(seed, DATASET, "a arkact:" + type + " ; arknet:name \"" + name + "\"@en");
         }
 
         /** Creates a role through {@code submit}, filled by the given actors, and returns its IRI. */
@@ -844,18 +844,18 @@ class TraceabilityGraphTest {
             for (String actorIri : filledBy) {
                 properties.append(" ; arkact:filledBy <").append(actorIri).append('>');
             }
-            return SeededResources.create(seed, PROJECT, properties.toString());
+            return SeededResources.create(seed, DATASET, properties.toString());
         }
 
         /** Creates a bounded context through {@code submit} and returns its IRI. */
         private String seedBoundedContext(final String name, final String vision, final String more) {
-            return SeededResources.create(seed, PROJECT, "a arkddd:BoundedContext ; arknet:name \"" + name + "\"@en ;"
+            return SeededResources.create(seed, DATASET, "a arkddd:BoundedContext ; arknet:name \"" + name + "\"@en ;"
                     + " arkddd:domainVision \"" + vision + "\"@en" + more);
         }
 
         /** Creates a customer-supplier relationship from {@code upstream} to {@code downstream}. */
         private String seedCustomerSupplier(final String upstream, final String downstream) {
-            return SeededResources.create(seed, PROJECT, "a arkddd:ContextRelationship ; arkddd:upstream <"
+            return SeededResources.create(seed, DATASET, "a arkddd:ContextRelationship ; arkddd:upstream <"
                     + upstream + "> ; arkddd:downstream <" + downstream + "> ;"
                     + " arkddd:relationshipType arkddd:CustomerSupplier");
         }
@@ -863,7 +863,7 @@ class TraceabilityGraphTest {
         /** Creates a use case with one main step through {@code submit} and returns its IRI. */
         private String seedUseCase(final String title, final String goal, final String roleIri, final String step,
                 final String more) {
-            return SeededResources.create(seed, PROJECT, "a arkreq:UseCase ; dcterms:title \"" + title + "\"@en ;"
+            return SeededResources.create(seed, DATASET, "a arkreq:UseCase ; dcterms:title \"" + title + "\"@en ;"
                     + " arkreq:goal \"" + goal + "\"@en ; arkreq:primaryRole <" + roleIri + "> ;"
                     + " arkreq:mainStep [ arknet:position 1 ; arkreq:stepText \"" + step + "\"@en ]" + more);
         }
@@ -874,7 +874,7 @@ class TraceabilityGraphTest {
             Graph graph = rdf.createGraph();
             graph.add(rdf.createIRI(requirementIri), rdf.createIRI(DCTERMS_DESCRIPTION),
                     rdf.createLiteral(description));
-            try (DatasetHandle handle = lifecycle.acquire(new DatasetId(PROJECT.value()))) {
+            try (DatasetHandle handle = lifecycle.acquire(new DatasetId(DATASET.value()))) {
                 handle.transactor().inTransaction(tx -> {
                     tx.add(rdf.createIRI(ArknetIris.STORE.contentGraph()), graph);
                     return null;
@@ -904,7 +904,7 @@ class TraceabilityGraphTest {
         void dependentsOfAnActorReachesTheRoleWhoseFilledByOccupiesIt() {
             String roleIri = seedRole("Requirements Engineer", "Writes and maintains requirements.", actor);
 
-            StoreSnapshot snapshot = StoreReaders.over(lifecycle).readSnapshot(PROJECT);
+            StoreSnapshot snapshot = StoreReaders.over(lifecycle).readSnapshot(DATASET);
             TraceabilityGraph freshGraph = TraceabilityGraph.of(snapshot, DisplayLocale.DEFAULT);
 
             assertThat(freshGraph.dependents(actor)).contains(roleIri);
@@ -921,7 +921,7 @@ class TraceabilityGraphTest {
             String roleIri1 = seedRole("Requirements Engineer", "Writes and maintains requirements.", actor);
             String roleIri2 = seedRole("Auditor", "Reviews compliance.", actor);
 
-            StoreSnapshot snapshot = StoreReaders.over(lifecycle).readSnapshot(PROJECT);
+            StoreSnapshot snapshot = StoreReaders.over(lifecycle).readSnapshot(DATASET);
             TraceabilityGraph freshGraph = TraceabilityGraph.of(snapshot, DisplayLocale.DEFAULT);
 
             assertThat(freshGraph.rolesFilledBy(actor)).containsExactlyInAnyOrder(roleIri1, roleIri2);
@@ -932,7 +932,7 @@ class TraceabilityGraphTest {
             String bc2Iri = seedBoundedContext("Billing", "Wir stellen Rechnungen.", "");
             String relationshipIri = seedCustomerSupplier(bc1, bc2Iri);
 
-            StoreSnapshot snapshot = StoreReaders.over(lifecycle).readSnapshot(PROJECT);
+            StoreSnapshot snapshot = StoreReaders.over(lifecycle).readSnapshot(DATASET);
             TraceabilityGraph freshGraph = TraceabilityGraph.of(snapshot, DisplayLocale.DEFAULT);
 
             assertThat(freshGraph.dependents(bc1)).contains(relationshipIri);
@@ -950,9 +950,9 @@ class TraceabilityGraphTest {
             String bc2Iri = seedBoundedContext("Payments", "Wir verarbeiten Zahlungen.", "");
             String relationshipIri = seedCustomerSupplier(bc1, bc2Iri);
 
-            seed.submit(PROJECT, "[] a arkres:Delete ; arkres:object <" + relationshipIri + "> .\n");
+            seed.submit(DATASET, "[] a arkres:Delete ; arkres:object <" + relationshipIri + "> .\n");
 
-            StoreSnapshot snapshot = StoreReaders.over(lifecycle).readSnapshot(PROJECT);
+            StoreSnapshot snapshot = StoreReaders.over(lifecycle).readSnapshot(DATASET);
             TraceabilityGraph freshGraph = TraceabilityGraph.of(snapshot, DisplayLocale.DEFAULT);
 
             assertThat(freshGraph.dependents(bc1)).doesNotContain(relationshipIri);
@@ -972,10 +972,10 @@ class TraceabilityGraphTest {
             String bc2Iri = seedBoundedContext("Fulfilment", "Wir versenden Bestellungen.",
                     " ; arkddd:ubiquitousLanguageTerm <" + termIri + ">");
 
-            seed.submit(PROJECT, "[] a arkres:RemoveFrom ; arkres:object <" + bc2Iri + "> ;"
+            seed.submit(DATASET, "[] a arkres:RemoveFrom ; arkres:object <" + bc2Iri + "> ;"
                     + " arkres:field arkddd:ubiquitousLanguageTerm ; arkres:value <" + termIri + "> .\n");
 
-            StoreSnapshot snapshot = StoreReaders.over(lifecycle).readSnapshot(PROJECT);
+            StoreSnapshot snapshot = StoreReaders.over(lifecycle).readSnapshot(DATASET);
             TraceabilityGraph freshGraph = TraceabilityGraph.of(snapshot, DisplayLocale.DEFAULT);
 
             assertThat(freshGraph.isReferencedTerm(termIri)).isFalse();
@@ -990,7 +990,7 @@ class TraceabilityGraphTest {
         @Test
         void actorIrisIncludesAnActorNoUseCaseReferencesYet() {
             String unreferencedActorIri = seedActor("HumanActor", "Auditor");
-            StoreSnapshot snapshot = StoreReaders.over(lifecycle).readSnapshot(PROJECT);
+            StoreSnapshot snapshot = StoreReaders.over(lifecycle).readSnapshot(DATASET);
 
             TraceabilityGraph freshGraph = TraceabilityGraph.of(snapshot, DisplayLocale.DEFAULT);
 
@@ -1002,7 +1002,7 @@ class TraceabilityGraphTest {
         @Test
         void actorIrisIncludesALegalActorNoUseCaseReferencesYet() {
             String legalActorIri = seedActor("LegalActor", "Kunde GmbH");
-            StoreSnapshot snapshot = StoreReaders.over(lifecycle).readSnapshot(PROJECT);
+            StoreSnapshot snapshot = StoreReaders.over(lifecycle).readSnapshot(DATASET);
 
             TraceabilityGraph freshGraph = TraceabilityGraph.of(snapshot, DisplayLocale.DEFAULT);
 
@@ -1018,7 +1018,7 @@ class TraceabilityGraphTest {
         @Test
         void actorIrisIncludesAGroupActorNoUseCaseReferencesYet() {
             String groupActorIri = seedActor("GroupActor", "Compliance Team");
-            StoreSnapshot snapshot = StoreReaders.over(lifecycle).readSnapshot(PROJECT);
+            StoreSnapshot snapshot = StoreReaders.over(lifecycle).readSnapshot(DATASET);
 
             TraceabilityGraph freshGraph = TraceabilityGraph.of(snapshot, DisplayLocale.DEFAULT);
 
@@ -1035,7 +1035,7 @@ class TraceabilityGraphTest {
                     " ; arkreq:designScope \"Checkout subsystem\"@en ; arkreq:trigger \"Customer opens the cart\"@en ;"
                     + " arkreq:precondition \"Cart is empty\"@en ; arkreq:postcondition \"Cart is saved\"@en ;"
                     + " arkreq:extensionStep [ arknet:position 1 ; arkreq:stepText \"Customer cancels\"@en ]");
-            StoreSnapshot snapshot = StoreReaders.over(lifecycle).readSnapshot(PROJECT);
+            StoreSnapshot snapshot = StoreReaders.over(lifecycle).readSnapshot(DATASET);
             TraceabilityGraph freshGraph = TraceabilityGraph.of(snapshot, DisplayLocale.DEFAULT);
 
             assertThat(freshGraph.useCaseFieldTexts(uc2).stream().map(TraceabilityGraph.FieldText::text).toList()).containsExactlyInAnyOrder(
@@ -1050,7 +1050,7 @@ class TraceabilityGraphTest {
         @Test
         void unlinkedMentionsFlagsAUseCaseGoalMentionWithNoUsesTermEdge() {
             String uc2 = seedUseCase("Reset", "Customer resets their Passwort", role, "Customer confirms", "");
-            StoreSnapshot snapshot = StoreReaders.over(lifecycle).readSnapshot(PROJECT);
+            StoreSnapshot snapshot = StoreReaders.over(lifecycle).readSnapshot(DATASET);
             TraceabilityGraph freshGraph = TraceabilityGraph.of(snapshot, DisplayLocale.DEFAULT);
 
             assertThat(freshGraph.unlinkedMentions())
@@ -1077,7 +1077,7 @@ class TraceabilityGraphTest {
 
             String useCaseIri = seedUseCase("Approve submission", "Reviewer approves the submission", roleIri,
                     "Details are logged", "");
-            StoreSnapshot snapshot = StoreReaders.over(lifecycle).readSnapshot(PROJECT);
+            StoreSnapshot snapshot = StoreReaders.over(lifecycle).readSnapshot(DATASET);
             TraceabilityGraph freshGraph = TraceabilityGraph.of(snapshot, DisplayLocale.DEFAULT);
 
             assertThat(freshGraph.unlinkedMentions())
@@ -1109,13 +1109,13 @@ class TraceabilityGraphTest {
             graph.add(roleTerm, rdf.createIRI(RDF_TYPE), rdf.createIRI("http://www.w3.org/2004/02/skos/core#Concept"));
             graph.add(roleTerm, rdf.createIRI("http://www.w3.org/2004/02/skos/core#prefLabel"),
                     rdf.createLiteral("Approver"));
-            try (DatasetHandle handle = lifecycle.acquire(new DatasetId(PROJECT.value()))) {
+            try (DatasetHandle handle = lifecycle.acquire(new DatasetId(DATASET.value()))) {
                 handle.transactor().inTransaction(tx -> {
                     tx.add(rdf.createIRI(ArknetIris.STORE.contentGraph()), graph);
                     return null;
                 });
             }
-            StoreSnapshot snapshot = StoreReaders.over(lifecycle).readSnapshot(PROJECT);
+            StoreSnapshot snapshot = StoreReaders.over(lifecycle).readSnapshot(DATASET);
             TraceabilityGraph freshGraph = TraceabilityGraph.of(snapshot, DisplayLocale.DEFAULT);
 
             assertThat(freshGraph.unlinkedMentions())

@@ -12,12 +12,12 @@ import io.kogn.rdf.versioning.VersioningGraphs;
 import io.kogn.resourceengine.kernel.UuidResourceIdFactory;
 
 /**
- * The IRIs of a project dataset that belong to the application, not to this library: the base its
+ * The IRIs of a dataset that belong to the application, not to this library: the base its
  * resources are minted under (ADR-76) and the base of the names of the internal graphs. The library
  * fixes only the local names of the graphs; it has no default for either base.
  *
  * <p>The {@linkplain #contentGraph() content graph} is the one graph every model resource of a
- * project lives in, whatever its type (ADR-63): resource types differ by their class, not by their
+ * dataset lives in, whatever its type (ADR-63): resource types differ by their class, not by their
  * graph. It is the draft view of the library versioning (ADR-61), so every read path names it
  * explicitly - a query without {@code GRAPH} would also see the published view and the library's own
  * graphs.</p>
@@ -55,7 +55,7 @@ public record StoreIris(String resourceBase, String graphBase) {
         return graphBase + "retained-codes";
     }
 
-    /** @return the graph of each project dataset that records the migration steps that ran on it */
+    /** @return the graph of each dataset that records the migration steps that ran on it */
     public String schemaGraph() {
         return graphBase + "schema";
     }
@@ -76,7 +76,7 @@ public record StoreIris(String resourceBase, String graphBase) {
     }
 
     /**
-     * The graphs this library adds to a project dataset besides its {@linkplain #contentGraph()
+     * The graphs this library adds to a dataset besides its {@linkplain #contentGraph()
      * content graph}: the library versioning's own graphs (published view, history, content store,
      * configuration), the {@linkplain #retainedCodesGraph() retained codes} of deleted resources and
      * the {@linkplain #schemaGraph() steps} the schema migration recorded. Nobody wrote them as part

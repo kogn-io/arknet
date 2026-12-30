@@ -11,8 +11,8 @@ import de.hauschel.arknet.analysis.application.port.in.ResolveResourceHandle;
 import de.hauschel.arknet.analysis.application.port.out.ModelSnapshots;
 import de.hauschel.arknet.analysis.application.port.out.ResourceHandleLookup;
 import de.hauschel.arknet.analysis.domain.TraceabilityGraph;
+import io.kogn.resourceengine.kernel.DatasetKey;
 import io.kogn.resourceengine.kernel.DisplayLocale;
-import io.kogn.resourceengine.kernel.ProjectId;
 import io.kogn.resourceengine.persistence.StoreSnapshot;
 
 /**
@@ -39,17 +39,17 @@ public final class ModelAnalysisService
     }
 
     @Override
-    public StoreSnapshot read(final ProjectId projectId) {
-        return snapshots.read(projectId);
+    public StoreSnapshot read(final DatasetKey datasetKey) {
+        return snapshots.read(datasetKey);
     }
 
     @Override
-    public TraceabilityGraph read(final ProjectId projectId, final DisplayLocale locale) {
-        return TraceabilityGraph.of(snapshots.read(projectId), locale);
+    public TraceabilityGraph read(final DatasetKey datasetKey, final DisplayLocale locale) {
+        return TraceabilityGraph.of(snapshots.read(datasetKey), locale);
     }
 
     @Override
-    public String resolve(final ProjectId projectId, final String handle) {
-        return handles.resolve(projectId, handle);
+    public String resolve(final DatasetKey datasetKey, final String handle) {
+        return handles.resolve(datasetKey, handle);
     }
 }

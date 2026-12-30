@@ -28,7 +28,7 @@ import io.modelcontextprotocol.spec.McpSchema.TextContent;
  *
  * <p><strong>Appends, never replaces.</strong> Several arknet exceptions carry a remedy in their
  * message - which tool to call instead, which process to stop (issue #137's
- * {@code DatasetLockConflictException}, {@code RegisteredAnchorProjectResolver}'s unknown-anchor
+ * {@code DatasetLockConflictException}, {@code RegisteredAnchorDatasetResolver}'s unknown-anchor
  * message). Those must survive intact, so the stamp is added to the end of the last text block and
  * nothing else about the result is touched.</p>
  *

@@ -10,10 +10,10 @@ daemon ([issue #415](https://github.com/kogn-io/arknet/issues/415)).
   decisions are written -- see [CONTRIBUTING.md](../../CONTRIBUTING.md). Never
   hand-edit these files, and never use them as a merge base -- a text merge on
   a `.trig` file can be syntactically valid and semantically wrong.
-- **`arknet.trig`** -- a full backup dump of this project's store (every model
+- **`arknet.trig`** -- a full backup dump of this dataset's store (every model
   resource with its version history, the retained business codes and the
   record of applied schema migrations), produced by the `arknet` MCP
-  tool `project_export` (`projectOnly=true`). Its `project-identity` graph is
+  tool `dataset_export` (`datasetOnly=true`). Its `project-identity` graph is
   stripped before it lands here: that graph carries the local, machine-specific
   anchor value (e.g. a filesystem path) of whoever ran the export, which has
   no place in a public repository. Everything else is exported unchanged --
@@ -29,12 +29,12 @@ daemon ([issue #415](https://github.com/kogn-io/arknet/issues/415)).
 
 ## Regenerating
 
-Requires the shared arknet MCP daemon running locally with this project's
+Requires the shared arknet MCP daemon running locally with this dataset's
 data loaded (see the root `README.md`).
 
-1. Call the `project_export` MCP tool with `projectOnly=true`; note the
+1. Call the `dataset_export` MCP tool with `datasetOnly=true`; note the
    `.trig` path it reports.
-2. `scripts/export-store-docs.sh <that-path> [project-anchor]` -- copies the
+2. `scripts/export-store-docs.sh <that-path> [dataset-anchor]` -- copies the
    filtered dump and fetches the report into this directory. The anchor
    defaults to the checkout's root; pass the registered anchor when running
    from a worktree.

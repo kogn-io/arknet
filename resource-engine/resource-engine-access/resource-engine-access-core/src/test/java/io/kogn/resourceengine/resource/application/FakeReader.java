@@ -26,7 +26,7 @@ import io.kogn.rdf.terms.Triple;
 import io.kogn.rdf.terms.vocab.VocabDct;
 import io.kogn.rdf.terms.vocab.VocabRdf;
 
-import io.kogn.resourceengine.kernel.ProjectId;
+import io.kogn.resourceengine.kernel.DatasetKey;
 import io.kogn.resourceengine.resource.application.port.out.ResourceReader;
 
 /**
@@ -45,7 +45,7 @@ final class FakeReader implements ResourceReader {
     int reads;
 
     @Override
-    public <T> T read(final ProjectId projectId, final Function<Snapshot, T> reading) {
+    public <T> T read(final DatasetKey datasetKey, final Function<Snapshot, T> reading) {
         reads++;
         return reading.apply(new InMemory());
     }

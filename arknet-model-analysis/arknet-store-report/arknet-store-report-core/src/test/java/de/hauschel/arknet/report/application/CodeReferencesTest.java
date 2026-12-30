@@ -33,7 +33,7 @@ class CodeReferencesTest {
     }
 
     @Test
-    void leavesACodeThatNamesNothingInThisProjectAsPlainText() {
+    void leavesACodeThatNamesNothingInThisDatasetAsPlainText() {
         final List<ModelSection> marked = CodeReferences.markUp(List.of(
                 section("Architecture decisions", card("ADR-1", "Scope frame", "superseded by ADR-99"))));
 

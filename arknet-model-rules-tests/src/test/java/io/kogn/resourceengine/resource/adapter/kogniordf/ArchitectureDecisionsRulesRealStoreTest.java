@@ -31,8 +31,8 @@ import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
 import io.kogn.rdf.dataset.hosting.DatasetStoreConfig;
 import io.kogn.rdf.rdf4j.dataset.hosting.DatasetLifecycleRdf4j;
 
+import io.kogn.resourceengine.kernel.DatasetKey;
 import io.kogn.resourceengine.kernel.DisplayLocale;
-import io.kogn.resourceengine.kernel.ProjectId;
 import io.kogn.resourceengine.kernel.UuidResourceIdFactory;
 import io.kogn.resourceengine.persistence.RdfNode;
 import io.kogn.resourceengine.persistence.StoreReader;
@@ -53,7 +53,7 @@ import io.kogn.resourceengine.resource.domain.SubmitRejectedException;
  */
 class ArchitectureDecisionsRulesRealStoreTest {
 
-    private static final ProjectId PROJECT = new ProjectId("test-project");
+    private static final DatasetKey DATASET = new DatasetKey("test-project");
     private static final String ARKARCH = "https://w3id.org/arknet/architecture#";
     private static final String STATUS = ARKARCH + "status";
     private static final String DECISION_DATE = ARKARCH + "decisionDate";
@@ -224,7 +224,7 @@ class ArchitectureDecisionsRulesRealStoreTest {
     void aProposedRecordDatedBeforeTheRuleClearsItsDate() {
         // given: a date stored past the gate, as written before the typed core stamped it at the transition
         String adr = proposed("");
-        try (DatasetHandle handle = lifecycle.acquire(new DatasetId(PROJECT.value()))) {
+        try (DatasetHandle handle = lifecycle.acquire(new DatasetId(DATASET.value()))) {
             handle.transactor().inTransaction(tx -> {
                 tx.update("INSERT DATA { GRAPH <https://w3id.org/arknet/model/content> { <" + adr + "> <"
                         + DECISION_DATE + "> \"2026-08-01\"^^<http://www.w3.org/2001/XMLSchema#date> } }");
@@ -669,11 +669,11 @@ class ArchitectureDecisionsRulesRealStoreTest {
     }
 
     private SubmitResult submit(final String document) {
-        return submit.submit(PROJECT, PREFIXES + document);
+        return submit.submit(DATASET, PREFIXES + document);
     }
 
     private Set<String> field(final String iri, final String property) {
-        return StoreReads.outgoing(reader, PROJECT, iri).stream()
+        return StoreReads.outgoing(reader, DATASET, iri).stream()
                 .filter(triple -> triple.predicate().equals(property))
                 .map(triple -> switch (triple.object()) {
                     case RdfNode.Resource resource -> resource.iri();

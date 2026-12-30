@@ -10,7 +10,7 @@ import java.nio.file.Path;
  * exclusive lock over the arknet storage root.
  *
  * <p>arknet's operating model is one shared daemon per machine; this failure surfaces
- * that invariant at startup, before the second process ever opens a project dataset (issue #139)
+ * that invariant at startup, before the second process ever opens a dataset (issue #139)
  * - see {@link DaemonStorageLock} for why that timing is the point.</p>
  */
 public class DaemonAlreadyRunningException extends RuntimeException {

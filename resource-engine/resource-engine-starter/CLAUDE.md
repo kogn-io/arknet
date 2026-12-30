@@ -1,17 +1,17 @@
 # resource-engine-starter
 
-Spring-Boot-Auto-Configuration ausserhalb jedes Bounded Context: verdrahtet den generischen Ressourcenzugriff (ADR-69) ueber einen geteilten `DatasetLifecycle`, ohne Projekt-Registry, ohne MCP und ohne Modellanalyse (ADR-73).
+Spring-Boot-Auto-Configuration ausserhalb jedes Bounded Context: verdrahtet den generischen Ressourcenzugriff (ADR-69) ueber einen geteilten `DatasetLifecycle`, ohne Dataset-Registry, ohne MCP und ohne Modellanalyse (ADR-73).
 Wer den Starter zieht, schreibt und liest Ressourcen direkt aus Java, ueber die In-Ports von `resource-engine-access-core`; welche Ressourcentypen es gibt, entscheiden die Ontologie-Module auf dem Classpath.
-Die `ProjectId` jedes Aufrufs waehlt und verwaltet die Anwendung selbst: eine unbekannte wird nicht abgelehnt, sondern legt ein neues, leeres Dataset an.
-Projekt-Registry und MCP-Tools setzt `resource-engine-project-starter` darauf auf.
+Den `DatasetKey` jedes Aufrufs waehlt und verwaltet die Anwendung selbst: ein unbekannter wird nicht abgelehnt, sondern legt ein neues, leeres Dataset an.
+Dataset-Registry und MCP-Tools setzt `resource-engine-dataset-starter` darauf auf.
 Nicht deploybar, keine Anwendungslogik.
 Klassendetails stehen im Javadoc von `ResourceStoreAutoConfiguration`.
 
 ## Grenzen
 
-- Weder Projekt-Registry noch MCP-Support, MCP-Adapter oder Spring AI, weder im POM noch im Code (ArchUnit-Regel 26); `ResourceStoreAutoConfigurationTest` bootet das Modul ohne sie auf dem Classpath.
+- Weder Dataset-Registry noch MCP-Support, MCP-Adapter oder Spring AI, weder im POM noch im Code (ArchUnit-Regel 26); `ResourceStoreAutoConfigurationTest` bootet das Modul ohne sie auf dem Classpath.
 - Kein Modul der Modellanalyse (Regel 25), kein RDF4J (Regel 1), keine Klasse eines Speicher-Backends (Regel 27).
-- Regel 26 gilt fuer `io.kogn.resourceengine.starter` samt Unterpackages, ausser `io.kogn.resourceengine.starter.project`: das gehoert dem Modul darueber.
+- Regel 26 gilt fuer `io.kogn.resourceengine.starter` samt Unterpackages, ausser `io.kogn.resourceengine.starter.dataset`: das gehoert dem Modul darueber.
 - Registriert ueber `META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports`.
 
 ## Speicher-Backend

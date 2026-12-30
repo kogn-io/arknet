@@ -38,7 +38,7 @@ import io.kogn.resourceengine.resource.domain.ArkresVocabulary;
  * rename {@code arkarch:status} to {@code arkarch:AdrStatus} in the Java class and the whole
  * suite stays green while the reader looks for a predicate no ontology defines and finds nothing
  * of what the store holds. The bidirectional check is the same
- * seam {@code ProvenanceVocabularyMatchesOntologyTest}/{@code ProjectVocabularyMatchesOntologyTest}
+ * seam {@code ProvenanceVocabularyMatchesOntologyTest}/{@code ArkprjVocabularyMatchesOntologyTest}
  * guard for their modules.</p>
  *
  * <p><strong>The five lifecycle individuals are no longer asymmetric (kogn-io/arknet#357).</strong>
@@ -147,7 +147,7 @@ class ArchitectureVocabularyMatchesOntologyTest {
     /**
      * Exactly five lifecycle individuals, no more: a sixth in the ontology would be a status the
      * shipped SHACL shape's {@code sh:in} list does not admit and no adapter can serialize. This is
-     * the same bracket {@code ProjectVocabularyMatchesOntologyTest} puts around the three anchor
+     * the same bracket {@code ArkprjVocabularyMatchesOntologyTest} puts around the three anchor
      * types.
      */
     @Test
@@ -208,7 +208,7 @@ class ArchitectureVocabularyMatchesOntologyTest {
     /**
      * Exactly three consequence-type individuals, no more (kogn-io/arknet#357) - the same bracket
      * {@link #theOntologyDeclaresExactlyTheFiveLifecycleIndividuals} puts around {@code ADRStatus}
-     * and {@code ProjectVocabularyMatchesOntologyTest} puts around its three anchor types. A
+     * and {@code ArkprjVocabularyMatchesOntologyTest} puts around its three anchor types. A
      * dedicated test rather than folding this into that one: {@code arkarch:ConsequenceType} and
      * {@code arkarch:OptionOutcome} (see below) are two more individual-bearing classes this module
      * shipped alongside {@code ADRStatus}, each with its own closed set the SHACL {@code sh:in} list

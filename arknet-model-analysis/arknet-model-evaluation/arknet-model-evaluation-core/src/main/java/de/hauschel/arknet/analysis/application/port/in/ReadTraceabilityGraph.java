@@ -4,11 +4,11 @@
 package de.hauschel.arknet.analysis.application.port.in;
 
 import de.hauschel.arknet.analysis.domain.TraceabilityGraph;
+import io.kogn.resourceengine.kernel.DatasetKey;
 import io.kogn.resourceengine.kernel.DisplayLocale;
-import io.kogn.resourceengine.kernel.ProjectId;
 
 /**
- * Reads the whole traced model of one project as a graph: the in-port behind {@code
+ * Reads the whole traced model of one dataset as a graph: the in-port behind {@code
  * trace_matrix}, {@code store_check ORPHAN} (kogn-io/arknet#473, formerly its own {@code
  * orphan_check} tool), {@code impact_analysis}, {@code role_usecase_matrix} and
  * {@code term_cooccurrence}.
@@ -21,11 +21,11 @@ import io.kogn.resourceengine.kernel.ProjectId;
 public interface ReadTraceabilityGraph {
 
     /**
-     * @param projectId the project whose model is read
+     * @param datasetKey the dataset whose model is read
      * @param locale    the display language the graph resolves labels under; the caller merges
-     *                  the project's own default language into the process-wide fallback before
+     *                  the dataset's own default language into the process-wide fallback before
      *                  calling, so a term's label means the same here as in {@code resource_get}
-     * @return the graph of that project's model, never {@code null}
+     * @return the graph of that dataset's model, never {@code null}
      */
-    TraceabilityGraph read(ProjectId projectId, DisplayLocale locale);
+    TraceabilityGraph read(DatasetKey datasetKey, DisplayLocale locale);
 }

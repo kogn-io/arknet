@@ -24,7 +24,7 @@ public interface ResourceBatch {
     ReadableGraph slice(IRI subject);
 
     /**
-     * The stored triples, of any resource of the project, whose object is {@code resource} - what
+     * The stored triples, of any resource of the dataset, whose object is {@code resource} - what
      * would point into nothing once it is deleted.
      *
      * @param resource the resource's IRI, without a {@code #}

@@ -18,7 +18,7 @@ import io.kogn.rdf.dataset.hosting.DatasetId;
 import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
 import io.kogn.rdf.dataset.hosting.DatasetHandle;
 
-import io.kogn.resourceengine.kernel.ProjectId;
+import io.kogn.resourceengine.kernel.DatasetKey;
 import de.hauschel.arknet.mcp.ArknetIris;
 import io.kogn.resourceengine.persistence.HandleResolver;
 import de.hauschel.arknet.mcp.DomainPrefixes;
@@ -27,14 +27,14 @@ import io.kogn.resourceengine.persistence.StoreReader;
 import de.hauschel.arknet.mcp.SubmitSeed;
 
 /**
- * Unit tests for {@link HandleResolver#resolve(ProjectId, String)}'s handle contract
+ * Unit tests for {@link HandleResolver#resolve(DatasetKey, String)}'s handle contract
  * (CURIE/IRI-first, bare-id fallback via {@code dcterms:identifier}), seeded through
  * {@code submit} against a real kognio-rdf store - never
  * hand-written triples.
  */
 class HandleResolverTest {
 
-    private static final ProjectId PROJECT = new ProjectId("handle-resolver-test");
+    private static final DatasetKey DATASET = new DatasetKey("handle-resolver-test");
     private static final String DUPLICATE_TERM_IRI = "https://w3id.org/arknet/id/handle-resolver-test-term-dup";
 
     @TempDir
@@ -51,20 +51,20 @@ class HandleResolverTest {
         final SubmitSeed seed = new SubmitSeed(lifecycle);
         final StoreReader reader = new StoreReader(lifecycle, ArknetIris.STORE);
 
-        final String fr1 = seed.create(PROJECT, "a arkreq:FunctionalRequirement ; dcterms:title \"Login\"@en ;"
+        final String fr1 = seed.create(DATASET, "a arkreq:FunctionalRequirement ; dcterms:title \"Login\"@en ;"
                 + " dcterms:description \"The system shall authenticate a user.\"@en ;"
                 + " arkreq:acceptanceCriterion [ arknet:position 1 ;"
                 + " arkreq:criterionText \"Login succeeds with valid credentials\"@en ]");
-        final String term1 = seed.create(PROJECT, "a skos:Concept ; skos:prefLabel \"Anmeldung\"@en ;"
+        final String term1 = seed.create(DATASET, "a skos:Concept ; skos:prefLabel \"Anmeldung\"@en ;"
                 + " skos:definition \"The act of proving one's identity.\"@en");
         assertThat(fr1).isEqualTo("FR-1");
         assertThat(term1).isEqualTo("TERM-1");
-        fr1Iri = reader.findByIdentifier(PROJECT, fr1).getFirst();
-        term1Iri = reader.findByIdentifier(PROJECT, term1).getFirst();
+        fr1Iri = reader.findByIdentifier(DATASET, fr1).getFirst();
+        term1Iri = reader.findByIdentifier(DATASET, term1).getFirst();
         // Same dcterms:identifier as FR-1 on a second resource - the ambiguity resolve() must
         // reject rather than guess (issue #103/#14). Written store-first: every write path refuses
         // a code already held anywhere in the content graph, so only a direct edit can do this.
-        try (DatasetHandle handle = lifecycle.acquire(new DatasetId(PROJECT.value()))) {
+        try (DatasetHandle handle = lifecycle.acquire(new DatasetId(DATASET.value()))) {
             handle.transactor().inTransaction(tx -> {
                 tx.update("INSERT DATA { GRAPH <" + ArknetIris.STORE.contentGraph()
                         + "> { <" + DUPLICATE_TERM_IRI + "> a <"
@@ -79,24 +79,24 @@ class HandleResolverTest {
 
     @AfterEach
     void tearDown() {
-        lifecycle.shutDown(new DatasetId(PROJECT.value()));
+        lifecycle.shutDown(new DatasetId(DATASET.value()));
     }
 
     @Test
     void resolvesACurieToItsAbsoluteIri() {
-        assertThat(handleResolver.resolve(PROJECT, "term:TERM-1")).isEqualTo(
+        assertThat(handleResolver.resolve(DATASET, "term:TERM-1")).isEqualTo(
                 "https://w3id.org/arknet/model/term/TERM-1");
     }
 
     @Test
     void resolvesABareBusinessIdViaDctermsIdentifier() {
-        assertThat(handleResolver.resolve(PROJECT, "TERM-1")).isEqualTo(term1Iri);
+        assertThat(handleResolver.resolve(DATASET, "TERM-1")).isEqualTo(term1Iri);
     }
 
     @Test
     void rejectsABareIdThatMatchesResourcesInSeveralBoundedContexts() {
         assertThatIllegalArgumentException()
-                .isThrownBy(() -> handleResolver.resolve(PROJECT, "FR-1"))
+                .isThrownBy(() -> handleResolver.resolve(DATASET, "FR-1"))
                 .withMessageContaining("Ambiguous id 'FR-1'")
                 .withMessageContaining(fr1Iri)
                 .withMessageContaining(DUPLICATE_TERM_IRI);
@@ -112,7 +112,7 @@ class HandleResolverTest {
      */
     @Test
     void resolvesABlankNodeReferenceToItself() {
-        assertThat(handleResolver.resolve(PROJECT, "_:b1")).isEqualTo("_:b1");
+        assertThat(handleResolver.resolve(DATASET, "_:b1")).isEqualTo("_:b1");
     }
 
     /**
@@ -124,7 +124,7 @@ class HandleResolverTest {
     @Test
     void resolvesAUrnHandleToItself() {
         String urn = "urn:uuid:6ba7b810-9dad-11d1-80b4-00c04fd430c8";
-        assertThat(handleResolver.resolve(PROJECT, urn)).isEqualTo(urn);
+        assertThat(handleResolver.resolve(DATASET, urn)).isEqualTo(urn);
     }
 
     /**
@@ -135,7 +135,7 @@ class HandleResolverTest {
     @Test
     void rejectsAHandleWithAPrefixThatIsNeitherKnownNorAValidUriScheme() {
         assertThatIllegalArgumentException()
-                .isThrownBy(() -> handleResolver.resolve(PROJECT, "1nope:X"))
+                .isThrownBy(() -> handleResolver.resolve(DATASET, "1nope:X"))
                 .withMessageContaining("Unknown prefix in handle '1nope:X'");
     }
 }

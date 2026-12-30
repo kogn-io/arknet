@@ -27,8 +27,8 @@ import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
 import io.kogn.rdf.dataset.hosting.DatasetStoreConfig;
 import io.kogn.rdf.rdf4j.dataset.hosting.DatasetLifecycleRdf4j;
 
+import io.kogn.resourceengine.kernel.DatasetKey;
 import io.kogn.resourceengine.kernel.DisplayLocale;
-import io.kogn.resourceengine.kernel.ProjectId;
 import io.kogn.resourceengine.kernel.UuidResourceIdFactory;
 import io.kogn.resourceengine.persistence.RdfNode;
 import io.kogn.resourceengine.persistence.StoreReader;
@@ -49,7 +49,7 @@ import io.kogn.resourceengine.resource.domain.SubmitRejectedException;
  */
 class GivenIriRealStoreTest {
 
-    private static final ProjectId PROJECT = new ProjectId("test-project");
+    private static final DatasetKey DATASET = new DatasetKey("test-project");
     private static final String BASE = ExampleIris.STORE.resourceBase();
     private static final String IRI = BASE + "catalogue/moby-dick";
     private static final String OTHER_IRI = BASE + "catalogue/typee";
@@ -368,7 +368,7 @@ class GivenIriRealStoreTest {
         // then
         assertTrue(rejected.getMessage().contains("they differ in " + LibraryVocabulary.NAMESPACE + "about."),
                 rejected.getMessage());
-        assertTrue(reader.findByIdentifier(PROJECT, "TOPIC-2").isEmpty());
+        assertTrue(reader.findByIdentifier(DATASET, "TOPIC-2").isEmpty());
     }
 
     @Test
@@ -431,7 +431,7 @@ class GivenIriRealStoreTest {
         assertTrue(rejected.getMessage().contains("a create may not name its new resource"), rejected.getMessage());
         assertTrue(rejected.getMessage().contains("starts with <" + BASE + ">"), rejected.getMessage());
         assertTrue(rejected.getMessage().contains("let the store assign the IRI"), rejected.getMessage());
-        assertTrue(reader.findByIdentifier(PROJECT, "BOOK-1").isEmpty());
+        assertTrue(reader.findByIdentifier(DATASET, "BOOK-1").isEmpty());
     }
 
     @Test
@@ -443,7 +443,7 @@ class GivenIriRealStoreTest {
 
         // when the same create reaches a store service over another base
         SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class,
-                () -> submitOver(otherBase).submit(PROJECT, SubmitRealStoreTest.PREFIXES + BOOK));
+                () -> submitOver(otherBase).submit(DATASET, SubmitRealStoreTest.PREFIXES + BOOK));
 
         // then
         assertTrue(rejected.getMessage().contains("a create may not name its new resource"), rejected.getMessage());
@@ -467,12 +467,12 @@ class GivenIriRealStoreTest {
     }
 
     @Test
-    void anIriIsTakenPerProject() {
+    void anIriIsTakenPerDataset() {
         // given
         submit(BOOK);
 
         // when
-        SubmitResult other = submit.submit(new ProjectId("other-project"), SubmitRealStoreTest.PREFIXES + TOPIC);
+        SubmitResult other = submit.submit(new DatasetKey("other-project"), SubmitRealStoreTest.PREFIXES + TOPIC);
 
         // then
         assertEquals(List.of(new SubmittedChange(Kind.CREATED, IRI, "TOPIC-1")), other.changes());
@@ -497,7 +497,7 @@ class GivenIriRealStoreTest {
     }
 
     private SubmitResult submit(final String body) {
-        return submit.submit(PROJECT, SubmitRealStoreTest.PREFIXES + body);
+        return submit.submit(DATASET, SubmitRealStoreTest.PREFIXES + body);
     }
 
     private SubmitRejectedException rejected(final String body) {
@@ -505,24 +505,24 @@ class GivenIriRealStoreTest {
     }
 
     private List<VersionEntry> history(final String iri) {
-        return StoreReads.history(reader, PROJECT, iri);
+        return StoreReads.history(reader, DATASET, iri);
     }
 
     /** Every stored statement of the resource and its children. */
     private Set<Triple> stored(final String iri) {
-        return reader.readSnapshot(PROJECT).resources().stream()
+        return reader.readSnapshot(DATASET).resources().stream()
                 .filter(resource -> resource.iri().equals(iri) || resource.iri().startsWith(iri + "#"))
                 .flatMap(resource -> resource.outgoing().stream()).collect(Collectors.toSet());
     }
 
     private List<String> objects(final String iri, final String property) {
-        return StoreReads.outgoing(reader, PROJECT, iri).stream()
+        return StoreReads.outgoing(reader, DATASET, iri).stream()
                 .filter(triple -> triple.predicate().equals(property))
                 .map(triple -> ((RdfNode.Resource) triple.object()).iri()).toList();
     }
 
     private List<String> titles(final String iri) {
-        return StoreReads.outgoing(reader, PROJECT, iri).stream()
+        return StoreReads.outgoing(reader, DATASET, iri).stream()
                 .filter(triple -> triple.predicate().equals(LibraryVocabulary.TITLE))
                 .map(triple -> ((RdfNode.Literal) triple.object()).lexicalForm())
                 .toList();

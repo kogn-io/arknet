@@ -18,7 +18,7 @@ package de.hauschel.arknet.modelanalysis;
  * plain {@code String}s without any RDF library. They live in the vocabulary module of model
  * analysis, the one bounded context whose two components both read the published language of every
  * other, and not in the persistence support: the generic core (resource access, persistence, the
- * shared kernel, the project registry, the tool support) names no namespace of a model context, which
+ * shared kernel, the dataset registry, the tool support) names no namespace of a model context, which
  * {@code CoreNamesNoModelNamespaceTest} in {@code arknet-architecture-tests} enforces.</p>
  *
  * <p>Naming each IRI once here keeps a rename in the ontology from compiling green while a reader

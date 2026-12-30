@@ -58,7 +58,7 @@ class ProseMarkdownTest {
     }
 
     /**
-     * The project's own prose uses {@code --} as a dash all the time, and a sentence opening with
+     * The dataset's own prose uses {@code --} as a dash all the time, and a sentence opening with
      * one must not silently become a one-item list.
      */
     @Test

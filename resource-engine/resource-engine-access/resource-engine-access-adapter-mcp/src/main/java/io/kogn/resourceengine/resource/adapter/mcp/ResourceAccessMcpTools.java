@@ -14,8 +14,8 @@ import org.springframework.ai.mcp.annotation.context.McpSyncRequestContext;
 import io.modelcontextprotocol.common.McpTransportContext;
 import io.modelcontextprotocol.spec.McpSchema;
 
-import io.kogn.resourceengine.mcpsupport.ProjectResolver;
-import io.kogn.resourceengine.mcpsupport.ResolvedProject;
+import io.kogn.resourceengine.mcpsupport.DatasetResolver;
+import io.kogn.resourceengine.mcpsupport.ResolvedDataset;
 import io.kogn.resourceengine.mcpsupport.ToolParameterDescriptions;
 import io.kogn.resourceengine.resource.application.port.in.ChangeExample;
 import io.kogn.resourceengine.resource.application.port.in.DescribeResourceType;
@@ -53,31 +53,31 @@ public final class ResourceAccessMcpTools {
     public static final String ACTOR_KEY = "arknet.resource-access.actor";
 
     static final String ACTOR_DESCRIPTION = "Optional: business code of the actor (a prov:Agent resource of this"
-            + " project) this write comes from, recorded as the creator of its history entries;"
+            + " dataset) this write comes from, recorded as the creator of its history entries;"
             + " overrides the " + ACTOR_HEADER + " request header. Omit unless you know your own actor's code in"
-            + " this project: never guess one and never create an actor for this. A code counts only in the"
-            + " project that assigned it, so do not set it where it would apply to several projects. A code that"
-            + " names no actor of the project rejects the document; without an actor the write is applied"
+            + " this dataset: never guess one and never create an actor for this. A code counts only in the"
+            + " dataset that assigned it, so do not set it where it would apply to several datasets. A code that"
+            + " names no actor of the dataset rejects the document; without an actor the write is applied"
             + " without a creator.";
 
     private static final String INDENT = "  ";
 
     private final DescribeResourceType describer;
     private final SubmitDocument submitter;
-    private final ProjectResolver projects;
+    private final DatasetResolver datasets;
 
     /**
      * Creates the tools.
      *
      * @param describer the describing in-port
      * @param submitter the submitting in-port
-     * @param projects  resolves each call's target project from its anchor
+     * @param datasets  resolves each call's target dataset from its anchor
      */
     public ResourceAccessMcpTools(final DescribeResourceType describer, final SubmitDocument submitter,
-            final ProjectResolver projects) {
+            final DatasetResolver datasets) {
         this.describer = Objects.requireNonNull(describer, "describer");
         this.submitter = Objects.requireNonNull(submitter, "submitter");
-        this.projects = Objects.requireNonNull(projects, "projects");
+        this.datasets = Objects.requireNonNull(datasets, "datasets");
     }
 
     /**
@@ -85,8 +85,8 @@ public final class ResourceAccessMcpTools {
      *
      * @param context       the request context carrying the anchor
      * @param type          the type, blank to list every type
-     * @param displayLocale the display language, blank for the project's default
-     * @param projectAnchor an explicit anchor overriding the context's
+     * @param displayLocale the display language, blank for the dataset's default
+     * @param datasetAnchor an explicit anchor overriding the context's
      * @return the rendered catalog or description
      */
     @McpTool(name = "describe",
@@ -111,10 +111,10 @@ public final class ResourceAccessMcpTools {
             final String type,
             @McpToolParam(description = ToolParameterDescriptions.DISPLAY_LOCALE_DESCRIPTION, required = false)
             final String displayLocale,
-            @McpToolParam(description = ToolParameterDescriptions.PROJECT_ANCHOR_DESCRIPTION, required = false)
-            final String projectAnchor) {
+            @McpToolParam(description = ToolParameterDescriptions.DATASET_ANCHOR_DESCRIPTION, required = false)
+            final String datasetAnchor) {
         String locale = displayLocale != null && !displayLocale.isBlank() ? displayLocale
-                : resolveProject(context, projectAnchor).defaultLanguage();
+                : resolveDataset(context, datasetAnchor).defaultLanguage();
         if (type == null || type.isBlank()) {
             return render(describer.catalog(locale));
         }
@@ -126,7 +126,7 @@ public final class ResourceAccessMcpTools {
      *
      * @param context       the request context carrying the anchor
      * @param document      the Turtle document
-     * @param projectAnchor an explicit anchor overriding the context's
+     * @param datasetAnchor an explicit anchor overriding the context's
      * @param actor         an explicit actor code overriding the context's
      * @return the rendered changes
      */
@@ -152,12 +152,12 @@ public final class ResourceAccessMcpTools {
             final McpSyncRequestContext context,
             @McpToolParam(description = "The Turtle document of activities; known prefixes need no declaration")
             final String document,
-            @McpToolParam(description = ToolParameterDescriptions.PROJECT_ANCHOR_DESCRIPTION, required = false)
-            final String projectAnchor,
+            @McpToolParam(description = ToolParameterDescriptions.DATASET_ANCHOR_DESCRIPTION, required = false)
+            final String datasetAnchor,
             @McpToolParam(description = ACTOR_DESCRIPTION, required = false)
             final String actor) {
-        ResolvedProject project = resolveProject(context, projectAnchor);
-        return render(submitter.submit(project.id(), document, submitter(context, actor)));
+        ResolvedDataset dataset = resolveDataset(context, datasetAnchor);
+        return render(submitter.submit(dataset.id(), document, submitter(context, actor)));
     }
 
     static Submitter submitter(final McpSyncRequestContext context, final String actor) {
@@ -179,8 +179,8 @@ public final class ResourceAccessMcpTools {
                 : info.name() + " " + info.version());
     }
 
-    private ResolvedProject resolveProject(final McpSyncRequestContext context, final String projectAnchor) {
-        return ProjectAnchors.resolve(projects, context, projectAnchor);
+    private ResolvedDataset resolveDataset(final McpSyncRequestContext context, final String datasetAnchor) {
+        return DatasetAnchors.resolve(datasets, context, datasetAnchor);
     }
 
     static String render(final ResourceCatalog catalog) {
@@ -195,7 +195,7 @@ public final class ResourceAccessMcpTools {
                 .append(" fields. It starts with ").append(catalog.resourceBase())
                 .append(" and goes on after it, without a '#'")
                 .append(" and without a path segment \".\" or \"..\"; the business code and the IRIs of children stay")
-                .append(" assigned. If the project already holds a resource of that IRI, submit compares it as it is")
+                .append(" assigned. If the dataset already holds a resource of that IRI, submit compares it as it is")
                 .append(" now, status included, with what the create would write: the same content succeeds as")
                 .append(" UNCHANGED and writes nothing, any difference rejects the whole document. The IRI of a")
                 .append(" deleted resource is free again. Only a document that does nothing but create resources")

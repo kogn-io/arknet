@@ -3,7 +3,7 @@
 
 package de.hauschel.arknet.mcp;
 
-import io.kogn.resourceengine.kernel.ProjectId;
+import io.kogn.resourceengine.kernel.DatasetKey;
 import io.kogn.resourceengine.resource.application.port.in.SubmitResult;
 import io.kogn.resourceengine.resource.application.port.in.SubmittedChange;
 
@@ -22,12 +22,12 @@ public final class SeededResources {
      * the new resource, for example {@code a skos:Concept ; skos:prefLabel "Term"@en}.
      *
      * @param seed       the seed writing the store
-     * @param project    the project whose dataset is written
+     * @param dataset    the dataset that is written
      * @param properties the predicate-object list, without subject and final dot
      * @return the IRI the store minted for the new resource
      */
-    public static String create(final SubmitSeed seed, final ProjectId project, final String properties) {
-        final SubmitResult result = seed.submit(project,
+    public static String create(final SubmitSeed seed, final DatasetKey dataset, final String properties) {
+        final SubmitResult result = seed.submit(dataset,
                 "[] a arkres:Create ; arkres:object _:seeded .\n_:seeded " + properties + " .\n");
         return result.changes().stream().filter(change -> change.kind() == SubmittedChange.Kind.CREATED)
                 .findFirst().orElseThrow().iri();

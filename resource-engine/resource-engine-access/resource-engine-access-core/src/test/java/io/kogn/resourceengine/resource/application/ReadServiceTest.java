@@ -27,8 +27,8 @@ import io.kogn.rdf.terms.vocab.VocabRdf;
 import io.kogn.rdf.terms.vocab.VocabRdfs;
 import io.kogn.rdf.terms.vocab.VocabXsd;
 
+import io.kogn.resourceengine.kernel.DatasetKey;
 import io.kogn.resourceengine.kernel.DisplayLocale;
-import io.kogn.resourceengine.kernel.ProjectId;
 import io.kogn.resourceengine.resource.application.port.in.HistoryReading;
 import io.kogn.resourceengine.resource.application.port.in.RenderedField;
 import io.kogn.resourceengine.resource.application.port.in.RenderedResource;
@@ -52,7 +52,7 @@ class ReadServiceTest {
     private static final String STORE = "https://example.org/store/";
     private static final String SHACL = "http://www.w3.org/ns/shacl#";
     private static final String OWL = "http://www.w3.org/2002/07/owl#";
-    private static final ProjectId PROJECT = new ProjectId("fixture");
+    private static final DatasetKey DATASET = new DatasetKey("fixture");
 
     private static final IRI THING = fx("Thing");
     private static final IRI LINK = fx("Link");
@@ -143,7 +143,7 @@ class ReadServiceTest {
         reader.content.add(TWO_LABELS, TITLE, RDF_FACTORY.createLiteral("Title", "en"));
         reader.content.add(T3, REFERS_TO, TWO_LABELS);
 
-        List<ResourceReading> readings = service.read(PROJECT, List.of("T-7", "T-3", "T-1"), "en", false);
+        List<ResourceReading> readings = service.read(DATASET, List.of("T-7", "T-3", "T-1"), "en", false);
 
         RenderedResource twoLabels = ((ResourceReading.Found) readings.get(0)).resource();
         assertEquals("Thing T-7", twoLabels.displayLabel());
@@ -165,7 +165,7 @@ class ReadServiceTest {
         assertFalse(t1.label().orElseThrow().fallback());
         assertEquals("Beta", t2.label().orElseThrow().text());
         assertTrue(t2.label().orElseThrow().fallback(), "T-2 has no English name");
-        RenderedResource german = ((ResourceReading.Found) service.read(PROJECT, List.of("T-1"), "de", false)
+        RenderedResource german = ((ResourceReading.Found) service.read(DATASET, List.of("T-1"), "de", false)
                 .get(0)).resource();
         assertEquals("Alpha-de", german.label().orElseThrow().text());
         assertEquals("Ding", german.typeLabel());
@@ -175,7 +175,7 @@ class ReadServiceTest {
     void allLanguagesShowsEveryValueOfAMultilingualField() {
         storeT1();
 
-        RenderedResource t1 = ((ResourceReading.Found) service.read(PROJECT, List.of("T-1"), "en", true).get(0))
+        RenderedResource t1 = ((ResourceReading.Found) service.read(DATASET, List.of("T-1"), "en", true).get(0))
                 .resource();
 
         assertEquals(Set.of("Alpha", "Alpha-de"), Set.copyOf(values(t1.fields(), NAME).stream()
@@ -239,7 +239,7 @@ class ReadServiceTest {
 
         // when
         RenderedResource t2 = assertInstanceOf(ResourceReading.Found.class,
-                service.read(PROJECT, List.of("T-2"), "de", false).get(0)).resource();
+                service.read(DATASET, List.of("T-2"), "de", false).get(0)).resource();
 
         // then
         assertEquals("ersetzt", named(t2.fields(), "^fx:replacedBy").label());
@@ -302,7 +302,7 @@ class ReadServiceTest {
                 Optional.empty(), Optional.of("T-9"), last));
 
         ResourceReading.Deleted deleted = assertInstanceOf(ResourceReading.Deleted.class,
-                service.read(PROJECT, List.of("T-9"), "en", false).get(0));
+                service.read(DATASET, List.of("T-9"), "en", false).get(0));
 
         assertEquals(Optional.of("2026-03-01T00:00:00Z"), deleted.deletedAt());
         assertEquals("Gone", ((RenderedValue.Text) values(deleted.lastVersion(), NAME).get(0)).text());
@@ -314,7 +314,7 @@ class ReadServiceTest {
         reader.content.add(store("dup1"), VocabDct.IDENTIFIER, RDF_FACTORY.createLiteral("T-5"));
         reader.content.add(store("dup2"), VocabDct.IDENTIFIER, RDF_FACTORY.createLiteral("T-5"));
 
-        List<ResourceReading> readings = service.read(PROJECT,
+        List<ResourceReading> readings = service.read(DATASET,
                 List.of("T-1", "T-99", "zz:x", "T-5", "fx:Thing", "T-2"), "en", false);
 
         assertEquals(1, reader.reads);
@@ -415,7 +415,7 @@ class ReadServiceTest {
     void aHandleIsACodeAFullIriOrAPrefixedNameButNoBlankNodeAndNoFragment() {
         storeT1();
 
-        List<ResourceReading> readings = service.read(PROJECT, List.of("_:b1", T1.getIRIString() + "#step-1",
+        List<ResourceReading> readings = service.read(DATASET, List.of("_:b1", T1.getIRIString() + "#step-1",
                 "<" + T1.getIRIString() + ">", T1.getIRIString()), "en", false);
 
         assertTrue(((ResourceReading.Unresolved) readings.get(0)).reason().contains("blank node"));
@@ -430,7 +430,7 @@ class ReadServiceTest {
         storeT1();
         String orphan = STORE + "gone#step-1";
 
-        List<ResourceReading> readings = service.read(PROJECT, List.of("T-1", "fx:Open", orphan), "en", false);
+        List<ResourceReading> readings = service.read(DATASET, List.of("T-1", "fx:Open", orphan), "en", false);
 
         assertEquals("T-1", ((ResourceReading.Found) readings.get(0)).resource().handle());
         assertTrue(((ResourceReading.Unresolved) readings.get(1)).reason().contains("describe"));
@@ -442,7 +442,7 @@ class ReadServiceTest {
         storeT1();
 
         IllegalArgumentException rejected = assertThrows(IllegalArgumentException.class,
-                () -> service.history(PROJECT, "fx:Open", "en"));
+                () -> service.history(DATASET, "fx:Open", "en"));
 
         assertTrue(rejected.getMessage().contains("<" + OPEN.getIRIString() + ">"));
     }
@@ -459,7 +459,7 @@ class ReadServiceTest {
         reader.deletions.put(GONE, new ResourceReader.Deletion(GONE, Optional.of("2026-03-01T00:00:00Z"),
                 Optional.of("gone"), Optional.of("T-9"), RDF_FACTORY.createGraph()));
 
-        HistoryReading history = service.history(PROJECT, "T-9", "en");
+        HistoryReading history = service.history(DATASET, "T-9", "en");
 
         assertEquals("DELETED", history.publishState());
         assertEquals(2, history.entries().size());
@@ -468,7 +468,7 @@ class ReadServiceTest {
         // a living creator shows as code and label, a deleted one by its IRI
         assertEquals("T-1", history.entries().get(0).creator().orElseThrow().handle());
         assertEquals(GONE.getIRIString(), history.entries().get(1).creator().orElseThrow().iri());
-        assertThrows(IllegalArgumentException.class, () -> service.history(PROJECT, "T-99", "en"));
+        assertThrows(IllegalArgumentException.class, () -> service.history(DATASET, "T-99", "en"));
     }
 
     @Test
@@ -477,9 +477,9 @@ class ReadServiceTest {
         String unknownIri = STORE + "nothing";
 
         IllegalArgumentException byIri = assertThrows(IllegalArgumentException.class,
-                () -> service.history(PROJECT, unknownIri, "en"));
+                () -> service.history(DATASET, unknownIri, "en"));
         IllegalArgumentException byPrefixedName = assertThrows(IllegalArgumentException.class,
-                () -> service.history(PROJECT, "fx:nothing", "en"));
+                () -> service.history(DATASET, "fx:nothing", "en"));
 
         assertTrue(byIri.getMessage().contains("no resource " + unknownIri));
         assertTrue(byPrefixedName.getMessage().contains("<" + fx("nothing").getIRIString() + "> names no resource"));
@@ -530,7 +530,7 @@ class ReadServiceTest {
     }
 
     private RenderedResource found(final String handle) {
-        return assertInstanceOf(ResourceReading.Found.class, service.read(PROJECT, List.of(handle), "en", false)
+        return assertInstanceOf(ResourceReading.Found.class, service.read(DATASET, List.of(handle), "en", false)
                 .get(0)).resource();
     }
 

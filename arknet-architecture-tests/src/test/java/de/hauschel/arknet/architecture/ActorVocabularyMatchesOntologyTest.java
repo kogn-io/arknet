@@ -38,7 +38,7 @@ import de.hauschel.arknet.modelanalysis.ArkactVocabulary;
  * literals in several places (the typed actor adapters, since removed, and
  * {@code TraceabilityGraph}), with nothing checking they agreed - an IRI typo in one place would
  * compile and test green while silently desynchronising the write and read sides. The bidirectional check below is the same seam
- * {@code ProvenanceVocabularyMatchesOntologyTest}/{@code ProjectVocabularyMatchesOntologyTest}/
+ * {@code ProvenanceVocabularyMatchesOntologyTest}/{@code ArkprjVocabularyMatchesOntologyTest}/
  * {@code ArchitectureVocabularyMatchesOntologyTest}/{@code DddVocabularyMatchesOntologyTest}
  * guard for their modules.</p>
  *
@@ -111,7 +111,7 @@ class ActorVocabularyMatchesOntologyTest {
     /**
      * The ontology declares exactly four concrete actor types (human, system, legal, group). This
      * is the invariant that keeps that closed set stable - the same bracket
-     * {@code ProjectVocabularyMatchesOntologyTest} puts around its three anchor types.
+     * {@code ArkprjVocabularyMatchesOntologyTest} puts around its three anchor types.
      */
     @Test
     void theOntologyDeclaresExactlyFourConcreteActorTypes() {

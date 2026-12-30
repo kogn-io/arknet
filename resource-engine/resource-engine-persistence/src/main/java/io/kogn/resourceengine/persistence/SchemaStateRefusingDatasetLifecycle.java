@@ -13,26 +13,26 @@ import io.kogn.rdf.dataset.hosting.DatasetHandle;
 import io.kogn.rdf.dataset.hosting.DatasetId;
 import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
 import io.kogn.rdf.dataset.hosting.DatasetShutdownOutcome;
-import io.kogn.resourceengine.kernel.ProjectId;
+import io.kogn.resourceengine.kernel.DatasetKey;
 
 /**
- * Refuses a project dataset whose schema state is not the one of this daemon, in both directions:
+ * Refuses a dataset whose schema state is not the one of this daemon, in both directions:
  * a dataset that lacks a step this daemon runs - its migration failed and rolled back, or it came
  * into the storage root after the start - would be read with the current vocabulary over data in an
  * earlier form, shown as empty and written into beside its old model; a dataset that records a step
  * this daemon neither runs nor knows as retired was written by a later version; a dataset that holds
  * data and lacks a step this daemon knows only as retired needs an earlier version to migrate it.
  *
- * <p>The first acquisition of a project dataset reads its recorded steps. A dataset that lacks none
+ * <p>The first acquisition of a dataset reads its recorded steps. A dataset that lacks none
  * and names none unknown is remembered and not asked again. A dataset that holds no data and lacks
  * steps - one created since the start - gets them recorded on the spot, so data written into it later
  * is known to be in the current form. Any other dataset is released again and
  * {@link SchemaStateException} names it, the steps and the daemon version - nothing is read, nothing
- * is written. The reserved system dataset of the project registry is exempt.</p>
+ * is written. The reserved registry dataset is exempt.</p>
  */
 public final class SchemaStateRefusingDatasetLifecycle implements DatasetLifecycle, AutoCloseable {
 
-    private static final DatasetId SYSTEM_DATASET = new DatasetId(ProjectId.RESERVED_SYSTEM_DATASET);
+    private static final DatasetId REGISTRY_DATASET = new DatasetId(DatasetKey.RESERVED_REGISTRY_DATASET);
 
     private final DatasetLifecycle delegate;
     private final StoreIris iris;
@@ -48,7 +48,7 @@ public final class SchemaStateRefusingDatasetLifecycle implements DatasetLifecyc
      * @param steps         the steps this daemon knows
      * @param daemonVersion the daemon version a refusal names
      * @param foreignInfrastructureGraphs the absolute IRIs of the graphs other components keep in a
-     *                      project dataset that are no model - the same as {@link SchemaMigration} gets
+     *                      dataset that are no model - the same as {@link SchemaMigration} gets
      * @param clock         the clock a recorded step is stamped from
      */
     public SchemaStateRefusingDatasetLifecycle(DatasetLifecycle delegate, StoreIris iris,
@@ -66,7 +66,7 @@ public final class SchemaStateRefusingDatasetLifecycle implements DatasetLifecyc
     public DatasetHandle acquire(DatasetId id) {
         Objects.requireNonNull(id, "id");
         DatasetHandle handle = delegate.acquire(id);
-        if (SYSTEM_DATASET.equals(id) || verified.contains(id)) {
+        if (REGISTRY_DATASET.equals(id) || verified.contains(id)) {
             return handle;
         }
         String refusal;
@@ -89,7 +89,7 @@ public final class SchemaStateRefusingDatasetLifecycle implements DatasetLifecyc
         Set<String> unknown = steps.unknown(applied);
         if (!unknown.isEmpty()) {
             return "it records migration steps this daemon does not know: " + String.join(", ", unknown)
-                    + ". A later arknet version wrote it; run that version or a later one for this project.";
+                    + ". A later arknet version wrote it; run that version or a later one for this dataset.";
         }
         boolean holdsData = SchemaMigration.holdsData(iris, handle.sparqlQuery(), foreignInfrastructureGraphs);
         Set<String> retiredMissing = steps.missingRetired(applied);
@@ -117,8 +117,8 @@ public final class SchemaStateRefusingDatasetLifecycle implements DatasetLifecyc
     }
 
     private String message(DatasetId id, String refusal) {
-        return "The project dataset '" + id.value() + "' is not on the schema state of this arknet daemon (version "
-                + daemonVersion + "): " + refusal + " The dataset is neither read nor written, so the project is"
+        return "The dataset '" + id.value() + "' is not on the schema state of this arknet daemon (version "
+                + daemonVersion + "): " + refusal + " The dataset is neither read nor written, so it is"
                 + " neither shown in an earlier form nor overwritten.";
     }
 

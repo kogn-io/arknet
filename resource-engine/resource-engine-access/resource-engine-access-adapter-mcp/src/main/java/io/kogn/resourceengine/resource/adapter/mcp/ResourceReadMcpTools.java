@@ -12,8 +12,8 @@ import org.springframework.ai.mcp.annotation.McpTool;
 import org.springframework.ai.mcp.annotation.McpToolParam;
 import org.springframework.ai.mcp.annotation.context.McpSyncRequestContext;
 
-import io.kogn.resourceengine.mcpsupport.ProjectResolver;
-import io.kogn.resourceengine.mcpsupport.ResolvedProject;
+import io.kogn.resourceengine.mcpsupport.DatasetResolver;
+import io.kogn.resourceengine.mcpsupport.ResolvedDataset;
 import io.kogn.resourceengine.mcpsupport.ToolParameterDescriptions;
 import io.kogn.resourceengine.resource.application.port.in.ReadResources;
 import io.kogn.resourceengine.resource.application.port.in.ResourceHistory;
@@ -43,20 +43,20 @@ public final class ResourceReadMcpTools {
 
     private final ReadResources reader;
     private final ResourceHistory histories;
-    private final ProjectResolver projects;
+    private final DatasetResolver datasets;
 
     /**
      * Creates the tools.
      *
      * @param reader    the reading in-port
      * @param histories the history in-port
-     * @param projects  resolves each call's target project from its anchor
+     * @param datasets  resolves each call's target dataset from its anchor
      */
     public ResourceReadMcpTools(final ReadResources reader, final ResourceHistory histories,
-            final ProjectResolver projects) {
+            final DatasetResolver datasets) {
         this.reader = Objects.requireNonNull(reader, "reader");
         this.histories = Objects.requireNonNull(histories, "histories");
-        this.projects = Objects.requireNonNull(projects, "projects");
+        this.datasets = Objects.requireNonNull(datasets, "datasets");
     }
 
     /**
@@ -65,9 +65,9 @@ public final class ResourceReadMcpTools {
      * @param context       the request context carrying the anchor
      * @param id            one or more handles, separated by commas or white space; an IRI may carry commas, so
      *                      only white space, or a comma before the next IRI, ends one without angle brackets
-     * @param displayLocale the display language, blank for the project's default
+     * @param displayLocale the display language, blank for the dataset's default
      * @param allLanguages  whether a multilingual field shows every language instead of one
-     * @param projectAnchor an explicit anchor overriding the context's
+     * @param datasetAnchor an explicit anchor overriding the context's
      * @return the rendered resources
      */
     @McpTool(name = "resource_get",
@@ -99,11 +99,11 @@ public final class ResourceReadMcpTools {
             @McpToolParam(description = "Optional: true shows every language of a multilingual field instead"
                     + " of one value in the display language", required = false)
             final Boolean allLanguages,
-            @McpToolParam(description = ToolParameterDescriptions.PROJECT_ANCHOR_DESCRIPTION, required = false)
-            final String projectAnchor) {
+            @McpToolParam(description = ToolParameterDescriptions.DATASET_ANCHOR_DESCRIPTION, required = false)
+            final String datasetAnchor) {
         List<String> handles = handles(id);
-        ResolvedProject project = ProjectAnchors.resolve(projects, context, projectAnchor);
-        return ReadingRenderer.readings(reader.read(project.id(), handles, locale(displayLocale, project),
+        ResolvedDataset dataset = DatasetAnchors.resolve(datasets, context, datasetAnchor);
+        return ReadingRenderer.readings(reader.read(dataset.id(), handles, locale(displayLocale, dataset),
                 Boolean.TRUE.equals(allLanguages)));
     }
 
@@ -113,7 +113,7 @@ public final class ResourceReadMcpTools {
      * @param context       the request context carrying the anchor
      * @param id            the handle
      * @param displayLocale the display language of a deleted resource's last version
-     * @param projectAnchor an explicit anchor overriding the context's
+     * @param datasetAnchor an explicit anchor overriding the context's
      * @return the rendered history
      */
     @McpTool(name = "resource_history",
@@ -136,11 +136,11 @@ public final class ResourceReadMcpTools {
             final String id,
             @McpToolParam(description = ToolParameterDescriptions.DISPLAY_LOCALE_DESCRIPTION, required = false)
             final String displayLocale,
-            @McpToolParam(description = ToolParameterDescriptions.PROJECT_ANCHOR_DESCRIPTION, required = false)
-            final String projectAnchor) {
-        ResolvedProject project = ProjectAnchors.resolve(projects, context, projectAnchor);
-        return ReadingRenderer.history(histories.history(project.id(), id == null ? "" : id,
-                locale(displayLocale, project)));
+            @McpToolParam(description = ToolParameterDescriptions.DATASET_ANCHOR_DESCRIPTION, required = false)
+            final String datasetAnchor) {
+        ResolvedDataset dataset = DatasetAnchors.resolve(datasets, context, datasetAnchor);
+        return ReadingRenderer.history(histories.history(dataset.id(), id == null ? "" : id,
+                locale(displayLocale, dataset)));
     }
 
     /**
@@ -165,7 +165,7 @@ public final class ResourceReadMcpTools {
         return handles;
     }
 
-    static String locale(final String displayLocale, final ResolvedProject project) {
-        return displayLocale != null && !displayLocale.isBlank() ? displayLocale : project.defaultLanguage();
+    static String locale(final String displayLocale, final ResolvedDataset dataset) {
+        return displayLocale != null && !displayLocale.isBlank() ? displayLocale : dataset.defaultLanguage();
     }
 }

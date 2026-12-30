@@ -24,8 +24,8 @@ import de.hauschel.arknet.analysis.domain.StepAcceptanceCheck;
 import de.hauschel.arknet.analysis.domain.StoreCheckKind;
 import de.hauschel.arknet.analysis.domain.TraceabilityGraph;
 import io.kogn.resourceengine.kernel.DisplayLocale;
-import io.kogn.resourceengine.mcpsupport.ProjectResolver;
-import io.kogn.resourceengine.mcpsupport.ResolvedProject;
+import io.kogn.resourceengine.mcpsupport.DatasetResolver;
+import io.kogn.resourceengine.mcpsupport.ResolvedDataset;
 import io.kogn.resourceengine.mcpsupport.ToolParameterDescriptions;
 import io.kogn.resourceengine.persistence.Prefixes;
 import io.kogn.resourceengine.persistence.StoreSnapshot;
@@ -50,41 +50,41 @@ public final class StoreCheckMcpTools {
     private final ReadModelSnapshot snapshots;
     private final ReadTraceabilityGraph graphs;
     private final StoreCheckRenderer renderer;
-    private final ProjectResolver projects;
+    private final DatasetResolver datasets;
     private final DisplayLocale displayLocale;
 
     /**
-     * @param snapshots     the in-port that reads one project's model as a raw snapshot of the
+     * @param snapshots     the in-port that reads one dataset's model as a raw snapshot of the
      *                      published language, rather than a query of this tool's own
-     * @param graphs        the in-port that reads the traced model of one project - needed only by
+     * @param graphs        the in-port that reads the traced model of one dataset - needed only by
      *                      ORPHAN, which is why LANGUAGE/ROLE_TERM_DUPLICATE/STEP_ACCEPTANCE stay on
      *                      the raw {@code snapshots} read instead: a language check that resolved
      *                      each field to one display language would only ever see the language it
      *                      resolved to, which is precisely the language it must not assume
      * @param prefixes      the CURIE resolver
-     * @param projects      resolves each call's target project - and, with it, the maintained
+     * @param datasets      resolves each call's target dataset - and, with it, the maintained
      *                      language set the language check compares the store against
      * @param displayLocale the process-wide display-language fallback ORPHAN needs to resolve a
      *                      term's label and match it in prose, shared with {@code trace_matrix}/
      *                      {@code impact_analysis} (issue #274) - see {@link #readGraph}
      */
     public StoreCheckMcpTools(final ReadModelSnapshot snapshots, final ReadTraceabilityGraph graphs,
-            final Prefixes prefixes, final ProjectResolver projects, final DisplayLocale displayLocale) {
+            final Prefixes prefixes, final DatasetResolver datasets, final DisplayLocale displayLocale) {
         this.snapshots = Objects.requireNonNull(snapshots, "snapshots");
         this.graphs = Objects.requireNonNull(graphs, "graphs");
         this.renderer = new StoreCheckRenderer(Objects.requireNonNull(prefixes, "prefixes"));
-        this.projects = Objects.requireNonNull(projects, "projects");
+        this.datasets = Objects.requireNonNull(datasets, "datasets");
         this.displayLocale = Objects.requireNonNull(displayLocale, "displayLocale");
     }
 
-    @McpTool(name = "store_check", description = "Check this project's stored model against what the "
-            + "project declares about itself, and report what is decidable; it reads only, changes "
+    @McpTool(name = "store_check", description = "Check this dataset's stored model against what the "
+            + "dataset declares about itself, and report what is decidable; it reads only, changes "
             + "nothing and refuses nothing. Select rules with 'checks'; omit it to run all of them. "
             + "Each section ends with 'Checked here' and 'Not seen here' lines naming what its rule "
             + "looks at and what it cannot see. Four checks exist today. LANGUAGE reports every field that carries at least one "
-            + "language-tagged value but not one for each language the project maintains "
-            + "(project_update languages) - one row per resource and field, with the missing tags. If "
-            + "the project declares no maintained language set, LANGUAGE says so instead of reporting "
+            + "language-tagged value but not one for each language the dataset maintains "
+            + "(dataset_update languages) - one row per resource and field, with the missing tags. If "
+            + "the dataset declares no maintained language set, LANGUAGE says so instead of reporting "
             + "a clean result: with no declared set there is no target state, and a field written in "
             + "one language is not incomplete against anything. What LANGUAGE does NOT see: a field "
             + "carrying no language-tagged value at all - a single untagged value, or a field never "
@@ -117,7 +117,7 @@ public final class StoreCheckMcpTools {
             + "listed one line per term with the number of sources, and each source is reported with "
             + "the field(s) the term was found in (e.g. description+criterionText: FR-3, FR-5; stepText: UC2), so you need "
             + "not open the resource; the missing edge follows from the source's type and is named once "
-            + "in a legend. The mention lists are the bulk of a large project's report: withMentions=false "
+            + "in a legend. The mention lists are the bulk of a large dataset's report: withMentions=false "
             + "drops them and keeps every count. Two kinds of mention are downgraded to a separate hint list that "
             + "is shown but not counted as findings (kogn-io/arknet#697): a term named only in an "
             + "acceptance criterion (criterionText), and a term whose every normative hit sits in the "
@@ -136,7 +136,7 @@ public final class StoreCheckMcpTools {
             final McpSyncRequestContext context,
             @McpToolParam(description = "Which checks to run, as a list of names. Allowed: LANGUAGE, "
                     + "ROLE_TERM_DUPLICATE, STEP_ACCEPTANCE, ORPHAN. Omit the parameter (or pass an empty list) to "
-                    + "run every check, which yields the complete result. On a large project that answer is "
+                    + "run every check, which yields the complete result. On a large dataset that answer is "
                     + "long - most of it ORPHAN's mention lists - so name only the checks you need, and pass "
                     + "withMentions=false when the counts suffice.", required = false)
             final List<String> checks,
@@ -144,21 +144,21 @@ public final class StoreCheckMcpTools {
                     + "uncounted hints, one line per term). false replaces them by one sentence; every count "
                     + "in the summary stays. Default true.", required = false)
             final Boolean withMentions,
-            @McpToolParam(description = ToolParameterDescriptions.PROJECT_ANCHOR_DESCRIPTION, required = false)
-            final String projectAnchor) {
-        final ResolvedProject project = resolveProject(context, projectAnchor);
+            @McpToolParam(description = ToolParameterDescriptions.DATASET_ANCHOR_DESCRIPTION, required = false)
+            final String datasetAnchor) {
+        final ResolvedDataset dataset = resolveDataset(context, datasetAnchor);
         final List<StoreCheckKind> selected = select(checks);
-        final Supplier<StoreSnapshot> snapshot = memoize(() -> snapshots.read(project.id()));
+        final Supplier<StoreSnapshot> snapshot = memoize(() -> snapshots.read(dataset.id()));
         final List<String> sections = new ArrayList<>(selected.size());
         for (final StoreCheckKind kind : selected) {
             sections.add(switch (kind) {
-                case LANGUAGE -> renderer.languageSection(project.maintainedLanguages(),
-                        LanguageGapCheck.run(snapshot.get(), project.maintainedLanguages()));
+                case LANGUAGE -> renderer.languageSection(dataset.maintainedLanguages(),
+                        LanguageGapCheck.run(snapshot.get(), dataset.maintainedLanguages()));
                 case ROLE_TERM_DUPLICATE ->
                         renderer.roleTermDuplicateSection(RoleTermDuplicateCheck.run(snapshot.get()));
                 case STEP_ACCEPTANCE ->
                         renderer.stepAcceptanceSection(StepAcceptanceCheck.run(snapshot.get()));
-                case ORPHAN -> renderer.orphanSection(OrphanCheck.run(readGraph(project)),
+                case ORPHAN -> renderer.orphanSection(OrphanCheck.run(readGraph(dataset)),
                         !Boolean.FALSE.equals(withMentions));
             });
         }
@@ -166,15 +166,15 @@ public final class StoreCheckMcpTools {
     }
 
     /**
-     * Reads the traceability graph for {@code project}, resolving labels under the requesting
-     * project's own configured default language rather than this class's process-wide, per-daemon
+     * Reads the traceability graph for {@code dataset}, resolving labels under the requesting
+     * dataset's own configured default language rather than this class's process-wide, per-daemon
      * {@link #displayLocale} - the same merge {@code trace_matrix}/{@code orphan_check} already
      * apply via {@code TraceabilityMcpTools#readGraph} (issue #274). Only ORPHAN calls this; the
      * other three checks stay on the raw snapshot.
      */
-    private TraceabilityGraph readGraph(final ResolvedProject project) {
-        final DisplayLocale effective = displayLocale.withRequestedOverride(project.defaultLanguage());
-        return graphs.read(project.id(), effective);
+    private TraceabilityGraph readGraph(final ResolvedDataset dataset) {
+        final DisplayLocale effective = displayLocale.withRequestedOverride(dataset.defaultLanguage());
+        return graphs.read(dataset.id(), effective);
     }
 
     /**
@@ -211,7 +211,7 @@ public final class StoreCheckMcpTools {
      * skipped rule - a check nobody notices did not run is worse than a rejected call.
      *
      * <p>Package-private rather than private so it can be pinned without a Spring context: the
-     * selection is pure argument handling and has nothing to do with a store, a project or a
+     * selection is pure argument handling and has nothing to do with a store, a dataset or a
      * transport.</p>
      */
     static List<StoreCheckKind> select(final List<String> checks) {
@@ -228,9 +228,9 @@ public final class StoreCheckMcpTools {
     }
 
     /**
-     * Extracts the calling client's project anchor from the per-call transport context.
+     * Extracts the calling client's dataset anchor from the per-call transport context.
      * Null-tolerant on every hop; a {@code null} result is a caller error at {@link
-     * ProjectResolver}, never a route to a default - the same shape every driving adapter of a
+     * DatasetResolver}, never a route to a default - the same shape every driving adapter of a
      * bounded context carries.
      */
     private static String contextAnchor(final McpSyncRequestContext context) {
@@ -238,16 +238,16 @@ public final class StoreCheckMcpTools {
             return null;
         }
         final McpTransportContext transport = context.transportContext();
-        final Object anchor = transport == null ? null : transport.get(ProjectResolver.ANCHOR_KEY);
+        final Object anchor = transport == null ? null : transport.get(DatasetResolver.ANCHOR_KEY);
         return anchor == null ? null : anchor.toString();
     }
 
     /**
-     * Resolves the project a call targets: the explicit {@code projectAnchor} argument if the
+     * Resolves the dataset a call targets: the explicit {@code datasetAnchor} argument if the
      * caller supplied one, otherwise the anchor its transport carried.
      */
-    private ResolvedProject resolveProject(final McpSyncRequestContext context, final String projectAnchor) {
-        final String explicit = projectAnchor == null || projectAnchor.isBlank() ? null : projectAnchor;
-        return projects.resolve(explicit != null ? explicit : contextAnchor(context));
+    private ResolvedDataset resolveDataset(final McpSyncRequestContext context, final String datasetAnchor) {
+        final String explicit = datasetAnchor == null || datasetAnchor.isBlank() ? null : datasetAnchor;
+        return datasets.resolve(explicit != null ? explicit : contextAnchor(context));
     }
 }

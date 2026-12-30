@@ -56,7 +56,7 @@ COPY arknet-app/entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
 
 # The version this daemon reports everywhere (issue #159, extended by issue #194: the MCP
-# initialize handshake, every project_export dump's metadata graph, and the suffix on every
+# initialize handshake, every dataset_export dump's metadata graph, and the suffix on every
 # failed tool call). The caller passes the real released version (release.yml: vX.Y.Z) or a
 # commit sha (docker.yml: continuous :latest/:sha build) as a build-arg; application.properties'
 # arknet.version placeholder picks up this baked-in env var at runtime and prefers it over the
@@ -114,10 +114,10 @@ VOLUME /data/report
 # path as the -v/volumes source for /data/report, e.g.
 # -e ARKNET_REPORT_HOST_DIR=~/.arknet/report. Maps to arknet.report.host-dir.
 
-# project_export's backup location (arknet.export.dir). Without this, the
+# dataset_export's backup location (arknet.export.dir). Without this, the
 # fallback export dir defaults to ${user.home}, which resolves to the
 # container's root filesystem ("/") for the uid the JVM runs as -- every
-# project_export call would fail with AccessDeniedException on /.arknet/export
+# dataset_export call would fail with AccessDeniedException on /.arknet/export
 # instead of writing anywhere:
 #     -v ~/.arknet/export:/data/export
 ENV ARKNET_EXPORT_DIR=/data/export

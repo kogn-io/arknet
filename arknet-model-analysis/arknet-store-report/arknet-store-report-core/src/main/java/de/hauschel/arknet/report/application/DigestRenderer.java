@@ -14,8 +14,8 @@ import java.util.Optional;
 import java.util.Set;
 
 import de.hauschel.arknet.modelanalysis.ArkreqVocabulary;
+import io.kogn.resourceengine.kernel.DatasetKey;
 import io.kogn.resourceengine.kernel.DisplayLocale;
-import io.kogn.resourceengine.kernel.ProjectId;
 import io.kogn.resourceengine.persistence.Prefixes;
 import io.kogn.resourceengine.persistence.RdfNode;
 import io.kogn.resourceengine.persistence.StoreResource;
@@ -24,7 +24,7 @@ import io.kogn.resourceengine.persistence.Triple;
 
 /**
  * Renders the compact, token-cheap text digest an agent gets back from {@code
- * store_overview}: project header with counters, a prefix legend, per-{@code rdf:type}
+ * store_overview}: dataset header with counters, a prefix legend, per-{@code rdf:type}
  * counts, one line per resource with a {@code -> resource_get(...)} drill-down affordance,
  * a next-step block and an integrity hint.
  *
@@ -62,33 +62,33 @@ final class DigestRenderer {
     }
 
     /**
-     * Renders the digest for a project snapshot.
+     * Renders the digest for a dataset snapshot.
      *
-     * @param projectId     the project the snapshot was read from
-     * @param label         the project's registered label, or {@link Optional#empty()}
-     *                      if {@code projectId} is not (or no longer) found in the registry - the
+     * @param datasetKey    the dataset the snapshot was read from
+     * @param label         the dataset's registered label, or {@link Optional#empty()}
+     *                      if {@code datasetKey} is not (or no longer) found in the registry - the
      *                      header then falls back to the raw id, exactly as before this label was
      *                      available
-     * @param description   the project's optional free-text description (issue #110), already
-     *                      selected for {@code displayLocale} if the project carries it in several
+     * @param description   the dataset's optional free-text description (issue #110), already
+     *                      selected for {@code displayLocale} if the dataset carries it in several
      *                      languages, or {@link Optional#empty()} if it has none
      * @param snapshot      the snapshot to render
      * @param displayLocale the display language to select among a resource's language-tagged
      *                      labels, resolved per call rather than baked into this renderer, so the
-     *                      caller can merge in the target project's own default language first
+     *                      caller can merge in the target dataset's own default language first
      *                      (issue #276)
      * @return the digest text
      */
-    public String render(ProjectId projectId, Optional<String> label, Optional<String> description,
+    public String render(DatasetKey datasetKey, Optional<String> label, Optional<String> description,
             StoreSnapshot snapshot, DisplayLocale displayLocale) {
-        Objects.requireNonNull(projectId, "projectId");
+        Objects.requireNonNull(datasetKey, "datasetKey");
         Objects.requireNonNull(label, "label");
         Objects.requireNonNull(description, "description");
         Objects.requireNonNull(snapshot, "snapshot");
         Objects.requireNonNull(displayLocale, "displayLocale");
 
         StringBuilder out = new StringBuilder();
-        out.append("# Project ").append(headerName(projectId, label))
+        out.append("# Dataset ").append(headerName(datasetKey, label))
                 .append(" -- ").append(snapshot.resourceCount()).append(" resources, ")
                 .append(snapshot.tripleCount()).append(" triples, ")
                 .append(snapshot.typeCount()).append(" types\n");
@@ -111,12 +111,12 @@ final class DigestRenderer {
     }
 
     /**
-     * The project name shown in the header: the registered label with its id alongside (matching
-     * {@code project_list}'s own {@code "label (id: ...)"} rendering), or the raw id alone when no
+     * The dataset name shown in the header: the registered label with its id alongside (matching
+     * {@code dataset_list}'s own {@code "label (id: ...)"} rendering), or the raw id alone when no
      * label is available.
      */
-    private static String headerName(ProjectId projectId, Optional<String> label) {
-        return label.map(value -> value + " (id: " + projectId.value() + ")").orElseGet(projectId::value);
+    private static String headerName(DatasetKey datasetKey, Optional<String> label) {
+        return label.map(value -> value + " (id: " + datasetKey.value() + ")").orElseGet(datasetKey::value);
     }
 
     private void appendPrefixLegend(StringBuilder out, StoreSnapshot snapshot) {

@@ -44,7 +44,7 @@ final class RequirementCardMapper {
 
     /**
      * @param requirements the rendered requirements, in any order
-     * @param glossary     the project's glossary
+     * @param glossary     the dataset's glossary
      * @return the section, its cards ordered by business code; a resource
      *         no card can be built of is left out
      */
@@ -58,7 +58,7 @@ final class RequirementCardMapper {
 
     /**
      * @param requirement a rendered requirement
-     * @param glossary    the project's glossary
+     * @param glossary    the dataset's glossary
      * @return its card
      */
     static ModelCard card(final RenderedResource requirement, final Glossary glossary) {

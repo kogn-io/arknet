@@ -51,7 +51,7 @@ final class AdrCardMapper {
 
     /**
      * @param adrs     the rendered decision records, in any order
-     * @param glossary the project's glossary
+     * @param glossary the dataset's glossary
      * @return the section, its cards ordered by business code; a resource
      *         no card can be built of is left out
      */
@@ -81,7 +81,7 @@ final class AdrCardMapper {
 
     /**
      * @param adr      a rendered decision record
-     * @param glossary the project's glossary
+     * @param glossary the dataset's glossary
      * @return its card
      */
     static ModelCard card(final RenderedResource adr, final Glossary glossary) {

@@ -25,7 +25,7 @@ import de.hauschel.arknet.analysis.domain.DecisionRecordCheck.Report;
 import de.hauschel.arknet.analysis.domain.DecisionRecordCheck.Rule;
 import de.hauschel.arknet.analysis.domain.DecisionRecordCheck.Severity;
 import io.kogn.resourceengine.kernel.DisplayLocale;
-import io.kogn.resourceengine.kernel.ProjectId;
+import io.kogn.resourceengine.kernel.DatasetKey;
 
 /**
  * Rule-by-rule tests for the check behind {@code adr_check}: one per check it carries, one per
@@ -35,7 +35,7 @@ import io.kogn.resourceengine.kernel.ProjectId;
  */
 class DecisionRecordCheckServiceTest {
 
-    private static final ProjectId PROJECT = new ProjectId("test-project");
+    private static final DatasetKey DATASET = new DatasetKey("test-project");
     private static final DisplayLocale LOCALE = new DisplayLocale(Locale.ENGLISH, Locale.ENGLISH);
     private static final String FR_1 = "https://w3id.org/arknet/id/fr-1";
     private static final String BC_1 = "https://w3id.org/arknet/id/bc-1";
@@ -43,7 +43,7 @@ class DecisionRecordCheckServiceTest {
     private final List<DecisionRecord> corpus = new ArrayList<>();
     private final List<SkippedDecision> skipped = new ArrayList<>();
     private final DecisionRecordCheckService service = new DecisionRecordCheckService(
-            (projectId, displayLocale) -> new DecisionCorpus(corpus, skipped));
+            (datasetKey, displayLocale) -> new DecisionCorpus(corpus, skipped));
 
     @Test
     void reportsADecisionDateOnAProposedDecisionAsAFact() {
@@ -51,7 +51,7 @@ class DecisionRecordCheckServiceTest {
         record(draft(1).addressing(FR_1).decidedOn(LocalDate.of(2026, 8, 24)));
 
         // when
-        Report report = service.check(PROJECT, LOCALE);
+        Report report = service.check(DATASET, LOCALE);
 
         // then
         assertTrue(has(report, "ADR-1", Rule.DECISION_DATE_WHILE_PROPOSED), report.findings().toString());
@@ -63,7 +63,7 @@ class DecisionRecordCheckServiceTest {
         // given an ACCEPTED record - that transition is exactly where the date is written
         record(draft(1).accepted().addressing(FR_1).decidedOn(LocalDate.of(2026, 8, 24)));
 
-        assertFalse(has(service.check(PROJECT, LOCALE), "ADR-1", Rule.DECISION_DATE_WHILE_PROPOSED));
+        assertFalse(has(service.check(DATASET, LOCALE), "ADR-1", Rule.DECISION_DATE_WHILE_PROPOSED));
     }
 
     @Test
@@ -71,7 +71,7 @@ class DecisionRecordCheckServiceTest {
         // given a record with neither list populated
         record(draft(1).addressing(FR_1));
 
-        Report report = service.check(PROJECT, LOCALE);
+        Report report = service.check(DATASET, LOCALE);
 
         assertTrue(has(report, "ADR-1", Rule.NO_CONSEQUENCE), report.findings().toString());
         assertTrue(has(report, "ADR-1", Rule.NO_CONSIDERED_OPTION), report.findings().toString());
@@ -86,7 +86,7 @@ class DecisionRecordCheckServiceTest {
         record(draft(1).addressing(FR_1).options(rejectedOption()));
         record(draft(2).accepted().addressing(FR_1).options(rejectedOption()));
 
-        Report report = service.check(PROJECT, LOCALE);
+        Report report = service.check(DATASET, LOCALE);
 
         // then only the taken decision is missing a choice - PROPOSED means nothing is chosen yet
         assertFalse(has(report, "ADR-1", Rule.NO_CHOSEN_OPTION), report.findings().toString());
@@ -99,7 +99,7 @@ class DecisionRecordCheckServiceTest {
         // once as NO_CONSIDERED_OPTION; a second finding would count the same gap twice
         record(draft(1).accepted().addressing(FR_1));
 
-        assertFalse(has(service.check(PROJECT, LOCALE), "ADR-1", Rule.NO_CHOSEN_OPTION));
+        assertFalse(has(service.check(DATASET, LOCALE), "ADR-1", Rule.NO_CHOSEN_OPTION));
     }
 
     @Test
@@ -107,7 +107,7 @@ class DecisionRecordCheckServiceTest {
         // given a record with neither an addressesRequirement nor an affectsContext edge
         record(draft(1));
 
-        assertTrue(has(service.check(PROJECT, LOCALE), "ADR-1", Rule.NO_OUTWARD_EDGE));
+        assertTrue(has(service.check(DATASET, LOCALE), "ADR-1", Rule.NO_OUTWARD_EDGE));
     }
 
     @Test
@@ -115,18 +115,18 @@ class DecisionRecordCheckServiceTest {
         record(draft(1).addressing(FR_1));
         record(draft(2).affecting(BC_1));
 
-        Report report = service.check(PROJECT, LOCALE);
+        Report report = service.check(DATASET, LOCALE);
 
         assertFalse(has(report, "ADR-1", Rule.NO_OUTWARD_EDGE), report.findings().toString());
         assertFalse(has(report, "ADR-2", Rule.NO_OUTWARD_EDGE), report.findings().toString());
     }
 
     @Test
-    void reportsAProseReferenceToADecisionTheProjectDoesNotHold() {
+    void reportsAProseReferenceToADecisionTheDatasetDoesNotHold() {
         // given prose naming a store code that does not exist and a file-record number that never will
         record(draft(1).addressing(FR_1).decision("Supersedes ADR-99 and refines ADR-098."));
 
-        Report report = service.check(PROJECT, LOCALE);
+        Report report = service.check(DATASET, LOCALE);
 
         assertTrue(hasEvidence(report, Rule.UNRESOLVED_DECISION_REFERENCE, "ADR-99"), report.findings().toString());
         assertTrue(hasEvidence(report, Rule.UNRESOLVED_DECISION_REFERENCE, "ADR-098"), report.findings().toString());
@@ -139,7 +139,7 @@ class DecisionRecordCheckServiceTest {
         record(draft(2).addressing(FR_1).context("Continues where ADR-1 left off."));
         record(draft(3).addressing(FR_1).context("Continues where ADR-1 left off.").relatedTo("ADR-1"));
 
-        Report report = service.check(PROJECT, LOCALE);
+        Report report = service.check(DATASET, LOCALE);
 
         assertTrue(has(report, "ADR-2", Rule.DECISION_REFERENCE_WITHOUT_EDGE), report.findings().toString());
         assertFalse(has(report, "ADR-3", Rule.DECISION_REFERENCE_WITHOUT_EDGE), report.findings().toString());
@@ -149,7 +149,7 @@ class DecisionRecordCheckServiceTest {
     void staysSilentAboutARecordNamingItsOwnCode() {
         record(draft(1).addressing(FR_1).decision("ADR-1 replaces the hand-written note."));
 
-        Report report = service.check(PROJECT, LOCALE);
+        Report report = service.check(DATASET, LOCALE);
 
         assertFalse(has(report, "ADR-1", Rule.DECISION_REFERENCE_WITHOUT_EDGE), report.findings().toString());
         assertFalse(has(report, "ADR-1", Rule.UNRESOLVED_DECISION_REFERENCE), report.findings().toString());
@@ -159,7 +159,7 @@ class DecisionRecordCheckServiceTest {
     void suspectsATrackerReferenceWhereverItStands() {
         record(draft(1).addressing(FR_1).context("Raised in #123.").decision("Closes kogn-io/arknet#456."));
 
-        Report report = service.check(PROJECT, LOCALE);
+        Report report = service.check(DATASET, LOCALE);
 
         assertTrue(hasEvidence(report, Rule.TRACKER_REFERENCE, "#123"), report.findings().toString());
         assertTrue(hasEvidence(report, Rule.TRACKER_REFERENCE, "#456"), report.findings().toString());
@@ -172,7 +172,7 @@ class DecisionRecordCheckServiceTest {
                 .context("Bound to 127.0.0.1 only.")
                 .decision("Serve on localhost:47331, never on port 8080."));
 
-        Report report = service.check(PROJECT, LOCALE);
+        Report report = service.check(DATASET, LOCALE);
 
         assertTrue(hasEvidence(report, Rule.ADDRESS_LITERAL, "127.0.0.1"), report.findings().toString());
         assertTrue(hasEvidence(report, Rule.ADDRESS_LITERAL, "localhost:47331"), report.findings().toString());
@@ -188,7 +188,7 @@ class DecisionRecordCheckServiceTest {
                 .decision("The export is currently regenerated by hand.")
                 .consequences(consequence("No importer exists so far.")));
 
-        Report report = service.check(PROJECT, LOCALE);
+        Report report = service.check(DATASET, LOCALE);
 
         assertTrue(hasField(report, Rule.STATUS_PROSE, "decision"), report.findings().toString());
         assertTrue(hasField(report, Rule.STATUS_PROSE, "consequence 1"), report.findings().toString());
@@ -199,7 +199,7 @@ class DecisionRecordCheckServiceTest {
     void suspectsGermanStatusProseAsWell() {
         record(draft(1).addressing(FR_1).decision("Der Export wird derzeit von Hand erzeugt."));
 
-        assertTrue(hasEvidenceIgnoringCase(service.check(PROJECT, LOCALE), Rule.STATUS_PROSE, "derzeit"));
+        assertTrue(hasEvidenceIgnoringCase(service.check(DATASET, LOCALE), Rule.STATUS_PROSE, "derzeit"));
     }
 
     @Test
@@ -208,7 +208,7 @@ class DecisionRecordCheckServiceTest {
         record(draft(2).addressing(FR_1).name("Store the ADR export under docs/"));
         record(draft(3).addressing(FR_1).name("Use an embedded triple store"));
 
-        Report report = service.check(PROJECT, LOCALE);
+        Report report = service.check(DATASET, LOCALE);
 
         assertTrue(hasEvidence(report, Rule.POSSIBLE_DUPLICATE, "ADR-1"), report.findings().toString());
         // reported once, on the later record - not a second time in the other direction
@@ -221,7 +221,7 @@ class DecisionRecordCheckServiceTest {
         record(draft(10).addressing(FR_1).decision("Raised in #7."));
         record(draft(2).addressing(FR_1));
 
-        Report report = service.check(PROJECT, LOCALE);
+        Report report = service.check(DATASET, LOCALE);
 
         assertEquals(2, report.checkedCount());
         // ADR-10 after ADR-2, not before it as string order would have it
@@ -241,7 +241,7 @@ class DecisionRecordCheckServiceTest {
                         new ConsideredOption(2, "Move to the store", "One truth", true))
                 .decidedOn(LocalDate.of(2026, 8, 24)));
 
-        Report report = service.check(PROJECT, LOCALE);
+        Report report = service.check(DATASET, LOCALE);
 
         assertEquals(List.of(), report.findings());
         assertFalse(report.notChecked().isEmpty());
@@ -262,7 +262,7 @@ class DecisionRecordCheckServiceTest {
         skipped.add(new SkippedDecision("ADR-2", "unrecognised or missing arkarch:status"));
         skipped.add(new SkippedDecision("ADR-3", "relatedTo names the record itself"));
 
-        Report report = service.check(PROJECT, LOCALE);
+        Report report = service.check(DATASET, LOCALE);
 
         assertEquals(1, report.checkedCount());
         assertEquals(2, report.skippedCount());
@@ -276,7 +276,7 @@ class DecisionRecordCheckServiceTest {
         skipped.add(new SkippedDecision("ADR-2", "unrecognised or missing arkarch:status"));
         skipped.add(new SkippedDecision("ADR-9", "relatedTo names the record itself"));
 
-        Report report = service.check(PROJECT, LOCALE);
+        Report report = service.check(DATASET, LOCALE);
 
         assertEquals(List.of("ADR-2", "ADR-9", "ADR-10"),
                 report.skipped().stream().map(SkippedDecision::code).toList());
@@ -285,15 +285,15 @@ class DecisionRecordCheckServiceTest {
     @Test
     void handsTheChosenLanguageToTheOutPort() {
         List<DisplayLocale> seen = new ArrayList<>();
-        DecisionRecordCheckService recording = new DecisionRecordCheckService((projectId, displayLocale) -> {
+        DecisionRecordCheckService recording = new DecisionRecordCheckService((datasetKey, displayLocale) -> {
             seen.add(displayLocale);
             return new DecisionCorpus(List.of(), List.of());
         });
 
-        recording.check(PROJECT, LOCALE);
+        recording.check(DATASET, LOCALE);
 
         assertEquals(List.of(LOCALE), seen);
-        assertThrows(NullPointerException.class, () -> recording.check(PROJECT, null));
+        assertThrows(NullPointerException.class, () -> recording.check(DATASET, null));
     }
 
     // --- fixtures ----------------------------------------------------------------

@@ -171,9 +171,9 @@ class SpecificationRendererTest {
         assertThat(html).contains("<span class=\"num\">3</span> Processes")
                 .contains("<span class=\"num\">5</span> Quality requirements")
                 .contains("<span class=\"num\">7</span> Glossary")
-                .contains("No processes are recorded for this project.")
-                .contains("No quality requirements are recorded for this project.")
-                .contains("No actors are recorded for this project.");
+                .contains("No processes are recorded for this dataset.")
+                .contains("No quality requirements are recorded for this dataset.")
+                .contains("No actors are recorded for this dataset.");
     }
 
     @Test

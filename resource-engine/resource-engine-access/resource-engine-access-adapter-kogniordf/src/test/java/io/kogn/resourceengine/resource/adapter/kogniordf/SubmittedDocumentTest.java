@@ -109,15 +109,15 @@ class SubmittedDocumentTest {
 
     @Test
     void anUnparseableDocumentIsRejected() {
-        SubmitService service = new SubmitService(SCHEMA, (projectId, authorship, writes) -> {
+        SubmitService service = new SubmitService(SCHEMA, (datasetKey, authorship, writes) -> {
             throw new AssertionError("an unparseable document reaches the store");
         }, TURTLE, new UuidResourceIdFactory(ExampleIris.STORE.resourceBase()),
-                BASE, RESOURCES.prefixes(), (projectId, handle) -> {
+                BASE, RESOURCES.prefixes(), (datasetKey, handle) -> {
                     throw new AssertionError("an unparseable document names no handle");
                 }, Clock.systemDefaultZone());
 
         SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class,
-                () -> service.submit(SubmitRealStoreTest.PROJECT, "[] a undeclared:Create ."));
+                () -> service.submit(SubmitRealStoreTest.DATASET, "[] a undeclared:Create ."));
 
         assertTrue(rejected.getMessage().contains("not valid Turtle"), rejected.getMessage());
         assertTrue(rejected.getMessage().contains("@prefix arkres: <https://w3id.org/arknet/resource#> ."),

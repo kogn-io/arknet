@@ -10,7 +10,7 @@ import java.util.Objects;
 import de.hauschel.arknet.report.application.port.out.ModelSections;
 import de.hauschel.arknet.report.domain.Glossary;
 import de.hauschel.arknet.report.domain.ModelSection;
-import io.kogn.resourceengine.kernel.ProjectId;
+import io.kogn.resourceengine.kernel.DatasetKey;
 import io.kogn.resourceengine.resource.application.port.in.ListResources;
 import io.kogn.resourceengine.resource.application.port.in.RenderedResource;
 import io.kogn.resourceengine.resource.application.port.in.ResourceListing;
@@ -39,59 +39,59 @@ public final class ResourceAccessModelSections implements ModelSections {
     }
 
     @Override
-    public List<Glossary.Entry> terms(final ProjectId projectId, final String displayLocale) {
-        return GlossaryMapper.entries(all(projectId, ModelFields.TERM_CLASS, displayLocale));
+    public List<Glossary.Entry> terms(final DatasetKey datasetKey, final String displayLocale) {
+        return GlossaryMapper.entries(all(datasetKey, ModelFields.TERM_CLASS, displayLocale));
     }
 
     @Override
-    public ModelSection boundedContexts(final ProjectId projectId, final String displayLocale,
+    public ModelSection boundedContexts(final DatasetKey datasetKey, final String displayLocale,
             final Glossary glossary) {
-        return BoundedContextCardMapper.section(all(projectId, ModelFields.BOUNDED_CONTEXT_CLASS, displayLocale),
-                all(projectId, ModelFields.CONTEXT_RELATIONSHIP_CLASS, displayLocale), glossary);
+        return BoundedContextCardMapper.section(all(datasetKey, ModelFields.BOUNDED_CONTEXT_CLASS, displayLocale),
+                all(datasetKey, ModelFields.CONTEXT_RELATIONSHIP_CLASS, displayLocale), glossary);
     }
 
     @Override
-    public ModelSection requirements(final ProjectId projectId, final String displayLocale,
+    public ModelSection requirements(final DatasetKey datasetKey, final String displayLocale,
             final Glossary glossary) {
-        return RequirementCardMapper.section(all(projectId, ModelFields.REQUIREMENT_CLASS, displayLocale), glossary);
+        return RequirementCardMapper.section(all(datasetKey, ModelFields.REQUIREMENT_CLASS, displayLocale), glossary);
     }
 
     @Override
-    public ModelSection constraints(final ProjectId projectId, final String displayLocale,
+    public ModelSection constraints(final DatasetKey datasetKey, final String displayLocale,
             final Glossary glossary) {
-        return ConstraintCardMapper.section(all(projectId, ModelFields.CONSTRAINT_CLASS, displayLocale));
+        return ConstraintCardMapper.section(all(datasetKey, ModelFields.CONSTRAINT_CLASS, displayLocale));
     }
 
     @Override
-    public ModelSection useCases(final ProjectId projectId, final String displayLocale, final Glossary glossary) {
-        return UseCaseCardMapper.section(all(projectId, ModelFields.USE_CASE_CLASS, displayLocale), glossary);
+    public ModelSection useCases(final DatasetKey datasetKey, final String displayLocale, final Glossary glossary) {
+        return UseCaseCardMapper.section(all(datasetKey, ModelFields.USE_CASE_CLASS, displayLocale), glossary);
     }
 
     /**
-     * The decisions are read in the project's default language whatever {@code displayLocale}
+     * The decisions are read in the dataset's default language whatever {@code displayLocale}
      * says.
      */
     @Override
-    public ModelSection decisions(final ProjectId projectId, final String displayLocale, final Glossary glossary) {
-        return AdrCardMapper.section(all(projectId, ModelFields.ADR_CLASS, null), glossary);
+    public ModelSection decisions(final DatasetKey datasetKey, final String displayLocale, final Glossary glossary) {
+        return AdrCardMapper.section(all(datasetKey, ModelFields.ADR_CLASS, null), glossary);
     }
 
     @Override
-    public ModelSection actors(final ProjectId projectId, final String displayLocale, final Glossary glossary) {
-        return ActorCardMapper.section(all(projectId, ModelFields.ACTOR_CLASS, displayLocale));
+    public ModelSection actors(final DatasetKey datasetKey, final String displayLocale, final Glossary glossary) {
+        return ActorCardMapper.section(all(datasetKey, ModelFields.ACTOR_CLASS, displayLocale));
     }
 
     @Override
-    public ModelSection roles(final ProjectId projectId, final String displayLocale, final Glossary glossary) {
-        return RoleCardMapper.section(all(projectId, ModelFields.ROLE_CLASS, displayLocale));
+    public ModelSection roles(final DatasetKey datasetKey, final String displayLocale, final Glossary glossary) {
+        return RoleCardMapper.section(all(datasetKey, ModelFields.ROLE_CLASS, displayLocale));
     }
 
     /** Every resource of the class {@code type}, read page by page. */
-    private List<RenderedResource> all(final ProjectId projectId, final String type, final String displayLocale) {
+    private List<RenderedResource> all(final DatasetKey datasetKey, final String type, final String displayLocale) {
         final List<RenderedResource> found = new ArrayList<>();
         int offset = 0;
         while (true) {
-            final ResourceListing page = resources.list(projectId, type, null, displayLocale, true, offset);
+            final ResourceListing page = resources.list(datasetKey, type, null, displayLocale, true, offset);
             page.readings().stream()
                     .filter(ResourceReading.Found.class::isInstance)
                     .map(reading -> ((ResourceReading.Found) reading).resource())

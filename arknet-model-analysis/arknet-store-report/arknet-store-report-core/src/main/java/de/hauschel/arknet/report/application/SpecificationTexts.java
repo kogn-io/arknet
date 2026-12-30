@@ -52,29 +52,29 @@ enum SpecificationTexts {
     CH_CONSTRAINTS("Rahmenbedingungen", "Constraints"),
     CH_GLOSSARY("Begriffsverzeichnis", "Glossary"),
     NONE_ACTORS(
-            "F\u00fcr dieses Projekt sind keine Akteure erfasst.",
-            "No actors are recorded for this project."),
+            "F\u00fcr dieses Dataset sind keine Akteure erfasst.",
+            "No actors are recorded for this dataset."),
     NONE_ROLES(
-            "F\u00fcr dieses Projekt sind keine Rollen erfasst.",
-            "No roles are recorded for this project."),
+            "F\u00fcr dieses Dataset sind keine Rollen erfasst.",
+            "No roles are recorded for this dataset."),
     NONE_USE_CASES(
-            "F\u00fcr dieses Projekt sind keine Abl\u00e4ufe erfasst.",
-            "No processes are recorded for this project."),
+            "F\u00fcr dieses Dataset sind keine Abl\u00e4ufe erfasst.",
+            "No processes are recorded for this dataset."),
     NONE_FUNCTIONAL(
-            "F\u00fcr dieses Projekt sind keine funktionalen Anforderungen erfasst.",
-            "No functional requirements are recorded for this project."),
+            "F\u00fcr dieses Dataset sind keine funktionalen Anforderungen erfasst.",
+            "No functional requirements are recorded for this dataset."),
     NONE_QUALITY(
-            "F\u00fcr dieses Projekt sind keine Qualit\u00e4tsanforderungen erfasst.",
-            "No quality requirements are recorded for this project."),
+            "F\u00fcr dieses Dataset sind keine Qualit\u00e4tsanforderungen erfasst.",
+            "No quality requirements are recorded for this dataset."),
     NONE_CONSTRAINTS(
-            "F\u00fcr dieses Projekt sind keine Rahmenbedingungen erfasst.",
-            "No constraints are recorded for this project."),
+            "F\u00fcr dieses Dataset sind keine Rahmenbedingungen erfasst.",
+            "No constraints are recorded for this dataset."),
     NONE_GLOSSARY(
-            "F\u00fcr dieses Projekt sind keine Begriffe erfasst.",
-            "No terms are recorded for this project."),
+            "F\u00fcr dieses Dataset sind keine Begriffe erfasst.",
+            "No terms are recorded for this dataset."),
     INTRO_DESCRIBES(
-            "Dieses Dokument beschreibt das Projekt",
-            "This document describes the project"),
+            "Dieses Dokument beschreibt das Dataset",
+            "This document describes the dataset"),
     INTRO_HINT_HTML(
             "<p>Das Dokument enth\u00e4lt die Beteiligten, die Abl\u00e4ufe, die Anforderungen an das System sowie die Rahmenbedingungen und ein Begriffsverzeichnis. Funktionale Anforderungen tragen eine Kennung wie FR-7, Qualit\u00e4tsanforderungen eine Kennung mit dem Anfang NFR; ein Verweis auf eine Kennung f\u00fchrt zur zugeh\u00f6rigen Stelle im Dokument. Fachbegriffe, die im Begriffsverzeichnis erkl\u00e4rt sind, sind im Text punktiert unterstrichen und f\u00fchren zu ihrer Erkl\u00e4rung.</p>",
             "<p>This document contains the participants, the processes, the requirements on the system, the constraints and a glossary. Functional requirements carry an identifier such as FR-7, quality requirements an identifier starting with NFR; a reference to an identifier leads to the matching place in the document. Technical terms explained in the glossary are underlined with dots in the text and lead to their explanation.</p>"),

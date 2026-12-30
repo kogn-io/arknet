@@ -24,12 +24,12 @@ import io.kogn.rdf.terms.Graph;
 import io.kogn.rdf.terms.RDF;
 import io.kogn.rdf.terms.SimpleRdf;
 
-import io.kogn.resourceengine.kernel.ProjectId;
-import io.kogn.resourceengine.mcpsupport.ProjectResolver;
-import io.kogn.resourceengine.mcpsupport.UnresolvedProjectAnchorException;
-import io.kogn.resourceengine.project.application.ProjectService;
-import io.kogn.resourceengine.project.domain.Anchor;
-import io.kogn.resourceengine.project.domain.AnchorType;
+import io.kogn.resourceengine.dataset.application.DatasetService;
+import io.kogn.resourceengine.dataset.domain.Anchor;
+import io.kogn.resourceengine.dataset.domain.AnchorType;
+import io.kogn.resourceengine.kernel.DatasetKey;
+import io.kogn.resourceengine.mcpsupport.DatasetResolver;
+import io.kogn.resourceengine.mcpsupport.UnresolvedDatasetAnchorException;
 import io.kogn.resourceengine.resource.adapter.mcp.ResourceListMcpTools;
 import io.kogn.resourceengine.resource.adapter.mcp.ResourceReadMcpTools;
 import io.kogn.resourceengine.resource.adapter.mcp.TextSearchMcpTools;
@@ -218,11 +218,11 @@ class ResourceReadThroughTheCompositionRootTest {
             // given
             Created older = store.addAdr("Store resources as RDF");
             Created newer = store.addAdr("Store resources as RDF-star");
-            store.seeded().submit(store.project(), """
+            store.seeded().submit(store.dataset(), """
                     [] a arkres:Update ; arkres:object <%s> ; arkres:set [ arkarch:status arkarch:Accepted ] .
                     [] a arkres:Update ; arkres:object <%s> ; arkres:set [ arkarch:status arkarch:Accepted ] .
                     """.formatted(older.iri(), newer.iri()));
-            store.seeded().submit(store.project(), """
+            store.seeded().submit(store.dataset(), """
                     [] a arkres:Update ; arkres:object <%s> ;
                         arkres:set [ arkarch:status arkarch:Superseded ; arkarch:supersededBy <%s> ] .
                     """.formatted(older.iri(), newer.iri()));
@@ -280,7 +280,7 @@ class ResourceReadThroughTheCompositionRootTest {
         onStore(store -> {
             // given
             Created term = store.addTerm("Order", "A customer's request to buy.");
-            store.seeded().submit(store.project, "[] a arkres:Delete ; arkres:object <" + term.iri() + "> .\n");
+            store.seeded().submit(store.dataset, "[] a arkres:Delete ; arkres:object <" + term.iri() + "> .\n");
 
             // when
             String byCode = store.get(term.code());
@@ -324,11 +324,11 @@ class ResourceReadThroughTheCompositionRootTest {
     }
 
     @Test
-    void eachCallReadsTheProjectOfItsAnchorAndAnUnregisteredAnchorIsRejected() {
+    void eachCallReadsTheDatasetOfItsAnchorAndAnUnregisteredAnchorIsRejected() {
         onStore(store -> {
             // given
             store.addRequirement();
-            Store other = store.secondProject("other");
+            Store other = store.secondDataset("other");
             other.create("a arkreq:FunctionalRequirement ; dcterms:title \"Other login\"@en ;"
                     + " dcterms:description \"The system shall let a user log in elsewhere.\"@en ;"
                     + " arkreq:acceptanceCriterion [ arknet:position 1 ; arkreq:criterionText \"Logged in.\"@en ]");
@@ -338,9 +338,9 @@ class ResourceReadThroughTheCompositionRootTest {
             assertThat(other.get("FR-1")).contains("\"Other login\"").doesNotContain("Customer can order");
             ResourceReadMcpTools tools = store.bean(ResourceReadMcpTools.class);
             assertThatThrownBy(() -> tools.resourceGet(null, "FR-1", null, null, "/never/registered"))
-                    .isInstanceOf(UnresolvedProjectAnchorException.class);
+                    .isInstanceOf(UnresolvedDatasetAnchorException.class);
             assertThatThrownBy(() -> tools.resourceHistory(null, "FR-1", null, "/never/registered"))
-                    .isInstanceOf(UnresolvedProjectAnchorException.class);
+                    .isInstanceOf(UnresolvedDatasetAnchorException.class);
         });
     }
 
@@ -358,27 +358,27 @@ class ResourceReadThroughTheCompositionRootTest {
     record Created(String code, String iri) {
     }
 
-    /** One registered project of a Spring context, the project service and its read tools. */
+    /** One registered dataset of a Spring context, the dataset service and its read tools. */
     static final class Store {
 
         private final AssertableApplicationContext context;
         private final Path workspace;
         private final String anchor;
-        private final ProjectId project;
+        private final DatasetKey dataset;
         private final RDF rdf = new SimpleRdf();
 
         private Store(final AssertableApplicationContext context, final Path workspace, final String anchor) {
             this.context = context;
             this.workspace = workspace;
             this.anchor = anchor;
-            this.project = context.getBean(ProjectResolver.class).resolve(anchor).id();
+            this.dataset = context.getBean(DatasetResolver.class).resolve(anchor).id();
         }
 
         static Store registered(final AssertableApplicationContext context, final Path workspace,
                 final String label) {
             try {
                 Path checkout = Files.createDirectories(workspace.resolve(label));
-                context.getBean(ProjectService.class).register(label, new Anchor(checkout.toString(), AnchorType.PATH),
+                context.getBean(DatasetService.class).register(label, new Anchor(checkout.toString(), AnchorType.PATH),
                         null, null, LANGUAGE, null);
                 return new Store(context, workspace, checkout.toString());
             } catch (java.io.IOException failure) {
@@ -386,7 +386,7 @@ class ResourceReadThroughTheCompositionRootTest {
             }
         }
 
-        Store secondProject(final String label) {
+        Store secondDataset(final String label) {
             return registered(context, workspace, label);
         }
 
@@ -422,8 +422,8 @@ class ResourceReadThroughTheCompositionRootTest {
             return rdf.createBlankNode();
         }
 
-        ProjectId project() {
-            return project;
+        DatasetKey dataset() {
+            return dataset;
         }
 
         String anchor() {
@@ -434,7 +434,7 @@ class ResourceReadThroughTheCompositionRootTest {
         void seed(final Consumer<Graph> triples) {
             Graph graph = rdf.createGraph();
             triples.accept(graph);
-            try (DatasetHandle handle = bean(DatasetLifecycle.class).acquire(new DatasetId(project.value()))) {
+            try (DatasetHandle handle = bean(DatasetLifecycle.class).acquire(new DatasetId(dataset.value()))) {
                 handle.transactor().inTransaction(tx -> {
                     tx.add(rdf.createIRI(ArknetIris.STORE.contentGraph()), graph);
                     return null;
@@ -448,7 +448,7 @@ class ResourceReadThroughTheCompositionRootTest {
 
         /** Creates one resource through submit; {@code properties} is its predicate-object list. */
         Created create(final String properties) {
-            SubmitResult result = seeded().submit(project, "[] a arkres:Create ; arkres:object _:seeded .\n"
+            SubmitResult result = seeded().submit(dataset, "[] a arkres:Create ; arkres:object _:seeded .\n"
                     + "_:seeded " + properties + " .\n");
             List<SubmittedChange> created = result.changes().stream()
                     .filter(change -> change.kind() == SubmittedChange.Kind.CREATED).toList();
@@ -459,7 +459,7 @@ class ResourceReadThroughTheCompositionRootTest {
 
         /** Adds {@code value} to the multi-valued edge {@code field} of {@code from}. */
         void link(final Created from, final String field, final Created value) {
-            seeded().submit(project, "[] a arkres:AddTo ; arkres:object <" + from.iri() + "> ; arkres:field " + field
+            seeded().submit(dataset, "[] a arkres:AddTo ; arkres:object <" + from.iri() + "> ; arkres:field " + field
                     + " ; arkres:value <" + value.iri() + "> .\n");
         }
 

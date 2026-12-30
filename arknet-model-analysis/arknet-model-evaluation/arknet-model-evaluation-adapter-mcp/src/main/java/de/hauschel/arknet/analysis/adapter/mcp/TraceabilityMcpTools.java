@@ -16,8 +16,8 @@ import de.hauschel.arknet.analysis.application.port.in.ResolveResourceHandle;
 import de.hauschel.arknet.analysis.domain.OrphanCheck;
 import de.hauschel.arknet.analysis.domain.TraceabilityGraph;
 import io.kogn.resourceengine.kernel.DisplayLocale;
-import io.kogn.resourceengine.mcpsupport.ProjectResolver;
-import io.kogn.resourceengine.mcpsupport.ResolvedProject;
+import io.kogn.resourceengine.mcpsupport.DatasetResolver;
+import io.kogn.resourceengine.mcpsupport.ResolvedDataset;
 import io.kogn.resourceengine.mcpsupport.ToolParameterDescriptions;
 import io.kogn.resourceengine.persistence.Prefixes;
 
@@ -45,41 +45,41 @@ public final class TraceabilityMcpTools {
     private final ResolveResourceHandle handles;
     private final TraceabilityRenderer renderer;
     private final StoreCheckRenderer storeCheckRenderer;
-    private final ProjectResolver projects;
+    private final DatasetResolver datasets;
     private final DisplayLocale displayLocale;
 
     /**
-     * @param graphs        the in-port that reads the traced model of one project
+     * @param graphs        the in-port that reads the traced model of one dataset
      * @param handles       the in-port that resolves a caller's resource handle
      * @param prefixes      the CURIE / IRI resolver
-     * @param projects      resolves each call's target project from its anchor
+     * @param datasets      resolves each call's target dataset from its anchor
      * @param displayLocale the process-wide display-language fallback, shared with {@code
      *                      store_overview}'s read path (issue #141) - this class merges the
-     *                      resolved project's own default language into it per call before
+     *                      resolved dataset's own default language into it per call before
      *                      reading labels ({@link #readGraph}, issue #274), the same merge {@code
      *                      store_overview}/{@code resource_get} apply since issue #276, so the two
-     *                      no longer disagree on a term's label for a project whose configured
+     *                      no longer disagree on a term's label for a dataset whose configured
      *                      default differs from this daemon's
      */
     public TraceabilityMcpTools(
             final ReadTraceabilityGraph graphs, final ResolveResourceHandle handles,
-            final Prefixes prefixes, final ProjectResolver projects,
+            final Prefixes prefixes, final DatasetResolver datasets,
             final DisplayLocale displayLocale) {
         this.graphs = Objects.requireNonNull(graphs, "graphs");
         this.handles = Objects.requireNonNull(handles, "handles");
         Objects.requireNonNull(prefixes, "prefixes");
         this.renderer = new TraceabilityRenderer(prefixes);
         this.storeCheckRenderer = new StoreCheckRenderer(prefixes);
-        this.projects = Objects.requireNonNull(projects, "projects");
+        this.datasets = Objects.requireNonNull(datasets, "datasets");
         this.displayLocale = Objects.requireNonNull(displayLocale, "displayLocale");
     }
 
     @McpTool(name = "trace_matrix",
-            description = "Traceability matrix: for every requirement (FR and NFR) in the project, which"
+            description = "Traceability matrix: for every requirement (FR and NFR) in the dataset, which"
                     + " glossary terms it uses (arkreq:usesTerm) and which use case(s) realise it (via their"
                     + " step flow's arkreq:realises). One block per requirement, headed by its business"
                     + " code and title, codes not IRIs. Reports edges only, not whether a listed term or use"
-                    + " case covers the requirement's content; the output says so. On a large project the"
+                    + " case covers the requirement's content; the output says so. On a large dataset the"
                     + " term lists are about half of the answer: withTerms=false drops them when only the"
                     + " realising use cases matter.",
             annotations = @McpTool.McpAnnotations(readOnlyHint = true))
@@ -89,10 +89,10 @@ public final class TraceabilityMcpTools {
                     + " leaves out those lines and says so in the output; the realising use cases stay."
                     + " Default true.", required = false)
             final Boolean withTerms,
-            @McpToolParam(description = ToolParameterDescriptions.PROJECT_ANCHOR_DESCRIPTION, required = false)
-            final String projectAnchor) {
-        final ResolvedProject project = resolveProject(context, projectAnchor);
-        return renderer.traceMatrix(project.id(), readGraph(project), !Boolean.FALSE.equals(withTerms));
+            @McpToolParam(description = ToolParameterDescriptions.DATASET_ANCHOR_DESCRIPTION, required = false)
+            final String datasetAnchor) {
+        final ResolvedDataset dataset = resolveDataset(context, datasetAnchor);
+        return renderer.traceMatrix(dataset.id(), readGraph(dataset), !Boolean.FALSE.equals(withTerms));
     }
 
     @McpTool(name = "orphan_check",
@@ -112,10 +112,10 @@ public final class TraceabilityMcpTools {
             annotations = @McpTool.McpAnnotations(readOnlyHint = true))
     public String orphanCheck(
             final McpSyncRequestContext context,
-            @McpToolParam(description = ToolParameterDescriptions.PROJECT_ANCHOR_DESCRIPTION, required = false)
-            final String projectAnchor) {
-        final ResolvedProject project = resolveProject(context, projectAnchor);
-        final OrphanCheck.Result result = OrphanCheck.run(readGraph(project));
+            @McpToolParam(description = ToolParameterDescriptions.DATASET_ANCHOR_DESCRIPTION, required = false)
+            final String datasetAnchor) {
+        final ResolvedDataset dataset = resolveDataset(context, datasetAnchor);
+        final OrphanCheck.Result result = OrphanCheck.run(readGraph(dataset));
         return storeCheckRenderer.orphanSection(result)
                 + "\n\nDeprecated: use store_check with checks=[ORPHAN] instead of orphan_check; this tool"
                 + " will be removed in a future release.";
@@ -139,11 +139,11 @@ public final class TraceabilityMcpTools {
             @McpToolParam(description = "true: only direct (one-hop) dependents instead of the full"
                     + " transitive closure. Default false.", required = false)
             final Boolean directOnly,
-            @McpToolParam(description = ToolParameterDescriptions.PROJECT_ANCHOR_DESCRIPTION, required = false)
-            final String projectAnchor) {
-        final ResolvedProject project = resolveProject(context, projectAnchor);
-        final String targetIri = handles.resolve(project.id(), id);
-        return renderer.impactAnalysis(project.id(), readGraph(project), targetIri,
+            @McpToolParam(description = ToolParameterDescriptions.DATASET_ANCHOR_DESCRIPTION, required = false)
+            final String datasetAnchor) {
+        final ResolvedDataset dataset = resolveDataset(context, datasetAnchor);
+        final String targetIri = handles.resolve(dataset.id(), id);
+        return renderer.impactAnalysis(dataset.id(), readGraph(dataset), targetIri,
                 Boolean.TRUE.equals(directOnly));
     }
 
@@ -157,10 +157,10 @@ public final class TraceabilityMcpTools {
             annotations = @McpTool.McpAnnotations(readOnlyHint = true))
     public String roleUseCaseMatrix(
             final McpSyncRequestContext context,
-            @McpToolParam(description = ToolParameterDescriptions.PROJECT_ANCHOR_DESCRIPTION, required = false)
-            final String projectAnchor) {
-        final ResolvedProject project = resolveProject(context, projectAnchor);
-        return renderer.roleUseCaseMatrix(project.id(), readGraph(project));
+            @McpToolParam(description = ToolParameterDescriptions.DATASET_ANCHOR_DESCRIPTION, required = false)
+            final String datasetAnchor) {
+        final ResolvedDataset dataset = resolveDataset(context, datasetAnchor);
+        return renderer.roleUseCaseMatrix(dataset.id(), readGraph(dataset));
     }
 
     @McpTool(name = "term_cooccurrence",
@@ -172,31 +172,31 @@ public final class TraceabilityMcpTools {
             annotations = @McpTool.McpAnnotations(readOnlyHint = true))
     public String termCooccurrence(
             final McpSyncRequestContext context,
-            @McpToolParam(description = ToolParameterDescriptions.PROJECT_ANCHOR_DESCRIPTION, required = false)
-            final String projectAnchor) {
-        final ResolvedProject project = resolveProject(context, projectAnchor);
-        return renderer.termCooccurrence(project.id(), readGraph(project));
+            @McpToolParam(description = ToolParameterDescriptions.DATASET_ANCHOR_DESCRIPTION, required = false)
+            final String datasetAnchor) {
+        final ResolvedDataset dataset = resolveDataset(context, datasetAnchor);
+        return renderer.termCooccurrence(dataset.id(), readGraph(dataset));
     }
 
     /**
-     * Reads the graph for {@code project}, resolving labels under the requesting project's own
+     * Reads the graph for {@code dataset}, resolving labels under the requesting dataset's own
      * configured default language rather than this class's process-wide, per-daemon {@link
-     * #displayLocale} - the same merge the generic read tools apply (issue #274). Without this, a project
+     * #displayLocale} - the same merge the generic read tools apply (issue #274). Without this, a dataset
      * whose default language differs from the daemon's ({@code arknet.locale.requested}, "en"
      * unless configured) would have its multi-language terms/requirements matched against the
      * wrong language variant throughout {@code orphan_check}/{@code trace_matrix}/{@code
      * term_cooccurrence} - a label mismatch, not a missing edge, silently read as "no mention
      * here".
      */
-    private TraceabilityGraph readGraph(final ResolvedProject project) {
-        final DisplayLocale effective = displayLocale.withRequestedOverride(project.defaultLanguage());
-        return graphs.read(project.id(), effective);
+    private TraceabilityGraph readGraph(final ResolvedDataset dataset) {
+        final DisplayLocale effective = displayLocale.withRequestedOverride(dataset.defaultLanguage());
+        return graphs.read(dataset.id(), effective);
     }
 
     /**
-     * Extracts the calling client's project anchor from the per-call transport context.
+     * Extracts the calling client's dataset anchor from the per-call transport context.
      * Null-tolerant on every hop; a {@code null} result is a caller error at {@link
-     * ProjectResolver}, never a route to a default - the same shape every driving adapter of a
+     * DatasetResolver}, never a route to a default - the same shape every driving adapter of a
      * bounded context carries.
      */
     private static String contextAnchor(final McpSyncRequestContext context) {
@@ -204,17 +204,17 @@ public final class TraceabilityMcpTools {
             return null;
         }
         final McpTransportContext transport = context.transportContext();
-        final Object anchor = transport == null ? null : transport.get(ProjectResolver.ANCHOR_KEY);
+        final Object anchor = transport == null ? null : transport.get(DatasetResolver.ANCHOR_KEY);
         return anchor == null ? null : anchor.toString();
     }
 
     /**
-     * Resolves the project a call targets: the explicit {@code projectAnchor} argument if the
+     * Resolves the dataset a call targets: the explicit {@code datasetAnchor} argument if the
      * caller supplied one, otherwise the anchor its transport carried. Both delivery paths are
      * open to every MCP client.
      */
-    private ResolvedProject resolveProject(final McpSyncRequestContext context, final String projectAnchor) {
-        final String explicit = projectAnchor == null || projectAnchor.isBlank() ? null : projectAnchor;
-        return projects.resolve(explicit != null ? explicit : contextAnchor(context));
+    private ResolvedDataset resolveDataset(final McpSyncRequestContext context, final String datasetAnchor) {
+        final String explicit = datasetAnchor == null || datasetAnchor.isBlank() ? null : datasetAnchor;
+        return datasets.resolve(explicit != null ? explicit : contextAnchor(context));
     }
 }

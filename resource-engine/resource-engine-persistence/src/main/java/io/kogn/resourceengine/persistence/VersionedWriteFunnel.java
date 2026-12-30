@@ -40,7 +40,7 @@ import io.kogn.rdf.versioning.RevisionToken;
 
 /**
  * The versioned write path of every model resource (ADR-61..63): each resource is the draft
- * slice of its subject IRI in the one content graph of its project dataset, written only through
+ * slice of its subject IRI in the one content graph of its dataset, written only through
  * the slice operations of kognio-rdf's {@link ResourceVersioning}, and published by the same
  * write into an immutable, content-addressed version.
  *
@@ -221,7 +221,7 @@ public final class VersionedWriteFunnel {
      * fail, which {@code commitConflict} translates. Each subject may appear at most once per
      * batch.</p>
      *
-     * @param dataset        the dataset (project) to write into
+     * @param dataset        the dataset to write into
      * @param details        creator and comment of every history entry the batch adds
      * @param commitConflict translates a lost commit race into the signal to throw; a {@code null}
      *                       result leaves the conflict untranslated

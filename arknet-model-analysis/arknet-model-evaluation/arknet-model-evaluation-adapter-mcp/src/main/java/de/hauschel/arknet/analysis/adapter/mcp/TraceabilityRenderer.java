@@ -15,7 +15,7 @@ import java.util.stream.Collectors;
 
 import de.hauschel.arknet.analysis.domain.LabelMentions;
 import de.hauschel.arknet.analysis.domain.TraceabilityGraph;
-import io.kogn.resourceengine.kernel.ProjectId;
+import io.kogn.resourceengine.kernel.DatasetKey;
 import io.kogn.resourceengine.persistence.Prefixes;
 import io.kogn.resourceengine.persistence.StoreResource;
 
@@ -23,7 +23,7 @@ import io.kogn.resourceengine.persistence.StoreResource;
  * Renders the compact, token-cheap text digests {@code trace_matrix}/{@code impact_analysis}/
  * {@code role_usecase_matrix} (ADR-37/kogn-io/arknet#405 Part C, formerly {@code
  * actor_usecase_matrix})/{@code term_cooccurrence} return, given a {@link TraceabilityGraph}
- * already built over one project's statements. The orphan check moved out with kogn-io/arknet#473
+ * already built over one dataset's statements. The orphan check moved out with kogn-io/arknet#473
  * - {@code store_check ORPHAN}'s section (and the deprecated {@code orphan_check} alias that
  * mirrors it) is rendered by {@link StoreCheckRenderer#orphanSection} instead, from an {@link
  * de.hauschel.arknet.analysis.domain.OrphanCheck.Result} rather than a raw graph.
@@ -76,12 +76,12 @@ public final class TraceabilityRenderer {
      * Renders {@code trace_matrix} in full: one block per requirement (FR and NFR alike) listing the
      * glossary terms it uses and the use case(s) realising it.
      *
-     * @param projectId the project the graph was read from
+     * @param datasetKey the dataset the graph was read from
      * @param graph       the traceability graph to report on
      * @return the digest text
      */
-    public String traceMatrix(ProjectId projectId, TraceabilityGraph graph) {
-        return traceMatrix(projectId, graph, true);
+    public String traceMatrix(DatasetKey datasetKey, TraceabilityGraph graph) {
+        return traceMatrix(datasetKey, graph, true);
     }
 
     /**
@@ -89,31 +89,31 @@ public final class TraceabilityRenderer {
      * case(s) realising it and, with {@code withTerms}, the glossary terms it uses.
      *
      * <p>A requirement with a business code is headed by code and label only: the code already
-     * says FR or NFR, and on a large project the repeated type tag was a tenth of the answer
+     * says FR or NFR, and on a large dataset the repeated type tag was a tenth of the answer
      * (kogn-io/arknet#725). A requirement without a code keeps the tag, as its shortened IRI does
      * not show its type. The term lists are the largest part of the answer (about half on the
-     * largest measured project), hence the switch.</p>
+     * largest measured dataset), hence the switch.</p>
      *
-     * @param projectId the project the graph was read from
+     * @param datasetKey the dataset the graph was read from
      * @param graph     the traceability graph to report on
      * @param withTerms {@code false} to leave out the "uses terms" lines
      * @return the digest text
      */
-    public String traceMatrix(ProjectId projectId, TraceabilityGraph graph, boolean withTerms) {
-        return traceMatrixLines(projectId, graph, withTerms) + "\n"
+    public String traceMatrix(DatasetKey datasetKey, TraceabilityGraph graph, boolean withTerms) {
+        return traceMatrixLines(datasetKey, graph, withTerms) + "\n"
                 + (withTerms ? TRACE_MATRIX_SCOPE : TRACE_MATRIX_SCOPE_WITHOUT_TERMS);
     }
 
-    private String traceMatrixLines(ProjectId projectId, TraceabilityGraph graph, boolean withTerms) {
-        Objects.requireNonNull(projectId, "projectId");
+    private String traceMatrixLines(DatasetKey datasetKey, TraceabilityGraph graph, boolean withTerms) {
+        Objects.requireNonNull(datasetKey, "datasetKey");
         Objects.requireNonNull(graph, "graph");
         List<String> requirementIris = graph.requirementIris();
 
         StringBuilder out = new StringBuilder();
-        out.append("# Traceability matrix -- project ").append(projectId.value())
+        out.append("# Traceability matrix -- dataset ").append(datasetKey.value())
                 .append(" -- ").append(requirementIris.size()).append(" requirement(s)\n\n");
         if (requirementIris.isEmpty()) {
-            out.append("- no requirements in this project\n");
+            out.append("- no requirements in this dataset\n");
             return out.toString();
         }
         for (String requirementIri : requirementIris) {
@@ -145,16 +145,16 @@ public final class TraceabilityRenderer {
      * handle would read as "nothing depends on this" when the truth is "no such resource exists",
      * so such a target gets a not-found notice instead.</p>
      *
-     * @param projectId  the project the graph was read from
+     * @param datasetKey the dataset the graph was read from
      * @param graph      the traceability graph to report on
      * @param targetIri  the already-resolved target resource IRI
      * @param directOnly {@code true} to report only direct (depth-1) dependents instead of the
      *                   full transitive closure
      * @return the digest text
      */
-    public String impactAnalysis(ProjectId projectId, TraceabilityGraph graph, String targetIri,
+    public String impactAnalysis(DatasetKey datasetKey, TraceabilityGraph graph, String targetIri,
             boolean directOnly) {
-        Objects.requireNonNull(projectId, "projectId");
+        Objects.requireNonNull(datasetKey, "datasetKey");
         Objects.requireNonNull(graph, "graph");
         Objects.requireNonNull(targetIri, "targetIri");
 
@@ -164,7 +164,7 @@ public final class TraceabilityRenderer {
 
         List<String> affected = graph.dependents(targetIri, directOnly);
         StringBuilder out = new StringBuilder();
-        out.append("# Impact analysis -- project ").append(projectId.value())
+        out.append("# Impact analysis -- dataset ").append(datasetKey.value())
                 .append(" -- target: ").append(displayLine(graph, targetIri)).append('\n');
         String sectionTitle = directOnly ? "## Directly affected (" : "## Transitively affected (";
         out.append('\n').append(sectionTitle).append(affected.size()).append(")\n");
@@ -178,7 +178,7 @@ public final class TraceabilityRenderer {
      * (primary or supporting) in which use case, in both directions - no clustering, no verdict
      * about bounded-context boundaries, just the {@code arkreq:primaryRole}/{@code
      * supportingRole} edges as data for a human or agent to draw that boundary themselves
-     * (issue #108). The "Roles" section lists <em>every</em> role in the project ({@link
+     * (issue #108). The "Roles" section lists <em>every</em> role in the dataset ({@link
      * TraceabilityGraph#roleIris()}), not only the ones a use case happens to reference - a
      * role no use case references yet is exactly the strongest signal for "a use case is
      * missing here" or "this role belongs in a different bounded context", so it must not go
@@ -186,19 +186,19 @@ public final class TraceabilityRenderer {
      * "Actors" section applies the same promise one hop further out, to the carrier side: since
      * ADR-37/kogn-io/arknet#405 Part B a Role and an Actor are separate resources, connected only
      * by {@code arkact:filledBy} (Role -&gt; Actor), so this section is not the "Roles" section
-     * under a different name - it lists <em>every</em> actor in the project ({@link
+     * under a different name - it lists <em>every</em> actor in the dataset ({@link
      * TraceabilityGraph#actorIris()}) with the role(s) that occupy it ({@link
      * TraceabilityGraph#rolesFilledBy(String)}), including an actor no role fills yet. Re-wires
      * {@link TraceabilityGraph#actorIris()}, which lost its last production caller when Part C
      * repointed {@code primaryRole}/{@code supportingRole} away from {@code arkact:Actor} at
      * {@code arkact:Role} (kogn-io/arknet#524 review finding).
      *
-     * @param projectId the project the graph was read from
+     * @param datasetKey the dataset the graph was read from
      * @param graph       the traceability graph to report on
      * @return the digest text
      */
-    public String roleUseCaseMatrix(ProjectId projectId, TraceabilityGraph graph) {
-        Objects.requireNonNull(projectId, "projectId");
+    public String roleUseCaseMatrix(DatasetKey datasetKey, TraceabilityGraph graph) {
+        Objects.requireNonNull(datasetKey, "datasetKey");
         Objects.requireNonNull(graph, "graph");
         List<String> useCaseIris = graph.useCaseIris();
         List<String> actorIris = graph.actorIris();
@@ -208,7 +208,7 @@ public final class TraceabilityRenderer {
         }
 
         StringBuilder out = new StringBuilder();
-        out.append("# Role/use-case matrix -- project ").append(projectId.value()).append('\n');
+        out.append("# Role/use-case matrix -- dataset ").append(datasetKey.value()).append('\n');
         out.append("\n## Roles (").append(roleIris.size()).append(")\n");
         if (roleIris.isEmpty()) {
             out.append("- none\n");
@@ -242,17 +242,17 @@ public final class TraceabilityRenderer {
      * edges. Raw data for the question "is this one term or two homonyms with a different meaning
      * per context?", deliberately stopping short of any clustering verdict (issue #108).
      *
-     * @param projectId the project the graph was read from
+     * @param datasetKey the dataset the graph was read from
      * @param graph       the traceability graph to report on
      * @return the digest text
      */
-    public String termCooccurrence(ProjectId projectId, TraceabilityGraph graph) {
-        Objects.requireNonNull(projectId, "projectId");
+    public String termCooccurrence(DatasetKey datasetKey, TraceabilityGraph graph) {
+        Objects.requireNonNull(datasetKey, "datasetKey");
         Objects.requireNonNull(graph, "graph");
         List<Cooccurrence> pairs = termCooccurrences(graph);
 
         StringBuilder out = new StringBuilder();
-        out.append("# Term co-occurrence -- project ").append(projectId.value()).append('\n');
+        out.append("# Term co-occurrence -- dataset ").append(datasetKey.value()).append('\n');
         out.append("\n## Term pairs named together in the same text (").append(pairs.size()).append(")\n");
         if (pairs.isEmpty()) {
             out.append("- none\n");

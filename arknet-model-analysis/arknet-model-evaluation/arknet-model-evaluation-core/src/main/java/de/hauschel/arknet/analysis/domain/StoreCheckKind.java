@@ -20,12 +20,12 @@ import java.util.Locale;
 public enum StoreCheckKind {
 
     /**
-     * Which fields do not carry every language the project undertakes to maintain
+     * Which fields do not carry every language the dataset undertakes to maintain
      * ({@code arkprj:maintainedLanguage}, kogn-io/arknet#412).
      */
-    LANGUAGE("per field, whether every language the project maintains carries a language-tagged value.",
+    LANGUAGE("per field, whether every language the dataset maintains carries a language-tagged value.",
             "a field that carries no language-tagged literal at all (a single untagged value written "
-                    + "before a project had a default language, or a field never written) is "
+                    + "before a dataset had a default language, or a field never written) is "
                     + "indistinguishable from a field that is simply not multilingual, and is not reported; "
                     + "whether one language's text is a current translation of another's. resource_get "
                     + "shows a resource's raw literals."),
@@ -54,7 +54,7 @@ public enum StoreCheckKind {
                     + "is skipped rather than named by a guessed handle."),
 
     /**
-     * Every orphaned artifact of the project (kogn-io/arknet#473, folding the former {@code
+     * Every orphaned artifact of the dataset (kogn-io/arknet#473, folding the former {@code
      * orphan_check} tool in here): a requirement no use case satisfies or realises, a glossary term never
      * referenced, a requirement's/use case's/bounded context's/architecture decision's prose
      * naming a term without the matching edge, and a constraint no requirement or use case is
@@ -67,7 +67,7 @@ public enum StoreCheckKind {
             + "listed as a hint and not counted; a term's own definition is exempt from the reference rule), constraints bound by nothing.",
             "the text-mention match (\"Mentioned in text but not linked\") is literal and whole-word, "
                     + "not stem-based, so it also flags everyday words used in their ordinary sense (e.g. "
-                    + "\"Rolle\", \"Begriff\", \"Projekt\") - a hit there is a reading hint for a human, "
+                    + "\"Rolle\", \"Begriff\", \"Dataset\") - a hit there is a reading hint for a human, "
                     + "not a finding that demands an edge; a hyphenated compound does not name its part and a "
                     + "capitalised single-word term matches case-aware in German-tagged text, but a hyphen after a "
                     + "business code still separates (\"FR-3-Regel\" references FR-3); whether an existing edge is the right one.");

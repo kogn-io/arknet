@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
-import io.kogn.resourceengine.kernel.ProjectId;
+import io.kogn.resourceengine.kernel.DatasetKey;
 
 /**
  * Resolves a resource handle - CURIE, full IRI, or bare business id - to an absolute IRI.
@@ -53,7 +53,7 @@ public final class HandleResolver {
      * Resolves a handle to an absolute IRI, following the contract described in the class-level
      * Javadoc.
      *
-     * @param projectId the project to resolve a bare business id against
+     * @param datasetKey the dataset to resolve a bare business id against
      * @param id          the handle: a CURIE (e.g. {@code req:FR-1}), a full IRI, a blank-node
      *                    reference (e.g. {@code _:b1}, as shown by {@code store_overview} for a
      *                    resource with no minted IRI), or a bare business id (e.g. {@code FR-1})
@@ -61,8 +61,8 @@ public final class HandleResolver {
      * @throws IllegalArgumentException if the handle is empty, uses an unknown prefix, or a
      *                                  bare id resolves to zero or more than one resource
      */
-    public String resolve(ProjectId projectId, String id) {
-        Objects.requireNonNull(projectId, "projectId");
+    public String resolve(DatasetKey datasetKey, String id) {
+        Objects.requireNonNull(datasetKey, "datasetKey");
         final String handle = Objects.requireNonNull(id, "id").strip();
         if (handle.isEmpty()) {
             throw new IllegalArgumentException("Empty resource handle. Pass a CURIE (prefix:ITEM-1),"
@@ -89,19 +89,19 @@ public final class HandleResolver {
         }
 
         // Bare business id: resolve via dcterms:identifier; reject ambiguity across contexts.
-        final List<String> matches = storeReader.findByIdentifier(projectId, handle);
+        final List<String> matches = storeReader.findByIdentifier(datasetKey, handle);
         if (matches.isEmpty()) {
             // a deleted resource keeps its code (it stays taken): resolve it to the IRI its
             // tombstone sits on - or, for a deletion before versioning, the IRI the code is
             // recorded on - so a caller resolving by code (impact_analysis, the handles of a
             // submitted document) is not told "not found". The generic read tools do not come
             // through here: resource_get/resource_history read a deletion over their own snapshot
-            final Optional<String> deleted = storeReader.findDeletedByCode(projectId, handle);
+            final Optional<String> deleted = storeReader.findDeletedByCode(datasetKey, handle);
             if (deleted.isPresent()) {
                 return deleted.get();
             }
             throw new IllegalArgumentException("No resource found for id '" + handle + "'."
-                    + " Use a CURIE or full IRI, or check the id in a listing of the project's resources.");
+                    + " Use a CURIE or full IRI, or check the id in a listing of the dataset's resources.");
         }
         if (matches.size() > 1) {
             final String candidates = matches.stream()

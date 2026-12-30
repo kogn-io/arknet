@@ -43,7 +43,7 @@ public interface StorageBackend {
      *
      * @param storageRoot   the directory the store persists into
      * @param daemonVersion the version of the daemon taking the backup, recorded with it
-     * @param names         tells the project name recorded with the backup
+     * @param names         tells the dataset name recorded with the backup
      * @return the backup
      */
     MigrationBackup migrationBackup(Path storageRoot, String daemonVersion, DatasetNameLookup names);

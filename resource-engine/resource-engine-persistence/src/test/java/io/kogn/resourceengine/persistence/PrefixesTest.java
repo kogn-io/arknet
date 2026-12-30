@@ -59,7 +59,7 @@ class PrefixesTest {
     }
 
     @Test
-    void shortensTheProjectVocabulary() {
+    void shortensTheDatasetVocabulary() {
         assertThat(prefixes.toCurie("https://w3id.org/arknet/project#Project")).isEqualTo("arkprj:Project");
     }
 

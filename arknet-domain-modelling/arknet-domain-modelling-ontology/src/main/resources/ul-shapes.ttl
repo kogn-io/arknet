@@ -4,7 +4,7 @@
 #
 #  Validates the ubiquitous-language bounded context: glossary terms modelled
 #  as skos:Concept (W3C SKOS) instead of bare strings. The glossary is the
-#  project's dataset; no skos:ConceptScheme node is stored.
+#  dataset; no skos:ConceptScheme node is stored.
 #
 #  Named PropertyShapes fuer RDF4J SHACL Sail Kompatibilitaet.
 ##############################################################################

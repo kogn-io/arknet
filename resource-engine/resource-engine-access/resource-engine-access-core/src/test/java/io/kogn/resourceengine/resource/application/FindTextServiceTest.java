@@ -23,8 +23,8 @@ import io.kogn.rdf.terms.vocab.VocabDct;
 import io.kogn.rdf.terms.vocab.VocabRdf;
 import io.kogn.rdf.terms.vocab.VocabRdfs;
 
+import io.kogn.resourceengine.kernel.DatasetKey;
 import io.kogn.resourceengine.kernel.DisplayLocale;
-import io.kogn.resourceengine.kernel.ProjectId;
 import io.kogn.resourceengine.resource.application.port.in.FindText;
 import io.kogn.resourceengine.resource.application.port.in.TextHit;
 import io.kogn.resourceengine.resource.application.port.in.TextSearchResult;
@@ -45,7 +45,7 @@ class FindTextServiceTest {
     private static final String SHAPES = "https://example.org/fixture-shapes#";
     private static final String STORE = "https://example.org/store/";
     private static final String SHACL = "http://www.w3.org/ns/shacl#";
-    private static final ProjectId PROJECT = new ProjectId("fixture");
+    private static final DatasetKey DATASET = new DatasetKey("fixture");
 
     private static final IRI THING = fx("Thing");
     private static final IRI LINK = fx("Link");
@@ -61,7 +61,7 @@ class FindTextServiceTest {
     void aMatchOnAResourceIsReportedUnderItsCodeWithFieldLanguageAndSnippet() {
         thing(store("a"), "T-1", "Login form", "en");
 
-        TextSearchResult result = service.find(PROJECT, "LOGIN", null);
+        TextSearchResult result = service.find(DATASET, "LOGIN", null);
 
         assertEquals(1, result.total());
         assertEquals(new TextHit("T-1", "fx:name", Optional.empty(), Optional.of("en"), "Login form"),
@@ -74,7 +74,7 @@ class FindTextServiceTest {
         thing(store("a"), "T-1", "Login form", "en");
         reader.content.add(store("a"), fx("rationale"), RDF_FACTORY.createLiteral("Users must log in", "en"));
 
-        TextSearchResult result = service.find(PROJECT, "log", null);
+        TextSearchResult result = service.find(DATASET, "log", null);
 
         assertEquals(List.of("T-1", "T-1"), result.hits().stream().map(TextHit::handle).toList());
         assertEquals(List.of("fx:name", "fx:rationale"), result.hits().stream().map(TextHit::field).toList());
@@ -88,7 +88,7 @@ class FindTextServiceTest {
         reader.content.add(child, VocabRdf.TYPE, NOTE);
         reader.content.add(child, NOTE_TEXT, RDF_FACTORY.createLiteral("Check the zzzcredential", "en"));
 
-        TextSearchResult result = service.find(PROJECT, "zzzcredential", null);
+        TextSearchResult result = service.find(DATASET, "zzzcredential", null);
 
         assertEquals(List.of(new TextHit("T-1", "fx:noteText", Optional.of("fx:hasNote"), Optional.of("en"),
                 "Check the zzzcredential")), result.hits());
@@ -101,7 +101,7 @@ class FindTextServiceTest {
         reader.content.add(store("a"), HAS_NOTE, held);
         reader.content.add(held, NOTE_TEXT, RDF_FACTORY.createLiteral("zzzblank"));
 
-        TextSearchResult result = service.find(PROJECT, "zzzblank", null);
+        TextSearchResult result = service.find(DATASET, "zzzblank", null);
 
         assertEquals(List.of(new TextHit("T-1", "fx:noteText", Optional.of("fx:hasNote"), Optional.empty(),
                 "zzzblank")), result.hits());
@@ -114,7 +114,7 @@ class FindTextServiceTest {
         reader.content.add(store("a"), HAS_NOTE, legacyStep);
         reader.content.add(legacyStep, NOTE_TEXT, RDF_FACTORY.createLiteral("zzzlegacy"));
 
-        TextSearchResult result = service.find(PROJECT, "zzzlegacy", null);
+        TextSearchResult result = service.find(DATASET, "zzzlegacy", null);
 
         assertEquals("T-1", result.hits().get(0).handle());
         assertEquals(Optional.of("fx:hasNote"), result.hits().get(0).viaField());
@@ -126,7 +126,7 @@ class FindTextServiceTest {
         reader.content.add(orphan, NOTE_TEXT, RDF_FACTORY.createLiteral("zzzorphan"));
         reader.content.add(store("loose"), NOTE_TEXT, RDF_FACTORY.createLiteral("zzzorphan too"));
 
-        TextSearchResult result = service.find(PROJECT, "zzzorphan", null);
+        TextSearchResult result = service.find(DATASET, "zzzorphan", null);
 
         assertEquals(2, result.total());
         assertEquals(List.of(STORE + "loose"), result.hits().stream().map(TextHit::handle)
@@ -140,7 +140,7 @@ class FindTextServiceTest {
         thing(store("b"), "T-1", "Twin two", "en");
         thing(store("c"), "T-2", "Twin three", "en");
 
-        TextSearchResult result = service.find(PROJECT, "twin", null);
+        TextSearchResult result = service.find(DATASET, "twin", null);
 
         assertEquals(List.of(STORE + "a", STORE + "b", "T-2"), result.hits().stream().map(TextHit::handle).toList());
     }
@@ -154,9 +154,9 @@ class FindTextServiceTest {
         reader.content.add(store("a"), HAS_NOTE, child);
         reader.content.add(child, NOTE_TEXT, RDF_FACTORY.createLiteral("shared too"));
 
-        TextSearchResult all = service.find(PROJECT, "shared", null);
-        TextSearchResult byLabel = service.find(PROJECT, "shared", "Thing");
-        TextSearchResult byName = service.find(PROJECT, "shared", "fx:Link");
+        TextSearchResult all = service.find(DATASET, "shared", null);
+        TextSearchResult byLabel = service.find(DATASET, "shared", "Thing");
+        TextSearchResult byName = service.find(DATASET, "shared", "fx:Link");
 
         assertEquals(3, all.total());
         assertEquals(2, byLabel.total());
@@ -167,7 +167,7 @@ class FindTextServiceTest {
     @Test
     void anUnknownTypeIsRejectedWithTheTypesThereAre() {
         IllegalArgumentException unknown = assertThrows(IllegalArgumentException.class,
-                () -> service.find(PROJECT, "x", "Nothing"));
+                () -> service.find(DATASET, "x", "Nothing"));
 
         assertTrue(unknown.getMessage().contains("fx:Thing"), unknown.getMessage());
     }
@@ -175,17 +175,17 @@ class FindTextServiceTest {
     @Test
     void aBlankQueryIsRejectedWithAHint() {
         IllegalArgumentException blank = assertThrows(IllegalArgumentException.class,
-                () -> service.find(PROJECT, "   ", null));
+                () -> service.find(DATASET, "   ", null));
 
         assertTrue(blank.getMessage().contains("must not be blank"), blank.getMessage());
-        assertThrows(IllegalArgumentException.class, () -> service.find(PROJECT, null, null));
+        assertThrows(IllegalArgumentException.class, () -> service.find(DATASET, null, null));
     }
 
     @Test
     void noMatchIsAnEmptyResultNotAnError() {
         thing(store("a"), "T-1", "Order", "en");
 
-        TextSearchResult result = service.find(PROJECT, "nothing-matches-this", null);
+        TextSearchResult result = service.find(DATASET, "nothing-matches-this", null);
 
         assertEquals(0, result.total());
         assertTrue(result.hits().isEmpty());
@@ -196,7 +196,7 @@ class FindTextServiceTest {
         IntStream.rangeClosed(1, FindText.LIMIT + 5)
                 .forEach(number -> thing(store("t" + number), "T-" + number, "common " + number, "en"));
 
-        TextSearchResult result = service.find(PROJECT, "common", null);
+        TextSearchResult result = service.find(DATASET, "common", null);
 
         assertEquals(FindText.LIMIT + 5, result.total());
         assertEquals(FindText.LIMIT, result.hits().size());

@@ -14,10 +14,10 @@ import java.nio.file.StandardOpenOption;
 
 /**
  * Holds an exclusive OS-level file lock over the whole arknet storage root for the lifetime of
- * this daemon process, acquired once at startup before any project dataset is touched.
+ * this daemon process, acquired once at startup before any dataset is touched.
  *
  * <p><strong>Why this exists (issue #139).</strong> Every daemon start runs the startup sequence of
- * {@link StoreStartup} over the storage root: the schema migration of every project dataset, with a
+ * {@link StoreStartup} over the storage root: the schema migration of every dataset, with a
  * backup of each dataset's folder before its first due step. Two daemons over the same root would
  * run both at the same time - one copying a dataset's folder while the other migrates it. The
  * store's own lock per dataset does not prevent that: it refuses a second opener while another

@@ -35,7 +35,7 @@ import de.hauschel.arknet.report.domain.Span;
 import io.kogn.resourceengine.kernel.DisplayLocale;
 
 /**
- * Renders the project model as a business-reader specification: numbered chapters, prose instead
+ * Renders the dataset model as a business-reader specification: numbered chapters, prose instead
  * of cards, no technical internals. The second consumer of {@link ReportSections}, next to
  * {@link HtmlReportRenderer}.
  *
@@ -58,7 +58,7 @@ import io.kogn.resourceengine.kernel.DisplayLocale;
  * <p><strong>Self-contained, and readable without script.</strong> Stylesheet and script are
  * classpath resources inlined into the page. Everything the script needs - pop-up titles, term
  * definitions, detail-pane content - it reads from the {@code data-*} attributes and the
- * elements this class emits, so the script knows nothing about any project. Without it the page
+ * elements this class emits, so the script knows nothing about any dataset. Without it the page
  * is a linear document whose anchor links work.</p>
  *
  * <p>Stateless and thread-safe.</p>
@@ -87,8 +87,8 @@ final class SpecificationRenderer {
     /**
      * Renders the complete, self-contained HTML document.
      *
-     * @param label         the project's registered label, or empty
-     * @param description   the project's description already selected for {@code displayLocale},
+     * @param label         the dataset's registered label, or empty
+     * @param description   the dataset's description already selected for {@code displayLocale},
      *                      or empty
      * @param views         the assembled sections and failures
      * @param displayLocale the effective display language; German selects the German fixed texts,

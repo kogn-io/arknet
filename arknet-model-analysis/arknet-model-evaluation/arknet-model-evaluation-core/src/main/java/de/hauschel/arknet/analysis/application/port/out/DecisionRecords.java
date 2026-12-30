@@ -4,11 +4,11 @@
 package de.hauschel.arknet.analysis.application.port.out;
 
 import de.hauschel.arknet.analysis.domain.DecisionCorpus;
+import io.kogn.resourceengine.kernel.DatasetKey;
 import io.kogn.resourceengine.kernel.DisplayLocale;
-import io.kogn.resourceengine.kernel.ProjectId;
 
 /**
- * Out-port through which this context reads the recorded architecture decisions of one project
+ * Out-port through which this context reads the recorded architecture decisions of one dataset
  * from the published language of the decision context.
  *
  * <p>Its own port next to {@link ModelSnapshots} rather than a check over the raw snapshot: a
@@ -21,10 +21,10 @@ import io.kogn.resourceengine.kernel.ProjectId;
 public interface DecisionRecords {
 
     /**
-     * @param projectId     the project whose decisions are read
+     * @param datasetKey    the dataset whose decisions are read
      * @param displayLocale chooses which language variant of a multilingual field is read; a pattern
      *                      present only in a variant not chosen is not seen
      * @return every decision that could be read, and how many are recorded, never {@code null}
      */
-    DecisionCorpus read(ProjectId projectId, DisplayLocale displayLocale);
+    DecisionCorpus read(DatasetKey datasetKey, DisplayLocale displayLocale);
 }

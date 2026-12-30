@@ -64,14 +64,14 @@ class TextSearchRealStoreTest {
     @Test
     void aMatchInAChapterIsReportedUnderTheBookWithTheFieldItWasReachedThrough() {
         // given
-        submit.submit(SubmitRealStoreTest.PROJECT, SubmitRealStoreTest.PREFIXES + """
+        submit.submit(SubmitRealStoreTest.DATASET, SubmitRealStoreTest.PREFIXES + """
                 [] a arkres:Create ; arkres:object _:book .
                 _:book a lib:Book ; lib:title "Login"@en ; lib:summary "Logs in."@en ;
                     lib:chapter [ lib:position 1 ; lib:heading "Needs a zzzvalidcredential."@en ] .
                 """);
 
         // when
-        TextSearchResult result = reading.find(SubmitRealStoreTest.PROJECT, "ZZZVALIDCREDENTIAL", null);
+        TextSearchResult result = reading.find(SubmitRealStoreTest.DATASET, "ZZZVALIDCREDENTIAL", null);
 
         // then
         assertEquals(List.of(new TextHit("BOOK-1", "lib:heading", Optional.of("lib:chapter"),
@@ -81,7 +81,7 @@ class TextSearchRealStoreTest {
     @Test
     void aMatchInAStepOfAReadingPlanIsReportedUnderThePlanAndATypeKeepsOnlyItsOwnResources() {
         // given
-        submit.submit(SubmitRealStoreTest.PROJECT, SubmitRealStoreTest.PREFIXES + """
+        submit.submit(SubmitRealStoreTest.DATASET, SubmitRealStoreTest.PREFIXES + """
                 [] a arkres:Create ; arkres:object _:book .
                 _:book a lib:Book ; lib:title "Whales zzzshared"@en ;
                     lib:summary "A captain hunts a whale."@en ;
@@ -98,8 +98,8 @@ class TextSearchRealStoreTest {
                 """);
 
         // when
-        TextSearchResult all = reading.find(SubmitRealStoreTest.PROJECT, "zzzshared", null);
-        TextSearchResult plans = reading.find(SubmitRealStoreTest.PROJECT, "zzzshared", "ReadingPlan");
+        TextSearchResult all = reading.find(SubmitRealStoreTest.DATASET, "zzzshared", null);
+        TextSearchResult plans = reading.find(SubmitRealStoreTest.DATASET, "zzzshared", "ReadingPlan");
 
         // then
         assertEquals(List.of("BOOK-1", "PLAN1"), all.hits().stream().map(TextHit::handle).sorted().toList());
@@ -110,7 +110,7 @@ class TextSearchRealStoreTest {
 
     @Test
     void aStoreWithoutAnyMatchAnswersWithAnEmptyResult() {
-        TextSearchResult result = reading.find(SubmitRealStoreTest.PROJECT, "nothing-matches-this-zzz", null);
+        TextSearchResult result = reading.find(SubmitRealStoreTest.DATASET, "nothing-matches-this-zzz", null);
 
         assertEquals(0, result.total());
     }

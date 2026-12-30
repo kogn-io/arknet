@@ -64,7 +64,7 @@
              statt sich auf Transitivitaet zu verlassen. -->
         <dependency>
             <groupId>io.kogn.resourceengine</groupId>
-            <artifactId>resource-engine-project-adapter-kogniordf</artifactId>
+            <artifactId>resource-engine-dataset-adapter-kogniordf</artifactId>
             <version>${project.version}</version>
             <scope>test</scope>
         </dependency>
@@ -72,7 +72,7 @@
         <!-- Regel 3: die technologieneutralen Hexagon-Inneren. -->
         <dependency>
             <groupId>io.kogn.resourceengine</groupId>
-            <artifactId>resource-engine-project-core</artifactId>
+            <artifactId>resource-engine-dataset-core</artifactId>
             <version>${project.version}</version>
             <scope>test</scope>
         </dependency>
@@ -169,7 +169,7 @@
              keine RDF-Technologie sehen duerfen. -->
         <dependency>
             <groupId>io.kogn.resourceengine</groupId>
-            <artifactId>resource-engine-project-adapter-mcp</artifactId>
+            <artifactId>resource-engine-dataset-adapter-mcp</artifactId>
             <version>${project.version}</version>
             <scope>test</scope>
         </dependency>
@@ -178,7 +178,7 @@
              Composition Root den generischen Ressourcenzugriff nennen duerfen. -->
         <dependency>
             <groupId>io.kogn.resourceengine</groupId>
-            <artifactId>resource-engine-project-starter</artifactId>
+            <artifactId>resource-engine-dataset-starter</artifactId>
             <version>${project.version}</version>
             <scope>test</scope>
         </dependency>
@@ -240,7 +240,7 @@
         </dependency>
         <dependency>
             <groupId>io.kogn.resourceengine</groupId>
-            <artifactId>resource-engine-project-ontology</artifactId>
+            <artifactId>resource-engine-dataset-ontology</artifactId>
             <version>${project.version}</version>
             <scope>test</scope>
         </dependency>

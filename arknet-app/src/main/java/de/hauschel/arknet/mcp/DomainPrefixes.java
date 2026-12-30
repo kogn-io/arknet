@@ -10,7 +10,7 @@ import de.hauschel.arknet.modelanalysis.ArkarchVocabulary;
 import de.hauschel.arknet.modelanalysis.ArkdddVocabulary;
 import de.hauschel.arknet.modelanalysis.ArkreqVocabulary;
 import de.hauschel.arknet.modelanalysis.ArknetVocabulary;
-import io.kogn.resourceengine.project.adapter.kogniordf.ArkprjVocabulary;
+import io.kogn.resourceengine.dataset.adapter.kogniordf.ArkprjVocabulary;
 import io.kogn.resourceengine.persistence.Prefixes;
 import io.kogn.resourceengine.persistence.Prefixes.Prefix;
 

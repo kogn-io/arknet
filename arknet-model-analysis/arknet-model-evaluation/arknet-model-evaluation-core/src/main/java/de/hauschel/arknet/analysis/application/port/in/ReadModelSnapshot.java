@@ -3,11 +3,11 @@
 
 package de.hauschel.arknet.analysis.application.port.in;
 
-import io.kogn.resourceengine.kernel.ProjectId;
+import io.kogn.resourceengine.kernel.DatasetKey;
 import io.kogn.resourceengine.persistence.StoreSnapshot;
 
 /**
- * Reads one project's model as a raw snapshot of its published language: the in-port behind
+ * Reads one dataset's model as a raw snapshot of its published language: the in-port behind
  * {@code store_check}.
  *
  * <p>The checks run over the snapshot rather than over the traced graph because they ask about
@@ -17,8 +17,8 @@ import io.kogn.resourceengine.persistence.StoreSnapshot;
 public interface ReadModelSnapshot {
 
     /**
-     * @param projectId the project whose model is read
-     * @return every triple of that project's model, grouped by resource, never {@code null}
+     * @param datasetKey the dataset whose model is read
+     * @return every triple of that dataset's model, grouped by resource, never {@code null}
      */
-    StoreSnapshot read(ProjectId projectId);
+    StoreSnapshot read(DatasetKey datasetKey);
 }

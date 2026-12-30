@@ -20,7 +20,7 @@ import io.kogn.resourceengine.persistence.StoreSnapshot;
 import io.kogn.resourceengine.persistence.Triple;
 
 /**
- * Finds the fields of a project's model that do not carry every language the project undertakes to
+ * Finds the fields of a dataset's model that do not carry every language the dataset undertakes to
  * maintain (kogn-io/arknet#412).
  *
  * <p><strong>One structural rule, no per-bounded-context field list.</strong> The rule is: for
@@ -34,7 +34,7 @@ import io.kogn.resourceengine.persistence.Triple;
  *
  * <p><strong>What it cannot see, by construction.</strong> A field carrying no language-tagged
  * literal at all - a single untagged literal written before an omitted {@code language} argument
- * resolved to the project default (issue #258), or a field never written in any language - looks
+ * resolved to the dataset default (issue #258), or a field never written in any language - looks
  * exactly like a field that is simply not multilingual. There is nothing in the data to tell those
  * two apart without the per-bounded-context list this check deliberately does not keep, so such a
  * field is not reported. That limit travels in the tool's own description and in its output rather
@@ -70,7 +70,7 @@ public final class LanguageGapCheck {
      *                          {@code null} for an untyped subject
      * @param predicateIri      the predicate whose literals are incomplete
      * @param missingLanguages  the maintained languages this predicate carries no literal for,
-     *                          in the order the project declared them
+     *                          in the order the dataset declared them
      */
     public record Gap(String subjectIri, String handle, String typeLocalName, String predicateIri,
             List<String> missingLanguages) {
@@ -90,7 +90,7 @@ public final class LanguageGapCheck {
      *
      * @param snapshot            the model snapshot, already free of the provenance and identity
      *                            graphs {@code StoreReader} hides
-     * @param maintainedLanguages the languages the project undertakes to maintain; an empty set
+     * @param maintainedLanguages the languages the dataset undertakes to maintain; an empty set
      *                            yields no gaps, because there is then no target state to compare
      *                            against - a caller must present that as "not checked", never as
      *                            "nothing found"

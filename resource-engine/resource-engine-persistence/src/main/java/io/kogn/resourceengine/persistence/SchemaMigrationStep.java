@@ -7,7 +7,7 @@ import io.kogn.rdf.dataset.DatasetTx;
 import io.kogn.rdf.terms.Graph;
 
 /**
- * One step of the {@link SchemaMigration}: a change that brings the stored data of a project dataset
+ * One step of the {@link SchemaMigration}: a change that brings the stored data of a dataset
  * from the form an earlier ontology gave it to the form of a later one.
  *
  * <p>A step is identified by its {@link #id()}, which a dataset records once the step ran on it (the
@@ -59,9 +59,9 @@ public interface SchemaMigrationStep {
         DatasetTx tx();
 
         /**
-         * @return the project's default language as the project registry in the system dataset
-         *         records it, if it does - for a step that has to tag a literal; read once before the
-         *         run, the project's own dataset never carries it
+         * @return the dataset's default language as the registry dataset records
+         *         it, if it does - for a step that has to tag a literal; read once before the
+         *         run, the dataset itself never carries it
          */
         java.util.Optional<String> defaultLanguage();
 

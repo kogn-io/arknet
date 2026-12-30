@@ -11,7 +11,7 @@ import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 import io.kogn.resourceengine.kernel.DisplayLocale;
-import io.kogn.resourceengine.kernel.ProjectId;
+import io.kogn.resourceengine.kernel.DatasetKey;
 import io.kogn.resourceengine.persistence.LabelPredicates;
 import io.kogn.resourceengine.persistence.HandleResolver;
 import io.kogn.resourceengine.persistence.Prefixes;
@@ -50,9 +50,9 @@ class DigestRendererTest {
                 iri(TERM + "login", RDF_TYPE, SKOS + "Concept"),
                 lit(TERM + "login", SKOS + "prefLabel", "Anmeldung")));
 
-        String digest = renderer.render(new ProjectId("sample-project"), Optional.empty(), Optional.empty(), snapshot, DisplayLocale.DEFAULT);
+        String digest = renderer.render(new DatasetKey("sample-project"), Optional.empty(), Optional.empty(), snapshot, DisplayLocale.DEFAULT);
 
-        assertThat(digest).contains("# Project sample-project -- 2 resources, 6 triples, 2 types");
+        assertThat(digest).contains("# Dataset sample-project -- 2 resources, 6 triples, 2 types");
         assertThat(digest).contains("# Prefixes:");
         assertThat(digest).contains("req:").contains(REQ);
         assertThat(digest).contains("# Handle for resource_get: the bare business id, or the full IRI when it"
@@ -77,7 +77,7 @@ class DigestRendererTest {
                 lit(REQ + "FR-1", TITLE, "Login"),
                 lit(REQ + "FR-1", IDENTIFIER, "FR-1")));
 
-        String digest = renderer.render(new ProjectId("sample-project"), Optional.empty(), Optional.empty(), snapshot, DisplayLocale.DEFAULT);
+        String digest = renderer.render(new DatasetKey("sample-project"), Optional.empty(), Optional.empty(), snapshot, DisplayLocale.DEFAULT);
 
         assertThat(digest).contains("FR-1 [FunctionalRequirement] \"Login\"  -> resource_get(\"FR-1\")");
         assertThat(digest).doesNotContain("resource_get(\"req:FR-1\")");
@@ -93,7 +93,7 @@ class DigestRendererTest {
                 iri("_:b1", RDF_TYPE, SKOS + "Concept"),
                 lit("_:b1", SKOS + "prefLabel", "Lose")));
 
-        String digest = renderer.render(new ProjectId("sample-project"), Optional.empty(), Optional.empty(), snapshot, DisplayLocale.DEFAULT);
+        String digest = renderer.render(new DatasetKey("sample-project"), Optional.empty(), Optional.empty(), snapshot, DisplayLocale.DEFAULT);
 
         assertThat(digest).contains("_:b1 [Concept] \"Lose\"  (blank node written past the tools: no handle"
                 + " resource_get reads)");
@@ -114,7 +114,7 @@ class DigestRendererTest {
                 lit(opaqueIri, TITLE, "Login"),
                 lit(opaqueIri, IDENTIFIER, "FR-1")));
 
-        String digest = renderer.render(new ProjectId("sample-project"), Optional.empty(), Optional.empty(), snapshot, DisplayLocale.DEFAULT);
+        String digest = renderer.render(new DatasetKey("sample-project"), Optional.empty(), Optional.empty(), snapshot, DisplayLocale.DEFAULT);
 
         assertThat(digest).doesNotContain(opaqueIri);
         assertThat(digest).contains("FR-1 [FunctionalRequirement] \"Login\"  -> resource_get(\"FR-1\")");
@@ -139,7 +139,7 @@ class DigestRendererTest {
                 lit(second, TITLE, "Logout"),
                 lit(second, IDENTIFIER, "FR-1")));
 
-        String digest = renderer.render(new ProjectId("sample-project"), Optional.empty(), Optional.empty(), snapshot, DisplayLocale.DEFAULT);
+        String digest = renderer.render(new DatasetKey("sample-project"), Optional.empty(), Optional.empty(), snapshot, DisplayLocale.DEFAULT);
 
         assertThat(digest).contains("resource_get(\"" + first + "\")");
         assertThat(digest).contains("resource_get(\"" + second + "\")");
@@ -159,7 +159,7 @@ class DigestRendererTest {
                 lit(actorIri, ARKNET_NAME, "Product Owner"),
                 lit(actorIri, IDENTIFIER, "ACTOR-1")), WITH_ARKNET_NAME);
 
-        String digest = renderer.render(new ProjectId("sample-project"), Optional.empty(), Optional.empty(),
+        String digest = renderer.render(new DatasetKey("sample-project"), Optional.empty(), Optional.empty(),
                 snapshot, DisplayLocale.DEFAULT);
 
         assertThat(digest).contains("\"Product Owner\"");
@@ -184,7 +184,7 @@ class DigestRendererTest {
                 iri(orphan, RDF_TYPE, "https://w3id.org/arknet/architecture#ConsideredOption"),
                 lit(orphan, ARKNET_NAME, "Stray")), WITH_ARKNET_NAME);
 
-        String digest = renderer.render(new ProjectId("sample-project"), Optional.empty(), Optional.empty(),
+        String digest = renderer.render(new DatasetKey("sample-project"), Optional.empty(), Optional.empty(),
                 snapshot, DisplayLocale.DEFAULT);
 
         assertThat(digest).doesNotContain("resource_get(\"" + option + "\")")
@@ -214,7 +214,7 @@ class DigestRendererTest {
                 iri(step2, RDF_TYPE, ARKREQ + "Step"),
                 lit(step2, ARKREQ + "stepText", "Submit form")));
 
-        String digest = renderer.render(new ProjectId("sample-project"), Optional.empty(), Optional.empty(),
+        String digest = renderer.render(new DatasetKey("sample-project"), Optional.empty(), Optional.empty(),
                 snapshot, DisplayLocale.DEFAULT);
 
         assertThat(digest).doesNotContain(step1).doesNotContain(step2);
@@ -236,14 +236,14 @@ class DigestRendererTest {
                 lit(subject, TITLE, "Export"),
                 iri(subject, ARKREQ + "refinesTerm", danglingTarget)));
 
-        String digest = renderer.render(new ProjectId("ws"), Optional.empty(), Optional.empty(), snapshot, DisplayLocale.DEFAULT);
+        String digest = renderer.render(new DatasetKey("ws"), Optional.empty(), Optional.empty(), snapshot, DisplayLocale.DEFAULT);
 
         assertThat(digest).contains("dangling reference(s)");
         assertThat(digest).contains(subject).contains(danglingTarget).contains("(missing)");
     }
 
     /**
-     * A project registered with a human-readable label must show that label in the
+     * A dataset registered with a human-readable label must show that label in the
      * header, with the raw id kept alongside - not the id alone, and not the label instead of the
      * id (the id stays the write target and must remain visible for the report path etc.).
      */
@@ -252,22 +252,22 @@ class DigestRendererTest {
         StoreSnapshot snapshot = StoreSnapshot.of(OPAQUE, List.of());
 
         String digest = renderer.render(
-                new ProjectId("ff92cedd-a76a-4f1d-acc5-7aad9ccb1ac8"), Optional.of("arknet-demo"),
+                new DatasetKey("ff92cedd-a76a-4f1d-acc5-7aad9ccb1ac8"), Optional.of("arknet-demo"),
                 Optional.empty(), snapshot, DisplayLocale.DEFAULT);
 
-        assertThat(digest).contains("# Project arknet-demo (id: ff92cedd-a76a-4f1d-acc5-7aad9ccb1ac8) --");
+        assertThat(digest).contains("# Dataset arknet-demo (id: ff92cedd-a76a-4f1d-acc5-7aad9ccb1ac8) --");
     }
 
-    /** issue #110: a project's optional description is shown right below the header line when present. */
+    /** issue #110: a dataset's optional description is shown right below the header line when present. */
     @Test
-    void headerShowsTheProjectDescriptionWhenPresent() {
+    void headerShowsTheDatasetDescriptionWhenPresent() {
         StoreSnapshot snapshot = StoreSnapshot.of(OPAQUE, List.of());
 
-        String digest = renderer.render(new ProjectId("p-1"), Optional.of("arknet-demo"),
-                Optional.of("A demo project for arknet."), snapshot, DisplayLocale.DEFAULT);
+        String digest = renderer.render(new DatasetKey("p-1"), Optional.of("arknet-demo"),
+                Optional.of("A demo dataset for arknet."), snapshot, DisplayLocale.DEFAULT);
 
-        assertThat(digest).contains("# Project arknet-demo (id: p-1) --")
-                .contains("# A demo project for arknet.");
+        assertThat(digest).contains("# Dataset arknet-demo (id: p-1) --")
+                .contains("# A demo dataset for arknet.");
     }
 
     /** No description is simply omitted - unchanged from before issue #110. */
@@ -275,10 +275,10 @@ class DigestRendererTest {
     void headerOmitsTheDescriptionLineWhenAbsent() {
         StoreSnapshot snapshot = StoreSnapshot.of(OPAQUE, List.of());
 
-        String digest = renderer.render(new ProjectId("p-1"), Optional.of("arknet-demo"), Optional.empty(),
+        String digest = renderer.render(new DatasetKey("p-1"), Optional.of("arknet-demo"), Optional.empty(),
                 snapshot, DisplayLocale.DEFAULT);
 
-        assertThat(digest).doesNotContain("# A demo project");
+        assertThat(digest).doesNotContain("# A demo dataset");
     }
 
     /**
@@ -289,9 +289,9 @@ class DigestRendererTest {
     void headerFallsBackToTheRawIdWhenNoLabelIsAvailable() {
         StoreSnapshot snapshot = StoreSnapshot.of(OPAQUE, List.of());
 
-        String digest = renderer.render(new ProjectId("chat-app-project"), Optional.empty(), Optional.empty(), snapshot, DisplayLocale.DEFAULT);
+        String digest = renderer.render(new DatasetKey("chat-app-project"), Optional.empty(), Optional.empty(), snapshot, DisplayLocale.DEFAULT);
 
-        assertThat(digest).contains("# Project chat-app-project --");
+        assertThat(digest).contains("# Dataset chat-app-project --");
     }
 
     private static Triple iri(String subject, String predicate, String objectIri) {

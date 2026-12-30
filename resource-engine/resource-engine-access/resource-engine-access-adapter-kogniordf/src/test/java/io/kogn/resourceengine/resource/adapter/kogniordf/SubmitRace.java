@@ -36,7 +36,7 @@ import io.kogn.resourceengine.resource.application.port.out.ResourceRepository;
 import io.kogn.resourceengine.resource.domain.ResourceIriBase;
 
 /**
- * Two writers of one project through {@code submit} on the real on-disk store, one of them pinned
+ * Two writers of one dataset through {@code submit} on the real on-disk store, one of them pinned
  * after a chosen read inside its write transaction until the other has committed. The counterpart
  * of the core's {@code *RealStoreConcurrencyTest} interleavings: the same invariant, held by the
  * engine's commit race and second run instead of a typed repository's compare-and-set.
@@ -61,7 +61,7 @@ final class SubmitRace implements AutoCloseable {
      * @return the result
      */
     SubmitResult submit(final Document document) {
-        return service(repository).submit(SubmitRealStoreTest.PROJECT, document.turtle());
+        return service(repository).submit(SubmitRealStoreTest.DATASET, document.turtle());
     }
 
     /**
@@ -91,13 +91,13 @@ final class SubmitRace implements AutoCloseable {
         CountDownLatch resume = new CountDownLatch(1);
         AtomicBoolean firstRead = new AtomicBoolean(true);
         AtomicInteger attempts = new AtomicInteger();
-        ResourceRepository pausing = (projectId, authorship, writes) -> {
+        ResourceRepository pausing = (datasetKey, authorship, writes) -> {
             attempts.incrementAndGet();
-            repository.writeAll(projectId, authorship, batch -> writes.accept(
+            repository.writeAll(datasetKey, authorship, batch -> writes.accept(
                     new PausingBatch(batch, pauseAfter, pauseOn, firstRead, read, resume)));
         };
         Future<SubmitResult> racing = executor.submit(
-                () -> service(pausing).submit(SubmitRealStoreTest.PROJECT, racer.turtle()));
+                () -> service(pausing).submit(SubmitRealStoreTest.DATASET, racer.turtle()));
         try {
             assertTrue(read.await(PausingBatch.WAIT_SECONDS, TimeUnit.SECONDS),
                     "the racer never did the read it pauses after");
@@ -123,7 +123,7 @@ final class SubmitRace implements AutoCloseable {
      */
     Set<String> values(final String resource, final String field) {
         Set<String> values = new TreeSet<>();
-        for (Triple triple : StoreReads.outgoing(reader, SubmitRealStoreTest.PROJECT, resource)) {
+        for (Triple triple : StoreReads.outgoing(reader, SubmitRealStoreTest.DATASET, resource)) {
             if (!triple.predicate().equals(field)) {
                 continue;
             }

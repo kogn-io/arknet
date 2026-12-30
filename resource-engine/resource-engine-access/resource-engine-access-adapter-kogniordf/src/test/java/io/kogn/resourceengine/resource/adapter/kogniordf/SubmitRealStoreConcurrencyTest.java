@@ -93,27 +93,27 @@ class SubmitRealStoreConcurrencyTest {
     void aNeighbourDeletedAfterTheEngineReadItIsNotReferencedByTheCommit() throws Exception {
         // given
         SubmitService plain = service(repository);
-        String topic = SubmitRealStoreTest.iriOf(plain.submit(SubmitRealStoreTest.PROJECT, SubmitRealStoreTest.PREFIXES
+        String topic = SubmitRealStoreTest.iriOf(plain.submit(SubmitRealStoreTest.DATASET, SubmitRealStoreTest.PREFIXES
                 + "[] a arkres:Create ; arkres:object _:t .\n_:t a top:Topic ; top:word \"A\"@en ;"
                 + " top:meaning \"Defined.\"@en .\n"), "TOPIC-1");
         CountDownLatch topicRead = new CountDownLatch(1);
         CountDownLatch topicDeleted = new CountDownLatch(1);
         AtomicBoolean firstRead = new AtomicBoolean(true);
         AtomicInteger attempts = new AtomicInteger();
-        ResourceRepository pausing = (projectId, authorship, writes) -> {
+        ResourceRepository pausing = (datasetKey, authorship, writes) -> {
             attempts.incrementAndGet();
-            repository.writeAll(projectId, authorship, batch -> writes.accept(
+            repository.writeAll(datasetKey, authorship, batch -> writes.accept(
                     new PausingBatch(batch, PausingBatch.Read.SLICE, topic, firstRead, topicRead, topicDeleted)));
         };
 
         // when
-        Future<SubmitResult> racer = executor.submit(() -> service(pausing).submit(SubmitRealStoreTest.PROJECT,
+        Future<SubmitResult> racer = executor.submit(() -> service(pausing).submit(SubmitRealStoreTest.DATASET,
                 SubmitRealStoreTest.PREFIXES + "[] a arkres:Create ; arkres:object _:book .\n"
                         + "_:book a lib:Book ; lib:title \"Moby-Dick\"@en ;"
                         + " lib:summary \"A captain hunts a whale.\"@en ; lib:about <" + topic + "> ;"
                         + " lib:chapter [ lib:position 1 ; lib:heading \"Opens.\"@en ] .\n"));
         assertTrue(topicRead.await(WAIT_SECONDS, TimeUnit.SECONDS), "the engine never read the topic");
-        Future<SubmitResult> deleter = executor.submit(() -> plain.submit(SubmitRealStoreTest.PROJECT,
+        Future<SubmitResult> deleter = executor.submit(() -> plain.submit(SubmitRealStoreTest.DATASET,
                 SubmitRealStoreTest.PREFIXES + "[] a arkres:Delete ; arkres:object <" + topic + "> .\n"));
         deleter.get(WAIT_SECONDS, TimeUnit.SECONDS);
         topicDeleted.countDown();
@@ -125,32 +125,32 @@ class SubmitRealStoreConcurrencyTest {
         assertTrue(failure.getCause().getMessage().contains("https://example.org/library#about"),
                 failure.getCause().getMessage());
         assertEquals(2, attempts.get(), "the lost commit runs the document once more");
-        assertTrue(reader.findByIdentifier(SubmitRealStoreTest.PROJECT, "BOOK-1").isEmpty());
-        assertTrue(StoreReads.outgoing(reader, SubmitRealStoreTest.PROJECT, topic).isEmpty());
+        assertTrue(reader.findByIdentifier(SubmitRealStoreTest.DATASET, "BOOK-1").isEmpty());
+        assertTrue(StoreReads.outgoing(reader, SubmitRealStoreTest.DATASET, topic).isEmpty());
     }
 
     @Test
     void anEdgeCommittedAfterTheDeleteReadTheEdgesKeepsTheResource() throws Exception {
         // given
         SubmitService plain = service(repository);
-        String topic = SubmitRealStoreTest.iriOf(plain.submit(SubmitRealStoreTest.PROJECT, SubmitRealStoreTest.PREFIXES
+        String topic = SubmitRealStoreTest.iriOf(plain.submit(SubmitRealStoreTest.DATASET, SubmitRealStoreTest.PREFIXES
                 + "[] a arkres:Create ; arkres:object _:t .\n_:t a top:Topic ; top:word \"A\"@en ;"
                 + " top:meaning \"Defined.\"@en .\n"), "TOPIC-1");
         CountDownLatch edgesRead = new CountDownLatch(1);
         CountDownLatch edgeCommitted = new CountDownLatch(1);
         AtomicBoolean firstRead = new AtomicBoolean(true);
         AtomicInteger attempts = new AtomicInteger();
-        ResourceRepository pausing = (projectId, authorship, writes) -> {
+        ResourceRepository pausing = (datasetKey, authorship, writes) -> {
             attempts.incrementAndGet();
-            repository.writeAll(projectId, authorship, batch -> writes.accept(
+            repository.writeAll(datasetKey, authorship, batch -> writes.accept(
                     new PausingBatch(batch, PausingBatch.Read.EDGES, topic, firstRead, edgesRead, edgeCommitted)));
         };
 
         // when
-        Future<SubmitResult> deleter = executor.submit(() -> service(pausing).submit(SubmitRealStoreTest.PROJECT,
+        Future<SubmitResult> deleter = executor.submit(() -> service(pausing).submit(SubmitRealStoreTest.DATASET,
                 SubmitRealStoreTest.PREFIXES + "[] a arkres:Delete ; arkres:object <" + topic + "> .\n"));
         assertTrue(edgesRead.await(WAIT_SECONDS, TimeUnit.SECONDS), "the engine never read the edges to the topic");
-        Future<SubmitResult> writer = executor.submit(() -> plain.submit(SubmitRealStoreTest.PROJECT,
+        Future<SubmitResult> writer = executor.submit(() -> plain.submit(SubmitRealStoreTest.DATASET,
                 SubmitRealStoreTest.PREFIXES + "[] a arkres:Create ; arkres:object _:book .\n"
                         + "_:book a lib:Book ; lib:title \"Moby-Dick\"@en ;"
                         + " lib:summary \"A captain hunts a whale.\"@en ; lib:about <" + topic + "> ;"
@@ -165,8 +165,8 @@ class SubmitRealStoreConcurrencyTest {
         assertTrue(failure.getCause().getMessage().contains("https://example.org/library#about"),
                 failure.getCause().getMessage());
         assertEquals(2, attempts.get(), "the lost commit runs the document once more");
-        assertFalse(reader.findByIdentifier(SubmitRealStoreTest.PROJECT, "TOPIC-1").isEmpty());
-        assertFalse(reader.findByIdentifier(SubmitRealStoreTest.PROJECT, "BOOK-1").isEmpty());
+        assertFalse(reader.findByIdentifier(SubmitRealStoreTest.DATASET, "TOPIC-1").isEmpty());
+        assertFalse(reader.findByIdentifier(SubmitRealStoreTest.DATASET, "BOOK-1").isEmpty());
     }
 
     @Test
@@ -176,26 +176,26 @@ class SubmitRealStoreConcurrencyTest {
         SubmitService plain = StatusTransitionsRealStoreTest.service(lifecycle, tickets);
         String replacement = doneTicket(plain, "New");
         String old = doneTicket(plain, "Old");
-        plain.submit(StatusTransitionsRealStoreTest.PROJECT, StatusTransitionsRealStoreTest.PREFIXES
+        plain.submit(StatusTransitionsRealStoreTest.DATASET, StatusTransitionsRealStoreTest.PREFIXES
                 + "[] a arkres:Update ; arkres:object <" + old + "> ; arkres:set [ fx:replacedBy <" + replacement
                 + "> ] .\n");
         CountDownLatch targetRead = new CountDownLatch(1);
         CountDownLatch targetReopened = new CountDownLatch(1);
         AtomicBoolean firstRead = new AtomicBoolean(true);
         AtomicInteger attempts = new AtomicInteger();
-        ResourceRepository pausing = (projectId, authorship, writes) -> {
+        ResourceRepository pausing = (datasetKey, authorship, writes) -> {
             attempts.incrementAndGet();
-            tickets.writeAll(projectId, authorship, batch -> writes.accept(
+            tickets.writeAll(datasetKey, authorship, batch -> writes.accept(
                     new PausingBatch(batch, PausingBatch.Read.SLICE, replacement, firstRead, targetRead,
                             targetReopened)));
         };
 
         // when the old ticket closes while the replacement is reopened between the read and the commit
         Future<SubmitResult> closer = executor.submit(() -> StatusTransitionsRealStoreTest.service(lifecycle, pausing)
-                .submit(StatusTransitionsRealStoreTest.PROJECT, StatusTransitionsRealStoreTest.PREFIXES
+                .submit(StatusTransitionsRealStoreTest.DATASET, StatusTransitionsRealStoreTest.PREFIXES
                         + "[] a arkres:Update ; arkres:object <" + old + "> ; arkres:set [ fx:state fx:Closed ] .\n"));
         assertTrue(targetRead.await(WAIT_SECONDS, TimeUnit.SECONDS), "the engine never read the edge target");
-        executor.submit(() -> plain.submit(StatusTransitionsRealStoreTest.PROJECT,
+        executor.submit(() -> plain.submit(StatusTransitionsRealStoreTest.DATASET,
                 StatusTransitionsRealStoreTest.PREFIXES + "[] a arkres:Update ; arkres:object <" + replacement
                         + "> ; arkres:set [ fx:state fx:Open ] .\n")).get(WAIT_SECONDS, TimeUnit.SECONDS);
         targetReopened.countDown();
@@ -207,7 +207,7 @@ class SubmitRealStoreConcurrencyTest {
         assertTrue(failure.getCause().getMessage().contains("A ticket is closed only when a done ticket replaces it."),
                 failure.getCause().getMessage());
         assertEquals(2, attempts.get(), "the lost commit runs the document once more");
-        assertTrue(StoreReads.outgoing(reader, StatusTransitionsRealStoreTest.PROJECT, old).stream()
+        assertTrue(StoreReads.outgoing(reader, StatusTransitionsRealStoreTest.DATASET, old).stream()
                 .anyMatch(triple -> triple.predicate().equals(StatusTransitionsRealStoreTest.FX + "state")
                         && triple.object().equals(new RdfNode.Resource(StatusTransitionsRealStoreTest.FX + "Done"))));
     }
@@ -217,26 +217,26 @@ class SubmitRealStoreConcurrencyTest {
         // given a draft paper, over the paper fixture's rule data
         ResourceRepository papers = BeforeAfterRulesRealStoreTest.repository(lifecycle);
         SubmitService plain = BeforeAfterRulesRealStoreTest.service(lifecycle, papers);
-        String paper = BeforeAfterRulesRealStoreTest.created(plain.submit(BeforeAfterRulesRealStoreTest.PROJECT,
+        String paper = BeforeAfterRulesRealStoreTest.created(plain.submit(BeforeAfterRulesRealStoreTest.DATASET,
                 BeforeAfterRulesRealStoreTest.PREFIXES + "[] a arkres:Create ; arkres:object _:p .\n"
                         + "_:p a fx:Paper ; fx:title \"Title\"@en ; fx:acronym \"PP\"@en .\n"));
         CountDownLatch sliceRead = new CountDownLatch(1);
         CountDownLatch published = new CountDownLatch(1);
         AtomicBoolean firstRead = new AtomicBoolean(true);
         AtomicInteger attempts = new AtomicInteger();
-        ResourceRepository pausing = (projectId, authorship, writes) -> {
+        ResourceRepository pausing = (datasetKey, authorship, writes) -> {
             attempts.incrementAndGet();
-            papers.writeAll(projectId, authorship, batch -> writes.accept(
+            papers.writeAll(datasetKey, authorship, batch -> writes.accept(
                     new PausingBatch(batch, PausingBatch.Read.SLICE, paper, firstRead, sliceRead, published)));
         };
 
         // when the title is edited while a concurrent writer publishes the paper
         Future<SubmitResult> editor = executor.submit(() -> BeforeAfterRulesRealStoreTest.service(lifecycle, pausing)
-                .submit(BeforeAfterRulesRealStoreTest.PROJECT, BeforeAfterRulesRealStoreTest.PREFIXES
+                .submit(BeforeAfterRulesRealStoreTest.DATASET, BeforeAfterRulesRealStoreTest.PREFIXES
                         + "[] a arkres:Update ; arkres:object <" + paper + "> ;"
                         + " arkres:set [ fx:title \"Rewritten\"@en ] .\n"));
         assertTrue(sliceRead.await(WAIT_SECONDS, TimeUnit.SECONDS), "the engine never read the paper");
-        executor.submit(() -> plain.submit(BeforeAfterRulesRealStoreTest.PROJECT,
+        executor.submit(() -> plain.submit(BeforeAfterRulesRealStoreTest.DATASET,
                 BeforeAfterRulesRealStoreTest.PREFIXES + "[] a arkres:Update ; arkres:object <" + paper
                         + "> ; arkres:set [ fx:state fx:Published ] .\n")).get(WAIT_SECONDS, TimeUnit.SECONDS);
         published.countDown();
@@ -248,17 +248,17 @@ class SubmitRealStoreConcurrencyTest {
         assertTrue(failure.getCause().getMessage().contains("https://w3id.org/arknet/resource#fieldGroup"),
                 failure.getCause().getMessage());
         assertEquals(2, attempts.get(), "the lost commit runs the document once more");
-        assertTrue(StoreReads.outgoing(reader, BeforeAfterRulesRealStoreTest.PROJECT, paper).stream()
+        assertTrue(StoreReads.outgoing(reader, BeforeAfterRulesRealStoreTest.DATASET, paper).stream()
                 .anyMatch(triple -> triple.predicate().equals(BeforeAfterRulesRealStoreTest.FX + "title")
                         && triple.object() instanceof RdfNode.Literal literal
                         && literal.lexicalForm().equals("Title")));
     }
 
     private static String doneTicket(final SubmitService service, final String title) {
-        String ticket = StatusTransitionsRealStoreTest.created(service.submit(StatusTransitionsRealStoreTest.PROJECT,
+        String ticket = StatusTransitionsRealStoreTest.created(service.submit(StatusTransitionsRealStoreTest.DATASET,
                 StatusTransitionsRealStoreTest.PREFIXES + "[] a arkres:Create ; arkres:object _:t .\n"
                         + "_:t a fx:Ticket ; fx:title \"" + title + "\" .\n"));
-        service.submit(StatusTransitionsRealStoreTest.PROJECT, StatusTransitionsRealStoreTest.PREFIXES
+        service.submit(StatusTransitionsRealStoreTest.DATASET, StatusTransitionsRealStoreTest.PREFIXES
                 + "[] a arkres:Update ; arkres:object <" + ticket + "> ;"
                 + " arkres:set [ fx:state fx:Done ; fx:note \"Fixed.\" ] .\n");
         return ticket;

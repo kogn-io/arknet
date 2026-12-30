@@ -24,8 +24,8 @@ import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
 import io.kogn.rdf.dataset.hosting.DatasetStoreConfig;
 import io.kogn.rdf.rdf4j.dataset.hosting.DatasetLifecycleRdf4j;
 
+import io.kogn.resourceengine.kernel.DatasetKey;
 import io.kogn.resourceengine.kernel.DisplayLocale;
-import io.kogn.resourceengine.kernel.ProjectId;
 import io.kogn.resourceengine.kernel.UuidResourceIdFactory;
 import io.kogn.resourceengine.persistence.StoreReader;
 import io.kogn.resourceengine.persistence.VersionEntry;
@@ -44,11 +44,11 @@ import io.kogn.resourceengine.resource.domain.SubmitRejectedException;
 /**
  * The creator of a write against a real store: the actor a submitter names becomes the creator of
  * every history entry the document adds, its client software the comment; a code that names no
- * actor of the project rejects the document, and no actor at all writes without a creator.
+ * actor of the dataset rejects the document, and no actor at all writes without a creator.
  */
 class SubmitCreatorRealStoreTest {
 
-    private static final ProjectId OTHER_PROJECT = new ProjectId("other-project");
+    private static final DatasetKey OTHER_DATASET = new DatasetKey("other-project");
     private static final String CLIENT = "claude-code 2.1.0";
     private static final String CLIENT_COMMENT = "client: " + CLIENT;
     private static final String LIB = LibraryVocabulary.NAMESPACE;
@@ -84,11 +84,11 @@ class SubmitCreatorRealStoreTest {
     @Test
     void withoutAnActorTheWriteIsAppliedWithoutCreatorAndTheClientIsStillRecorded() {
         // when
-        SubmittedChange topic = single(submit.submit(SubmitRealStoreTest.PROJECT, topic("Resource"),
+        SubmittedChange topic = single(submit.submit(SubmitRealStoreTest.DATASET, topic("Resource"),
                 new Submitter(Optional.empty(), Optional.of(CLIENT))));
 
         // then
-        VersionEntry entry = single(history(SubmitRealStoreTest.PROJECT, topic.iri()));
+        VersionEntry entry = single(history(SubmitRealStoreTest.DATASET, topic.iri()));
         assertNull(entry.creator());
         assertEquals(CLIENT_COMMENT, entry.comment());
     }
@@ -96,16 +96,16 @@ class SubmitCreatorRealStoreTest {
     @Test
     void aResolvableActorIsTheCreatorOfEveryEntryTheDocumentAdds() {
         // given
-        SubmittedChange actor = actor(SubmitRealStoreTest.PROJECT, "lib:Reader", "Fred");
+        SubmittedChange actor = actor(SubmitRealStoreTest.DATASET, "lib:Reader", "Fred");
 
         // when
-        SubmitResult result = submit.submit(SubmitRealStoreTest.PROJECT, topic("Resource") + topic("Store"),
+        SubmitResult result = submit.submit(SubmitRealStoreTest.DATASET, topic("Resource") + topic("Store"),
                 new Submitter(Optional.of(actor.code()), Optional.of(CLIENT)));
 
         // then
         assertEquals(2, result.changes().size());
         result.changes().forEach(change -> {
-            VersionEntry entry = single(history(SubmitRealStoreTest.PROJECT, change.iri()));
+            VersionEntry entry = single(history(SubmitRealStoreTest.DATASET, change.iri()));
             assertEquals(actor.iri(), entry.creator());
             assertEquals(CLIENT_COMMENT, entry.comment());
         });
@@ -114,15 +114,15 @@ class SubmitCreatorRealStoreTest {
     @Test
     void theTombstoneOfADeleteCarriesTheCreatorToo() {
         // given
-        SubmittedChange actor = actor(SubmitRealStoreTest.PROJECT, "lib:Institution", "Agent");
-        SubmittedChange topic = single(submit.submit(SubmitRealStoreTest.PROJECT, topic("Resource")));
+        SubmittedChange actor = actor(SubmitRealStoreTest.DATASET, "lib:Institution", "Agent");
+        SubmittedChange topic = single(submit.submit(SubmitRealStoreTest.DATASET, topic("Resource")));
 
         // when
-        submit.submit(SubmitRealStoreTest.PROJECT, "[] a arkres:Delete ; arkres:object <" + topic.code() + "> .\n",
+        submit.submit(SubmitRealStoreTest.DATASET, "[] a arkres:Delete ; arkres:object <" + topic.code() + "> .\n",
                 new Submitter(Optional.of(actor.code()), Optional.empty()));
 
         // then
-        List<VersionEntry> entries = history(SubmitRealStoreTest.PROJECT, topic.iri());
+        List<VersionEntry> entries = history(SubmitRealStoreTest.DATASET, topic.iri());
         assertEquals(2, entries.size(), entries.toString());
         assertNull(entries.get(0).creator());
         assertTrue(entries.get(1).tombstone(), entries.toString());
@@ -133,28 +133,28 @@ class SubmitCreatorRealStoreTest {
     void anUnknownCodeRejectsTheDocumentAndNamesWhereTheActorsAreListed() {
         // when
         SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class,
-                () -> submit.submit(SubmitRealStoreTest.PROJECT, topic("Resource"),
+                () -> submit.submit(SubmitRealStoreTest.DATASET, topic("Resource"),
                         new Submitter(Optional.of("MEMBER-9"), Optional.of(CLIENT))));
 
         // then
         assertTrue(rejected.getMessage().contains("the actor MEMBER-9"), rejected.getMessage());
-        assertTrue(rejected.getMessage().contains("project " + SubmitRealStoreTest.PROJECT.value()),
+        assertTrue(rejected.getMessage().contains("dataset " + SubmitRealStoreTest.DATASET.value()),
                 rejected.getMessage());
         assertTrue(rejected.getMessage().contains("resource_list with type <" + LIB + "Member>"),
                 rejected.getMessage());
         assertTrue(rejected.getMessage().contains("Nothing was written."), rejected.getMessage());
-        assertEquals(0, topics(SubmitRealStoreTest.PROJECT));
+        assertEquals(0, topics(SubmitRealStoreTest.DATASET));
     }
 
     @Test
     void theCodeOfAResourceThatIsNoActorRejectsTheDocument() {
         // given
-        SubmittedChange desk = single(submit.submit(SubmitRealStoreTest.PROJECT,
+        SubmittedChange desk = single(submit.submit(SubmitRealStoreTest.DATASET,
                 "[] a arkres:Create ; arkres:object _:d .\n_:d a lib:Desk ; lib:name \"Information\"@en .\n"));
 
         // when
         SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class,
-                () -> submit.submit(SubmitRealStoreTest.PROJECT, topic("Resource"),
+                () -> submit.submit(SubmitRealStoreTest.DATASET, topic("Resource"),
                         new Submitter(Optional.of(desk.code()), Optional.empty())));
 
         // then
@@ -162,43 +162,43 @@ class SubmitCreatorRealStoreTest {
                 rejected.getMessage());
         assertTrue(rejected.getMessage().contains("no instance of <http://www.w3.org/ns/prov#Agent>"),
                 rejected.getMessage());
-        assertEquals(0, topics(SubmitRealStoreTest.PROJECT));
+        assertEquals(0, topics(SubmitRealStoreTest.DATASET));
     }
 
     @Test
-    void aCodeCountsOnlyInTheProjectThatAssignedIt() {
+    void aCodeCountsOnlyInTheDatasetThatAssignedIt() {
         // given
-        SubmittedChange actor = actor(SubmitRealStoreTest.PROJECT, "lib:Institution", "Fred");
+        SubmittedChange actor = actor(SubmitRealStoreTest.DATASET, "lib:Institution", "Fred");
 
         // when
         SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class,
-                () -> submit.submit(OTHER_PROJECT, topic("Resource"),
+                () -> submit.submit(OTHER_DATASET, topic("Resource"),
                         new Submitter(Optional.of(actor.code()), Optional.empty())));
 
         // then
-        assertTrue(rejected.getMessage().contains("project " + OTHER_PROJECT.value()), rejected.getMessage());
-        assertEquals(0, topics(OTHER_PROJECT));
+        assertTrue(rejected.getMessage().contains("dataset " + OTHER_DATASET.value()), rejected.getMessage());
+        assertEquals(0, topics(OTHER_DATASET));
     }
 
     @Test
     void aDeletedActorStaysTheCreatorOfItsEntriesAndNamesNoCreatorAfterwards() {
         // given
-        SubmittedChange actor = actor(SubmitRealStoreTest.PROJECT, "lib:Reader", "Fred");
-        SubmittedChange topic = single(submit.submit(SubmitRealStoreTest.PROJECT, topic("Resource"),
+        SubmittedChange actor = actor(SubmitRealStoreTest.DATASET, "lib:Reader", "Fred");
+        SubmittedChange topic = single(submit.submit(SubmitRealStoreTest.DATASET, topic("Resource"),
                 new Submitter(Optional.of(actor.code()), Optional.empty())));
-        HistoryReading before = reading.history(SubmitRealStoreTest.PROJECT, topic.code(), "en");
+        HistoryReading before = reading.history(SubmitRealStoreTest.DATASET, topic.code(), "en");
 
         // when
-        submit.submit(SubmitRealStoreTest.PROJECT, "[] a arkres:Delete ; arkres:object <" + actor.code() + "> .\n");
+        submit.submit(SubmitRealStoreTest.DATASET, "[] a arkres:Delete ; arkres:object <" + actor.code() + "> .\n");
 
         // then
         assertEquals(Optional.of(new RenderedValue.Reference(actor.iri(), actor.code(), "Fred")),
                 before.entries().get(0).creator());
-        assertEquals(actor.iri(), single(history(SubmitRealStoreTest.PROJECT, topic.iri())).creator());
-        RenderedValue.Reference after = reading.history(SubmitRealStoreTest.PROJECT, topic.code(), "en").entries()
+        assertEquals(actor.iri(), single(history(SubmitRealStoreTest.DATASET, topic.iri())).creator());
+        RenderedValue.Reference after = reading.history(SubmitRealStoreTest.DATASET, topic.code(), "en").entries()
                 .get(0).creator().orElseThrow();
         assertEquals(actor.iri(), after.iri());
-        assertThrows(SubmitRejectedException.class, () -> submit.submit(SubmitRealStoreTest.PROJECT,
+        assertThrows(SubmitRejectedException.class, () -> submit.submit(SubmitRealStoreTest.DATASET,
                 topic("Store"), new Submitter(Optional.of(actor.code()), Optional.empty())));
     }
 
@@ -210,11 +210,11 @@ class SubmitCreatorRealStoreTest {
     @Test
     void anActorDeletedBetweenLookupAndWriteRejectsTheDocument() {
         // given
-        SubmittedChange actor = actor(SubmitRealStoreTest.PROJECT, "lib:Reader", "Fred");
+        SubmittedChange actor = actor(SubmitRealStoreTest.DATASET, "lib:Reader", "Fred");
         ResourceRepository store = RESOURCES.over(lifecycle, DisplayLocale.DEFAULT);
-        ResourceRepository deletingFirst = (projectId, authorship, writes) -> {
-            submit.submit(projectId, "[] a arkres:Delete ; arkres:object <" + actor.code() + "> .\n");
-            store.writeAll(projectId, authorship, writes);
+        ResourceRepository deletingFirst = (datasetKey, authorship, writes) -> {
+            submit.submit(datasetKey, "[] a arkres:Delete ; arkres:object <" + actor.code() + "> .\n");
+            store.writeAll(datasetKey, authorship, writes);
         };
         SubmitService racing = new SubmitService(RESOURCES.schema(), deletingFirst,
                 TURTLE, new UuidResourceIdFactory(ExampleIris.STORE.resourceBase()),
@@ -224,25 +224,25 @@ class SubmitCreatorRealStoreTest {
 
         // when
         SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class,
-                () -> racing.submit(SubmitRealStoreTest.PROJECT, topic("Resource"),
+                () -> racing.submit(SubmitRealStoreTest.DATASET, topic("Resource"),
                         new Submitter(Optional.of(actor.code()), Optional.empty())));
 
         // then
         assertTrue(rejected.getMessage().contains("it names no living resource"), rejected.getMessage());
-        assertEquals(0, topics(SubmitRealStoreTest.PROJECT));
+        assertEquals(0, topics(SubmitRealStoreTest.DATASET));
     }
 
-    private SubmittedChange actor(final ProjectId project, final String type, final String name) {
-        return single(submit.submit(project, "[] a arkres:Create ; arkres:object _:a .\n_:a a " + type
+    private SubmittedChange actor(final DatasetKey dataset, final String type, final String name) {
+        return single(submit.submit(dataset, "[] a arkres:Create ; arkres:object _:a .\n_:a a " + type
                 + " ; lib:name \"" + name + "\"@en .\n"));
     }
 
-    private int topics(final ProjectId project) {
-        return reading.list(project, "top:Topic", null, "en", false, 0).total();
+    private int topics(final DatasetKey dataset) {
+        return reading.list(dataset, "top:Topic", null, "en", false, 0).total();
     }
 
-    private List<VersionEntry> history(final ProjectId project, final String iri) {
-        return StoreReads.history(reader, project, iri);
+    private List<VersionEntry> history(final DatasetKey dataset, final String iri) {
+        return StoreReads.history(reader, dataset, iri);
     }
 
     private static String topic(final String label) {

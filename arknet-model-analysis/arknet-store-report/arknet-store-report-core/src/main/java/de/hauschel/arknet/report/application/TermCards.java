@@ -38,7 +38,7 @@ final class TermCards {
     }
 
     /**
-     * @param glossary the project's glossary
+     * @param glossary the dataset's glossary
      * @return the glossary section, ordered by preferred label
      */
     static ModelSection section(final Glossary glossary) {

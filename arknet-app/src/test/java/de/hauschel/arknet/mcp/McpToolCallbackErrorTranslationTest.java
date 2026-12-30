@@ -24,10 +24,10 @@ import io.kogn.rdf.dataset.hosting.DatasetId;
 import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
 
 import de.hauschel.arknet.mcp.dataset.LockConflictReportingDatasetLifecycle;
-import io.kogn.resourceengine.project.application.port.in.ResolveProject;
-import io.kogn.resourceengine.project.domain.UnknownAnchorException;
+import io.kogn.resourceengine.dataset.application.port.in.ResolveDataset;
+import io.kogn.resourceengine.dataset.domain.UnknownAnchorException;
 import io.kogn.resourceengine.resource.adapter.kogniordf.KognioRdfResourceRepositoryFactory;
-import io.kogn.resourceengine.starter.project.RegisteredAnchorProjectResolver;
+import io.kogn.resourceengine.starter.dataset.RegisteredAnchorDatasetResolver;
 
 /**
  * Reproduces #137 at the layer the bug actually lived in: Spring AI's
@@ -37,11 +37,11 @@ import io.kogn.resourceengine.starter.project.RegisteredAnchorProjectResolver;
  * failure as its {@code cause} therefore never reaches the {@link CallToolResult} the MCP caller
  * sees - only the original, uncomposed message does.
  *
- * <p>Unit tests against the domain exceptions directly ({@code RegisteredAnchorProjectResolverTest},
+ * <p>Unit tests against the domain exceptions directly ({@code RegisteredAnchorDatasetResolverTest},
  * {@code LockConflictReportingDatasetLifecycleTest}) cannot catch this: they assert on
  * {@code getMessage()} of the exception actually thrown, not on what a caller behind the real
  * callback receives. This test drives that real callback class instead, over the exact production
- * translation code in {@link RegisteredAnchorProjectResolver} and
+ * translation code in {@link RegisteredAnchorDatasetResolver} and
  * {@link LockConflictReportingDatasetLifecycle}.</p>
  */
 class McpToolCallbackErrorTranslationTest {
@@ -57,10 +57,10 @@ class McpToolCallbackErrorTranslationTest {
         final CallToolResult result = callback.apply(null, new CallToolRequest("unknownAnchor", Map.of()));
 
         final String text = onlyText(result);
-        assertThat(text).contains("project_add", "project_adopt", "project_list");
-        // Distinguishes the composed remedy from resource-engine-project's own raw UnknownAnchorException
-        // message, which names project_attach_anchor instead - the exact text that used to win.
-        assertThat(text).doesNotContain("project_attach_anchor");
+        assertThat(text).contains("dataset_add", "dataset_adopt", "dataset_list");
+        // Distinguishes the composed remedy from resource-engine-dataset's own raw UnknownAnchorException
+        // message, which names dataset_attach_anchor instead - the exact text that used to win.
+        assertThat(text).doesNotContain("dataset_attach_anchor");
     }
 
     @Test
@@ -95,13 +95,13 @@ class McpToolCallbackErrorTranslationTest {
                 .orElseThrow();
     }
 
-    /** Drives {@link RegisteredAnchorProjectResolver}'s real anchor-unknown translation. */
+    /** Drives {@link RegisteredAnchorDatasetResolver}'s real anchor-unknown translation. */
     static final class Probe {
         String unknownAnchor() {
-            final ResolveProject alwaysUnknown = anchor -> {
+            final ResolveDataset alwaysUnknown = anchor -> {
                 throw new UnknownAnchorException(anchor);
             };
-            new RegisteredAnchorProjectResolver(alwaysUnknown).resolve("/x/y");
+            new RegisteredAnchorDatasetResolver(alwaysUnknown).resolve("/x/y");
             return "unreachable";
         }
     }

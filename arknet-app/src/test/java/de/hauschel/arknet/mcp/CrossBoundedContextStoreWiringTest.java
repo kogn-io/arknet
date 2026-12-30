@@ -17,7 +17,7 @@ import org.springframework.context.ApplicationContext;
 
 import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
 
-import io.kogn.resourceengine.kernel.ProjectId;
+import io.kogn.resourceengine.kernel.DatasetKey;
 import io.kogn.resourceengine.resource.application.ReadService;
 import io.kogn.resourceengine.resource.application.SubmitService;
 import io.kogn.resourceengine.resource.application.port.in.RenderedField;
@@ -41,8 +41,8 @@ import io.kogn.resourceengine.resource.domain.SubmitRejectedException;
  */
 class CrossBoundedContextStoreWiringTest {
 
-    /** The project all documents write into here. */
-    private static final ProjectId PROJECT = new ProjectId("cross-bc");
+    /** The dataset all documents write into here. */
+    private static final DatasetKey DATASET = new DatasetKey("cross-bc");
 
     private static final String REQ = "https://w3id.org/arknet/requirements#";
 
@@ -73,7 +73,7 @@ class CrossBoundedContextStoreWiringTest {
 
     /**
      * Shared setup for the domain-resolution assertions below: a requirement and a role, each in
-     * its own document, into the same shared project store, then a use case naming that FR and that
+     * its own document, into the same shared dataset store, then a use case naming that FR and that
      * role by their codes - the engine resolves both to opaque identities before the use case is
      * written. The context's read side reads the resolved cross-context edges back (looked up by
      * code), so the resolved identity, not a label, is what the reference carries.
@@ -89,9 +89,9 @@ class CrossBoundedContextStoreWiringTest {
                     assertThat(context).hasNotFailed();
                     SubmitSeed seed = new SubmitSeed(context.getBean(DatasetLifecycle.class));
 
-                    String fr = seed.create(PROJECT, REQUIREMENT);
-                    String role = seed.create(PROJECT, "a arkact:Role ; arknet:name \"Customer\"@en");
-                    String useCase = seed.create(PROJECT, "a arkreq:UseCase ; dcterms:title \"Place order\"@en ;"
+                    String fr = seed.create(DATASET, REQUIREMENT);
+                    String role = seed.create(DATASET, "a arkact:Role ; arknet:name \"Customer\"@en");
+                    String useCase = seed.create(DATASET, "a arkreq:UseCase ; dcterms:title \"Place order\"@en ;"
                             + " arkreq:goal \"Customer places an order\"@en ; arkreq:primaryRole <" + role + "> ;"
                             + " oslc_rm:satisfies <" + fr + "> ; arkreq:mainStep [ arknet:position 1 ;"
                             + " arkreq:stepText \"Customer selects items and confirms\"@en ; arkreq:realises <" + fr
@@ -131,9 +131,9 @@ class CrossBoundedContextStoreWiringTest {
 
                     // The role exists, but the referenced requirement FR-1 was never created:
                     // strict resolution of the step's realises edge must abort on the unknown FR.
-                    String role = seed.create(PROJECT, "a arkact:Role ; arknet:name \"Customer\"@en");
+                    String role = seed.create(DATASET, "a arkact:Role ; arknet:name \"Customer\"@en");
 
-                    assertThatThrownBy(() -> seed.create(PROJECT, "a arkreq:UseCase ; dcterms:title \"Broken\"@en ;"
+                    assertThatThrownBy(() -> seed.create(DATASET, "a arkreq:UseCase ; dcterms:title \"Broken\"@en ;"
                             + " arkreq:goal \"Unresolvable requirement\"@en ; arkreq:primaryRole <" + role + "> ;"
                             + " oslc_rm:satisfies <FR-1> ; arkreq:mainStep [ arknet:position 1 ;"
                             + " arkreq:stepText \"does something\"@en ; arkreq:realises <FR-1> ]"))
@@ -141,7 +141,7 @@ class CrossBoundedContextStoreWiringTest {
                             .hasMessageContaining("FR-1");
 
                     assertThat(context.getBean(ReadService.class)
-                            .list(PROJECT, "UseCase", null, null, false, 0).resources()).isEmpty();
+                            .list(DATASET, "UseCase", null, null, false, 0).resources()).isEmpty();
                 });
     }
 
@@ -159,11 +159,11 @@ class CrossBoundedContextStoreWiringTest {
                     assertThat(context).hasNotFailed();
                     SubmitSeed seed = new SubmitSeed(context.getBean(DatasetLifecycle.class));
 
-                    String fr = seed.create(PROJECT, REQUIREMENT);
-                    String order = seed.create(PROJECT, "a skos:Concept ; skos:prefLabel \"Order\"@en ;"
+                    String fr = seed.create(DATASET, REQUIREMENT);
+                    String order = seed.create(DATASET, "a skos:Concept ; skos:prefLabel \"Order\"@en ;"
                             + " skos:definition \"A customer's request to buy.\"@en");
 
-                    seed.submit(PROJECT, "[] a arkres:AddTo ; arkres:object <" + fr + "> ;"
+                    seed.submit(DATASET, "[] a arkres:AddTo ; arkres:object <" + fr + "> ;"
                             + " arkres:field arkreq:usesTerm ; arkres:value <" + order + "> .\n");
 
                     assertThat(references(read(context, fr).fields(), REQ + "usesTerm"))
@@ -184,9 +184,9 @@ class CrossBoundedContextStoreWiringTest {
                     assertThat(context).hasNotFailed();
                     SubmitSeed seed = new SubmitSeed(context.getBean(DatasetLifecycle.class));
 
-                    String fr = seed.create(PROJECT, REQUIREMENT);
+                    String fr = seed.create(DATASET, REQUIREMENT);
 
-                    assertThatThrownBy(() -> seed.submit(PROJECT, "[] a arkres:AddTo ; arkres:object <" + fr + "> ;"
+                    assertThatThrownBy(() -> seed.submit(DATASET, "[] a arkres:AddTo ; arkres:object <" + fr + "> ;"
                             + " arkres:field arkreq:usesTerm ; arkres:value <TERM-99> .\n"))
                             .isInstanceOf(SubmitRejectedException.class)
                             .hasMessageContaining("TERM-99");
@@ -197,7 +197,7 @@ class CrossBoundedContextStoreWiringTest {
 
     /** Reads one resource by its code through the context's own read side. */
     private static RenderedResource read(final ApplicationContext context, final String code) {
-        List<ResourceReading> readings = context.getBean(ReadService.class).read(PROJECT, List.of(code), null, false);
+        List<ResourceReading> readings = context.getBean(ReadService.class).read(DATASET, List.of(code), null, false);
         assertThat(readings).singleElement().isInstanceOf(ResourceReading.Found.class);
         return ((ResourceReading.Found) readings.getFirst()).resource();
     }

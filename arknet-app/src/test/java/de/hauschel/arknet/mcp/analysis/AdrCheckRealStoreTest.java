@@ -22,9 +22,9 @@ import de.hauschel.arknet.analysis.adapter.kogniordf.KognioRdfDecisionRecords;
 import de.hauschel.arknet.analysis.adapter.mcp.AdrCheckMcpTools;
 import de.hauschel.arknet.analysis.application.DecisionRecordCheckService;
 import de.hauschel.arknet.mcp.StoreReaders;
+import io.kogn.resourceengine.kernel.DatasetKey;
 import io.kogn.resourceengine.kernel.DisplayLocale;
-import io.kogn.resourceengine.kernel.ProjectId;
-import io.kogn.resourceengine.mcpsupport.ResolvedProject;
+import io.kogn.resourceengine.mcpsupport.ResolvedDataset;
 
 /**
  * {@code adr_check} end to end over a real dataset: the model-analysis out-adapter reading the
@@ -43,7 +43,7 @@ import io.kogn.resourceengine.mcpsupport.ResolvedProject;
  */
 class AdrCheckRealStoreTest {
 
-    private static final ProjectId PROJECT = new ProjectId("adr-check-real-store");
+    private static final DatasetKey DATASET = new DatasetKey("adr-check-real-store");
     private static final DisplayLocale DAEMON_LOCALE = new DisplayLocale(Locale.ENGLISH, Locale.ENGLISH);
 
     private static final String FIXTURE = """
@@ -118,11 +118,11 @@ class AdrCheckRealStoreTest {
                 - ADR-2: decisionDate set while the decision is PROPOSED
                 - ADR-2: no consequence recorded
                 - ADR-2: neither addressesRequirement nor affectsContext
-                - ADR-2: names a decision this project does not hold (context: ADR-099)
+                - ADR-2: names a decision this dataset does not hold (context: ADR-099)
                 - ADR-2: names a decision it has no supersedes/supersededBy/relatedTo edge to (context: ADR-3)
                 - ADR-3: no consequence recorded
                 - ADR-3: an option was never chosen, though the decision was taken
-                - ADR-3: names a decision this project does not hold (context: ADR-4)
+                - ADR-3: names a decision this dataset does not hold (context: ADR-4)
                 - ADR-3: names a decision it has no supersedes/supersededBy/relatedTo edge to (decision: ADR-1)
                 - ADR-5: an option was never chosen, though the decision was taken
                 - ADR-5: names a decision it has no supersedes/supersededBy/relatedTo edge to (context: ADR-6)
@@ -168,11 +168,11 @@ class AdrCheckRealStoreTest {
                 - ADR-2: decisionDate set while the decision is PROPOSED
                 - ADR-2: no consequence recorded
                 - ADR-2: neither addressesRequirement nor affectsContext
-                - ADR-2: names a decision this project does not hold (context: ADR-099)
+                - ADR-2: names a decision this dataset does not hold (context: ADR-099)
                 - ADR-2: names a decision it has no supersedes/supersededBy/relatedTo edge to (context: ADR-3)
                 - ADR-3: no consequence recorded
                 - ADR-3: an option was never chosen, though the decision was taken
-                - ADR-3: names a decision this project does not hold (context: ADR-4)
+                - ADR-3: names a decision this dataset does not hold (context: ADR-4)
                 - ADR-3: names a decision it has no supersedes/supersededBy/relatedTo edge to (decision: ADR-1)
                 - ADR-5: an option was never chosen, though the decision was taken
                 - ADR-5: names a decision it has no supersedes/supersededBy/relatedTo edge to (context: ADR-6)
@@ -215,7 +215,7 @@ class AdrCheckRealStoreTest {
     @BeforeEach
     void setUp() {
         lifecycle = STORAGE.open(storageDir);
-        try (DatasetHandle handle = lifecycle.acquire(new DatasetId(PROJECT.value()))) {
+        try (DatasetHandle handle = lifecycle.acquire(new DatasetId(DATASET.value()))) {
             handle.transactor().inTransaction(tx -> {
                 tx.update(FIXTURE);
                 return null;
@@ -223,16 +223,16 @@ class AdrCheckRealStoreTest {
         }
         tool = new AdrCheckMcpTools(
                 new DecisionRecordCheckService(new KognioRdfDecisionRecords(StoreReaders.over(lifecycle))),
-                anchor -> new ResolvedProject(PROJECT, "de"), DAEMON_LOCALE);
+                anchor -> new ResolvedDataset(DATASET, "de"), DAEMON_LOCALE);
     }
 
     @AfterEach
     void tearDown() {
-        lifecycle.shutDown(new DatasetId(PROJECT.value()));
+        lifecycle.shutDown(new DatasetId(DATASET.value()));
     }
 
     @Test
-    void readsTheProjectDefaultLanguageWhenTheCallerNamesNone() {
+    void readsTheDatasetDefaultLanguageWhenTheCallerNamesNone() {
         assertEquals(EXPECTED_GERMAN, tool.check(null, null, "anchor"));
     }
 

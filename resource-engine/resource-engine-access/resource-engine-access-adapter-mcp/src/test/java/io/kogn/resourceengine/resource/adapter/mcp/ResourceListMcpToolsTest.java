@@ -12,9 +12,9 @@ import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 
-import io.kogn.resourceengine.kernel.ProjectId;
-import io.kogn.resourceengine.mcpsupport.ProjectResolver;
-import io.kogn.resourceengine.mcpsupport.ResolvedProject;
+import io.kogn.resourceengine.kernel.DatasetKey;
+import io.kogn.resourceengine.mcpsupport.DatasetResolver;
+import io.kogn.resourceengine.mcpsupport.ResolvedDataset;
 import io.kogn.resourceengine.resource.application.port.in.ListResources;
 import io.kogn.resourceengine.resource.application.port.in.ListedResource;
 import io.kogn.resourceengine.resource.application.port.in.RenderedValue;
@@ -23,7 +23,7 @@ import io.kogn.resourceengine.resource.application.port.in.ResourceReading;
 
 class ResourceListMcpToolsTest {
 
-    private static final ProjectId PROJECT = new ProjectId("p");
+    private static final DatasetKey DATASET = new DatasetKey("p");
     private static final RenderedValue.Reference DRAFT = new RenderedValue.Reference("https://example.org/m#Draft",
             "m:Draft", "Draft");
     private static final ListedResource FIRST = new ListedResource("https://example.org/id/1", "T-1", "Thing",
@@ -36,21 +36,21 @@ class ResourceListMcpToolsTest {
     private final List<String> requests = new ArrayList<>();
     private ResourceListing answer = new ResourceListing(0, 0, ListResources.COMPACT_LIMIT, List.of(), List.of());
 
-    private final ProjectResolver projects = anchor -> {
+    private final DatasetResolver datasets = anchor -> {
         resolvedAnchors.add(anchor);
-        return new ResolvedProject(PROJECT, "de");
+        return new ResolvedDataset(DATASET, "de");
     };
 
-    private final ListResources lister = (projectId, type, status, displayLocale, full, offset) -> {
-        requests.add(projectId.value() + " " + type + " " + status + " " + displayLocale + " " + full + " "
+    private final ListResources lister = (datasetKey, type, status, displayLocale, full, offset) -> {
+        requests.add(datasetKey.value() + " " + type + " " + status + " " + displayLocale + " " + full + " "
                 + offset);
         return answer;
     };
 
-    private final ResourceListMcpTools tools = new ResourceListMcpTools(lister, projects);
+    private final ResourceListMcpTools tools = new ResourceListMcpTools(lister, datasets);
 
     @Test
-    void theArgumentsReachTheInPortWithTheProjectLanguageAndOffsetZeroAsDefault() {
+    void theArgumentsReachTheInPortWithTheDatasetLanguageAndOffsetZeroAsDefault() {
         tools.resourceList(null, null, null, null, null, null, "/anchor");
         tools.resourceList(null, "Thing", "Draft", true, 50, "en", null);
 
@@ -115,9 +115,9 @@ class ResourceListMcpToolsTest {
 
     @Test
     void aRejectionOfTheInPortReachesTheCaller() {
-        ResourceListMcpTools rejecting = new ResourceListMcpTools((projectId, type, status, locale, full, offset) -> {
+        ResourceListMcpTools rejecting = new ResourceListMcpTools((datasetKey, type, status, locale, full, offset) -> {
             throw new IllegalArgumentException("No resource class is named");
-        }, projects);
+        }, datasets);
 
         assertEquals("No resource class is named", assertThrows(IllegalArgumentException.class,
                 () -> rejecting.resourceList(null, "x", null, null, null, null, null)).getMessage());

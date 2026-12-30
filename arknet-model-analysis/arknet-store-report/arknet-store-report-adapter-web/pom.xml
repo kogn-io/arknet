@@ -11,14 +11,14 @@
     </parent>
 
     <artifactId>arknet-store-report-adapter-web</artifactId>
-    <description>Driving adapter: serves the HTML report and the specification of a project over HTTP (GET /report, GET /specification), behind the same loopback host check as the MCP transport.</description>
+    <description>Driving adapter: serves the HTML report and the specification of a dataset over HTTP (GET /report, GET /specification), behind the same loopback host check as the MCP transport.</description>
 
     <dependencies>
         <dependency>
             <groupId>de.hauschel.arknet</groupId>
             <artifactId>arknet-store-report-core</artifactId>
         </dependency>
-        <!-- Anchor resolution (ProjectResolver) and its failure (UnresolvedProjectAnchorException). -->
+        <!-- Anchor resolution (DatasetResolver) and its failure (UnresolvedDatasetAnchorException). -->
         <dependency>
             <groupId>io.kogn.resourceengine</groupId>
             <artifactId>resource-engine-mcp-support</artifactId>

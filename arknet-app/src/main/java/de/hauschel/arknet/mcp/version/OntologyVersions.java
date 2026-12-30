@@ -24,7 +24,7 @@ import java.util.regex.Pattern;
  * shipped alongside the server that wrote it. Those versions are never persisted into a dataset -
  * the modules reach the runtime only as SHACL shapes and axioms for the write gate - so a dump
  * that does not carry them cannot be read back years later against a changed vocabulary with any
- * confidence. {@code project_export} therefore states them in its envelope, and this class is
+ * confidence. {@code dataset_export} therefore states them in its envelope, and this class is
  * where they come from.</p>
  *
  * <p><strong>Why a scan and not a parser.</strong> arknet-app is barred from RDF4J (see

@@ -8,7 +8,7 @@ import java.util.Objects;
 import java.util.function.Function;
 
 /**
- * Reads the running number out of a project-unique business code ({@code TERM-7}, {@code FR-3},
+ * Reads the running number out of a dataset-unique business code ({@code TERM-7}, {@code FR-3},
  * {@code UC12}, {@code TCON-2}, ...) and derives the highest one a set of codes carries - the read
  * half of a code counter, whose write half is minting {@code prefix + (highest + 1)}.
  *
@@ -86,7 +86,7 @@ public final class CodeCounter {
     /**
      * Returns the highest running number among {@code codes} that start with {@code codePrefix}, or
      * {@code 0} if none does - so that a caller minting {@code codePrefix + (result + 1)} hands out
-     * {@code 1} for an empty project.
+     * {@code 1} for an empty dataset.
      *
      * @param <C>        the caller's code type, typically its own value object
      * @param codePrefix the literal a code of this counter starts with (must not be {@code null})

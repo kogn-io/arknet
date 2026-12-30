@@ -13,7 +13,7 @@ import de.hauschel.arknet.report.domain.Glossary;
 import de.hauschel.arknet.report.domain.ModelSection;
 import de.hauschel.arknet.report.domain.ReportSections;
 import de.hauschel.arknet.report.domain.SectionTitles;
-import io.kogn.resourceengine.kernel.ProjectId;
+import io.kogn.resourceengine.kernel.DatasetKey;
 
 /**
  * Assembles the model sections of the report, in reading order from strategic to detailed:
@@ -45,30 +45,30 @@ public final class ModelViews {
     /**
      * Reads every section.
      *
-     * @param projectId     the project to read
-     * @param displayLocale the project's own default display language (BCP-47 tag), or {@code null}
+     * @param datasetKey    the dataset to read
+     * @param displayLocale the dataset's own default display language (BCP-47 tag), or {@code null}
      *                      if it has none
      * @return the sections that could be read and carry at least one card - with cross-section
      *         code references in their prose marked up ({@link CodeReferences}, which needs every
      *         section in hand and therefore runs here rather than in a section source) - plus the
      *         failures
      */
-    public ReportSections of(final ProjectId projectId, final String displayLocale) {
+    public ReportSections of(final DatasetKey datasetKey, final String displayLocale) {
         final List<ModelSection> found = new ArrayList<>();
         final List<String> failures = new ArrayList<>();
-        final Glossary glossary = glossary(projectId, displayLocale, failures);
+        final Glossary glossary = glossary(datasetKey, displayLocale, failures);
         collect(found, failures, SectionTitles.BOUNDED_CONTEXTS,
-                () -> sections.boundedContexts(projectId, displayLocale, glossary));
+                () -> sections.boundedContexts(datasetKey, displayLocale, glossary));
         collect(found, failures, SectionTitles.REQUIREMENTS,
-                () -> sections.requirements(projectId, displayLocale, glossary));
+                () -> sections.requirements(datasetKey, displayLocale, glossary));
         collect(found, failures, SectionTitles.CONSTRAINTS,
-                () -> sections.constraints(projectId, displayLocale, glossary));
+                () -> sections.constraints(datasetKey, displayLocale, glossary));
         collect(found, failures, SectionTitles.USE_CASES,
-                () -> sections.useCases(projectId, displayLocale, glossary));
+                () -> sections.useCases(datasetKey, displayLocale, glossary));
         collect(found, failures, SectionTitles.ARCHITECTURE_DECISIONS,
-                () -> sections.decisions(projectId, displayLocale, glossary));
-        collect(found, failures, SectionTitles.ACTORS, () -> sections.actors(projectId, displayLocale, glossary));
-        collect(found, failures, SectionTitles.ROLES, () -> sections.roles(projectId, displayLocale, glossary));
+                () -> sections.decisions(datasetKey, displayLocale, glossary));
+        collect(found, failures, SectionTitles.ACTORS, () -> sections.actors(datasetKey, displayLocale, glossary));
+        collect(found, failures, SectionTitles.ROLES, () -> sections.roles(datasetKey, displayLocale, glossary));
         collect(found, failures, TermCards.SECTION_TITLE, () -> TermCards.section(glossary));
         return new ReportSections(CodeReferences.markUp(found), failures);
     }
@@ -83,9 +83,9 @@ public final class ModelViews {
      * says so, because chips that suddenly read as IRIs would otherwise look like a modelling
      * mistake rather than a read error.</p>
      */
-    private Glossary glossary(final ProjectId projectId, final String displayLocale, final List<String> failures) {
+    private Glossary glossary(final DatasetKey datasetKey, final String displayLocale, final List<String> failures) {
         try {
-            return Glossary.ofEntries(sections.terms(projectId, displayLocale), displayLocale);
+            return Glossary.ofEntries(sections.terms(datasetKey, displayLocale), displayLocale);
         } catch (final RuntimeException e) {
             failures.add("Glossary: could not be read (" + e.getClass().getSimpleName() + ": " + e.getMessage()
                     + ") - its terms appear under \"Other resources\" below, and references to them show as"

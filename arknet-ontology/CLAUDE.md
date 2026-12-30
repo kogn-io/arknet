@@ -4,10 +4,10 @@ Nur .ttl-Ressourcen, kein Java: arknets Ontologien und Shapes, die keinem Bounde
 Live sind `arknet-core.ttl` (generisches Utility-Vokabular `arknet:`, auf dem die Kontext-Ontologien aufbauen) und `arknet-provenance.ttl` (`arkprov:`, von keinem Schreibpfad genutzt).
 `parked/` haelt `arknet-privacy.ttl` und `privacy-shapes.ttl` (`arkpriv:`).
 
-Die Ontologie und die Shapes von Produkt & Anforderungen, Domain Modelling, Architektur & Entscheidungen, Akteur und Projekt-Registry liefert je ein Ontologiemodul unter dem Kontext-Parent: `arknet-product-requirements-ontology`, `arknet-domain-modelling-ontology`, `arknet-architecture-decisions-ontology`, `arknet-actor-ontology`, `resource-engine-project-ontology`.
+Die Ontologie und die Shapes von Produkt & Anforderungen, Domain Modelling, Architektur & Entscheidungen, Akteur und Dataset-Registry liefert je ein Ontologiemodul unter dem Kontext-Parent: `arknet-product-requirements-ontology`, `arknet-domain-modelling-ontology`, `arknet-architecture-decisions-ontology`, `arknet-actor-ontology`, `resource-engine-dataset-ontology`.
 Das Vokabular `arkres:` der Komponente `resource-engine-access` (`arknet-resource.ttl`) liefert `resource-engine-ontology`.
 Jedes Ontologiemodul, dieses eingeschlossen, nennt seine live Dateien in `META-INF/resource-engine/ontology.index`, eine je Zeile mit absolutem Classpath-Namen; `parked/` steht nie im Index.
-Die Marke `outside-generic-access` hinter einem Namen haelt eine Datei aus dem generischen Ressourcenzugriff heraus: `arknet-provenance.ttl` (kein Gate schliesst darueber) und die beiden Dateien der Projekt-Registry (sie beschreiben das System-Dataset, das er nie schreibt).
+Die Marke `outside-generic-access` hinter einem Namen haelt eine Datei aus dem generischen Ressourcenzugriff heraus: `arknet-provenance.ttl` (kein Gate schliesst darueber) und die beiden Dateien der Dataset-Registry (sie beschreiben das Registry-Dataset, das er nie schreibt).
 `resource-engine-access` findet die Dateien der Kontexte allein ueber diese Indizes, `arknet-architecture-tests` leitet daraus jeden Ontologie-Abgleich ab, `OntologyIndexListsEveryShippedFileTest` haelt jeden Index gegen den Inhalt seines Moduls fest.
 Die Classpath-Namen sind ueber alle Ontologiemodule eindeutig und Vertrag: `resource-engine-access` findet die Dateien zur Laufzeit ueber den Index, Tests laden sie per Namen.
 Die Regeln dieser Datei gelten fuer alle Ontologiemodule.
@@ -26,7 +26,7 @@ An der Property-Shape eines Statusfelds stehen ausserdem Anfangsstatus, Uebergae
 An einem Ressourcentyp kann `arkres:uniqueKey` Felder nennen, in denen keine zwei seiner Ressourcen dieselben Werte tragen, und mit `arkres:unorderedPair` zwei davon in beliebiger Reihenfolge vergleichen lassen, solange ein drittes nur bestimmte Werte traegt; einen tragen nur `arkddd:ContextRelationship` in `arknet-shapes.ttl`, ungeordnet fuer Partnership, Shared Kernel und Separate Ways.
 SHACL wertet diese Tripel nicht aus; `resource-engine-access` liest allein sie und nennt keinen Ressourcentyp im Code.
 Welche Regel als Shape, als Regeldatum, als Garantie der Engine oder als festgehaltene Ausnahme gilt, fuehrt `docs/rules-inventory.md`; `RulesInventoryNamesShippedShapesTest` haelt jede dort genannte Shape gegen die ausgelieferten Dateien fest.
-`project-shapes.ttl` (`resource-engine-project-ontology`) traegt keine, weil die Projekt-Registry im System-Dataset liegt, das der generische Zugriff nicht schreibt.
+`project-shapes.ttl` (`resource-engine-dataset-ontology`) traegt keine, weil die Dataset-Registry im Registry-Dataset liegt, das der generische Zugriff nicht schreibt.
 
 Ein Namespace-Name behauptet nicht mehr, als der Namespace traegt.
 Ein Namespace-Name ist publizierte Sprache, er steht in jedem Tripel: ein Name, der einen ganzen Gegenstandsbereich ankuendigt, aber live nur einen einzelnen Begriff traegt, fuehrt jeden in die Irre, der aus der IRI auf den Inhalt schliesst.

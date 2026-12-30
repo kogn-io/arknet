@@ -27,8 +27,8 @@ import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
 import io.kogn.rdf.dataset.hosting.DatasetStoreConfig;
 import io.kogn.rdf.rdf4j.dataset.hosting.DatasetLifecycleRdf4j;
 
+import io.kogn.resourceengine.kernel.DatasetKey;
 import io.kogn.resourceengine.kernel.DisplayLocale;
-import io.kogn.resourceengine.kernel.ProjectId;
 import io.kogn.resourceengine.kernel.UuidResourceIdFactory;
 import io.kogn.resourceengine.persistence.StoreReader;
 import io.kogn.resourceengine.resource.application.SubmitService;
@@ -48,7 +48,7 @@ import io.kogn.resourceengine.resource.domain.SubmitRejectedException;
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class EdgeAndRequiredFieldRulesRealStoreTest {
 
-    private static final ProjectId PROJECT = new ProjectId("test-project");
+    private static final DatasetKey DATASET = new DatasetKey("test-project");
 
     private static final String PREFIXES = ShippedModelFixtures.PREFIXES;
 
@@ -91,7 +91,7 @@ class EdgeAndRequiredFieldRulesRealStoreTest {
                 RESOURCES.prefixes(), KognioRdfResourceRepositoryFactory.handles(lifecycle, ArknetIris.STORE),
                 Clock.systemDefaultZone());
         reader = new StoreReader(lifecycle, ArknetIris.STORE);
-        SubmitResult fixtures = submit.submit(PROJECT, PREFIXES
+        SubmitResult fixtures = submit.submit(DATASET, PREFIXES
                 + "[] a arkres:Create ; arkres:object _:term .\n_:term " + TERM + " .\n"
                 + "[] a arkres:Create ; arkres:object _:fr .\n_:fr " + REQUIREMENT + CRITERION + " .\n"
                 + "[] a arkres:Create ; arkres:object _:role .\n"
@@ -191,11 +191,11 @@ class EdgeAndRequiredFieldRulesRealStoreTest {
 
         // when
         SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class,
-                () -> submit.submit(PROJECT, submitted));
+                () -> submit.submit(DATASET, submitted));
 
         // then
         assertTrue(rejected.getMessage().contains(expected), rule + ": " + rejected.getMessage());
-        notCreated.forEach(code -> assertTrue(reader.findByIdentifier(PROJECT, code).isEmpty(), code));
-        assertEquals(1, StoreReads.history(reader, PROJECT, stored.get("<TERM>").replaceAll("[<>]", "")).size());
+        notCreated.forEach(code -> assertTrue(reader.findByIdentifier(DATASET, code).isEmpty(), code));
+        assertEquals(1, StoreReads.history(reader, DATASET, stored.get("<TERM>").replaceAll("[<>]", "")).size());
     }
 }

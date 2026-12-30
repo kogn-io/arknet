@@ -10,7 +10,7 @@ import java.util.Objects;
  *
  * <p>The document names that resource by {@link #PLACEHOLDER}: the code or IRI the resource gets is
  * known only from what {@code submit} returns for the create, and a fixed code such as {@code FR-1}
- * would change an unrelated resource in a project that already holds one. Submitted unreplaced, the
+ * would change an unrelated resource in a dataset that already holds one. Submitted unreplaced, the
  * placeholder is a handle that names no resource, so the document is rejected and nothing is written.</p>
  *
  * @param activity the activity the document shows, as a prefixed name such as {@code arkres:Update}

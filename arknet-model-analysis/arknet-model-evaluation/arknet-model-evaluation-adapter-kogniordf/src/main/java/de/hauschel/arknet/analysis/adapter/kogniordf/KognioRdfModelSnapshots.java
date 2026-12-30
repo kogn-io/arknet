@@ -6,12 +6,12 @@ package de.hauschel.arknet.analysis.adapter.kogniordf;
 import java.util.Objects;
 
 import de.hauschel.arknet.analysis.application.port.out.ModelSnapshots;
-import io.kogn.resourceengine.kernel.ProjectId;
+import io.kogn.resourceengine.kernel.DatasetKey;
 import io.kogn.resourceengine.persistence.StoreReader;
 import io.kogn.resourceengine.persistence.StoreSnapshot;
 
 /**
- * Serves {@link ModelSnapshots} out of the project's dataset: one {@code SELECT ?s ?p ?o} over
+ * Serves {@link ModelSnapshots} out of the dataset: one {@code SELECT ?s ?p ?o} over
  * the model graphs, read through the shared, technology-neutral store read path.
  *
  * <p>This is the whole of what makes model analysis a reader of the published language: it names
@@ -25,7 +25,7 @@ public final class KognioRdfModelSnapshots implements ModelSnapshots {
     private final StoreReader storeReader;
 
     /**
-     * @param storeReader the shared read path over the project's dataset; the same one the
+     * @param storeReader the shared read path over the dataset; the same one the
      *                    composition root's store overview uses, so both see one model
      */
     public KognioRdfModelSnapshots(final StoreReader storeReader) {
@@ -33,7 +33,7 @@ public final class KognioRdfModelSnapshots implements ModelSnapshots {
     }
 
     @Override
-    public StoreSnapshot read(final ProjectId projectId) {
-        return storeReader.readSnapshot(projectId);
+    public StoreSnapshot read(final DatasetKey datasetKey) {
+        return storeReader.readSnapshot(datasetKey);
     }
 }

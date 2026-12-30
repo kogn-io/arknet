@@ -7,14 +7,14 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 
-import io.kogn.resourceengine.kernel.ProjectId;
+import io.kogn.resourceengine.kernel.DatasetKey;
 import io.kogn.resourceengine.resource.application.port.in.SubmitResult;
 import io.kogn.resourceengine.resource.application.port.in.SubmittedChange;
 
 /** What the tests of the model arknet ships share. */
 final class ShippedModelFixtures {
 
-    static final ProjectId PROJECT = new ProjectId("test-project");
+    static final DatasetKey DATASET = new DatasetKey("test-project");
 
     static final Clock CLOCK = Clock.fixed(Instant.parse("2026-11-24T10:00:00Z"), ZoneOffset.UTC);
 

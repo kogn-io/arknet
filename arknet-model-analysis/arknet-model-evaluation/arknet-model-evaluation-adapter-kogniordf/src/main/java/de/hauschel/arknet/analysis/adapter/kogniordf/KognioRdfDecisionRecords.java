@@ -26,16 +26,16 @@ import de.hauschel.arknet.analysis.domain.DecisionRecord;
 import de.hauschel.arknet.analysis.domain.SkippedDecision;
 import de.hauschel.arknet.modelanalysis.ArkarchVocabulary;
 import de.hauschel.arknet.modelanalysis.ArknetVocabulary;
+import io.kogn.resourceengine.kernel.DatasetKey;
 import io.kogn.resourceengine.kernel.DisplayLocale;
 import io.kogn.resourceengine.kernel.LocalizedLiteral;
-import io.kogn.resourceengine.kernel.ProjectId;
 import io.kogn.resourceengine.persistence.RdfNode;
 import io.kogn.resourceengine.persistence.StoreReader;
 import io.kogn.resourceengine.persistence.StoreResource;
 import io.kogn.resourceengine.persistence.Triple;
 
 /**
- * Serves {@link DecisionRecords} out of the project's dataset: one snapshot read through the shared
+ * Serves {@link DecisionRecords} out of the dataset: one snapshot read through the shared
  * store read path, assembled into decisions from the {@code arkarch:} vocabulary the decision
  * context publishes.
  *
@@ -99,7 +99,7 @@ public final class KognioRdfDecisionRecords implements DecisionRecords {
     private final StoreReader storeReader;
 
     /**
-     * @param storeReader the shared read path over the project's dataset; the same one
+     * @param storeReader the shared read path over the dataset; the same one
      *                    {@link KognioRdfModelSnapshots} reads, so both see one model
      */
     public KognioRdfDecisionRecords(final StoreReader storeReader) {
@@ -107,11 +107,11 @@ public final class KognioRdfDecisionRecords implements DecisionRecords {
     }
 
     @Override
-    public DecisionCorpus read(final ProjectId projectId, final DisplayLocale displayLocale) {
-        Objects.requireNonNull(projectId, "projectId");
+    public DecisionCorpus read(final DatasetKey datasetKey, final DisplayLocale displayLocale) {
+        Objects.requireNonNull(datasetKey, "datasetKey");
         Objects.requireNonNull(displayLocale, "displayLocale");
         final Map<String, StoreResource> byIri = new LinkedHashMap<>();
-        storeReader.readSnapshot(projectId).resources().forEach(resource -> byIri.put(resource.iri(), resource));
+        storeReader.readSnapshot(datasetKey).resources().forEach(resource -> byIri.put(resource.iri(), resource));
 
         final List<SkippedDecision> skipped = new ArrayList<>();
         final Map<String, String> decisionCodes = new LinkedHashMap<>();

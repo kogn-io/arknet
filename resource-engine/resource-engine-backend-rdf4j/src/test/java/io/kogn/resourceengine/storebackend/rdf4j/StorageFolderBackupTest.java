@@ -33,12 +33,12 @@ import io.kogn.resourceengine.persistence.MigrationBackupException;
 
 /**
  * {@link StorageFolderBackup} against a real {@code NativeStore} under {@link TempDir}: the copy of
- * a closed project directory opens cleanly and holds the same data, the library does not take the
- * backup directory for a project, and a backup that cannot be written leaves nothing behind.
+ * a closed dataset directory opens cleanly and holds the same data, the library does not take the
+ * backup directory for a dataset, and a backup that cannot be written leaves nothing behind.
  */
 class StorageFolderBackupTest {
 
-    private static final DatasetId PROJECT = new DatasetId("proj/ä-1");
+    private static final DatasetId DATASET = new DatasetId("proj/ä-1");
     private static final List<String> STEPS = List.of("legacy layout migration");
     private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-11-27T10:15:00Z"), ZoneOffset.UTC);
 
@@ -57,11 +57,11 @@ class StorageFolderBackupTest {
             lifecycle.shutDownAll();
         }
 
-        assertTrue(Files.isDirectory(storageRoot.resolve(StorageFolderBackup.directoryName(PROJECT))));
+        assertTrue(Files.isDirectory(storageRoot.resolve(StorageFolderBackup.directoryName(DATASET))));
     }
 
     @Test
-    void theCopyOfAClosedProjectOpensWithTheSameData() throws IOException {
+    void theCopyOfAClosedDatasetOpensWithTheSameData() throws IOException {
         DatasetLifecycle lifecycle = lifecycle(storageRoot);
         Set<String> before;
         MigrationBackup.Copy copy;
@@ -69,14 +69,14 @@ class StorageFolderBackupTest {
             write(lifecycle, "<urn:s> <urn:p> \"eins\"@de . <urn:s> <urn:q> <urn:o>");
             before = quads(lifecycle);
 
-            copy = backup().backUp(lifecycle, PROJECT, STEPS);
+            copy = backup().backUp(lifecycle, DATASET, STEPS);
 
-            assertEquals(Set.of(PROJECT), lifecycle.list(), "the library skips the backup directory");
-            assertEquals(before, quads(lifecycle), "the backed-up project opens again in place");
+            assertEquals(Set.of(DATASET), lifecycle.list(), "the library skips the backup directory");
+            assertEquals(before, quads(lifecycle), "the backed-up dataset opens again in place");
         } finally {
             lifecycle.shutDownAll();
         }
-        String name = StorageFolderBackup.directoryName(PROJECT);
+        String name = StorageFolderBackup.directoryName(DATASET);
         assertEquals(storageRoot.resolve(StorageFolderBackup.BACKUP_DIRECTORY).resolve(name)
                 .resolve("20261127T101500Z"), copy.directory());
         assertTrue(copy.bytes() > 0);
@@ -84,7 +84,7 @@ class StorageFolderBackupTest {
         copyTree(copy.directory().resolve(name), restoreRoot.resolve(name));
         DatasetLifecycle restored = lifecycle(restoreRoot);
         try {
-            assertEquals(Set.of(PROJECT), restored.list());
+            assertEquals(Set.of(DATASET), restored.list());
             assertEquals(before, quads(restored));
         } finally {
             restored.shutDownAll();
@@ -92,28 +92,28 @@ class StorageFolderBackupTest {
     }
 
     @Test
-    void theNoteNamesProjectVersionAndSteps() throws IOException {
+    void theNoteNamesDatasetVersionAndSteps() throws IOException {
         DatasetLifecycle lifecycle = lifecycle(storageRoot);
         MigrationBackup.Copy copy;
         try {
             write(lifecycle, "<urn:s> <urn:p> \"o\"");
-            copy = backup().backUp(lifecycle, PROJECT, STEPS);
+            copy = backup().backUp(lifecycle, DATASET, STEPS);
         } finally {
             lifecycle.shutDownAll();
         }
 
         String note = Files.readString(copy.directory().resolve(StorageFolderBackup.NOTE_FILE));
-        assertTrue(note.contains("project id: " + PROJECT.value()), note);
+        assertTrue(note.contains("dataset id: " + DATASET.value()), note);
         assertTrue(note.contains("daemon version: 9.9.9"), note);
         assertTrue(note.contains("due steps: legacy layout migration"), note);
         assertTrue(note.contains("taken at: 2026-11-27T10:15:00Z"), note);
     }
 
     @Test
-    void theNoteNamesTheProjectAsTheLookupTellsIt() throws IOException {
+    void theNoteNamesTheDatasetAsTheLookupTellsIt() throws IOException {
         String note = noteWith((lifecycle, id) -> Optional.of("Shop of " + id.value()));
 
-        assertTrue(note.contains("project name: Shop of " + PROJECT.value() + "\n"), note);
+        assertTrue(note.contains("dataset name: Shop of " + DATASET.value() + "\n"), note);
     }
 
     @Test
@@ -122,7 +122,7 @@ class StorageFolderBackupTest {
             throw new IllegalStateException("unreadable");
         });
 
-        assertTrue(note.contains("project name: (not recorded in the dataset)"), note);
+        assertTrue(note.contains("dataset name: (not recorded in the dataset)"), note);
     }
 
     @Test
@@ -131,13 +131,13 @@ class StorageFolderBackupTest {
         MigrationBackup.Copy copy;
         try {
             write(lifecycle, "<urn:s> <urn:p> \"o\"");
-            copy = backup().backUp(lifecycle, PROJECT, STEPS);
+            copy = backup().backUp(lifecycle, DATASET, STEPS);
         } finally {
             lifecycle.shutDownAll();
         }
 
         String note = Files.readString(copy.directory().resolve(StorageFolderBackup.NOTE_FILE));
-        assertTrue(note.contains("project name: (not recorded in the dataset)"), note);
+        assertTrue(note.contains("dataset name: (not recorded in the dataset)"), note);
     }
 
     @Test
@@ -145,8 +145,8 @@ class StorageFolderBackupTest {
         DatasetLifecycle lifecycle = lifecycle(storageRoot);
         try {
             write(lifecycle, "<urn:s> <urn:p> \"o\"");
-            MigrationBackup.Copy first = backup().backUp(lifecycle, PROJECT, STEPS);
-            MigrationBackup.Copy second = backup().backUp(lifecycle, PROJECT, STEPS);
+            MigrationBackup.Copy first = backup().backUp(lifecycle, DATASET, STEPS);
+            MigrationBackup.Copy second = backup().backUp(lifecycle, DATASET, STEPS);
 
             assertTrue(Files.isDirectory(first.directory()));
             assertTrue(Files.isDirectory(second.directory()));
@@ -165,9 +165,9 @@ class StorageFolderBackupTest {
             Files.writeString(blocked, "not a directory");
 
             MigrationBackupException failure = assertThrows(MigrationBackupException.class,
-                    () -> backup().backUp(lifecycle, PROJECT, STEPS));
+                    () -> backup().backUp(lifecycle, DATASET, STEPS));
 
-            assertTrue(failure.getMessage().contains(PROJECT.value()), failure.getMessage());
+            assertTrue(failure.getMessage().contains(DATASET.value()), failure.getMessage());
             assertTrue(Files.isRegularFile(blocked));
         } finally {
             lifecycle.shutDownAll();
@@ -175,15 +175,15 @@ class StorageFolderBackupTest {
     }
 
     @Test
-    void aProjectStillOpenIsNotCopied() {
+    void aDatasetStillOpenIsNotCopied() {
         DatasetLifecycle lifecycle = lifecycle(storageRoot);
         try {
             write(lifecycle, "<urn:s> <urn:p> \"o\"");
-            try (DatasetHandle held = lifecycle.acquire(PROJECT)) {
-                assertThrows(MigrationBackupException.class, () -> backup().backUp(lifecycle, PROJECT, STEPS));
+            try (DatasetHandle held = lifecycle.acquire(DATASET)) {
+                assertThrows(MigrationBackupException.class, () -> backup().backUp(lifecycle, DATASET, STEPS));
             }
             assertFalse(Files.exists(storageRoot.resolve(StorageFolderBackup.BACKUP_DIRECTORY)
-                    .resolve(StorageFolderBackup.directoryName(PROJECT)).resolve("20261127T101500Z")));
+                    .resolve(StorageFolderBackup.directoryName(DATASET)).resolve("20261127T101500Z")));
         } finally {
             lifecycle.shutDownAll();
         }
@@ -208,7 +208,7 @@ class StorageFolderBackupTest {
         try {
             write(lifecycle, "<urn:s> <urn:p> \"o\"");
             MigrationBackup.Copy copy = new StorageFolderBackup(storageRoot, "9.9.9", names, CLOCK)
-                    .backUp(lifecycle, PROJECT, STEPS);
+                    .backUp(lifecycle, DATASET, STEPS);
             return Files.readString(copy.directory().resolve(StorageFolderBackup.NOTE_FILE));
         } finally {
             lifecycle.shutDownAll();
@@ -224,7 +224,7 @@ class StorageFolderBackupTest {
     }
 
     private static void write(DatasetLifecycle lifecycle, String triples) {
-        try (DatasetHandle handle = lifecycle.acquire(PROJECT)) {
+        try (DatasetHandle handle = lifecycle.acquire(DATASET)) {
             handle.transactor().inTransaction(tx -> {
                 tx.update("INSERT DATA { GRAPH <urn:g> { " + triples + " } }");
                 return null;
@@ -233,7 +233,7 @@ class StorageFolderBackupTest {
     }
 
     private static Set<String> quads(DatasetLifecycle lifecycle) {
-        try (DatasetHandle handle = lifecycle.acquire(PROJECT)) {
+        try (DatasetHandle handle = lifecycle.acquire(DATASET)) {
             return handle.sparqlQuery().select("SELECT ?g ?s ?p ?o WHERE { GRAPH ?g { ?s ?p ?o } }")
                     .map(row -> row.getValue("g").orElseThrow() + " " + row.getValue("s").orElseThrow() + " "
                             + row.getValue("p").orElseThrow() + " " + row.getValue("o").orElseThrow())

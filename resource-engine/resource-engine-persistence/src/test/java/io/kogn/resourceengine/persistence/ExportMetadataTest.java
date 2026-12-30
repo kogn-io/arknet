@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test;
 
 
 /**
- * Unit tests for the envelope {@code project_export} appends to every dump (issue #194).
+ * Unit tests for the envelope {@code dataset_export} appends to every dump (issue #194).
  *
  * <p>Asserts on a real TriG <em>parse</em> rather than on substrings: the block is hand-written
  * text appended to a serialiser's output, so "is this still valid TriG, and does it say what it

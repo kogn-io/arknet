@@ -3,7 +3,7 @@
 
 package io.kogn.resourceengine.resource.application.port.in;
 
-import io.kogn.resourceengine.kernel.ProjectId;
+import io.kogn.resourceengine.kernel.DatasetKey;
 
 /** Reads the history the versioning recorded for one resource of any type. */
 public interface ResourceHistory {
@@ -11,7 +11,7 @@ public interface ResourceHistory {
     /**
      * Reads the history of the resource a handle names.
      *
-     * @param projectId     the project to read
+     * @param datasetKey    the dataset to read
      * @param handle        a business code, a full IRI or a prefixed name
      * @param displayLocale the display language of a deleted resource's last version, {@code null}
      *                      or blank for the default
@@ -19,5 +19,5 @@ public interface ResourceHistory {
      * @throws IllegalArgumentException if the handle names no resource, living or deleted, or more
      *                                  than one
      */
-    HistoryReading history(ProjectId projectId, String handle, String displayLocale);
+    HistoryReading history(DatasetKey datasetKey, String handle, String displayLocale);
 }

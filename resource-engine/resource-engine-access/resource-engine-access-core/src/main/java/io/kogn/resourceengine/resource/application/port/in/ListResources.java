@@ -3,10 +3,10 @@
 
 package io.kogn.resourceengine.resource.application.port.in;
 
-import io.kogn.resourceengine.kernel.ProjectId;
+import io.kogn.resourceengine.kernel.DatasetKey;
 
 /**
- * Lists the resources of a project, of one resource type or of all, in the order of their business
+ * Lists the resources of a dataset, of one resource type or of all, in the order of their business
  * codes - compact as one line per resource, or in full as {@link ReadResources} renders them.
  *
  * <p>A listing never cuts silently: it carries the total and the offset the next call continues at.
@@ -24,7 +24,7 @@ public interface ListResources {
     /**
      * Lists resources.
      *
-     * @param projectId     the project to read
+     * @param datasetKey    the dataset to read
      * @param type          a prefixed name or the label of a resource class, {@code null} or blank for
      *                      every resource type
      * @param status        a status of the type's status field, as prefixed name or label; {@code null}
@@ -38,6 +38,6 @@ public interface ListResources {
      * @throws IllegalArgumentException if the type is unknown, the status does not fit the type or the
      *                                  offset is negative
      */
-    ResourceListing list(ProjectId projectId, String type, String status, String displayLocale, boolean full,
+    ResourceListing list(DatasetKey datasetKey, String type, String status, String displayLocale, boolean full,
             int offset);
 }

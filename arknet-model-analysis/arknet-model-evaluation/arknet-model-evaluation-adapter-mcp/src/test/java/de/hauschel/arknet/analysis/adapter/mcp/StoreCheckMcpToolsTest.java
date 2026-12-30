@@ -20,9 +20,9 @@ import de.hauschel.arknet.analysis.application.port.in.ReadModelSnapshot;
 import de.hauschel.arknet.analysis.application.port.in.ReadTraceabilityGraph;
 import de.hauschel.arknet.analysis.domain.StoreCheckKind;
 import de.hauschel.arknet.analysis.domain.TraceabilityGraph;
+import io.kogn.resourceengine.kernel.DatasetKey;
 import io.kogn.resourceengine.kernel.DisplayLocale;
-import io.kogn.resourceengine.kernel.ProjectId;
-import io.kogn.resourceengine.mcpsupport.ResolvedProject;
+import io.kogn.resourceengine.mcpsupport.ResolvedDataset;
 import io.kogn.resourceengine.persistence.Prefixes;
 import io.kogn.resourceengine.persistence.RdfNode;
 import io.kogn.resourceengine.persistence.StoreSnapshot;
@@ -94,14 +94,14 @@ class StoreCheckMcpToolsTest {
     @Test
     void doesNotReadTheRawSnapshotWhenOnlyOrphanIsSelected() {
         final AtomicBoolean snapshotRead = new AtomicBoolean(false);
-        final ReadModelSnapshot snapshots = projectId -> {
+        final ReadModelSnapshot snapshots = datasetKey -> {
             snapshotRead.set(true);
             return StoreSnapshot.of(RESOURCE_BASE, List.of());
         };
         final ReadTraceabilityGraph graphs =
-                (projectId, locale) -> TraceabilityGraph.of(StoreSnapshot.of(RESOURCE_BASE, List.of()), locale);
+                (datasetKey, locale) -> TraceabilityGraph.of(StoreSnapshot.of(RESOURCE_BASE, List.of()), locale);
         final StoreCheckMcpTools tools = new StoreCheckMcpTools(snapshots, graphs, TestPrefixes.domain(),
-                anchor -> new ResolvedProject(new ProjectId("sample-project"), null, List.of()),
+                anchor -> new ResolvedDataset(new DatasetKey("sample-project"), null, List.of()),
                 DisplayLocale.DEFAULT);
 
         tools.storeCheck(null, List.of("ORPHAN"), null, "sample-project");
@@ -121,14 +121,14 @@ class StoreCheckMcpToolsTest {
     @EnumSource(StoreCheckKind.class)
     void readsTheSnapshotAtMostOnceWhenExactlyOneCheckIsSelected(final StoreCheckKind kind) {
         final AtomicInteger snapshotReads = new AtomicInteger();
-        final ReadModelSnapshot snapshots = projectId -> {
+        final ReadModelSnapshot snapshots = datasetKey -> {
             snapshotReads.incrementAndGet();
             return StoreSnapshot.of(RESOURCE_BASE, List.of());
         };
         final ReadTraceabilityGraph graphs =
-                (projectId, locale) -> TraceabilityGraph.of(StoreSnapshot.of(RESOURCE_BASE, List.of()), locale);
+                (datasetKey, locale) -> TraceabilityGraph.of(StoreSnapshot.of(RESOURCE_BASE, List.of()), locale);
         final StoreCheckMcpTools tools = new StoreCheckMcpTools(snapshots, graphs, TestPrefixes.domain(),
-                anchor -> new ResolvedProject(new ProjectId("sample-project"), null, List.of()),
+                anchor -> new ResolvedDataset(new DatasetKey("sample-project"), null, List.of()),
                 DisplayLocale.DEFAULT);
 
         tools.storeCheck(null, List.of(kind.name()), null, "sample-project");
@@ -144,14 +144,14 @@ class StoreCheckMcpToolsTest {
     @Test
     void readsTheSnapshotExactlyOnceWhenEveryCheckIsSelectedTogether() {
         final AtomicInteger snapshotReads = new AtomicInteger();
-        final ReadModelSnapshot snapshots = projectId -> {
+        final ReadModelSnapshot snapshots = datasetKey -> {
             snapshotReads.incrementAndGet();
             return StoreSnapshot.of(RESOURCE_BASE, List.of());
         };
         final ReadTraceabilityGraph graphs =
-                (projectId, locale) -> TraceabilityGraph.of(StoreSnapshot.of(RESOURCE_BASE, List.of()), locale);
+                (datasetKey, locale) -> TraceabilityGraph.of(StoreSnapshot.of(RESOURCE_BASE, List.of()), locale);
         final StoreCheckMcpTools tools = new StoreCheckMcpTools(snapshots, graphs, TestPrefixes.domain(),
-                anchor -> new ResolvedProject(new ProjectId("sample-project"), null, List.of()),
+                anchor -> new ResolvedDataset(new DatasetKey("sample-project"), null, List.of()),
                 DisplayLocale.DEFAULT);
 
         tools.storeCheck(null, null, null, "sample-project");
@@ -176,9 +176,9 @@ class StoreCheckMcpToolsTest {
                         new RdfNode.Resource("http://www.w3.org/2004/02/skos/core#Concept")),
                 literal(id + "term-9", "http://www.w3.org/2004/02/skos/core#prefLabel", "Kunde"),
                 literal(id + "term-9", "http://purl.org/dc/terms/identifier", "TERM-9")));
-        final StoreCheckMcpTools tools = new StoreCheckMcpTools(projectId -> model,
-                (projectId, locale) -> TraceabilityGraph.of(model, locale), TestPrefixes.domain(),
-                anchor -> new ResolvedProject(new ProjectId("sample-project"), null, List.of()),
+        final StoreCheckMcpTools tools = new StoreCheckMcpTools(datasetKey -> model,
+                (datasetKey, locale) -> TraceabilityGraph.of(model, locale), TestPrefixes.domain(),
+                anchor -> new ResolvedDataset(new DatasetKey("sample-project"), null, List.of()),
                 DisplayLocale.DEFAULT);
 
         final String byDefault = tools.storeCheck(null, List.of("ORPHAN"), null, "sample-project");

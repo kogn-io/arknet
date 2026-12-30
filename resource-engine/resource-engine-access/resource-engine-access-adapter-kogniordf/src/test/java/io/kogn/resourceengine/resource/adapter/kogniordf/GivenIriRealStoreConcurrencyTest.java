@@ -61,7 +61,7 @@ class GivenIriRealStoreConcurrencyTest {
         assertEquals(List.of(new SubmittedChange(Kind.CREATED, IRI, "TOPIC-1")), outcome.winner().changes());
         assertEquals(List.of(new SubmittedChange(Kind.UNCHANGED, IRI, "TOPIC-1")), outcome.racerResult().changes());
         assertEquals(2, outcome.runs(), "the lost commit runs the document once more");
-        assertEquals(1, StoreReads.history(race.reader(), SubmitRealStoreTest.PROJECT, IRI).size());
+        assertEquals(1, StoreReads.history(race.reader(), SubmitRealStoreTest.DATASET, IRI).size());
     }
 
     @Test
@@ -93,7 +93,7 @@ class GivenIriRealStoreConcurrencyTest {
         // then
         assertEquals(List.of(new SubmittedChange(Kind.CREATED, IRI, null)), outcome.winner().changes());
         assertEquals(List.of(new SubmittedChange(Kind.UNCHANGED, IRI, null)), outcome.racerResult().changes());
-        assertEquals(1, StoreReads.history(race.reader(), SubmitRealStoreTest.PROJECT, IRI).size());
+        assertEquals(1, StoreReads.history(race.reader(), SubmitRealStoreTest.DATASET, IRI).size());
     }
 
     private static Document topic(final String word) {

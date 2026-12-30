@@ -30,9 +30,9 @@ import io.kogn.rdf.versioning.PublishState;
 import io.kogn.rdf.versioning.VersioningGraphs;
 import io.kogn.rdf.versioning.VocabVersioning;
 
-import io.kogn.resourceengine.kernel.ProjectId;
+import io.kogn.resourceengine.kernel.DatasetKey;
 import de.hauschel.arknet.mcp.ArknetIris;
-import io.kogn.resourceengine.project.adapter.kogniordf.ArkprjVocabulary;
+import io.kogn.resourceengine.dataset.adapter.kogniordf.ArkprjVocabulary;
 import io.kogn.resourceengine.persistence.RdfNode;
 import io.kogn.resourceengine.persistence.VersionEntry;
 import io.kogn.resourceengine.persistence.StoreReader;
@@ -48,8 +48,8 @@ import de.hauschel.arknet.mcp.SubmitSeed;
  */
 class StoreReaderTest {
 
-    private static final ProjectId PROJECT = new ProjectId("sample-project");
-    private static final String PROJECT_IRI = "https://w3id.org/arknet/id/store-reader-test-project";
+    private static final DatasetKey DATASET = new DatasetKey("sample-project");
+    private static final String DATASET_IRI = "https://w3id.org/arknet/id/store-reader-test-project";
 
     /**
      * A raw newline is legal in a Java string but SPARQL forbids it unescaped inside a
@@ -71,33 +71,33 @@ class StoreReaderTest {
     void setUp() {
         lifecycle = STORAGE.open(storageDir);
         seed = new SubmitSeed(lifecycle);
-        final String code = seed.create(PROJECT, "a arkreq:FunctionalRequirement ; dcterms:title \"Login\"@en ;"
+        final String code = seed.create(DATASET, "a arkreq:FunctionalRequirement ; dcterms:title \"Login\"@en ;"
                 + " dcterms:description \"The system shall authenticate a user.\"@en ;"
                 + " arkreq:acceptanceCriterion [ arknet:position 1 ;"
                 + " arkreq:criterionText \"Login succeeds with valid credentials\"@en ]");
         storeReader = new StoreReader(lifecycle, ArknetIris.STORE);
-        frIri = storeReader.findByIdentifier(PROJECT, code).getFirst();
+        frIri = storeReader.findByIdentifier(DATASET, code).getFirst();
     }
 
     /** Replaces the English title through submit; every update is one more version. */
     private void replaceTitle(final String title) {
-        seed.submit(PROJECT, "[] a arkres:Update ; arkres:object <" + frIri + "> ;"
+        seed.submit(DATASET, "[] a arkres:Update ; arkres:object <" + frIri + "> ;"
                 + " arkres:set [ dcterms:title \"" + title + "\"@en ] .\n");
     }
 
     @AfterEach
     void tearDown() {
-        lifecycle.shutDown(new DatasetId(PROJECT.value()));
+        lifecycle.shutDown(new DatasetId(DATASET.value()));
     }
 
     @Test
     void findByIdentifierDoesNotLeakARawBackendExceptionForAnIdentifierContainingARawNewline() {
-        assertThat(storeReader.findByIdentifier(PROJECT, MULTILINE_IDENTIFIER)).isEmpty();
+        assertThat(storeReader.findByIdentifier(DATASET, MULTILINE_IDENTIFIER)).isEmpty();
     }
 
     @Test
     void findByIdentifierStillFindsAWellFormedIdentifier() {
-        assertThat(storeReader.findByIdentifier(PROJECT, "FR-1")).containsExactly(frIri);
+        assertThat(storeReader.findByIdentifier(DATASET, "FR-1")).containsExactly(frIri);
     }
 
     /**
@@ -112,7 +112,7 @@ class StoreReaderTest {
     void findByIdentifierFindsABlankNodeSubject() {
         seedBlankNodeSubjectWithIdentifier("BN-1");
 
-        List<String> matches = storeReader.findByIdentifier(PROJECT, "BN-1");
+        List<String> matches = storeReader.findByIdentifier(DATASET, "BN-1");
 
         assertThat(matches).hasSize(1);
         assertThat(matches.get(0)).startsWith("_:");
@@ -167,27 +167,27 @@ class StoreReaderTest {
     }
 
     private List<Triple> literalContaining(final String needle) {
-        return storeReader.read(PROJECT, tx -> storeReader.literalContaining(tx, needle));
+        return storeReader.read(DATASET, tx -> storeReader.literalContaining(tx, needle));
     }
 
     private List<VersionEntry> history(final String iri) {
-        return storeReader.read(PROJECT, tx -> storeReader.history(tx, iri));
+        return storeReader.read(DATASET, tx -> storeReader.history(tx, iri));
     }
 
     private PublishState publishState(final String iri) {
-        return storeReader.read(PROJECT, tx -> storeReader.publishState(tx, iri));
+        return storeReader.read(DATASET, tx -> storeReader.publishState(tx, iri));
     }
 
-    /** Writes a minimal project self-description straight into the identity graph. */
+    /** Writes a minimal dataset self-description straight into the identity graph. */
     private void writeSelfDescription() {
         RDF rdf = new SimpleRdf();
         Graph identity = rdf.createGraph();
-        IRI project = rdf.createIRI(PROJECT_IRI);
-        identity.add(project, rdf.createIRI("http://www.w3.org/1999/02/22-rdf-syntax-ns#type"),
+        IRI dataset = rdf.createIRI(DATASET_IRI);
+        identity.add(dataset, rdf.createIRI("http://www.w3.org/1999/02/22-rdf-syntax-ns#type"),
                 rdf.createIRI(ArkprjVocabulary.PROJECT_TYPE));
-        identity.add(project, rdf.createIRI(ArkprjVocabulary.ANCHOR_VALUE),
+        identity.add(dataset, rdf.createIRI(ArkprjVocabulary.ANCHOR_VALUE),
                 rdf.createLiteral("/home/somebody/DEV/sample-project"));
-        try (DatasetHandle handle = lifecycle.acquire(new DatasetId(PROJECT.value()))) {
+        try (DatasetHandle handle = lifecycle.acquire(new DatasetId(DATASET.value()))) {
             handle.transactor().inTransaction(tx -> {
                 tx.add(rdf.createIRI(ArknetIris.REGISTRY.identityGraph()), identity);
                 return null;
@@ -195,8 +195,8 @@ class StoreReaderTest {
         }
     }
 
-    private static boolean isProjectIdentity(Triple triple) {
-        return triple.subject().equals(PROJECT_IRI)
+    private static boolean isDatasetIdentity(Triple triple) {
+        return triple.subject().equals(DATASET_IRI)
                 || triple.predicate().startsWith(ArkprjVocabulary.NAMESPACE);
     }
 
@@ -205,7 +205,7 @@ class StoreReaderTest {
     }
 
     private List<Triple> snapshotTriples() {
-        return storeReader.readSnapshot(PROJECT).resources().stream()
+        return storeReader.readSnapshot(DATASET).resources().stream()
                 .flatMap(resource -> resource.outgoing().stream())
                 .toList();
     }
@@ -217,14 +217,14 @@ class StoreReaderTest {
     }
 
     private long selectCount(String query) {
-        try (DatasetHandle handle = lifecycle.acquire(new DatasetId(PROJECT.value()))) {
+        try (DatasetHandle handle = lifecycle.acquire(new DatasetId(DATASET.value()))) {
             return handle.sparqlQuery().select(query).count();
         }
     }
 
     @Test
     void readSnapshotDoesNotDuplicateStatementsLivingInANamedGraph() {
-        StoreSnapshot snapshot = storeReader.readSnapshot(PROJECT);
+        StoreSnapshot snapshot = storeReader.readSnapshot(DATASET);
 
         List<Triple> triples = snapshot.resources().stream()
                 .flatMap(resource -> resource.outgoing().stream())
@@ -235,7 +235,7 @@ class StoreReaderTest {
 
     /**
      * Regression test for issue #136: {@code arkreq:usesTerm} carries no {@code sh:nodeKind}
-     * constraint (see {@code KognioRdfProjectDatasetsExportTest}), so its subject is RDF-legally allowed to be a
+     * constraint (see {@code KognioRdfDatasetContentsExportTest}), so its subject is RDF-legally allowed to be a
      * blank node too - a store-first SKOS concept with no minted IRI is a real, SHACL-legal case,
      * not a hypothetical one. {@code readSnapshot} already handles a blank-node
      * <em>object</em> via {@code toNode}; before this fix it silently dropped a row whose
@@ -246,11 +246,11 @@ class StoreReaderTest {
     @Test
     void readSnapshotIncludesStatementsOnABlankNodeSubject() {
         String predicate = "https://w3id.org/arknet/requirements#usesTerm";
-        int tripleCountBefore = storeReader.readSnapshot(PROJECT).tripleCount();
+        int tripleCountBefore = storeReader.readSnapshot(DATASET).tripleCount();
 
         seedBlankNodeSubjectTriple(predicate);
 
-        StoreSnapshot snapshot = storeReader.readSnapshot(PROJECT);
+        StoreSnapshot snapshot = storeReader.readSnapshot(DATASET);
         assertThat(snapshot.tripleCount())
                 .as("the blank-node-subject triple must be counted, not silently dropped")
                 .isEqualTo(tripleCountBefore + 1);
@@ -261,7 +261,7 @@ class StoreReaderTest {
     /**
      * Writes a single blank-node-subject triple pointing at {@link #frIri} straight into its
      * own named graph - the requirement domain path never produces one itself (see {@code
-     * KognioRdfProjectDatasetsExportTest}'s identical seeding technique for the export-path counterpart of this
+     * KognioRdfDatasetContentsExportTest}'s identical seeding technique for the export-path counterpart of this
      * scenario).
      */
     private void seedBlankNodeSubjectTriple(String predicate) {
@@ -269,7 +269,7 @@ class StoreReaderTest {
         Graph graph = rdf.createGraph();
         BlankNode subject = rdf.createBlankNode();
         graph.add(subject, rdf.createIRI(predicate), rdf.createIRI(frIri));
-        try (DatasetHandle handle = lifecycle.acquire(new DatasetId(PROJECT.value()))) {
+        try (DatasetHandle handle = lifecycle.acquire(new DatasetId(DATASET.value()))) {
             handle.transactor().inTransaction(tx -> {
                 tx.add(rdf.createIRI(ArknetIris.STORE.contentGraph()), graph);
                 return null;
@@ -287,7 +287,7 @@ class StoreReaderTest {
         Graph graph = rdf.createGraph();
         BlankNode subject = rdf.createBlankNode();
         graph.add(subject, rdf.createIRI("http://purl.org/dc/terms/identifier"), rdf.createLiteral(identifier));
-        try (DatasetHandle handle = lifecycle.acquire(new DatasetId(PROJECT.value()))) {
+        try (DatasetHandle handle = lifecycle.acquire(new DatasetId(DATASET.value()))) {
             handle.transactor().inTransaction(tx -> {
                 tx.add(rdf.createIRI(ArknetIris.STORE.contentGraph()), graph);
                 return null;
@@ -350,8 +350,8 @@ class StoreReaderTest {
      */
     @Test
     void languageTagsByFieldReportsEveryTagAFieldCarriesIncludingAChildResources() {
-        DatasetId dataset = new DatasetId(PROJECT.value());
-        seed.submit(PROJECT, "[] a arkres:Update ; arkres:object <" + frIri + "> ;"
+        DatasetId dataset = new DatasetId(DATASET.value());
+        seed.submit(DATASET, "[] a arkres:Update ; arkres:object <" + frIri + "> ;"
                 + " arkres:set [ dcterms:title \"Anmelden\"@de ] .\n"
                 + "[] a arkres:UpdateIn ; arkres:object <" + frIri + "> ; arkres:field arkreq:acceptanceCriterion ;"
                 + " arkres:position 1 ; arkres:set [ arkreq:criterionText \"Anmelden gelingt\"@de ] .\n");
@@ -367,7 +367,7 @@ class StoreReaderTest {
     /** An identifier nothing in the dataset carries yields an empty map, not an error. */
     @Test
     void languageTagsByFieldAnswersEmptyForAnUnknownIdentifier() {
-        assertThat(storeReader.languageTagsByField(new DatasetId(PROJECT.value()),
+        assertThat(storeReader.languageTagsByField(new DatasetId(DATASET.value()),
                 ArknetIris.STORE.contentGraph(), "FR-999")).isEmpty();
     }
 }
