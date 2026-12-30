@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Fred Hauschel
 
-package io.kogn.resourceengine.dataset.adapter.mcp;
+package io.kogn.resourceengine.mcpsupport;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -10,17 +10,12 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
-import io.kogn.resourceengine.mcpsupport.ResolvedDataset;
-import io.kogn.resourceengine.mcpsupport.StaleTranslationHint;
-
 /**
  * The shapes a writing MCP tool's answer can be built from: the closing dataset line and the
  * per-list-field diff line.
  *
- * <p><strong>Why here.</strong> The dataset registry's writing tools are the only callers, so
- * the shapes live beside them in this adapter. Should a second driving adapter need the same
- * answer, it moves to the support module of the driving adapters, next to {@link
- * StaleTranslationHint}: each shape has to read the same in every adapter that uses it, or an
+ * <p><strong>Why here.</strong> The dataset registry's writing tools and {@code submit} belong to
+ * different driving adapters. Each shape has to read the same in every adapter that uses it, or an
  * agent cannot learn it once.</p>
  *
  * <p><strong>The dataset line (kogn-io/arknet#597).</strong> A tool call whose
@@ -28,8 +23,8 @@ import io.kogn.resourceengine.mcpsupport.StaleTranslationHint;
  * into the session's dataset - correctly, silently, and into the wrong model. Nothing in the
  * answer used to say which dataset was hit. An answer built with {@link #withDataset} ends with
  * {@code dataset: <name>}, so a wrong hit is visible in the same turn it happened rather than at
- * the next {@code store_overview}. The dataset registry's writing tools use it; {@code submit}
- * does not, its answer lists the written resources without a dataset line.</p>
+ * the next {@code store_overview}. The dataset registry's writing tools and {@code
+ * submit} use it.</p>
  *
  * <p><strong>The diff line (kogn-io/arknet#598).</strong> A wholesale list field (a dataset's
  * maintained languages) replaces what was there, so a caller restating an incomplete set silently
@@ -37,7 +32,7 @@ import io.kogn.resourceengine.mcpsupport.StaleTranslationHint;
  * never from the request: the request only says what was asked for, and what actually left or
  * joined the field is the thing that was invisible.</p>
  */
-final class WriteResponse {
+public final class WriteResponse {
 
     /** Separates the dataset line from the body, so it reads as a trailer rather than as content. */
     private static final String DATASET_SEPARATOR = "\n\n";
@@ -53,7 +48,7 @@ final class WriteResponse {
      * @param dataset the dataset this call resolved to, never {@code null}
      * @return {@code body}, followed by a blank line and {@code dataset: <name>}
      */
-    static String withDataset(final String body, final ResolvedDataset dataset) {
+    public static String withDataset(final String body, final ResolvedDataset dataset) {
         Objects.requireNonNull(body, "body");
         Objects.requireNonNull(dataset, "dataset");
         return body.isEmpty()
@@ -77,7 +72,7 @@ final class WriteResponse {
      * @param after  the entries it holds after it, never {@code null}
      * @return the diff line, or an empty string if nothing changed
      */
-    static String listFieldDiff(final String field, final Collection<String> before,
+    public static String listFieldDiff(final String field, final Collection<String> before,
             final Collection<String> after) {
         Objects.requireNonNull(field, "field");
         Objects.requireNonNull(before, "before");

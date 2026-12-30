@@ -3,6 +3,7 @@
 
 package io.kogn.resourceengine.resource.adapter.mcp;
 
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -16,7 +17,10 @@ import io.modelcontextprotocol.spec.McpSchema;
 
 import io.kogn.resourceengine.mcpsupport.DatasetResolver;
 import io.kogn.resourceengine.mcpsupport.ResolvedDataset;
+import io.kogn.resourceengine.mcpsupport.StaleTranslationHint;
+import io.kogn.resourceengine.mcpsupport.StaleTranslationHint.WrittenField;
 import io.kogn.resourceengine.mcpsupport.ToolParameterDescriptions;
+import io.kogn.resourceengine.mcpsupport.WriteResponse;
 import io.kogn.resourceengine.resource.application.port.in.ChangeExample;
 import io.kogn.resourceengine.resource.application.port.in.DescribeResourceType;
 import io.kogn.resourceengine.resource.application.port.in.FieldDescription;
@@ -43,6 +47,10 @@ import io.kogn.resourceengine.resource.application.port.in.Submitter;
  * name and version ({@code clientInfo} of the MCP handshake) travel alongside. Both are
  * self-reported and verified by nobody; the engine records them on the history entries the write
  * adds.</p>
+ *
+ * <p><strong>What a successful {@code submit} answers.</strong> The list of changes, then the possibly
+ * stale translations if there are any ({@link StaleTranslationHint}), and last the dataset the document
+ * was written to ({@link WriteResponse#withDataset}).</p>
  */
 public final class ResourceAccessMcpTools {
 
@@ -128,7 +136,7 @@ public final class ResourceAccessMcpTools {
      * @param document      the Turtle document
      * @param datasetAnchor an explicit anchor overriding the context's
      * @param actor         an explicit actor code overriding the context's
-     * @return the rendered changes
+     * @return the rendered changes, the possibly stale translations and the dataset line
      */
     @McpTool(name = "submit",
             description = "Apply one Turtle document of activities completely or not at all, in one"
@@ -147,7 +155,12 @@ public final class ResourceAccessMcpTools {
                     + " deleted one. The document is validated against the shapes of every resource it"
                     + " touches; a rejection names what failed, declares the namespaces it mentions and"
                     + " changes nothing. The answer lists every created, unchanged, updated and deleted resource"
-                    + " with its IRI and business code.")
+                    + " with its IRI and business code. If the dataset maintains several languages, it then names"
+                    + " the fields whose text the document changed in one language without writing another"
+                    + " maintained language the field also carries; a new translation and a child added to or"
+                    + " removed from a list are not reported. It ends with a line"
+                    + " \"dataset: <name>\", also when nothing changed: compare it with the dataset you meant"
+                    + " to write to.")
     public String submit(
             final McpSyncRequestContext context,
             @McpToolParam(description = "The Turtle document of activities; known prefixes need no declaration")
@@ -157,7 +170,9 @@ public final class ResourceAccessMcpTools {
             @McpToolParam(description = ACTOR_DESCRIPTION, required = false)
             final String actor) {
         ResolvedDataset dataset = resolveDataset(context, datasetAnchor);
-        return render(submitter.submit(dataset.id(), document, submitter(context, actor)));
+        SubmitResult result = submitter.submit(dataset.id(), document, submitter(context, actor));
+        return WriteResponse.withDataset(render(result) + StaleTranslationHint.forDocument(writtenFields(result),
+                dataset.maintainedLanguages()), dataset);
     }
 
     static Submitter submitter(final McpSyncRequestContext context, final String actor) {
@@ -259,6 +274,24 @@ public final class ResourceAccessMcpTools {
     private static String changeLine(final SubmittedChange change) {
         return "- " + change.kind() + (change.code() == null ? "" : " " + change.code()) + " <" + change.iri()
                 + ">";
+    }
+
+    private static List<WrittenField> writtenFields(final SubmitResult result) {
+        return result.changes().stream()
+                .flatMap(change -> change.texts().stream().map(text -> new WrittenField(
+                        change.code() == null ? "<" + change.iri() + ">" : change.code(), fieldName(text),
+                        text.written(), text.changed(), text.kept())))
+                .toList();
+    }
+
+    /** The local name of a field, for a child's behind its list and position: {@code step[2].text}. */
+    private static String fieldName(final SubmittedChange.WrittenText text) {
+        return text.child().map(child -> localName(child.field()) + "[" + child.position() + "].").orElse("")
+                + localName(text.field());
+    }
+
+    private static String localName(final String iri) {
+        return iri.substring(Math.max(iri.lastIndexOf('#'), iri.lastIndexOf('/')) + 1);
     }
 
     private static String summaryLine(final ResourceTypeSummary type) {
