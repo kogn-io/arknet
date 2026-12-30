@@ -294,7 +294,7 @@ class ResourceAccessMcpToolsTest {
         String description = submitDescription();
 
         // then
-        assertTrue(description.contains("another maintained language stayed as it was"), description);
+        assertTrue(description.contains("without writing another maintained language the field also carries"), description);
         assertTrue(description.contains("ends with a line \"dataset: <name>\", also when nothing changed"),
                 description);
     }

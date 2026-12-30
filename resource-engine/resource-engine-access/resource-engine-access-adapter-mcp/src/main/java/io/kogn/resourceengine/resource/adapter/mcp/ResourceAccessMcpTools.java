@@ -156,8 +156,9 @@ public final class ResourceAccessMcpTools {
                     + " touches; a rejection names what failed, declares the namespaces it mentions and"
                     + " changes nothing. The answer lists every created, unchanged, updated and deleted resource"
                     + " with its IRI and business code. If the dataset maintains several languages, it then names"
-                    + " the fields whose text the document changed in one language while another maintained"
-                    + " language stayed as it was; a new translation is not reported. It ends with a line"
+                    + " the fields whose text the document changed in one language without writing another"
+                    + " maintained language the field also carries; a new translation and a child added to or"
+                    + " removed from a list are not reported. It ends with a line"
                     + " \"dataset: <name>\", also when nothing changed: compare it with the dataset you meant"
                     + " to write to.")
     public String submit(
