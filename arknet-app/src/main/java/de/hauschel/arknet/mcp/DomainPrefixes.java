@@ -25,8 +25,8 @@ import io.kogn.resourceengine.persistence.Prefixes.Prefix;
  * the content graph alone, so none of its terms ever reaches a renderer or the prefix legend - a
  * binding for something unreachable is a promise the read path does not keep. The same holds for
  * {@code arkres}, {@code arkprov} and {@code prov}: {@code arkres} is the language of submit
- * documents and of the resource-type declarations shipped with the ontologies, no write puts an
- * {@code arkprov} term into a dataset, and an actor is a {@code prov:Agent} only through its
+ * documents and of the resource-type declarations shipped with the ontologies, {@code arkprov} is
+ * a parked vocabulary no write puts into a dataset, and an actor is a {@code prov:Agent} only through its
  * class's superclass in the ontology, never by a stored type.</p>
  */
 public final class DomainPrefixes {

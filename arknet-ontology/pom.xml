@@ -11,5 +11,5 @@
     </parent>
 
     <artifactId>arknet-ontology</artifactId>
-    <description>OWL ontologies and SHACL shapes outside every bounded context: the generic core vocabulary, provenance (.ttl resources only, no Java)</description>
+    <description>OWL ontologies and SHACL shapes outside every bounded context: the generic core vocabulary (.ttl resources only, no Java)</description>
 </project>

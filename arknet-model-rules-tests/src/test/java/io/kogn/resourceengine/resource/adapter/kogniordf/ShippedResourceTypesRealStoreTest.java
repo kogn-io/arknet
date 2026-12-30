@@ -113,8 +113,8 @@ class ShippedResourceTypesRealStoreTest {
      * the ontology of a bounded context marked by mistake has to turn up here.
      */
     @Test
-    void onlyTheDatasetRegistryAndTheProvenanceVocabularyAreMarkedAsOutsideGenericAccess() {
-        assertEquals(Set.of("/arknet-project.ttl", "/arknet-provenance.ttl", "/project-shapes.ttl"),
+    void onlyTheDatasetRegistryIsMarkedAsOutsideGenericAccess() {
+        assertEquals(Set.of("/arknet-project.ttl", "/project-shapes.ttl"),
                 KognioRdfResourceRepositoryFactory.indexedFiles().stream()
                         .filter(IndexEntry::outsideGenericAccess)
                         .map(IndexEntry::name)
@@ -122,14 +122,13 @@ class ShippedResourceTypesRealStoreTest {
     }
 
     @Test
-    void theDatasetRegistryAndTheProvenanceVocabularyStayOutsideGenericAccess() {
+    void theDatasetRegistryStaysOutsideGenericAccess() {
         // when
         Set<String> prefixes = RESOURCES.prefixes().byPrefix().keySet();
 
         // then
         assertTrue(prefixes.containsAll(Set.of("arkreq", "arkddd", "arkarch", "arkact")), prefixes.toString());
         assertFalse(prefixes.contains("arkprj"), prefixes.toString());
-        assertFalse(prefixes.contains("arkprov"), prefixes.toString());
     }
 
     @Test

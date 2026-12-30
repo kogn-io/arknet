@@ -30,7 +30,6 @@ class OntologyVersionsTest {
                 "https://w3id.org/arknet/actor",
                 "https://w3id.org/arknet/requirements",
                 "https://w3id.org/arknet/architecture",
-                "https://w3id.org/arknet/provenance",
                 "https://w3id.org/arknet/project",
                 "https://w3id.org/arknet/resource");
     }

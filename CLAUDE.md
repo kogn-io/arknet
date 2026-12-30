@@ -95,7 +95,7 @@ gehoeren (Bausteinsicht), steht in `docs/building-block-view.md`.
 Basis `https://w3id.org/arknet/`. Was ein Namespace enthaelt (Klassen, Properties, geparkter Rest),
 steht in seinen `.ttl`-Dateien im zustaendigen Ontologiemodul -- hier nur, wo sie liegen.
 
-- `arknet:` (`core#`), `arkprov:` (`provenance#`), `arkpriv:` (`privacy#`, geparkt) -- `arknet-ontology`
+- `arknet:` (`core#`), `arkprov:` (`provenance#`, geparkt), `arkpriv:` (`privacy#`, geparkt) -- `arknet-ontology`
 - `arkres:` (`resource#`) -- `resource-engine-ontology`
 - `arkreq:` (`requirements#`) -- `arknet-product-requirements-ontology`
 - `arkddd:` (`ddd#`) -- `arknet-domain-modelling-ontology`
