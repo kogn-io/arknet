@@ -600,7 +600,7 @@ Parked modules (under `src/main/resources/parked/` of the Maven module named, no
 | `arknet-architecture_parked.ttl` | `arknet-architecture-decisions-ontology` | `arkarch:` | Architecture, ArchitectureDescription, Stakeholder, Concern, Viewpoint, View -- the rest of the ISO-42010 architecture description; no BC, no Java reference. Also the flat decision texts `adrConsequences`/`adrAlternatives` that consequences and considered options replaced, removed from stored records by the schema migration, and `supersedes`, the newer decision's side of a succession, which the schema migration turns into `supersededBy`. Shares its namespace with the active `arknet-architecture.ttl` above (ADR) |
 | `arknet-requirements_parked.ttl` | `arknet-product-requirements-ontology` | `arkreq:` | Milestone and Release (a `doap:Version` specialisation) with their properties and the milestone states, `plannedFor`/`deliveredIn`, and the step fields `stepLabel`/`stepOutcome`; no write path, no Java reference. Shares its namespace with the active `arknet-requirements.ttl` |
 | `arknet-privacy.ttl` | `arknet-ontology` | `arkpriv:` | DataCategory, LegalBasis, ProcessingPurpose, DataSubjectRight, TechnicalMeasure, PrivacyImpactAssessment |
-| `arknet-provenance.ttl` | `arknet-ontology` | `arkprov:` | Revision, head -- a PROV-O-based revision trail; no writer, the versioning of resources is done by the library |
+| `arknet-provenance.ttl` | `arknet-ontology` | `arkprov:` | Revision, head -- the PROV-O-based revision trail of earlier versions; no writer, the versioning of resources is done by the library |
 
 Not created yet (no file at all, just an intended future namespace):
 

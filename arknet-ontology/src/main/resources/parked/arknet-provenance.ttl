@@ -15,6 +15,12 @@
 #         does not describe what a write to arknet records today. No shapes are
 #         shipped for it.
 #
+#         Releases up to 0.12.0 wrote these terms, so an export of such a
+#         release can contain them. A revision there recorded that a resource
+#         was written, with its instant and its predecessor; the resource's
+#         state at that point was not retained. A write that bypassed the
+#         funnel changed the resource and left its head where it was.
+#
 #  REUSES PROV-O: arkprov: defines only what PROV-O lacks - the Revision
 #         subclass and the head pointer. Everything else (Activity, Entity,
 #         wasGeneratedBy, generatedAtTime, specializationOf, wasRevisionOf)
@@ -39,7 +45,7 @@
     a owl:Ontology ;
     owl:imports      <http://www.w3.org/ns/prov-o#> ;
     dcterms:title    "arknet Provenance Ontology"@en ;
-    dcterms:description "arknet's PROV-O-based revision vocabulary: an immutable revision of a model resource and the head pointer to the most recent one. Declared vocabulary without a writer: arknet writes and reads none of its terms, the versioning of resources is done by the storage library."@en ;
+    dcterms:description "arknet's PROV-O-based revision vocabulary: an immutable revision of a model resource and the head pointer to the most recent one. Declared vocabulary without a writer: arknet writes and reads none of its terms, the versioning of resources is done by the storage library. Releases up to 0.12.0 wrote them, so an export of such a release can contain them."@en ;
     dcterms:version  "0.1.0" ;
     dcterms:created  "2026-07-26"^^xsd:date ;
     dcterms:rights   "CC-BY-4.0" ;
