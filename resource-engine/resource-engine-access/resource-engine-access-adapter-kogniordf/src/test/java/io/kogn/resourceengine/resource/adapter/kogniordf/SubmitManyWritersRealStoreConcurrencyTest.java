@@ -72,7 +72,7 @@ import io.kogn.resourceengine.resource.domain.SubmitRejectedException;
  * <p>A document that loses its commit in every run it gets is rejected. That is no failure, but it
  * must leave nothing behind; the test counts it apart.</p>
  *
- * <p>The write path runs with empty shapes. The gate looks only at the graph the document hands it,
+ * <p>The write path runs with empty shapes. The gate looks only at the graphs the engine hands it,
  * never at the store, so it takes no part in a conflict; with the shapes in place it would take most
  * of the time and leave room for few rounds.</p>
  *
