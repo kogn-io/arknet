@@ -62,8 +62,8 @@
         <!-- Spring Boot fuer die arknet-app Composition Root, passend zur Spring-AI-Linie. -->
         <spring-boot.version>4.2.0</spring-boot.version>
         <!-- kognio-rdf (io.kogn.rdf): embeddable RDF-Substrat hinter den Out-Ports.
-             OSS auf github.com/kogn-io/rdf-core; kein BOM-Artefakt -> Version hier gepinnt.
-             0.1.1 brachte kogn-io/rdf-core#18: Transaktionen oeffnen jetzt explizit mit
+             OSS auf github.com/kogn-io/kognio-rdf; kein BOM-Artefakt -> Version hier gepinnt.
+             0.1.1 brachte kogn-io/kognio-rdf#18: Transaktionen oeffnen jetzt explizit mit
              IsolationLevels.SERIALIZABLE statt dem alten SNAPSHOT_READ-Default, wodurch
              echt ueberlappende Schreibtransaktionen beim commit() mit einer
              RepositoryException (Ursache SailConflictException) statt still kollidieren (#144).
