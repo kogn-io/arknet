@@ -112,7 +112,7 @@ Ein Glossarbegriff ist je Karte (bzw. Kapitel, bzw. Glossareintrag) nur beim ers
 Unter einem Ablaufschritt stehen die Kennungen der Requirements, die er per `realises` umsetzt; an einem Abweichungsschritt zeigt das Dokument eine solche Kante nicht.
 Das Schlusskapitel "Abdeckung" listet Requirements ohne Ablauf (mit Art und Prioritaet) und Ablaeufe ohne Requirement; ohne Luecke entfaellt es, eine leere Tabelle ebenso.
 `CoverageGaps` rechnet beide Listen aus dem Schnappschuss und nicht aus den Karten: die Karten sind seitenweise gelesen, und ein Use Case ohne Karte liesse sein Requirement als Luecke erscheinen.
-Als Anbindung zaehlen `satisfies` und `realises` an Haupt- und Abweichungsschritten, nicht eine ADR- oder `dependsOn`-Kante -- dieselbe Abgrenzung wie `OrphanCheck`, den der Kern nicht nennen darf (Regel 23); `CoverageChapterMatchesOrphanCheckTest` in arknet-app haelt beide Listen ueber einen echten Store gleich.
+Als Anbindung zaehlen `satisfies` und `realises` an Haupt- und Abweichungsschritten, nicht eine ADR- oder `dependsOn`-Kante -- dieselbe Abgrenzung wie `OrphanCheck`, den der Kern nicht nennen darf (Regel 23); `CoverageChapterMatchesOrphanCheckTest` in arknet-app haelt die Requirement-Liste ueber einen echten Store mit der von `OrphanCheck` gleich.
 Das Skript oeffnet einen Block, wenn ein Anker-Sprung oder `location.hash` auf Inhalt darin zeigt, bietet "Alles oeffnen/schliessen" und klappt vor dem Druck alles auf (`beforeprint`, zusaetzlich `::details-content` im Druck-CSS).
 Die Browser-Suche oeffnet einen Block beim Fund selbst, wo der Browser das kann.
 Ohne Skript bleibt die Seite ein lineares Dokument mit funktionierenden Anker-Links.
