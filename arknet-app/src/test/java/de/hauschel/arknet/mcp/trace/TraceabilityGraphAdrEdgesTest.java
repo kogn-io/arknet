@@ -21,8 +21,8 @@ import de.hauschel.arknet.analysis.domain.TraceabilityGraph;
 import de.hauschel.arknet.mcp.SeededResources;
 import de.hauschel.arknet.mcp.StoreReaders;
 import de.hauschel.arknet.mcp.SubmitSeed;
+import io.kogn.resourceengine.kernel.DatasetKey;
 import io.kogn.resourceengine.kernel.DisplayLocale;
-import io.kogn.resourceengine.kernel.ProjectId;
 import io.kogn.resourceengine.persistence.StoreSnapshot;
 import io.kogn.resourceengine.resource.application.port.in.SubmitResult;
 
@@ -38,7 +38,7 @@ import io.kogn.resourceengine.resource.application.port.in.SubmitResult;
  */
 class TraceabilityGraphAdrEdgesTest {
 
-    private static final ProjectId PROJECT = new ProjectId("trace-graph-adr-test");
+    private static final DatasetKey DATASET = new DatasetKey("trace-graph-adr-test");
 
     private static final String ADR_GRAPH = "https://w3id.org/arknet/model/content";
 
@@ -66,7 +66,7 @@ class TraceabilityGraphAdrEdgesTest {
 
         // TERM-2 (issue #406): never usesTerm'd by anything - mentioned only in ADR prose, once
         // without the edge (ADR-5) and once with it (ADR-6).
-        SubmitResult model = seed.submit(PROJECT, """
+        SubmitResult model = seed.submit(DATASET, """
                 [] a arkres:Create ; arkres:object _:term1 .
                 _:term1 a skos:Concept ; skos:prefLabel "Bounded Context"@en ;
                     skos:definition "Eine explizite Grenze, innerhalb derer ein Domaenenmodell gilt."@en .
@@ -96,7 +96,7 @@ class TraceabilityGraphAdrEdgesTest {
         // scan used to miss for ADRs. ADR-6 names the same label but DOES carry the
         // arkarch:usesTerm edge to TERM-2 - the relationship is already recorded, so this must not
         // be reported as an unlinked mention. The store assigns the codes in document order.
-        SubmitResult decisions = seed.submit(PROJECT, """
+        SubmitResult decisions = seed.submit(DATASET, """
                 [] a arkres:Create ; arkres:object _:adr1 .
                 _:adr1 a arkarch:ADR ; arknet:name "Use an embedded triple store"@de ;
                     arkarch:context "A single-user client must work without a server."@de ;
@@ -138,12 +138,12 @@ class TraceabilityGraphAdrEdgesTest {
         adr6 = SeededResources.iriOf(decisions, "ADR-6");
 
         // ADR-1 and ADR-2 accepted, ADR-1 superseded by ADR-2; ADR-3 accepted and deprecated.
-        seed.submit(PROJECT, """
+        seed.submit(DATASET, """
                 [] a arkres:Update ; arkres:object <%s> ; arkres:set [ arkarch:status arkarch:Accepted ] .
                 [] a arkres:Update ; arkres:object <%s> ; arkres:set [ arkarch:status arkarch:Accepted ] .
                 [] a arkres:Update ; arkres:object <%s> ; arkres:set [ arkarch:status arkarch:Accepted ] .
                 """.formatted(adr1, adr2, adr3));
-        seed.submit(PROJECT, """
+        seed.submit(DATASET, """
                 [] a arkres:Update ; arkres:object <%s> ;
                     arkres:set [ arkarch:status arkarch:Superseded ; arkarch:supersededBy <%s> ] .
                 [] a arkres:Update ; arkres:object <%s> ; arkres:set [ arkarch:status arkarch:Deprecated ] .
@@ -151,7 +151,7 @@ class TraceabilityGraphAdrEdgesTest {
 
         // ADR-4 legacy-supersedes ADR-3 (no write path produces it, the schema migration removes it): a
         // raw triple of the parked property arkarch:supersedes.
-        try (DatasetHandle handle = lifecycle.acquire(new DatasetId(PROJECT.value()))) {
+        try (DatasetHandle handle = lifecycle.acquire(new DatasetId(DATASET.value()))) {
             handle.transactor().inTransaction(tx -> {
                 tx.update("INSERT DATA { GRAPH <" + ADR_GRAPH + "> { <" + adr4
                         + "> <https://w3id.org/arknet/architecture#supersedes> <" + adr3 + "> } }");
@@ -159,13 +159,13 @@ class TraceabilityGraphAdrEdgesTest {
             });
         }
 
-        StoreSnapshot snapshot = StoreReaders.over(lifecycle).readSnapshot(PROJECT);
+        StoreSnapshot snapshot = StoreReaders.over(lifecycle).readSnapshot(DATASET);
         graph = TraceabilityGraph.of(snapshot, DisplayLocale.DEFAULT);
     }
 
     @AfterEach
     void tearDown() {
-        lifecycle.shutDown(new DatasetId(PROJECT.value()));
+        lifecycle.shutDown(new DatasetId(DATASET.value()));
     }
 
     /**

@@ -37,12 +37,12 @@ import io.kogn.rdf.terms.vocab.VocabDct;
 import io.kogn.rdf.versioning.EntryDetails;
 import io.kogn.rdf.versioning.PublishState;
 
+import io.kogn.resourceengine.kernel.DatasetKey;
 import io.kogn.resourceengine.kernel.DisplayLocale;
-import io.kogn.resourceengine.kernel.ProjectId;
 
 /**
  * The read methods of {@link StoreReader} ({@code readSnapshot}, {@code findByIdentifier},
- * {@code languageTagsByField} and {@code findDeletedByCode} by project, and {@code literalContaining},
+ * {@code languageTagsByField} and {@code findDeletedByCode} by dataset, and {@code literalContaining},
  * {@code history}, {@code publishState} and {@code findDeletedByCode} inside a transaction of {@code read}) against a
  * real on-disk {@code NativeStore}, seed-free: the fixtures are written through
  * {@link VersionedWriteFunnel}. {@code draft} is not covered here; {@code findDeleted} is covered by
@@ -50,9 +50,9 @@ import io.kogn.resourceengine.kernel.ProjectId;
  */
 class StoreReaderRealStoreTest {
 
-    private static final String PROJECT_NAME = "test-project";
-    private static final ProjectId PROJECT = new ProjectId(PROJECT_NAME);
-    private static final DatasetId DATASET = new DatasetId(PROJECT_NAME);
+    private static final String DATASET_NAME = "test-project";
+    private static final DatasetKey DATASET_KEY = new DatasetKey(DATASET_NAME);
+    private static final DatasetId DATASET = new DatasetId(DATASET_NAME);
     private static final String NS = "https://example.org/";
     private static final String FIRST = NS + "req/1";
     private static final String FIRST_CODE = "FR-1";
@@ -97,7 +97,7 @@ class StoreReaderRealStoreTest {
         delete(GONE, GONE_CODE);
 
         // when
-        StoreSnapshot snapshot = reader.readSnapshot(PROJECT);
+        StoreSnapshot snapshot = reader.readSnapshot(DATASET_KEY);
 
         // then - 7 statements over the three subjects, none of them the deleted resource's
         assertEquals(7, snapshot.tripleCount());
@@ -111,8 +111,8 @@ class StoreReaderRealStoreTest {
         writeFixtures();
 
         // when / then
-        assertEquals(List.of(FIRST), reader.findByIdentifier(PROJECT, FIRST_CODE));
-        assertEquals(List.of(SECOND), reader.findByIdentifier(PROJECT, SECOND_CODE));
+        assertEquals(List.of(FIRST), reader.findByIdentifier(DATASET_KEY, FIRST_CODE));
+        assertEquals(List.of(SECOND), reader.findByIdentifier(DATASET_KEY, SECOND_CODE));
     }
 
     @Test
@@ -121,7 +121,7 @@ class StoreReaderRealStoreTest {
         writeFixtures();
 
         // when / then
-        assertTrue(reader.findByIdentifier(PROJECT, "FR-999").isEmpty());
+        assertTrue(reader.findByIdentifier(DATASET_KEY, "FR-999").isEmpty());
     }
 
     @Test
@@ -132,7 +132,7 @@ class StoreReaderRealStoreTest {
         delete(GONE, GONE_CODE);
 
         // when / then - the retained code is not a resource to resolve
-        assertTrue(reader.findByIdentifier(PROJECT, GONE_CODE).isEmpty());
+        assertTrue(reader.findByIdentifier(DATASET_KEY, GONE_CODE).isEmpty());
     }
 
     @Test
@@ -247,8 +247,8 @@ class StoreReaderRealStoreTest {
         create(GONE, GONE_CODE, rdf.createGraph());
         delete(GONE, GONE_CODE);
 
-        // when / then - by project and inside a read transaction alike
-        assertEquals(Optional.of(GONE), reader.findDeletedByCode(PROJECT, GONE_CODE));
+        // when / then - by dataset and inside a read transaction alike
+        assertEquals(Optional.of(GONE), reader.findDeletedByCode(DATASET_KEY, GONE_CODE));
         assertEquals(Optional.of(GONE), findDeletedByCode(GONE_CODE));
     }
 
@@ -260,7 +260,7 @@ class StoreReaderRealStoreTest {
         inWriteTransaction(tx -> VersionedWriteFunnel.retainCode(ExampleIris.STORE, tx, holder, GONE_CODE));
 
         // when / then
-        assertEquals(Optional.of(holder), reader.findDeletedByCode(PROJECT, GONE_CODE));
+        assertEquals(Optional.of(holder), reader.findDeletedByCode(DATASET_KEY, GONE_CODE));
         assertEquals(Optional.of(holder), findDeletedByCode(GONE_CODE));
     }
 
@@ -270,14 +270,14 @@ class StoreReaderRealStoreTest {
         writeFixtures();
 
         // when / then - a live resource's code, an unknown one, and quote characters taken as plain text
-        assertTrue(reader.findDeletedByCode(PROJECT, FIRST_CODE).isEmpty());
-        assertTrue(reader.findDeletedByCode(PROJECT, "FR-999").isEmpty());
+        assertTrue(reader.findDeletedByCode(DATASET_KEY, FIRST_CODE).isEmpty());
+        assertTrue(reader.findDeletedByCode(DATASET_KEY, "FR-999").isEmpty());
         assertTrue(findDeletedByCode(FIRST_CODE).isEmpty());
         assertTrue(findDeletedByCode("\" } ?s").isEmpty());
     }
 
     private Optional<String> findDeletedByCode(String code) {
-        return reader.read(PROJECT, tx -> reader.findDeletedByCode(tx, code));
+        return reader.read(DATASET_KEY, tx -> reader.findDeletedByCode(tx, code));
     }
 
     private void inWriteTransaction(Consumer<DatasetTx> work) {
@@ -290,15 +290,15 @@ class StoreReaderRealStoreTest {
     }
 
     private List<Triple> literalContaining(String needle) {
-        return reader.read(PROJECT, tx -> reader.literalContaining(tx, needle));
+        return reader.read(DATASET_KEY, tx -> reader.literalContaining(tx, needle));
     }
 
     private List<VersionEntry> history(String iri) {
-        return reader.read(PROJECT, tx -> reader.history(tx, iri));
+        return reader.read(DATASET_KEY, tx -> reader.history(tx, iri));
     }
 
     private PublishState publishState(String iri) {
-        return reader.read(PROJECT, tx -> reader.publishState(tx, iri));
+        return reader.read(DATASET_KEY, tx -> reader.publishState(tx, iri));
     }
 
     private void writeFixtures() {

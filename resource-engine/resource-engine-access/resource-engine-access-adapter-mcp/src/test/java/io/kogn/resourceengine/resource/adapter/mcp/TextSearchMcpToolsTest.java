@@ -16,32 +16,32 @@ import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.mcp.annotation.McpTool;
 
-import io.kogn.resourceengine.kernel.ProjectId;
-import io.kogn.resourceengine.mcpsupport.ProjectResolver;
-import io.kogn.resourceengine.mcpsupport.ResolvedProject;
+import io.kogn.resourceengine.kernel.DatasetKey;
+import io.kogn.resourceengine.mcpsupport.DatasetResolver;
+import io.kogn.resourceengine.mcpsupport.ResolvedDataset;
 import io.kogn.resourceengine.resource.application.port.in.FindText;
 import io.kogn.resourceengine.resource.application.port.in.TextHit;
 import io.kogn.resourceengine.resource.application.port.in.TextSearchResult;
 
 class TextSearchMcpToolsTest {
 
-    private static final ProjectId PROJECT = new ProjectId("p");
+    private static final DatasetKey DATASET = new DatasetKey("p");
 
     private final List<String> resolvedAnchors = new ArrayList<>();
     private final List<String> requests = new ArrayList<>();
     private TextSearchResult answer = new TextSearchResult("q", 0, FindText.LIMIT, List.of());
 
-    private final ProjectResolver projects = anchor -> {
+    private final DatasetResolver datasets = anchor -> {
         resolvedAnchors.add(anchor);
-        return new ResolvedProject(PROJECT, "de");
+        return new ResolvedDataset(DATASET, "de");
     };
 
-    private final FindText finder = (projectId, query, type) -> {
-        requests.add(projectId.value() + " " + query + " " + type);
+    private final FindText finder = (datasetKey, query, type) -> {
+        requests.add(datasetKey.value() + " " + query + " " + type);
         return answer;
     };
 
-    private final TextSearchMcpTools tools = new TextSearchMcpTools(finder, projects);
+    private final TextSearchMcpTools tools = new TextSearchMcpTools(finder, datasets);
 
     private static TextHit hit(final String handle, final String field) {
         return new TextHit(handle, field, Optional.empty(), Optional.of("en"), "...snippet...");
@@ -111,9 +111,9 @@ class TextSearchMcpToolsTest {
 
     @Test
     void aRejectionOfTheInPortReachesTheCaller() {
-        TextSearchMcpTools rejecting = new TextSearchMcpTools((projectId, query, type) -> {
+        TextSearchMcpTools rejecting = new TextSearchMcpTools((datasetKey, query, type) -> {
             throw new IllegalArgumentException("query must not be blank");
-        }, projects);
+        }, datasets);
 
         assertEquals("query must not be blank",
                 assertThrows(IllegalArgumentException.class, () -> rejecting.textSearch(null, " ", null, null))

@@ -72,7 +72,7 @@ public sealed interface Span {
      *
      * <p>Unlike {@link TermLink}, this says nothing about an edge: a sentence naming a decision
      * is prose, not a relationship the model was supposed to record, and there is accordingly no
-     * gap counterpart. A code that names nothing in this project is left as plain text - see
+     * gap counterpart. A code that names nothing in this dataset is left as plain text - see
      * {@code CodeReferences}.</p>
      *
      * @param text  the matched text as written

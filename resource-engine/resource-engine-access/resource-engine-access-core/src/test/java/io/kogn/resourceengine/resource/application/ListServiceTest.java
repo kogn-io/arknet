@@ -26,8 +26,8 @@ import io.kogn.rdf.terms.vocab.VocabRdf;
 import io.kogn.rdf.terms.vocab.VocabRdfs;
 import io.kogn.rdf.terms.vocab.VocabXsd;
 
+import io.kogn.resourceengine.kernel.DatasetKey;
 import io.kogn.resourceengine.kernel.DisplayLocale;
-import io.kogn.resourceengine.kernel.ProjectId;
 import io.kogn.resourceengine.resource.application.port.in.ListResources;
 import io.kogn.resourceengine.resource.application.port.in.ListedResource;
 import io.kogn.resourceengine.resource.application.port.in.ResourceListing;
@@ -49,7 +49,7 @@ class ListServiceTest {
     private static final String SHAPES = "https://example.org/fixture-shapes#";
     private static final String STORE = "https://example.org/store/";
     private static final String SHACL = "http://www.w3.org/ns/shacl#";
-    private static final ProjectId PROJECT = new ProjectId("fixture");
+    private static final DatasetKey DATASET = new DatasetKey("fixture");
 
     private static final IRI BASE = fx("Base");
     private static final IRI THING = fx("Thing");
@@ -72,7 +72,7 @@ class ListServiceTest {
         gadget(store("c"), "G-1", "Gadget one");
         reader.content.add(store("l"), VocabRdf.TYPE, LINK);
 
-        ResourceListing listing = service.list(PROJECT, null, null, "en", false, 0);
+        ResourceListing listing = service.list(DATASET, null, null, "en", false, 0);
 
         assertEquals(List.of("G-1", "T-2", "T-10", STORE + "l"),
                 listing.resources().stream().map(ListedResource::handle).toList());
@@ -86,10 +86,10 @@ class ListServiceTest {
         gadget(store("c"), "G-1", "Gadget one");
         reader.content.add(store("l"), VocabRdf.TYPE, LINK);
 
-        List<String> byCurie = handles(service.list(PROJECT, "fx:Thing", null, "en", false, 0));
-        List<String> byLabel = handles(service.list(PROJECT, "thing", null, "en", false, 0));
-        List<String> byBase = handles(service.list(PROJECT, "Base", null, "en", false, 0));
-        List<String> gadgetOnly = handles(service.list(PROJECT, "fx:Gadget", null, "en", false, 0));
+        List<String> byCurie = handles(service.list(DATASET, "fx:Thing", null, "en", false, 0));
+        List<String> byLabel = handles(service.list(DATASET, "thing", null, "en", false, 0));
+        List<String> byBase = handles(service.list(DATASET, "Base", null, "en", false, 0));
+        List<String> gadgetOnly = handles(service.list(DATASET, "fx:Gadget", null, "en", false, 0));
 
         assertEquals(List.of("G-1", "T-1"), byCurie);
         assertEquals(byCurie, byLabel);
@@ -100,7 +100,7 @@ class ListServiceTest {
     @Test
     void anUnknownTypeIsRejectedWithTheTypesThereAre() {
         IllegalArgumentException unknown = assertThrows(IllegalArgumentException.class,
-                () -> service.list(PROJECT, "Nothing", null, "en", false, 0));
+                () -> service.list(DATASET, "Nothing", null, "en", false, 0));
 
         assertTrue(unknown.getMessage().contains("fx:Thing"), unknown.getMessage());
         assertTrue(unknown.getMessage().contains("describe"), unknown.getMessage());
@@ -111,18 +111,18 @@ class ListServiceTest {
         thing(store("a"), "T-1", "One", "en", OPEN);
         thing(store("b"), "T-2", "Two", "en", DONE);
 
-        assertEquals(List.of("T-2"), handles(service.list(PROJECT, "Thing", "done", "en", false, 0)));
-        assertEquals(List.of("T-1"), handles(service.list(PROJECT, "Thing", "fx:Open", "en", false, 0)));
+        assertEquals(List.of("T-2"), handles(service.list(DATASET, "Thing", "done", "en", false, 0)));
+        assertEquals(List.of("T-1"), handles(service.list(DATASET, "Thing", "fx:Open", "en", false, 0)));
     }
 
     @Test
     void aStatusFilterNeedsATypeWithAStatusFieldAndAKnownStatus() {
         IllegalArgumentException everyType = assertThrows(IllegalArgumentException.class,
-                () -> service.list(PROJECT, null, "Open", "en", false, 0));
+                () -> service.list(DATASET, null, "Open", "en", false, 0));
         IllegalArgumentException noStatusField = assertThrows(IllegalArgumentException.class,
-                () -> service.list(PROJECT, "Link", "Open", "en", false, 0));
+                () -> service.list(DATASET, "Link", "Open", "en", false, 0));
         IllegalArgumentException unknownStatus = assertThrows(IllegalArgumentException.class,
-                () -> service.list(PROJECT, "Thing", "Gone", "en", false, 0));
+                () -> service.list(DATASET, "Thing", "Gone", "en", false, 0));
 
         assertTrue(everyType.getMessage().contains("describe"), everyType.getMessage());
         assertTrue(noStatusField.getMessage().contains("fx:Link"), noStatusField.getMessage());
@@ -135,7 +135,7 @@ class ListServiceTest {
         thing(store("a"), "T-1", "One", "de", OPEN);
         reader.content.add(store("l"), VocabRdf.TYPE, LINK);
 
-        List<ListedResource> rows = service.list(PROJECT, null, null, "en", false, 0).resources();
+        List<ListedResource> rows = service.list(DATASET, null, null, "en", false, 0).resources();
 
         ListedResource thing = rows.stream().filter(row -> row.handle().equals("T-1")).findFirst().orElseThrow();
         assertTrue(thing.label().orElseThrow().fallback());
@@ -156,7 +156,7 @@ class ListServiceTest {
         reader.content.add(store("old2"), VocabRdf.TYPE, GADGET);
         thing(store("a"), "T-1", "One", "en", OPEN);
 
-        ResourceListing listing = service.list(PROJECT, "Thing", null, "en", false, 0);
+        ResourceListing listing = service.list(DATASET, "Thing", null, "en", false, 0);
 
         assertEquals(List.of("T-1", STORE + "old", STORE + "old2"), handles(listing));
         assertEquals(Optional.empty(), listing.resources().get(1).label());
@@ -168,8 +168,8 @@ class ListServiceTest {
         IntStream.rangeClosed(1, ListResources.COMPACT_LIMIT + 5)
                 .forEach(number -> thing(store("t" + number), "T-" + number, "N" + number, "en", OPEN));
 
-        ResourceListing first = service.list(PROJECT, "Thing", null, "en", false, 0);
-        ResourceListing second = service.list(PROJECT, "Thing", null, "en", false,
+        ResourceListing first = service.list(DATASET, "Thing", null, "en", false, 0);
+        ResourceListing second = service.list(DATASET, "Thing", null, "en", false,
                 first.nextOffset().orElseThrow());
 
         assertEquals(ListResources.COMPACT_LIMIT, first.resources().size());
@@ -186,7 +186,7 @@ class ListServiceTest {
         IntStream.rangeClosed(1, ListResources.FULL_LIMIT + 3)
                 .forEach(number -> thing(store("t" + number), "T-" + number, "N" + number, "en", OPEN));
 
-        ResourceListing full = service.list(PROJECT, "Thing", null, "en", true, 0);
+        ResourceListing full = service.list(DATASET, "Thing", null, "en", true, 0);
 
         assertEquals(ListResources.FULL_LIMIT, full.resources().size());
         assertEquals(full.resources().size(), full.readings().size());
@@ -202,8 +202,8 @@ class ListServiceTest {
     void aNegativeOffsetIsRejectedAndOneBeyondTheEndListsNothing() {
         thing(store("a"), "T-1", "One", "en", OPEN);
 
-        assertThrows(IllegalArgumentException.class, () -> service.list(PROJECT, null, null, "en", false, -1));
-        ResourceListing beyond = service.list(PROJECT, null, null, "en", false, 10);
+        assertThrows(IllegalArgumentException.class, () -> service.list(DATASET, null, null, "en", false, -1));
+        ResourceListing beyond = service.list(DATASET, null, null, "en", false, 10);
 
         assertEquals(1, beyond.total());
         assertTrue(beyond.resources().isEmpty());

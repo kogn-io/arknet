@@ -17,17 +17,17 @@ import org.springframework.ai.mcp.annotation.context.McpSyncRequestContext;
 
 import de.hauschel.arknet.report.application.port.in.RenderStoreReport;
 import de.hauschel.arknet.report.application.port.in.StoreReport;
-import io.kogn.resourceengine.kernel.ProjectId;
+import io.kogn.resourceengine.kernel.DatasetKey;
+import io.kogn.resourceengine.mcpsupport.DatasetResolver;
 import io.kogn.resourceengine.mcpsupport.FileNameSanitizer;
-import io.kogn.resourceengine.mcpsupport.ProjectResolver;
-import io.kogn.resourceengine.mcpsupport.ResolvedProject;
+import io.kogn.resourceengine.mcpsupport.ResolvedDataset;
 import io.kogn.resourceengine.mcpsupport.ToolParameterDescriptions;
 
 /**
  * The read-only store overview exposed over MCP: {@code store_overview}. It returns the
- * domain-agnostic text digest of the project and writes the HTML report and the specification next
- * to each other into a project-scoped directory, returning both paths. What the pages show is
- * {@link RenderStoreReport}'s business; this adapter resolves the project from the call's anchor,
+ * domain-agnostic text digest of the dataset and writes the HTML report and the specification next
+ * to each other into a dataset-scoped directory, returning both paths. What the pages show is
+ * {@link RenderStoreReport}'s business; this adapter resolves the dataset from the call's anchor,
  * writes the files and declares the {@code @McpTool} surface.
  *
  * <p>Reading single resources and their history ({@code resource_get}, {@code resource_history})
@@ -41,16 +41,16 @@ public final class StoreReportTools {
     private static final String SPECIFICATION_LINE_LABEL = "HTML specification";
 
     private final RenderStoreReport report;
-    private final ProjectResolver projects;
+    private final DatasetResolver datasets;
     private final Path fallbackReportDir;
     private final Path reportHostDir;
 
     /**
      * @param report            renders the digest, the HTML report and the specification of a
-     *                          project; never fails for a model section that cannot be read
-     * @param projects          resolves each call's target project from its anchor
-     * @param fallbackReportDir the directory a project-scoped subdirectory is created under for the
-     *                          HTML report; the subdirectory keeps projects that share this
+     *                          dataset; never fails for a model section that cannot be read
+     * @param datasets          resolves each call's target dataset from its anchor
+     * @param fallbackReportDir the directory a dataset-scoped subdirectory is created under for the
+     *                          HTML report; the subdirectory keeps datasets that share this
      *                          directory from overwriting each other's report
      * @param reportHostDir     the host-reachable path that {@code fallbackReportDir} is bind-mounted
      *                          from, or {@code null} when the process runs directly on the machine it
@@ -60,17 +60,17 @@ public final class StoreReportTools {
      */
     public StoreReportTools(
             final RenderStoreReport report,
-            final ProjectResolver projects,
+            final DatasetResolver datasets,
             final Path fallbackReportDir,
             final Path reportHostDir) {
         this.report = Objects.requireNonNull(report, "report");
-        this.projects = Objects.requireNonNull(projects, "projects");
+        this.datasets = Objects.requireNonNull(datasets, "datasets");
         this.fallbackReportDir = Objects.requireNonNull(fallbackReportDir, "fallbackReportDir");
         this.reportHostDir = reportHostDir;
     }
 
     @McpTool(name = "store_overview",
-            description = "Overview of everything in the project store: a compact, domain-agnostic text"
+            description = "Overview of everything in the dataset store: a compact, domain-agnostic text"
                     + " digest (resource/triple/type counts, prefix legend, one line per labeled or"
                     + " identified resource with a '-> resource_get(...)' drill-down, integrity hint) plus a"
                     + " self-contained HTML report for humans, written to disk (its path is returned)."
@@ -84,21 +84,21 @@ public final class StoreReportTools {
             annotations = @McpTool.McpAnnotations(readOnlyHint = true))
     public String storeOverview(
             final McpSyncRequestContext context,
-            @McpToolParam(description = ToolParameterDescriptions.PROJECT_ANCHOR_DESCRIPTION, required = false)
-            final String projectAnchor) {
-        final ResolvedProject resolved = AnchorContext.resolveResolvedProject(context, projectAnchor, projects);
+            @McpToolParam(description = ToolParameterDescriptions.DATASET_ANCHOR_DESCRIPTION, required = false)
+            final String datasetAnchor) {
+        final ResolvedDataset resolved = AnchorContext.resolveResolvedDataset(context, datasetAnchor, datasets);
         final StoreReport rendered = report.render(resolved.id(), resolved.defaultLanguage());
         return rendered.digest() + "\n"
-                + writeReportLine(REPORT_LINE_LABEL, REPORT_FILE_NAME, rendered.projectId(), rendered::html) + "\n"
-                + writeReportLine(SPECIFICATION_LINE_LABEL, SPECIFICATION_FILE_NAME, rendered.projectId(),
+                + writeReportLine(REPORT_LINE_LABEL, REPORT_FILE_NAME, rendered.datasetKey(), rendered::html) + "\n"
+                + writeReportLine(SPECIFICATION_LINE_LABEL, SPECIFICATION_FILE_NAME, rendered.datasetKey(),
                         rendered.specification()) + "\n";
     }
 
     /**
-     * The directory the HTML report is written into: always a project-scoped subdirectory of
-     * {@link #fallbackReportDir}. The subdirectory matters because every project served by a
-     * shared daemon uses the very same {@link #fallbackReportDir} - without it, the last project
-     * to call {@code store_overview} would silently overwrite every other project's report under
+     * The directory the HTML report is written into: always a dataset-scoped subdirectory of
+     * {@link #fallbackReportDir}. The subdirectory matters because every dataset served by a
+     * shared daemon uses the very same {@link #fallbackReportDir} - without it, the last dataset
+     * to call {@code store_overview} would silently overwrite every other dataset's report under
      * the identical file name.
      *
      * <p><strong>The client's own directory is no longer a candidate</strong>, and that follows
@@ -111,38 +111,38 @@ public final class StoreReportTools {
      * daemon this was already the only reachable target: there, the client's
      * directory does not exist inside the container at all.</p>
      *
-     * <p>{@link ProjectId} is, by its own javadoc, "deliberately unconstrained beyond
+     * <p>{@link DatasetKey} is, by its own javadoc, "deliberately unconstrained beyond
      * non-blankness" - {@link FileNameSanitizer#uniqueSegment} keeps a value carrying {@code /},
      * {@code ..} or another filesystem-unsafe character from resolving outside this method's
      * subdirectory or reaching {@link Path#resolve} unfiltered (issue #146), AND keeps two
-     * <em>different</em> project ids from sanitizing onto the identical segment and sharing one
+     * <em>different</em> dataset ids from sanitizing onto the identical segment and sharing one
      * directory - {@link FileNameSanitizer#sanitize} alone is not injective (e.g. {@code
      * "team/main"} and {@code "team_main"} both sanitize to {@code "team_main"}), which would
-     * silently break exactly the per-project isolation this subdirectory exists for (issue
+     * silently break exactly the per-dataset isolation this subdirectory exists for (issue
      * #147 review follow-up). The {@code normalize()}/containment check below is defense in depth
      * for a value that would otherwise resolve outside {@link #fallbackReportDir} - unreachable in
      * practice once every segment carries a hash suffix, but kept as the same belt-and-suspenders
      * combination {@code io.kogn.rdf}'s own {@code DatasetLifecycleRdf4j.resolveDir} applies to
      * the very same kind of value.</p>
      */
-    private Path fallbackDirFor(final ProjectId projectId) {
-        final Path dir = fallbackReportDir.resolve(reportSegment(projectId)).normalize();
+    private Path fallbackDirFor(final DatasetKey datasetKey) {
+        final Path dir = fallbackReportDir.resolve(reportSegment(datasetKey)).normalize();
         if (!dir.startsWith(fallbackReportDir)) {
             // unreachable once every segment carries a hash suffix (see uniqueSegment); defends
-            // the project-scoped-subdirectory invariant regardless of what a ProjectId's
+            // the dataset-scoped-subdirectory invariant regardless of what a DatasetKey's
             // deliberately unconstrained form allows.
-            throw new IllegalArgumentException("projectId maps outside the report directory: " + projectId.value());
+            throw new IllegalArgumentException("datasetKey maps outside the report directory: " + datasetKey.value());
         }
         return dir;
     }
 
     /**
-     * Package-private (rather than fully private) only so the test can predict a project's report
+     * Package-private (rather than fully private) only so the test can predict a dataset's report
      * subdirectory without duplicating {@link FileNameSanitizer#uniqueSegment}'s format, the same
-     * reason {@code ProjectExportMcpTools#timestampFolderName} is package-private.
+     * reason {@code DatasetExportMcpTools#timestampFolderName} is package-private.
      */
-    static String reportSegment(final ProjectId projectId) {
-        return FileNameSanitizer.uniqueSegment(projectId.value());
+    static String reportSegment(final DatasetKey datasetKey) {
+        return FileNameSanitizer.uniqueSegment(datasetKey.value());
     }
 
     /**
@@ -160,31 +160,31 @@ public final class StoreReportTools {
      * that has already failed.</p>
      *
      * <p>Catches {@link RuntimeException} alongside {@link IOException}: {@link #fallbackDirFor}
-     * resolves the target directory from an unconstrained {@link ProjectId} and can itself throw
+     * resolves the target directory from an unconstrained {@link DatasetKey} and can itself throw
      * an unchecked exception (issue #146) - a {@code catch (IOException)} alone would have let
      * that escape and lose the whole tool response, the exact failure mode this method exists to
      * prevent.</p>
      */
     private String writeReportLine(
-            final String lineLabel, final String fileName, final ProjectId projectId,
+            final String lineLabel, final String fileName, final DatasetKey datasetKey,
             final Supplier<String> html) {
         final Path targetDir;
         try {
-            targetDir = fallbackDirFor(projectId);
+            targetDir = fallbackDirFor(datasetKey);
         } catch (final RuntimeException failure) {
             return reportFailureLine(lineLabel, fallbackReportDir, failure);
         }
         try {
             return "# " + lineLabel + ": "
-                    + displayPath(writeReport(html.get(), targetDir, fileName), projectId, fileName);
+                    + displayPath(writeReport(html.get(), targetDir, fileName), datasetKey, fileName);
         } catch (final RuntimeException | IOException failure) {
             return reportFailureLine(lineLabel, targetDir, failure);
         }
     }
 
-    private String displayPath(final Path written, final ProjectId projectId, final String fileName) {
+    private String displayPath(final Path written, final DatasetKey datasetKey, final String fileName) {
         return reportHostDir != null
-                ? reportHostDir.resolve(reportSegment(projectId)).resolve(fileName).toString()
+                ? reportHostDir.resolve(reportSegment(datasetKey)).resolve(fileName).toString()
                 : written.toString();
     }
 
@@ -198,13 +198,13 @@ public final class StoreReportTools {
      * content lands in a fresh, uniquely named sibling file first, and only
      * {@link Files#move(Path, Path, java.nio.file.CopyOption...)} - a single filesystem rename -
      * ever touches {@link #REPORT_FILE_NAME} itself (issue #305 part 3, same
-     * write-to-temp-then-rename shape {@code project_export} already uses, and for
+     * write-to-temp-then-rename shape {@code dataset_export} already uses, and for
      * the same reason: a client reading the report mid-write must never see a truncated or
      * interleaved file). {@link Files#createTempFile} - rather than a fixed {@code .tmp} name -
-     * matters here specifically because, unlike {@code project_export}'s per-call timestamped
-     * subdirectory, every {@code store_overview} call for the same project shares this exact
+     * matters here specifically because, unlike {@code dataset_export}'s per-call timestamped
+     * subdirectory, every {@code store_overview} call for the same dataset shares this exact
      * {@code targetDir}: two overlapping calls (an ordinary occurrence under the shared daemon -
-     * several sessions of one project against it) would otherwise both write through the identical fixed
+     * several sessions of one dataset against it) would otherwise both write through the identical fixed
      * temp path at once, corrupting each other's content before either reached the rename.
      */
     private Path writeReport(final String html, final Path targetDir, final String fileName) throws IOException {

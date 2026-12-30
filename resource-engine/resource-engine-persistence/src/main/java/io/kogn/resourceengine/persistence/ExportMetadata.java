@@ -15,7 +15,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * The envelope the project registry's store adapter appends to every {@code project_export}
+ * The envelope the dataset registry's store adapter appends to every {@code dataset_export}
  * {@code .trig} dump: which server wrote it, when, and against which ontology module versions
  * (issue #194).
  *

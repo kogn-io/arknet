@@ -28,8 +28,8 @@ import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
 import io.kogn.rdf.dataset.hosting.DatasetStoreConfig;
 import io.kogn.rdf.rdf4j.dataset.hosting.DatasetLifecycleRdf4j;
 
+import io.kogn.resourceengine.kernel.DatasetKey;
 import io.kogn.resourceengine.kernel.DisplayLocale;
-import io.kogn.resourceengine.kernel.ProjectId;
 import io.kogn.resourceengine.kernel.UuidResourceIdFactory;
 import io.kogn.resourceengine.persistence.StoreReader;
 import io.kogn.resourceengine.resource.application.SubmitService;
@@ -43,7 +43,7 @@ import io.kogn.resourceengine.resource.domain.SubmitRejectedException;
  */
 class ActorRulesRealStoreTest {
 
-    private static final ProjectId PROJECT = new ProjectId("test-project");
+    private static final DatasetKey DATASET = new DatasetKey("test-project");
 
     private static final String PREFIXES = ShippedModelFixtures.PREFIXES;
 
@@ -76,19 +76,19 @@ class ActorRulesRealStoreTest {
     @Test
     void anActorTypedOnlyAsTheAbstractSuperclassIsNoResourceType() {
         // when
-        SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class, () -> submit.submit(PROJECT,
+        SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class, () -> submit.submit(DATASET,
                 PREFIXES + CREATE + "a arkact:Actor ; arknet:name \"Somebody\"@en .\n"));
 
         // then
         assertTrue(rejected.getMessage().contains("actor#Actor"), rejected.getMessage());
-        assertTrue(reader.findByIdentifier(PROJECT, "ACTOR-1").isEmpty());
+        assertTrue(reader.findByIdentifier(DATASET, "ACTOR-1").isEmpty());
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"arkact:HumanActor", "arkact:SystemActor", "arkact:LegalActor", "arkact:GroupActor"})
     void everyConcreteActorSubtypeIsAccepted(final String type) {
         // when
-        SubmitResult result = submit.submit(PROJECT, PREFIXES + CREATE + "a " + type + " ; arknet:name \"Somebody\"@en .\n");
+        SubmitResult result = submit.submit(DATASET, PREFIXES + CREATE + "a " + type + " ; arknet:name \"Somebody\"@en .\n");
 
         // then
         assertEquals("ACTOR-1", result.changes().get(0).code());
@@ -110,7 +110,7 @@ class ActorRulesRealStoreTest {
     @MethodSource("blankTexts")
     void aBlankNameIsRejected(final String type, final String blank) {
         // when
-        SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class, () -> submit.submit(PROJECT,
+        SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class, () -> submit.submit(DATASET,
                 PREFIXES + CREATE + "a " + type + " ; arknet:name \"" + blank + "\"@en .\n"));
 
         // then
@@ -121,7 +121,7 @@ class ActorRulesRealStoreTest {
     @MethodSource("blankTexts")
     void aBlankDescriptionIsRejected(final String type, final String blank) {
         // when
-        SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class, () -> submit.submit(PROJECT,
+        SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class, () -> submit.submit(DATASET,
                 PREFIXES + CREATE + "a " + type + " ; arknet:name \"Somebody\"@en ;"
                         + " arknet:description \"" + blank + "\"@en .\n"));
 
@@ -133,7 +133,7 @@ class ActorRulesRealStoreTest {
     @ValueSource(strings = {"arkact:HumanActor", "arkact:Role"})
     void anEmptyDescriptionIsRejected(final String type) {
         // when
-        SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class, () -> submit.submit(PROJECT,
+        SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class, () -> submit.submit(DATASET,
                 PREFIXES + CREATE + "a " + type + " ; arknet:name \"Somebody\"@en ; arknet:description \"\"@en .\n"));
 
         // then
@@ -143,11 +143,11 @@ class ActorRulesRealStoreTest {
     @Test
     void aRoleFilledByAnActorIsAccepted() {
         // given
-        String actor = ShippedModelFixtures.iriOf(submit.submit(PROJECT,
+        String actor = ShippedModelFixtures.iriOf(submit.submit(DATASET,
                 PREFIXES + CREATE + "a arkact:HumanActor ; arknet:name \"Architect\"@en .\n"), "ACTOR-1");
 
         // when
-        SubmitResult result = submit.submit(PROJECT, PREFIXES + CREATE
+        SubmitResult result = submit.submit(DATASET, PREFIXES + CREATE
                 + "a arkact:Role ; arknet:name \"Modeller\"@en ; arkact:filledBy <" + actor + "> .\n");
 
         // then
@@ -157,27 +157,27 @@ class ActorRulesRealStoreTest {
     @Test
     void aRoleFilledByAResourceThatIsNoActorIsRejected() {
         // given
-        String term = ShippedModelFixtures.iriOf(submit.submit(PROJECT, PREFIXES + CREATE
+        String term = ShippedModelFixtures.iriOf(submit.submit(DATASET, PREFIXES + CREATE
                 + "a skos:Concept ; skos:prefLabel \"Term\"@en ; skos:definition \"A term.\"@en .\n"), "TERM-1");
 
         // when
-        SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class, () -> submit.submit(PROJECT,
+        SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class, () -> submit.submit(DATASET,
                 PREFIXES + CREATE + "a arkact:Role ; arknet:name \"Modeller\"@en ; arkact:filledBy <" + term + "> .\n"));
 
         // then
         assertTrue(rejected.getMessage().contains("filledBy"), rejected.getMessage());
-        assertTrue(reader.findByIdentifier(PROJECT, "ROLE-1").isEmpty());
+        assertTrue(reader.findByIdentifier(DATASET, "ROLE-1").isEmpty());
     }
 
     @Test
     void theTypeOfAnActorStays() {
         // given
-        SubmitResult created = submit.submit(PROJECT,
+        SubmitResult created = submit.submit(DATASET,
                 PREFIXES + CREATE + "a arkact:HumanActor ; arknet:name \"Architect\"@en .\n");
         String actor = ShippedModelFixtures.iriOf(created, "ACTOR-1");
 
         // when
-        SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class, () -> submit.submit(PROJECT,
+        SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class, () -> submit.submit(DATASET,
                 PREFIXES + "[] a arkres:Update ; arkres:object <" + actor
                         + "> ; arkres:set [ a arkact:SystemActor ] .\n"));
 
@@ -189,7 +189,7 @@ class ActorRulesRealStoreTest {
     @ValueSource(strings = {"arkact:HumanActor", "arkact:Role"})
     void aNameOfOneCharacterIsRejected(final String type) {
         // when
-        SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class, () -> submit.submit(PROJECT,
+        SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class, () -> submit.submit(DATASET,
                 PREFIXES + CREATE + "a " + type + " ; arknet:name \"A\"@en .\n"));
 
         // then
@@ -204,11 +204,11 @@ class ActorRulesRealStoreTest {
     @Test
     void aRoleNamingAnActorThatBreaksTheActorShapesIsRejectedOnCreateAndOnUpdate() {
         // given
-        String actor = ShippedModelFixtures.iriOf(submit.submit(PROJECT,
+        String actor = ShippedModelFixtures.iriOf(submit.submit(DATASET,
                 PREFIXES + CREATE + "a arkact:HumanActor ; arknet:name \"Clerk\"@en .\n"), "ACTOR-1");
-        String role = ShippedModelFixtures.iriOf(submit.submit(PROJECT,
+        String role = ShippedModelFixtures.iriOf(submit.submit(DATASET,
                 PREFIXES + CREATE + "a arkact:Role ; arknet:name \"Reviewer\"@en .\n"), "ROLE-1");
-        try (DatasetHandle handle = lifecycle.acquire(new DatasetId(PROJECT.value()))) {
+        try (DatasetHandle handle = lifecycle.acquire(new DatasetId(DATASET.value()))) {
             handle.transactor().inTransaction(tx -> {
                 tx.update("INSERT DATA { GRAPH <https://w3id.org/arknet/model/content> { <" + actor
                         + "> <https://w3id.org/arknet/core#name> \"Second clerk\"@en } }");
@@ -217,17 +217,17 @@ class ActorRulesRealStoreTest {
         }
 
         // when
-        SubmitRejectedException onCreate = assertThrows(SubmitRejectedException.class, () -> submit.submit(PROJECT,
+        SubmitRejectedException onCreate = assertThrows(SubmitRejectedException.class, () -> submit.submit(DATASET,
                 PREFIXES + CREATE + "a arkact:Role ; arknet:name \"Approver\"@en ; arkact:filledBy <" + actor
                         + "> .\n"));
-        SubmitRejectedException onUpdate = assertThrows(SubmitRejectedException.class, () -> submit.submit(PROJECT,
+        SubmitRejectedException onUpdate = assertThrows(SubmitRejectedException.class, () -> submit.submit(DATASET,
                 PREFIXES + "[] a arkres:AddTo ; arkres:object <" + role + "> ; arkres:field arkact:filledBy ;"
                         + " arkres:value <" + actor + "> .\n"));
 
         // then
         assertTrue(onCreate.getMessage().contains("sh:uniqueLang"), onCreate.getMessage());
         assertTrue(onUpdate.getMessage().contains("sh:uniqueLang"), onUpdate.getMessage());
-        assertTrue(reader.findByIdentifier(PROJECT, "ROLE-2").isEmpty());
-        assertEquals(1, StoreReads.history(reader, PROJECT, role).size());
+        assertTrue(reader.findByIdentifier(DATASET, "ROLE-2").isEmpty());
+        assertEquals(1, StoreReads.history(reader, DATASET, role).size());
     }
 }

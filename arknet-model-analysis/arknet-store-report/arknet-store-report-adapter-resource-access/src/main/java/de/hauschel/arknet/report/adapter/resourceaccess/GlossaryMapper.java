@@ -29,7 +29,7 @@ final class GlossaryMapper {
     }
 
     /**
-     * @param terms every rendered term of the project, in any order; a term without a label or a
+     * @param terms every rendered term of the dataset, in any order; a term without a label or a
      *              definition is left out
      * @return what the report shows of the readable ones
      */

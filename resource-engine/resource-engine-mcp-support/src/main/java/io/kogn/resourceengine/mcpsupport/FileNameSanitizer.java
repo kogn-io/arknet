@@ -11,10 +11,10 @@ import java.util.regex.Pattern;
 
 /**
  * Turns an arbitrary string into a filesystem-safe path segment: every character outside
- * {@code [A-Za-z0-9._-]} becomes {@code _}. Shared by the {@code project_export} tool
- * (project label/id) and the {@code store_overview} tool (project id), which live in different
+ * {@code [A-Za-z0-9._-]} becomes {@code _}. Shared by the {@code dataset_export} tool
+ * (dataset label/id) and the {@code store_overview} tool (dataset id), which live in different
  * modules - both build an on-disk path from a value a client
- * ultimately controls. {@link io.kogn.resourceengine.kernel.ProjectId} is, by its own javadoc,
+ * ultimately controls. {@link io.kogn.resourceengine.kernel.DatasetKey} is, by its own javadoc,
  * "deliberately unconstrained beyond non-blankness"; passing it straight to {@link
  * java.nio.file.Path#resolve} would let a stray {@code /} or filesystem-invalid character reach
  * the path API unfiltered (issue #146).
@@ -40,12 +40,12 @@ public final class FileNameSanitizer {
     /**
      * Collision-resistant variant of {@link #sanitize(String)} for a caller that builds a single
      * filesystem path segment from one value with no second, independent field to pair it with
-     * (unlike {@code project_export}, which pairs a project's label with its id).
+     * (unlike {@code dataset_export}, which pairs a dataset's label with its id).
      * {@link #sanitize(String)} alone is not injective - every character outside the safe set
      * collapses onto the identical {@code _}, so two different raw values can sanitize to the
      * same segment (e.g. {@code "team/main"} and {@code "team_main"} both become
-     * {@code "team_main"}). Two projects mapped onto the same on-disk segment would silently
-     * share, and overwrite, one directory - exactly the isolation a project-scoped subdirectory
+     * {@code "team_main"}). Two datasets mapped onto the same on-disk segment would silently
+     * share, and overwrite, one directory - exactly the isolation a dataset-scoped subdirectory
      * exists to guarantee (issue #147/#146 follow-up).
      *
      * <p>Appending a deterministic digest of the raw value closes that gap: distinct inputs that

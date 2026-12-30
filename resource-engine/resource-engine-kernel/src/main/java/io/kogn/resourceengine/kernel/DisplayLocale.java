@@ -18,8 +18,8 @@ import java.util.Optional;
  * {@code skos:prefLabel "Kunde"@de} and {@code "Customer"@en} on the same concept are both
  * shape-legal. arknet does not guess which one to show - the <em>consumer</em> states the
  * language it wants to read in. This is a <strong>shared kernel</strong> concept exactly like
- * {@link ProjectId}: one value per process, configured once in the composition root and
- * injected into the bounded contexts. Unlike {@code ProjectId} it does not flow as a method
+ * {@link DatasetKey}: one value per process, configured once in the composition root and
+ * injected into the bounded contexts. Unlike {@code DatasetKey} it does not flow as a method
  * parameter through every port call - the language choice must be made <em>before</em> a domain
  * value object (whose label field is a single {@code String}) is constructed, i.e. inside the
  * out-adapter that reads the store.</p>
@@ -35,9 +35,9 @@ import java.util.Optional;
  *   <li>a literal tagged with the {@link #requested} language;</li>
  *   <li>else a literal tagged with the {@link #systemDefault} language;</li>
  *   <li>else a plain, untagged literal (a store-first edit, or an older resource
- *       written before a project had a configured default language - since issue #258, a write
- *       without an explicit {@code language} falls back to the project's default rather than
- *       writing untagged, so this step is no longer the normal case for a project with one
+ *       written before a dataset had a configured default language - since issue #258, a write
+ *       without an explicit {@code language} falls back to the dataset's default rather than
+ *       writing untagged, so this step is no longer the normal case for a dataset with one
  *       configured);</li>
  *   <li>else <em>some</em> literal, but chosen <strong>deterministically</strong> - two calls
  *       with the same candidate set return the same value (a stable Java-side ordering over the
@@ -107,7 +107,7 @@ public record DisplayLocale(Locale requested, Locale systemDefault) {
 
     /**
      * Overrides this locale's {@link #requested} tier for one call - e.g. an explicit tool
-     * {@code displayLocale} argument, or a project's own configured default language merged in
+     * {@code displayLocale} argument, or a dataset's own configured default language merged in
      * by the caller - leaving {@link #systemDefault} and the rest of {@link #select}'s fallback
      * chain untouched. A {@code null} or blank {@code requestedOverride} returns this instance
      * unchanged, so an override that matches nothing still degrades exactly the way the

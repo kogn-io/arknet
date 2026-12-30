@@ -67,7 +67,7 @@ import io.kogn.resourceengine.resource.domain.ResourceSchema.UniqueKey;
  *
  * <p>The example of a type creates one resource of it with every required field and one child in
  * every owned field. A required edge to a resource type gets a resource of its own in the same
- * document, so the example runs as it stands against an empty project. A required status field gets
+ * document, so the example runs as it stands against an empty dataset. A required status field gets
  * its initial status ({@code arkres:initialStatus}), not the first allowed value.</p>
  *
  * <p>The change examples name that resource by {@link ChangeExample#PLACEHOLDER} and run in their

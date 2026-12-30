@@ -30,17 +30,17 @@ import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
 
 import de.hauschel.arknet.mcp.ArknetIris;
 import de.hauschel.arknet.mcp.SubmitSeed;
+import io.kogn.resourceengine.dataset.adapter.kogniordf.KognioRdfDatasetRepositoryFactory;
+import io.kogn.resourceengine.dataset.domain.Anchor;
+import io.kogn.resourceengine.dataset.domain.AnchorType;
+import io.kogn.resourceengine.dataset.domain.Dataset;
+import io.kogn.resourceengine.kernel.DatasetKey;
 import io.kogn.resourceengine.kernel.DisplayLocale;
-import io.kogn.resourceengine.kernel.ProjectId;
 import io.kogn.resourceengine.persistence.MappingTableStep;
 import io.kogn.resourceengine.persistence.SchemaMigration;
 import io.kogn.resourceengine.persistence.SchemaMigrationSteps;
 import io.kogn.resourceengine.persistence.SchemaStateException;
 import io.kogn.resourceengine.persistence.SchemaStateRefusingDatasetLifecycle;
-import io.kogn.resourceengine.project.adapter.kogniordf.KognioRdfProjectRepositoryFactory;
-import io.kogn.resourceengine.project.domain.Anchor;
-import io.kogn.resourceengine.project.domain.AnchorType;
-import io.kogn.resourceengine.project.domain.Project;
 import io.kogn.resourceengine.storebackend.rdf4j.StorageFolderBackup;
 
 /**
@@ -52,8 +52,8 @@ import io.kogn.resourceengine.storebackend.rdf4j.StorageFolderBackup;
  */
 class StoreStartupTest {
 
-    private static final ProjectId PROJECT = new ProjectId("store-startup-test");
-    private static final DatasetId DATASET = new DatasetId(PROJECT.value());
+    private static final DatasetKey DATASET_KEY = new DatasetKey("store-startup-test");
+    private static final DatasetId DATASET = new DatasetId(DATASET_KEY.value());
     private static final DatasetId FROM_A_LATER_VERSION = new DatasetId("store-startup-later-version");
     private static final String LATER_STEP = "9999-from-a-later-version";
     private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-12-07T10:00:00Z"), ZoneOffset.UTC);
@@ -123,16 +123,16 @@ class StoreStartupTest {
     }
 
     /**
-     * A project that was only registered holds its self-description and nothing else. Both the
+     * A dataset that was only registered holds its self-description and nothing else. Both the
      * migration and the guard have to know that graph as machinery: read as data, the dataset would
      * lack every retired step and be refused.
      */
     @Test
-    void aProjectHoldingOnlyItsSelfDescriptionIsStampedAndHandedOut() {
+    void aDatasetHoldingOnlyItsSelfDescriptionIsStampedAndHandedOut() {
         // given
         DatasetLifecycle store = STORAGE.open(storageDir);
         try {
-            describeProject(store);
+            describeDataset(store);
         } finally {
             store.shutDownAll();
         }
@@ -147,12 +147,12 @@ class StoreStartupTest {
     }
 
     @Test
-    void theBackupNoteNamesTheProject() throws IOException {
+    void theBackupNoteNamesTheDataset() throws IOException {
         // given
         seedDatasetWithDueSteps();
         DatasetLifecycle store = STORAGE.open(storageDir);
         try {
-            describeProject(store);
+            describeDataset(store);
         } finally {
             store.shutDownAll();
         }
@@ -163,14 +163,14 @@ class StoreStartupTest {
 
         // then
         assertThat(onlyBackupOf(DATASET).resolve(StorageFolderBackup.NOTE_FILE)).content()
-                .contains("project name: Startup project\n");
+                .contains("dataset name: Startup dataset\n");
     }
 
-    /** Writes the project's self-description the way registering a project does. */
-    private static void describeProject(final DatasetLifecycle store) {
-        new KognioRdfProjectRepositoryFactory(VALIDATION, TURTLE, ArknetIris.REGISTRY)
+    /** Writes the dataset's self-description the way registering a dataset does. */
+    private static void describeDataset(final DatasetLifecycle store) {
+        new KognioRdfDatasetRepositoryFactory(VALIDATION, TURTLE, ArknetIris.REGISTRY)
                 .selfDescriptionOver(store, DisplayLocale.DEFAULT)
-                .describe(new Project(PROJECT, "Startup project",
+                .describe(new Dataset(DATASET_KEY, "Startup dataset",
                         List.of(new Anchor("/tmp/startup-project", AnchorType.PATH))));
     }
 
@@ -179,7 +179,7 @@ class StoreStartupTest {
         assertThat(steps.ids()).as("a running step to be due").isNotEmpty();
         DatasetLifecycle store = STORAGE.open(storageDir);
         try {
-            new SubmitSeed(store).submit(PROJECT, """
+            new SubmitSeed(store).submit(DATASET_KEY, """
                     [] a arkres:Create ; arkres:object _:adr .
                     _:adr a arkarch:ADR ; arknet:name "Use an embedded triple store"@en ;
                         arkarch:context "A single-user client must work without a server."@en ;

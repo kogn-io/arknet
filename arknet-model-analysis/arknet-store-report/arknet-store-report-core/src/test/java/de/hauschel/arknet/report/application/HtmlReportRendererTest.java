@@ -18,7 +18,7 @@ import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 import io.kogn.resourceengine.kernel.DisplayLocale;
-import io.kogn.resourceengine.kernel.ProjectId;
+import io.kogn.resourceengine.kernel.DatasetKey;
 import io.kogn.resourceengine.persistence.RdfNode;
 import io.kogn.resourceengine.persistence.StoreSnapshot;
 import io.kogn.resourceengine.persistence.Triple;
@@ -42,7 +42,7 @@ import de.hauschel.arknet.report.domain.CardLabels;
  */
 class HtmlReportRendererTest {
 
-    private static final ProjectId PROJECT = new ProjectId("report-test");
+    private static final DatasetKey DATASET = new DatasetKey("report-test");
     private static final String ARKREQ = "https://w3id.org/arknet/requirements#";
     private static final String ARKPROC = "https://w3id.org/arknet/actor#";
     private static final String ARKARCH = "https://w3id.org/arknet/architecture#";
@@ -65,7 +65,7 @@ class HtmlReportRendererTest {
      */
     @Test
     void rendersAUseCaseAsAFlowRatherThanAsItsTriples() {
-        final String html = renderer.render(PROJECT, Optional.empty(), Optional.empty(), snapshot(), "digest", views(useCaseSection()), DisplayLocale.DEFAULT);
+        final String html = renderer.render(DATASET, Optional.empty(), Optional.empty(), snapshot(), "digest", views(useCaseSection()), DisplayLocale.DEFAULT);
 
         assertThat(html).contains("id=\"sec-use-cases\"");
         assertThat(html).contains(">UC1<").contains(">Bestellung aufgeben<");
@@ -90,7 +90,7 @@ class HtmlReportRendererTest {
      */
     @Test
     void linksThePrimaryRoleAsAChipToItsOwnResource() {
-        final String html = renderer.render(PROJECT, Optional.empty(), Optional.empty(), snapshot(), "digest", views(useCaseSection()), DisplayLocale.DEFAULT);
+        final String html = renderer.render(DATASET, Optional.empty(), Optional.empty(), snapshot(), "digest", views(useCaseSection()), DisplayLocale.DEFAULT);
 
         assertThat(html).contains("<span class=\"blabel\">Primary role</span>");
         assertThat(html).contains("<a class=\"chip\" href=\"#r-" + anchorOf(ID + "role-1")
@@ -104,7 +104,7 @@ class HtmlReportRendererTest {
      */
     @Test
     void suppressesUseCaseStepsFromTheRawSection() {
-        final String html = renderer.render(PROJECT, Optional.empty(), Optional.empty(), snapshot(), "digest", views(useCaseSection()), DisplayLocale.DEFAULT);
+        final String html = renderer.render(DATASET, Optional.empty(), Optional.empty(), snapshot(), "digest", views(useCaseSection()), DisplayLocale.DEFAULT);
 
         assertThat(html).doesNotContain("id=\"r-" + anchorOf(STEP_1) + "\"");
         assertThat(html).doesNotContain("id=\"r-" + anchorOf(STEP_2) + "\"");
@@ -117,7 +117,7 @@ class HtmlReportRendererTest {
      */
     @Test
     void keepsEverythingNoSectionClaimedInTheRawSection() {
-        final String html = renderer.render(PROJECT, Optional.empty(), Optional.empty(), snapshot(), "digest", views(useCaseSection()), DisplayLocale.DEFAULT);
+        final String html = renderer.render(DATASET, Optional.empty(), Optional.empty(), snapshot(), "digest", views(useCaseSection()), DisplayLocale.DEFAULT);
 
         assertThat(html).contains("id=\"sec-other\"");
         assertThat(html).contains("id=\"r-" + anchorOf(REVISION) + "\"");
@@ -144,7 +144,7 @@ class HtmlReportRendererTest {
                 literal(ac, ARKREQ + "criterionText", "Bestellung ist abgeschlossen")));
 
         final String html = renderer.render(
-                PROJECT, Optional.empty(), Optional.empty(), snapshot, "digest", views(section), DisplayLocale.DEFAULT);
+                DATASET, Optional.empty(), Optional.empty(), snapshot, "digest", views(section), DisplayLocale.DEFAULT);
 
         assertThat(html).doesNotContain("id=\"r-" + anchorOf(ac) + "\"");
     }
@@ -166,7 +166,7 @@ class HtmlReportRendererTest {
         final ReportSections views = new ReportSections(
                 List.of(), List.of("Requirements: could not be read (IllegalStateException: store closed)"));
 
-        final String html = renderer.render(PROJECT, Optional.empty(), Optional.empty(), snapshot, "digest", views, DisplayLocale.DEFAULT);
+        final String html = renderer.render(DATASET, Optional.empty(), Optional.empty(), snapshot, "digest", views, DisplayLocale.DEFAULT);
 
         assertThat(html).contains("id=\"r-" + anchorOf(ac) + "\"");
     }
@@ -195,7 +195,7 @@ class HtmlReportRendererTest {
                 literal(option, ARKARCH + "rationale", "Zu aufwendig")));
 
         final String html = renderer.render(
-                PROJECT, Optional.empty(), Optional.empty(), snapshot, "digest", views(section), DisplayLocale.DEFAULT);
+                DATASET, Optional.empty(), Optional.empty(), snapshot, "digest", views(section), DisplayLocale.DEFAULT);
 
         assertThat(html).doesNotContain("id=\"r-" + anchorOf(consequence) + "\"");
         assertThat(html).doesNotContain("id=\"r-" + anchorOf(option) + "\"");
@@ -224,7 +224,7 @@ class HtmlReportRendererTest {
         final ReportSections views = new ReportSections(
                 List.of(), List.of("Architecture Decisions: could not be read (IllegalStateException: store closed)"));
 
-        final String html = renderer.render(PROJECT, Optional.empty(), Optional.empty(), snapshot, "digest", views, DisplayLocale.DEFAULT);
+        final String html = renderer.render(DATASET, Optional.empty(), Optional.empty(), snapshot, "digest", views, DisplayLocale.DEFAULT);
 
         assertThat(html).contains("id=\"r-" + anchorOf(consequence) + "\"");
         assertThat(html).contains("id=\"r-" + anchorOf(option) + "\"");
@@ -255,7 +255,7 @@ class HtmlReportRendererTest {
                 iri(relationship, ARKDDD + "downstream", bc2)));
 
         final String html = renderer.render(
-                PROJECT, Optional.empty(), Optional.empty(), snapshot, "digest", views(section), DisplayLocale.DEFAULT);
+                DATASET, Optional.empty(), Optional.empty(), snapshot, "digest", views(section), DisplayLocale.DEFAULT);
 
         assertThat(html).doesNotContain("id=\"r-" + anchorOf(relationship) + "\"");
     }
@@ -280,7 +280,7 @@ class HtmlReportRendererTest {
         final ReportSections views = new ReportSections(
                 List.of(), List.of("Bounded Contexts: could not be read (IllegalStateException: store closed)"));
 
-        final String html = renderer.render(PROJECT, Optional.empty(), Optional.empty(), snapshot, "digest", views, DisplayLocale.DEFAULT);
+        final String html = renderer.render(DATASET, Optional.empty(), Optional.empty(), snapshot, "digest", views, DisplayLocale.DEFAULT);
 
         assertThat(html).contains("id=\"r-" + anchorOf(relationship) + "\"");
     }
@@ -296,7 +296,7 @@ class HtmlReportRendererTest {
                 iri(orphan, RDF_TYPE, ARKREQ + "Step"),
                 literal(orphan, ARKREQ + "stepText", "Ein Schritt ohne Use Case")));
 
-        final String html = renderer.render(PROJECT, Optional.empty(), Optional.empty(), snapshot, "digest", views(), DisplayLocale.DEFAULT);
+        final String html = renderer.render(DATASET, Optional.empty(), Optional.empty(), snapshot, "digest", views(), DisplayLocale.DEFAULT);
 
         assertThat(html).contains("id=\"r-" + anchorOf(orphan) + "\"");
     }
@@ -317,7 +317,7 @@ class HtmlReportRendererTest {
                 iri(dashed, RDF_TYPE, ARKREQ + "Step"),
                 literal(dashed, ARKREQ + "stepText", "Zweiter")));
 
-        final String html = renderer.render(PROJECT, Optional.empty(), Optional.empty(), snapshot, "digest", views(), DisplayLocale.DEFAULT);
+        final String html = renderer.render(DATASET, Optional.empty(), Optional.empty(), snapshot, "digest", views(), DisplayLocale.DEFAULT);
 
         assertThat(anchorOf(dotted)).isNotEqualTo(anchorOf(dashed));
         assertThat(html).contains("id=\"r-" + anchorOf(dotted) + "\"");
@@ -343,7 +343,7 @@ class HtmlReportRendererTest {
                 iri(second, RDF_TYPE, ARKREQ + "Step"),
                 literal(second, ARKREQ + "stepText", "Zweiter")));
 
-        final String html = renderer.render(PROJECT, Optional.empty(), Optional.empty(), snapshot, "digest", views(), DisplayLocale.DEFAULT);
+        final String html = renderer.render(DATASET, Optional.empty(), Optional.empty(), snapshot, "digest", views(), DisplayLocale.DEFAULT);
 
         assertThat(anchorOf(first)).isNotEqualTo(anchorOf(second));
         assertThat(html).contains("id=\"r-" + anchorOf(first) + "\"");
@@ -353,7 +353,7 @@ class HtmlReportRendererTest {
     /** Every card keeps its raw triples one click away, so the model view never has to be trusted blindly. */
     @Test
     void hangsTheRawTriplesOffEveryCard() {
-        final String html = renderer.render(PROJECT, Optional.empty(), Optional.empty(), snapshot(), "digest", views(useCaseSection()), DisplayLocale.DEFAULT);
+        final String html = renderer.render(DATASET, Optional.empty(), Optional.empty(), snapshot(), "digest", views(useCaseSection()), DisplayLocale.DEFAULT);
 
         assertThat(html).contains("<details class=\"raw\">");
         assertThat(html).contains("raw triples");
@@ -379,7 +379,7 @@ class HtmlReportRendererTest {
                 iri(FR_1, ARKREQ + "usesTerm", term)));
 
         final String html = renderer.render(
-                PROJECT, Optional.empty(), Optional.empty(), snapshot, "digest", views(section), DisplayLocale.DEFAULT);
+                DATASET, Optional.empty(), Optional.empty(), snapshot, "digest", views(section), DisplayLocale.DEFAULT);
 
         assertThat(html).contains("<details class=\"referenced-by\">");
         assertThat(html).contains("Referenced by 1");
@@ -397,7 +397,7 @@ class HtmlReportRendererTest {
                 literal(FR_1, "http://purl.org/dc/terms/identifier", "FR-1")));
 
         final String html = renderer.render(
-                PROJECT, Optional.empty(), Optional.empty(), snapshot, "digest", views(section), DisplayLocale.DEFAULT);
+                DATASET, Optional.empty(), Optional.empty(), snapshot, "digest", views(section), DisplayLocale.DEFAULT);
 
         assertThat(html).doesNotContain("<details class=\"referenced-by\">");
     }
@@ -408,7 +408,7 @@ class HtmlReportRendererTest {
         final ReportSections views = new ReportSections(
                 List.of(), List.of("Use Cases: could not be read (IllegalStateException: store closed)"));
 
-        final String html = renderer.render(PROJECT, Optional.empty(), Optional.empty(), snapshot(), "digest", views, DisplayLocale.DEFAULT);
+        final String html = renderer.render(DATASET, Optional.empty(), Optional.empty(), snapshot(), "digest", views, DisplayLocale.DEFAULT);
 
         assertThat(html).contains("Incomplete report").contains("store closed");
     }
@@ -424,25 +424,25 @@ class HtmlReportRendererTest {
         final ReportSections views = new ReportSections(
                 List.of(), List.of("Use Cases: could not be read (IllegalStateException: store closed)"));
 
-        final String html = renderer.render(PROJECT, Optional.empty(), Optional.empty(), snapshot(), "digest", views, DisplayLocale.DEFAULT);
+        final String html = renderer.render(DATASET, Optional.empty(), Optional.empty(), snapshot(), "digest", views, DisplayLocale.DEFAULT);
 
         assertThat(html).contains("id=\"r-" + anchorOf(STEP_1) + "\"");
         assertThat(html).contains("id=\"r-" + anchorOf(STEP_2) + "\"");
         assertThat(html).contains("Kunde legt Artikel in den Warenkorb");
     }
 
-    /** A reference whose target is not in this project stays visible as a dead chip. */
+    /** A reference whose target is not in this dataset stays visible as a dead chip. */
     @Test
-    void marksAReferenceThatIsNotInTheProject() {
+    void marksAReferenceThatIsNotInTheDataset() {
         final ModelSection section = new ModelSection("Requirements", "requirements", "", List.of(
                 new ModelCard("FR-9", "Gone", FR_1, List.of(),
                         List.of(new Block.Refs("Uses terms",
                                 List.of(new Ref("Lieferschein", "TERM-404", ID + "nowhere")))))));
 
-        final String html = renderer.render(PROJECT, Optional.empty(), Optional.empty(), snapshot(), "digest", views(section), DisplayLocale.DEFAULT);
+        final String html = renderer.render(DATASET, Optional.empty(), Optional.empty(), snapshot(), "digest", views(section), DisplayLocale.DEFAULT);
 
         assertThat(html).contains(
-                "<span class=\"chip dead\" title=\"TERM-404 - not in this project\">Lieferschein</span>");
+                "<span class=\"chip dead\" title=\"TERM-404 - not in this dataset\">Lieferschein</span>");
     }
 
     /**
@@ -461,7 +461,7 @@ class HtmlReportRendererTest {
                                 new Span.TermGap("Bestellung", ID + "term-2", "TERM-2"),
                                 new Span.Plain(" an."))))))));
 
-        final String html = renderer.render(PROJECT, Optional.empty(), Optional.empty(), snapshot(), "digest", views(section), DisplayLocale.DEFAULT);
+        final String html = renderer.render(DATASET, Optional.empty(), Optional.empty(), snapshot(), "digest", views(section), DisplayLocale.DEFAULT);
 
         assertThat(html).contains("<a class=\"term\" href=\"#r-" + anchorOf(ID + "actor-1")
                 + "\" title=\"TERM-1\">Kunde</a>");
@@ -476,7 +476,7 @@ class HtmlReportRendererTest {
      */
     @Test
     void foldsEveryCardAndOffersBulkControls() {
-        final String html = renderer.render(PROJECT, Optional.empty(), Optional.empty(), snapshot(), "digest", views(useCaseSection()), DisplayLocale.DEFAULT);
+        final String html = renderer.render(DATASET, Optional.empty(), Optional.empty(), snapshot(), "digest", views(useCaseSection()), DisplayLocale.DEFAULT);
 
         assertThat(html).contains("<details class=\"fold\">").doesNotContain("<details class=\"fold\" open>");
         assertThat(html).contains("<summary class=\"head\">");
@@ -486,8 +486,8 @@ class HtmlReportRendererTest {
 
     /** With nothing in the store at all, the report says so and names the way in. */
     @Test
-    void tellsTheReaderWhereToStartWhenTheProjectIsEmpty() {
-        final String html = renderer.render(PROJECT, Optional.empty(), Optional.empty(),
+    void tellsTheReaderWhereToStartWhenTheDatasetIsEmpty() {
+        final String html = renderer.render(DATASET, Optional.empty(), Optional.empty(),
                 StoreSnapshot.of(ID, List.of()), "digest", views(), DisplayLocale.DEFAULT);
 
         assertThat(html).contains("holds no model yet").contains("<code>submit</code>");
@@ -496,7 +496,7 @@ class HtmlReportRendererTest {
     /** The report must stay openable from a file:// URL with no network. */
     @Test
     void staysSelfContained() {
-        final String html = renderer.render(PROJECT, Optional.empty(), Optional.empty(), snapshot(), "digest", views(useCaseSection()), DisplayLocale.DEFAULT);
+        final String html = renderer.render(DATASET, Optional.empty(), Optional.empty(), snapshot(), "digest", views(useCaseSection()), DisplayLocale.DEFAULT);
 
         assertThat(html).doesNotContain("<script src").doesNotContain("<link rel=\"stylesheet\"")
                 .doesNotContain("http://cdn").doesNotContain("https://cdn");
@@ -514,7 +514,7 @@ class HtmlReportRendererTest {
                         Block.Prose.plain("Decision", "the decision"),
                         Block.Prose.plain("Decision date", "2026-08-26")))));
 
-        final String html = renderer.render(PROJECT, Optional.empty(), Optional.empty(), snapshot(), "digest",
+        final String html = renderer.render(DATASET, Optional.empty(), Optional.empty(), snapshot(), "digest",
                 views(section), DisplayLocale.DEFAULT);
 
         assertThat(html).contains("<div class=\"block b-context\">")
@@ -537,7 +537,7 @@ class HtmlReportRendererTest {
                         List.of(ProseMarkdown.prose("Decision", "lead-in:\n\n- first\n- second",
                                 RichText::plain)))));
 
-        final String html = renderer.render(PROJECT, Optional.empty(), Optional.empty(), snapshot(), "digest",
+        final String html = renderer.render(DATASET, Optional.empty(), Optional.empty(), snapshot(), "digest",
                 views(section), DisplayLocale.DEFAULT);
 
         assertThat(html).contains("<p class=\"prose\">lead-in:</p>")
@@ -556,7 +556,7 @@ class HtmlReportRendererTest {
                         List.of(ProseMarkdown.prose("Decision", "one sentence\nwrapped by an editor",
                                 RichText::plain)))));
 
-        final String html = renderer.render(PROJECT, Optional.empty(), Optional.empty(), snapshot(), "digest",
+        final String html = renderer.render(DATASET, Optional.empty(), Optional.empty(), snapshot(), "digest",
                 views(section), DisplayLocale.DEFAULT);
 
         assertThat(html).contains("<p class=\"prose\">one sentence wrapped by an editor</p>");
@@ -573,7 +573,7 @@ class HtmlReportRendererTest {
                         List.of(ProseMarkdown.prose("Decision",
                                 "the **head** is `arkprov:head`, not <b>bold</b>", RichText::plain)))));
 
-        final String html = renderer.render(PROJECT, Optional.empty(), Optional.empty(), snapshot(), "digest",
+        final String html = renderer.render(DATASET, Optional.empty(), Optional.empty(), snapshot(), "digest",
                 views(section), DisplayLocale.DEFAULT);
 
         assertThat(html).contains("the <strong>head</strong> is"
@@ -592,7 +592,7 @@ class HtmlReportRendererTest {
                                 new Span.Plain("cross-cutting is "),
                                 new Span.CodeRef("ADR-3", ID + "actor-1", "ADR-3", "Actor identity"))))))));
 
-        final String html = renderer.render(PROJECT, Optional.empty(), Optional.empty(), snapshot(), "digest",
+        final String html = renderer.render(DATASET, Optional.empty(), Optional.empty(), snapshot(), "digest",
                 views(section), DisplayLocale.DEFAULT);
 
         assertThat(html).contains("<a class=\"code-ref\" href=\"#r-" + anchorOf(ID + "actor-1")
@@ -606,24 +606,24 @@ class HtmlReportRendererTest {
                 new ModelCard("FR-1", "<script>alert(1)</script>", FR_1, List.of(),
                         List.of(Block.Prose.plain("Description", "a & b < c")))));
 
-        final String html = renderer.render(PROJECT, Optional.empty(), Optional.empty(), snapshot(), "digest", views(section), DisplayLocale.DEFAULT);
+        final String html = renderer.render(DATASET, Optional.empty(), Optional.empty(), snapshot(), "digest", views(section), DisplayLocale.DEFAULT);
 
         assertThat(html).doesNotContain("<script>alert(1)</script>");
         assertThat(html).contains("&lt;script&gt;alert(1)&lt;/script&gt;").contains("a &amp; b &lt; c");
     }
 
     /**
-     * A project registered with a human-readable label must show that label in the
+     * A dataset registered with a human-readable label must show that label in the
      * header, with the raw id kept alongside rather than replaced.
      */
     @Test
     void headerNamesTheRegisteredLabelAlongsideTheId() {
         final String html = renderer.render(
-                new ProjectId("ff92cedd-a76a-4f1d-acc5-7aad9ccb1ac8"), Optional.of("arknet-demo"),
+                new DatasetKey("ff92cedd-a76a-4f1d-acc5-7aad9ccb1ac8"), Optional.of("arknet-demo"),
                 Optional.empty(), snapshot(), "digest", views(useCaseSection()), DisplayLocale.DEFAULT);
 
         assertThat(html).contains(
-                "<span class=\"ws\">project: arknet-demo (id: ff92cedd-a76a-4f1d-acc5-7aad9ccb1ac8)</span>");
+                "<span class=\"ws\">dataset: arknet-demo (id: ff92cedd-a76a-4f1d-acc5-7aad9ccb1ac8)</span>");
     }
 
     /**
@@ -632,27 +632,27 @@ class HtmlReportRendererTest {
      */
     @Test
     void headerFallsBackToTheRawIdWhenNoLabelIsAvailable() {
-        final String html = renderer.render(PROJECT, Optional.empty(), Optional.empty(), snapshot(), "digest", views(useCaseSection()), DisplayLocale.DEFAULT);
+        final String html = renderer.render(DATASET, Optional.empty(), Optional.empty(), snapshot(), "digest", views(useCaseSection()), DisplayLocale.DEFAULT);
 
-        assertThat(html).contains("<span class=\"ws\">project: report-test</span>");
+        assertThat(html).contains("<span class=\"ws\">dataset: report-test</span>");
     }
 
-    /** issue #110: a project's optional description renders right below the header when present. */
+    /** issue #110: a dataset's optional description renders right below the header when present. */
     @Test
-    void headerShowsTheProjectDescriptionWhenPresent() {
-        final String html = renderer.render(PROJECT, Optional.of("arknet-demo"),
-                Optional.of("A demo <project> for arknet."), snapshot(), "digest", views(useCaseSection()), DisplayLocale.DEFAULT);
+    void headerShowsTheDatasetDescriptionWhenPresent() {
+        final String html = renderer.render(DATASET, Optional.of("arknet-demo"),
+                Optional.of("A demo <dataset> for arknet."), snapshot(), "digest", views(useCaseSection()), DisplayLocale.DEFAULT);
 
-        assertThat(html).contains("<p class=\"project-desc\">A demo &lt;project&gt; for arknet.</p>");
+        assertThat(html).contains("<p class=\"dataset-desc\">A demo &lt;dataset&gt; for arknet.</p>");
     }
 
     /** No description is simply omitted - unchanged from before issue #110. */
     @Test
     void headerOmitsTheDescriptionParagraphWhenAbsent() {
-        final String html = renderer.render(PROJECT, Optional.of("arknet-demo"), Optional.empty(), snapshot(),
+        final String html = renderer.render(DATASET, Optional.of("arknet-demo"), Optional.empty(), snapshot(),
                 "digest", views(useCaseSection()), DisplayLocale.DEFAULT);
 
-        assertThat(html).doesNotContain("<p class=\"project-desc\">");
+        assertThat(html).doesNotContain("<p class=\"dataset-desc\">");
     }
 
     /**
@@ -671,7 +671,7 @@ class HtmlReportRendererTest {
                 literalLang(FR_1, "http://purl.org/dc/terms/title", "Order", "en")));
 
         final String html = renderer.render(
-                PROJECT, Optional.empty(), Optional.empty(), snapshot, "digest", views(section), DisplayLocale.DEFAULT);
+                DATASET, Optional.empty(), Optional.empty(), snapshot, "digest", views(section), DisplayLocale.DEFAULT);
 
         assertThat(html).contains("<span class=\"lang-group\" data-default-lang=\"de\">");
         assertThat(html).contains("<span class=\"lang-variant\" data-lang=\"de\">Bestellen</span>");
@@ -693,7 +693,7 @@ class HtmlReportRendererTest {
                 literalLang(FR_1, "http://purl.org/dc/terms/description", "The customer orders.", "en")));
 
         final String html = renderer.render(
-                PROJECT, Optional.empty(), Optional.empty(), snapshot, "digest", views(section), DisplayLocale.DEFAULT);
+                DATASET, Optional.empty(), Optional.empty(), snapshot, "digest", views(section), DisplayLocale.DEFAULT);
 
         assertThat(html).contains("<div class=\"lang-group\" data-default-lang=\"de\">");
         assertThat(html).contains("<div class=\"lang-variant\" data-lang=\"de\"><div class=\"prose-body\">"
@@ -717,7 +717,7 @@ class HtmlReportRendererTest {
                 literalLang(FR_1, "http://purl.org/dc/terms/description", "The **customer** orders.", "en")));
 
         final String html = renderer.render(
-                PROJECT, Optional.empty(), Optional.empty(), snapshot, "digest", views(section), DisplayLocale.DEFAULT);
+                DATASET, Optional.empty(), Optional.empty(), snapshot, "digest", views(section), DisplayLocale.DEFAULT);
 
         assertThat(html).contains("<p class=\"prose\">Der <strong>Kunde</strong> bestellt.</p>")
                 .contains("<p class=\"prose\">The <strong>customer</strong> orders.</p>");
@@ -737,7 +737,7 @@ class HtmlReportRendererTest {
                 literalLang(FR_1, "http://purl.org/dc/terms/title", "Order", "en")));
 
         final String html = renderer.render(
-                PROJECT, Optional.empty(), Optional.empty(), snapshot, "digest", views(section), DisplayLocale.DEFAULT);
+                DATASET, Optional.empty(), Optional.empty(), snapshot, "digest", views(section), DisplayLocale.DEFAULT);
 
         assertThat(html).contains("<span class=\"lang-variant\" data-lang=\"de-CH\">Bestellen</span>")
                 .doesNotContain("data-lang=\"de-ch\"");
@@ -752,7 +752,7 @@ class HtmlReportRendererTest {
                 literalLang(FR_1, "http://purl.org/dc/terms/title", "Bestellen", "de")));
 
         final String html = renderer.render(
-                PROJECT, Optional.empty(), Optional.empty(), snapshot, "digest", views(section), DisplayLocale.DEFAULT);
+                DATASET, Optional.empty(), Optional.empty(), snapshot, "digest", views(section), DisplayLocale.DEFAULT);
 
         assertThat(html).contains("<h3>Bestellen</h3>");
         assertThat(html).doesNotContain("<span class=\"lang-group\"");
@@ -773,7 +773,7 @@ class HtmlReportRendererTest {
                 literalLang(FR_1, "http://purl.org/dc/terms/title", "Kunde", "de")));
 
         final String html = renderer.render(
-                PROJECT, Optional.empty(), Optional.empty(), snapshot, "digest", views(section), DisplayLocale.DEFAULT);
+                DATASET, Optional.empty(), Optional.empty(), snapshot, "digest", views(section), DisplayLocale.DEFAULT);
 
         assertThat(html).contains("<span class=\"lang-group\" data-default-lang=\"en\">");
         assertThat(html).contains("<span class=\"lang-variant\" data-lang=\"en\">Customer</span>");
@@ -798,7 +798,7 @@ class HtmlReportRendererTest {
                 literalLang(FR_1, "http://purl.org/dc/terms/title", "Order", "en")));
 
         final String html = renderer.render(
-                PROJECT, Optional.empty(), Optional.empty(), snapshot, "digest", views(section), DisplayLocale.DEFAULT);
+                DATASET, Optional.empty(), Optional.empty(), snapshot, "digest", views(section), DisplayLocale.DEFAULT);
 
         assertThat(html).contains("<h3>Bestellen</h3>");
         assertThat(html).doesNotContain("<span class=\"lang-group\"");
@@ -822,7 +822,7 @@ class HtmlReportRendererTest {
         final DisplayLocale displayLocale = new DisplayLocale(Locale.GERMAN, Locale.ENGLISH);
 
         final String html = renderer.render(
-                PROJECT, Optional.empty(), Optional.empty(), snapshot, "digest", views(section), displayLocale);
+                DATASET, Optional.empty(), Optional.empty(), snapshot, "digest", views(section), displayLocale);
 
         // Exactly two variants - the tagged "en" one, never the untagged legacy literal - and the
         // active "de" one selected by displayLocale.requested().
@@ -854,7 +854,7 @@ class HtmlReportRendererTest {
                 literalLang(STEP_1, ARKREQ + "stepText", "The customer adds items to the cart.", "en")));
 
         final String html = renderer.render(
-                PROJECT, Optional.empty(), Optional.empty(), snapshot, "digest", views(section), DisplayLocale.DEFAULT);
+                DATASET, Optional.empty(), Optional.empty(), snapshot, "digest", views(section), DisplayLocale.DEFAULT);
 
         assertThat(html).contains("<span class=\"lang-group\" data-default-lang=\"de\">"
                 + "<span class=\"lang-variant\" data-lang=\"de\">Der Kunde legt Artikel in den Warenkorb.</span>"
@@ -886,7 +886,7 @@ class HtmlReportRendererTest {
                 literalLang(STEP_2, ARKREQ + "stepText", "The caller ends its access.", "en")));
 
         final String html = renderer.render(
-                PROJECT, Optional.empty(), Optional.empty(), snapshot, "digest", views(section), DisplayLocale.DEFAULT);
+                DATASET, Optional.empty(), Optional.empty(), snapshot, "digest", views(section), DisplayLocale.DEFAULT);
 
         assertThat(html).contains("<span class=\"num\">1</span><div class=\"step\"><p>"
                 + "<span class=\"lang-group\" data-default-lang=\"de\">"
@@ -913,7 +913,7 @@ class HtmlReportRendererTest {
                 literalLang(STEP_1, ARKREQ + "stepText", "The customer cancels.", "en")));
 
         final String html = renderer.render(
-                PROJECT, Optional.empty(), Optional.empty(), snapshot, "digest", views(section), DisplayLocale.DEFAULT);
+                DATASET, Optional.empty(), Optional.empty(), snapshot, "digest", views(section), DisplayLocale.DEFAULT);
 
         assertThat(html).contains("<li><span class=\"lang-group\" data-default-lang=\"de\">"
                 + "<span class=\"lang-variant\" data-lang=\"de\">Der Kunde bricht ab.</span>"
@@ -941,7 +941,7 @@ class HtmlReportRendererTest {
                 literalLang(CRITERION_1, ARKREQ + "criterionText", "The order is stored.", "en")));
 
         final String html = renderer.render(
-                PROJECT, Optional.empty(), Optional.empty(), snapshot, "digest", views(section), DisplayLocale.DEFAULT);
+                DATASET, Optional.empty(), Optional.empty(), snapshot, "digest", views(section), DisplayLocale.DEFAULT);
 
         assertThat(html).contains("<li><span class=\"lang-group\" data-default-lang=\"de\">"
                 + "<span class=\"lang-variant\" data-lang=\"de\">Die Bestellung ist gespeichert.</span>"
@@ -977,7 +977,7 @@ class HtmlReportRendererTest {
                 literalLang(CRITERION_1, ARKREQ + "criterionText", "The order is stored.", "en")));
 
         final String html = renderer.render(
-                PROJECT, Optional.empty(), Optional.empty(), snapshot, "digest", views(section), DisplayLocale.DEFAULT);
+                DATASET, Optional.empty(), Optional.empty(), snapshot, "digest", views(section), DisplayLocale.DEFAULT);
 
         assertThat(html).contains("<li><span class=\"lang-group\" data-default-lang=\"de\">"
                 + "<span class=\"lang-variant\" data-lang=\"de\">Der Kunde bricht ab.</span>"
@@ -1012,7 +1012,7 @@ class HtmlReportRendererTest {
                 literalLang(STEP_2, ARKREQ + "stepText", "The customer buys.", "en")));
 
         final String html = renderer.render(
-                PROJECT, Optional.empty(), Optional.empty(), snapshot, "digest", views(section), DisplayLocale.DEFAULT);
+                DATASET, Optional.empty(), Optional.empty(), snapshot, "digest", views(section), DisplayLocale.DEFAULT);
 
         assertThat(html).contains("<div class=\"step\"><p>Der Kunde bestellt.</p>");
         assertThat(html).doesNotContain("<span class=\"lang-group\"");
@@ -1037,7 +1037,7 @@ class HtmlReportRendererTest {
                 literalLang(STEP_1, ARKREQ + "stepText", "The payment fails.", "en")));
 
         final String html = renderer.render(
-                PROJECT, Optional.empty(), Optional.empty(), snapshot, "digest", views(section), DisplayLocale.DEFAULT);
+                DATASET, Optional.empty(), Optional.empty(), snapshot, "digest", views(section), DisplayLocale.DEFAULT);
 
         assertThat(html).contains("<li>Der Kunde bricht ab.</li>");
         assertThat(html).doesNotContain("<span class=\"lang-group\"");
@@ -1059,7 +1059,7 @@ class HtmlReportRendererTest {
                                         new Badge(Badge.Kind.Known.OUTCOME, "Rejected"), "Option A")))))));
 
         final String html = renderer.render(
-                PROJECT, Optional.empty(), Optional.empty(),
+                DATASET, Optional.empty(), Optional.empty(),
                 StoreSnapshot.of(ID, List.of()), "digest", views(section),
                 DisplayLocale.DEFAULT);
 
@@ -1093,7 +1093,7 @@ class HtmlReportRendererTest {
                 literalLang(consequence1, arkarch + "statement", "Less boilerplate.", "en")));
 
         final String html = renderer.render(
-                PROJECT, Optional.empty(), Optional.empty(), snapshot, "digest", views(section), DisplayLocale.DEFAULT);
+                DATASET, Optional.empty(), Optional.empty(), snapshot, "digest", views(section), DisplayLocale.DEFAULT);
 
         assertThat(html).contains("<span class=\"lang-group\" data-default-lang=\"de\">"
                 + "<span class=\"lang-variant\" data-lang=\"de\">Weniger Boilerplate.</span>"
@@ -1127,7 +1127,7 @@ class HtmlReportRendererTest {
                 literalLang(option1, arkarch + "rationale", "Less boilerplate.", "en")));
 
         final String html = renderer.render(
-                PROJECT, Optional.empty(), Optional.empty(), snapshot, "digest", views(section), DisplayLocale.DEFAULT);
+                DATASET, Optional.empty(), Optional.empty(), snapshot, "digest", views(section), DisplayLocale.DEFAULT);
 
         assertThat(html).contains("Variante A").contains("Option A")
                 .contains("<strong class=\"bullet-caption\"><span class=\"lang-group\"");
@@ -1137,7 +1137,7 @@ class HtmlReportRendererTest {
     @Test
     void addsALanguageSwitchToTheToolbar() {
         final String html = renderer.render(
-                PROJECT, Optional.empty(), Optional.empty(), snapshot(), "digest", views(useCaseSection()), DisplayLocale.DEFAULT);
+                DATASET, Optional.empty(), Optional.empty(), snapshot(), "digest", views(useCaseSection()), DisplayLocale.DEFAULT);
 
         assertThat(html).contains("id=\"lang-switch\"").contains("<option value=\"\">Original</option>");
     }

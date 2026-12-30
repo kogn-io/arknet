@@ -5,8 +5,8 @@ package io.kogn.resourceengine.resource.adapter.kogniordf;
 
 import static io.kogn.resourceengine.resource.adapter.kogniordf.OnRdf4j.RESOURCES;
 import static io.kogn.resourceengine.resource.adapter.kogniordf.OnRdf4j.TURTLE;
+import static io.kogn.resourceengine.resource.adapter.kogniordf.SubmitRealStoreTest.DATASET;
 import static io.kogn.resourceengine.resource.adapter.kogniordf.SubmitRealStoreTest.PREFIXES;
-import static io.kogn.resourceengine.resource.adapter.kogniordf.SubmitRealStoreTest.PROJECT;
 import static io.kogn.resourceengine.resource.adapter.kogniordf.SubmitRealStoreTest.iriOf;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -72,7 +72,7 @@ class SubmitDocumentChecksRealStoreTest {
     @Test
     void aCreateWritingAFieldOfAnotherTypeIsRejected() {
         // when
-        SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class, () -> submit.submit(PROJECT,
+        SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class, () -> submit.submit(DATASET,
                 PREFIXES + "[] a arkres:Create ; arkres:object _:t .\n"
                         + "_:t a top:Topic ; top:word \"Order\"@en ; top:meaning \"A request.\"@en ;"
                         + " lib:heading \"Not a field of a topic.\"@en .\n"));
@@ -81,13 +81,13 @@ class SubmitDocumentChecksRealStoreTest {
         assertTrue(rejected.getMessage().contains(LIB + "heading"), rejected.getMessage());
         assertTrue(rejected.getMessage().contains(TOP + "Topic"), rejected.getMessage());
         assertTrue(rejected.getMessage().contains("@prefix lib: <" + LIB + "> ."), rejected.getMessage());
-        assertTrue(reader.findByIdentifier(PROJECT, "TOPIC-1").isEmpty());
+        assertTrue(reader.findByIdentifier(DATASET, "TOPIC-1").isEmpty());
     }
 
     @Test
     void anInlineChildWritingAFieldOfItsParentIsRejected() {
         // when
-        SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class, () -> submit.submit(PROJECT,
+        SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class, () -> submit.submit(DATASET,
                 PREFIXES + "[] a arkres:Create ; arkres:object _:book .\n"
                         + "_:book a lib:Book ; lib:title \"Moby-Dick\"@en ;"
                         + " lib:summary \"A captain hunts a whale.\"@en ;"
@@ -97,7 +97,7 @@ class SubmitDocumentChecksRealStoreTest {
         // then
         assertTrue(rejected.getMessage().contains(LIB + "title"), rejected.getMessage());
         assertTrue(rejected.getMessage().contains(LIB + "chapter"), rejected.getMessage());
-        assertTrue(reader.findByIdentifier(PROJECT, "BOOK-1").isEmpty());
+        assertTrue(reader.findByIdentifier(DATASET, "BOOK-1").isEmpty());
     }
 
     @Test
@@ -106,7 +106,7 @@ class SubmitDocumentChecksRealStoreTest {
         String book = storedBookAboutATopic()[0];
 
         // when
-        SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class, () -> submit.submit(PROJECT,
+        SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class, () -> submit.submit(DATASET,
                 PREFIXES + "[] a arkres:Update ; arkres:object <" + book + "> ;"
                         + " arkres:set [ top:meaning \"A definition belongs to a topic.\"@en ] .\n"));
 
@@ -121,10 +121,10 @@ class SubmitDocumentChecksRealStoreTest {
         String book = storedBookAboutATopic()[0];
 
         // when
-        SubmitRejectedException child = assertThrows(SubmitRejectedException.class, () -> submit.submit(PROJECT,
+        SubmitRejectedException child = assertThrows(SubmitRejectedException.class, () -> submit.submit(DATASET,
                 PREFIXES + "[] a arkres:Update ; arkres:object <" + book + "#chapter-1> ;"
                         + " arkres:set [ lib:heading \"Works well.\"@en ] .\n"));
-        SubmitRejectedException topic = assertThrows(SubmitRejectedException.class, () -> submit.submit(PROJECT,
+        SubmitRejectedException topic = assertThrows(SubmitRejectedException.class, () -> submit.submit(DATASET,
                 PREFIXES + "[] a arkres:Delete ; arkres:object lib:Draft .\n"));
 
         // then
@@ -134,7 +134,7 @@ class SubmitDocumentChecksRealStoreTest {
             assertTrue(rejected.getMessage().contains("UpdateIn"), rejected.getMessage());
         }
         assertTrue(child.getMessage().contains(book + "#chapter-1"), child.getMessage());
-        assertTrue(reader.findByIdentifier(PROJECT, "BOOK-1").size() == 1);
+        assertTrue(reader.findByIdentifier(DATASET, "BOOK-1").size() == 1);
     }
 
     @Test
@@ -143,7 +143,7 @@ class SubmitDocumentChecksRealStoreTest {
         String[] stored = storedBookAboutATopic();
 
         // when
-        SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class, () -> submit.submit(PROJECT,
+        SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class, () -> submit.submit(DATASET,
                 PREFIXES + "[] a arkres:AddTo ; arkres:object <" + stored[0] + "> ; arkres:field top:broader ;"
                         + " arkres:value <" + stored[1] + "> .\n"));
 
@@ -157,14 +157,14 @@ class SubmitDocumentChecksRealStoreTest {
         String[] stored = storedBookAboutATopic();
 
         // when
-        SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class, () -> submit.submit(PROJECT,
+        SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class, () -> submit.submit(DATASET,
                 PREFIXES + "[] a arkres:Delete ; arkres:object <" + stored[1] + "> .\n"));
 
         // then
         assertTrue(rejected.getMessage().contains(stored[1] + " is not deleted"), rejected.getMessage());
         assertTrue(rejected.getMessage().contains(stored[0]), rejected.getMessage());
         assertTrue(rejected.getMessage().contains(LIB + "about"), rejected.getMessage());
-        assertFalse(reader.findByIdentifier(PROJECT, "TOPIC-1").isEmpty());
+        assertFalse(reader.findByIdentifier(DATASET, "TOPIC-1").isEmpty());
     }
 
     @Test
@@ -173,13 +173,13 @@ class SubmitDocumentChecksRealStoreTest {
         String[] stored = storedBookAboutATopic();
 
         // when
-        assertDoesNotThrow(() -> submit.submit(PROJECT, PREFIXES
+        assertDoesNotThrow(() -> submit.submit(DATASET, PREFIXES
                 + "[] a arkres:Delete ; arkres:object <" + stored[1] + "> .\n"
                 + "[] a arkres:Delete ; arkres:object <" + stored[0] + "> .\n"));
 
         // then
-        assertTrue(reader.findByIdentifier(PROJECT, "TOPIC-1").isEmpty());
-        assertTrue(reader.findByIdentifier(PROJECT, "BOOK-1").isEmpty());
+        assertTrue(reader.findByIdentifier(DATASET, "TOPIC-1").isEmpty());
+        assertTrue(reader.findByIdentifier(DATASET, "BOOK-1").isEmpty());
     }
 
     @Test
@@ -188,20 +188,20 @@ class SubmitDocumentChecksRealStoreTest {
         String[] stored = storedBookAboutATopic();
 
         // when
-        assertDoesNotThrow(() -> submit.submit(PROJECT, PREFIXES
+        assertDoesNotThrow(() -> submit.submit(DATASET, PREFIXES
                 + "[] a arkres:Delete ; arkres:object <" + stored[1] + "> .\n"
                 + "[] a arkres:RemoveFrom ; arkres:object <" + stored[0] + "> ; arkres:field lib:about ;"
                 + " arkres:value <" + stored[1] + "> .\n"));
 
         // then
-        assertTrue(reader.findByIdentifier(PROJECT, "TOPIC-1").isEmpty());
-        assertFalse(reader.findByIdentifier(PROJECT, "BOOK-1").isEmpty());
+        assertTrue(reader.findByIdentifier(DATASET, "TOPIC-1").isEmpty());
+        assertFalse(reader.findByIdentifier(DATASET, "BOOK-1").isEmpty());
     }
 
     @Test
     void deletingABookAStepOfAReadingPlanReadsIsRejectedNamingTheStep() {
         // given
-        SubmitResult result = submit.submit(PROJECT, PREFIXES + """
+        SubmitResult result = submit.submit(DATASET, PREFIXES + """
                 [] a arkres:Create ; arkres:object _:book .
                 _:book a lib:Book ; lib:title "Moby-Dick"@en ; lib:summary "A captain hunts a whale."@en ;
                     lib:chapter [ lib:position 1 ; lib:heading "Opens."@en ] .
@@ -218,7 +218,7 @@ class SubmitDocumentChecksRealStoreTest {
         String plan = iriOf(result, "PLAN1");
 
         // when
-        SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class, () -> submit.submit(PROJECT,
+        SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class, () -> submit.submit(DATASET,
                 PREFIXES + "[] a arkres:Delete ; arkres:object <" + book + "> .\n"));
 
         // then
@@ -230,7 +230,7 @@ class SubmitDocumentChecksRealStoreTest {
 
     /** A stored book about a stored topic: the book's IRI first, the topic's second. */
     private String[] storedBookAboutATopic() {
-        SubmitResult result = submit.submit(PROJECT, PREFIXES + """
+        SubmitResult result = submit.submit(DATASET, PREFIXES + """
                 [] a arkres:Create ; arkres:object _:t .
                 _:t a top:Topic ; top:word "Order"@en ; top:meaning "A request."@en .
                 [] a arkres:Create ; arkres:object _:book .

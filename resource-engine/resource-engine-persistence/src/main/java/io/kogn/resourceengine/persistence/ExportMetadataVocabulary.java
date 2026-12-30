@@ -4,13 +4,13 @@
 package io.kogn.resourceengine.persistence;
 
 /**
- * The vocabulary of the export-metadata graph: the envelope {@code project_export} writes around a
+ * The vocabulary of the export-metadata graph: the envelope {@code dataset_export} writes around a
  * backup dump so a reader can tell which server, and which ontology modules, produced it
  * (issue #194).
  *
  * <p><strong>Output only, never persisted.</strong> Nothing here is ever written into a dataset.
  * {@link ExportIris#graph()} exists only in the serialised {@code .trig} text, appended once per exported
- * project after the dataset's own graphs. Keeping it a named graph of its own is the point: a reader
+ * dataset after the dataset's own graphs. Keeping it a named graph of its own is the point: a reader
  * can drop it wholesale and be left with exactly the dataset, and no model or provenance graph gains a triple it did not have
  * in the store.</p>
  *

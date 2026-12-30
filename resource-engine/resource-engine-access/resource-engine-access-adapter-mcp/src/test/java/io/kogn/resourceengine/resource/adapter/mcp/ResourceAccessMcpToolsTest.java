@@ -21,9 +21,9 @@ import org.springframework.ai.mcp.annotation.context.McpSyncRequestContext;
 import io.modelcontextprotocol.common.McpTransportContext;
 import io.modelcontextprotocol.spec.McpSchema;
 
-import io.kogn.resourceengine.kernel.ProjectId;
-import io.kogn.resourceengine.mcpsupport.ProjectResolver;
-import io.kogn.resourceengine.mcpsupport.ResolvedProject;
+import io.kogn.resourceengine.kernel.DatasetKey;
+import io.kogn.resourceengine.mcpsupport.DatasetResolver;
+import io.kogn.resourceengine.mcpsupport.ResolvedDataset;
 import io.kogn.resourceengine.resource.application.port.in.ChangeExample;
 import io.kogn.resourceengine.resource.application.port.in.DescribeResourceType;
 import io.kogn.resourceengine.resource.application.port.in.FieldDescription;
@@ -42,7 +42,7 @@ import io.kogn.resourceengine.resource.application.port.in.UniqueKeyDescription;
 
 class ResourceAccessMcpToolsTest {
 
-    private static final ProjectId PROJECT = new ProjectId("p");
+    private static final DatasetKey DATASET = new DatasetKey("p");
     private static final ResourceTypeSummary TYPE = new ResourceTypeSummary("https://example.org/m#Thing",
             "m:Thing", "Thing", "A thing worth keeping.", Optional.of("T-"));
     private static final FieldDescription POSITION = new FieldDescription("https://example.org/m#position",
@@ -100,21 +100,21 @@ class ResourceAccessMcpToolsTest {
         }
     };
 
-    private final ProjectResolver projects = anchor -> {
+    private final DatasetResolver datasets = anchor -> {
         resolvedAnchors.add(anchor);
-        return new ResolvedProject(PROJECT, "de");
+        return new ResolvedDataset(DATASET, "de");
     };
 
     private final ResourceAccessMcpTools tools = new ResourceAccessMcpTools(describer,
-            (projectId, document, submitter) -> {
-        submitted.add(projectId.value() + ":" + document);
+            (datasetKey, document, submitter) -> {
+        submitted.add(datasetKey.value() + ":" + document);
         submitters.add(submitter);
         return new SubmitResult(List.of(new SubmittedChange(SubmittedChange.Kind.CREATED, "https://x/1", "T-1"),
                 new SubmittedChange(SubmittedChange.Kind.UPDATED, "https://x/2", null)));
-    }, projects);
+    }, datasets);
 
     @Test
-    void describeWithoutATypeListsTypesActivitiesAndPrefixesInTheProjectLanguage() {
+    void describeWithoutATypeListsTypesActivitiesAndPrefixesInTheDatasetLanguage() {
         // when
         String answer = tools.describe(null, null, null, "/anchor");
 
@@ -133,7 +133,7 @@ class ResourceAccessMcpToolsTest {
 
         // then
         assertEquals(List.of("en"), requestedLocales);
-        assertTrue(resolvedAnchors.isEmpty(), "an explicit display language needs no project");
+        assertTrue(resolvedAnchors.isEmpty(), "an explicit display language needs no dataset");
         assertTrue(answer.contains("Business codes start with T- and are assigned by submit."), answer);
         assertTrue(answer.contains("- m:title (Title): required, text with a language tag, one value per language"),
                 answer);
@@ -204,7 +204,7 @@ class ResourceAccessMcpToolsTest {
                 return new ResourceTypeDescription(TYPE, List.of(TITLE), Optional.empty(), List.of(), List.of(), "", List.of(),
                         "", BASE);
             }
-        }, (projectId, document, submitter) -> new SubmitResult(List.of()), projects);
+        }, (datasetKey, document, submitter) -> new SubmitResult(List.of()), datasets);
 
         // when
         String answer = plain.describe(null, "m:Thing", "en", null);
@@ -215,7 +215,7 @@ class ResourceAccessMcpToolsTest {
     }
 
     @Test
-    void submitAppliesTheDocumentToTheResolvedProjectAndListsTheChanges() {
+    void submitAppliesTheDocumentToTheResolvedDatasetAndListsTheChanges() {
         // when
         String answer = tools.submit(null, "doc", "/anchor", null);
 

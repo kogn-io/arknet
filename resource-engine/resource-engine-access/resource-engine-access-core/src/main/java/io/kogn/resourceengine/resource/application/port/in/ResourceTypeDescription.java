@@ -19,7 +19,7 @@ import java.util.Optional;
  *                pair: no two resources of the type hold the same values in every field of one key;
  *                empty for a type without
  * @param example a Turtle document for {@link SubmitDocument} that creates one resource of this type,
- *                runnable as it stands against an empty project; it declares the prefixes it uses itself
+ *                runnable as it stands against an empty dataset; it declares the prefixes it uses itself
  * @param changeExamples a document for each activity the type admits on an existing resource -
  *                {@code Update}, {@code AddTo}, {@code UpdateIn} (when a child has a text field) and
  *                {@code RemoveFrom} for a type with owned children,

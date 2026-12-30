@@ -11,7 +11,7 @@
     </parent>
 
     <artifactId>arknet-app</artifactId>
-    <description>Composition root: Spring Boot MCP server (Streamable HTTP, loopback) that composes the resource store starters (generic resource access, the project registry and their MCP tools) with model analysis and the store report behind a shared DatasetLifecycle</description>
+    <description>Composition root: Spring Boot MCP server (Streamable HTTP, loopback) that composes the resource store starters (generic resource access, the dataset registry and their MCP tools) with model analysis and the store report behind a shared DatasetLifecycle</description>
 
     <!-- Lokale Versions-Anhebungen fuer diese (einzige) Spring-Boot-Anwendung. Die rdf4j-BOM
          wird im arknet-parent zuerst importiert und zieht ueber ihren rdf4j-Parent veraltete
@@ -74,12 +74,12 @@
         </dependency>
         <!-- Ressourcen-Store (ausserhalb jedes Bounded Context, ADR-73): Auto-Configuration fuer die
              MCP-Tools des generischen Ressourcenzugriffs (describe/submit und die Lese-Tools) und
-             die Projekt-Registry (project_*). Zieht die Basis resource-engine-starter mit
+             die Dataset-Registry (dataset_*). Zieht die Basis resource-engine-starter mit
              dem geteilten DatasetLifecycle und alle Kern- und Adapter-Module transitiv; diese Anwendung ersetzt nur Defaults (Speicher-Lock und
              Migration, Domaenen-Praefixe, Label-Praedikat, Export-Metadaten). -->
         <dependency>
             <groupId>io.kogn.resourceengine</groupId>
-            <artifactId>resource-engine-project-starter</artifactId>
+            <artifactId>resource-engine-dataset-starter</artifactId>
             <version>${project.version}</version>
         </dependency>
 
@@ -134,12 +134,12 @@
             <version>${project.version}</version>
         </dependency>
 
-        <!-- Out-Adapter der Projekt-Registry: liefert der Startup-Migration Standardsprache,
-             Projektname und Selbstbeschreibungs-Graph sowie ArkprjVocabulary fuer DomainPrefixes;
+        <!-- Out-Adapter der Dataset-Registry: liefert der Startup-Migration Standardsprache,
+             Dataset-Name und Selbstbeschreibungs-Graph sowie ArkprjVocabulary fuer DomainPrefixes;
              hier explizit deklariert, weil arknet-app direkt dagegen compiliert. -->
         <dependency>
             <groupId>io.kogn.resourceengine</groupId>
-            <artifactId>resource-engine-project-adapter-kogniordf</artifactId>
+            <artifactId>resource-engine-dataset-adapter-kogniordf</artifactId>
             <version>${project.version}</version>
         </dependency>
 
@@ -164,7 +164,7 @@
             <version>${project.version}</version>
         </dependency>
 
-        <!-- Support der Werkzeugadapter: der ProjectResolver-Port, den die Modellanalyse-Tools
+        <!-- Support der Werkzeugadapter: der DatasetResolver-Port, den die Modellanalyse-Tools
              hier verdrahtet bekommen, und die Anker-Weitergabe des HTTP-Transports. Kein *-core
              haengt daran (ADR-56); hier explizit deklariert, weil arknet-app direkt dagegen
              compiliert. -->
@@ -237,11 +237,11 @@
                     </execution>
                     <!-- build-info.properties (issue #194): makes ${revision} and the build
                          timestamp readable AT RUNTIME. One shared, hand-started daemon serves
-                         every project on the machine, so "which build am I calling?" had no
+                         every dataset on the machine, so "which build am I calling?" had no
                          answer short of `docker ps` and an image timestamp. The generated file
                          feeds Spring Boot's BuildProperties bean and - imported as a config
                          location in application.properties - the arknet.version property behind
-                         the MCP handshake, the project_export envelope and the error suffix.
+                         the MCP handshake, the dataset_export envelope and the error suffix.
                          The Docker image builds with `mvn package`, so the file is inside the
                          fat jar it copies out. -->
                     <execution>

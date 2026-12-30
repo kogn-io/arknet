@@ -229,9 +229,9 @@ public final class LockConflictReportingDatasetLifecycle implements DatasetLifec
     }
 
     private String lockConflictMessage(DatasetId id, RuntimeException cause) {
-        return "Failed to open the arknet RDF store at " + storageDir + " for project '" + id.value() + "': "
+        return "Failed to open the arknet RDF store at " + storageDir + " for dataset '" + id.value() + "': "
                 + cause.getMessage() + ". Another process already holds this directory's file lock for this "
-                + "dataset/project - e.g. a second arknet daemon instance, or a client/subagent MCP config that "
+                + "dataset - e.g. a second arknet daemon instance, or a client/subagent MCP config that "
                 + "spawns its own local server (stdio) instead of pointing at the one running daemon's HTTP "
                 + "endpoint. Stop the other process, or point every client at the shared daemon instead.";
     }

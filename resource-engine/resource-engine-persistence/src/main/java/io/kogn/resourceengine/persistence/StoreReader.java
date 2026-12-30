@@ -33,21 +33,21 @@ import io.kogn.rdf.versioning.ResourceVersioningNamedGraphs;
 import io.kogn.rdf.versioning.VersioningGraphs;
 import io.kogn.rdf.versioning.VocabVersioning;
 
-import io.kogn.resourceengine.kernel.ProjectId;
+import io.kogn.resourceengine.kernel.DatasetKey;
 
 /**
- * The single generic read path into a project dataset: one {@code SELECT ?s ?p ?o} over the
- * project's {@link StoreIris#contentGraph() content graph} on the kognio-rdf substrate.
+ * The single generic read path into a dataset: one {@code SELECT ?s ?p ?o} over the
+ * dataset's {@link StoreIris#contentGraph() content graph} on the kognio-rdf substrate.
  *
  * <p>Domain-agnostic by construction - it never mentions a requirement, term or any type,
  * so it feeds the store report for every bounded context alike. It is also the only class on
- * this model read path that touches the kognio-rdf dataset API ({@code KognioRdfProjectDatasets} touches
+ * this model read path that touches the kognio-rdf dataset API ({@code KognioRdfDatasetContents} touches
  * it too, but for the backup/export path, not for reading the model); every result term is
  * mapped onto the neutral {@link Triple} / {@link RdfNode} model so the snapshot and renderers
  * stay free of backend types. This class depends solely on the technology-neutral kognio-rdf
  * ports, never on RDF4J.</p>
  *
- * <p><strong>Every model read names the content graph.</strong> Every model resource of a project
+ * <p><strong>Every model read names the content graph.</strong> Every model resource of a dataset
  * lives in its one content graph, the draft view of the library versioning (ADR-61, ADR-63);
  * {@link #readSnapshot}, {@link #findByIdentifier}, {@link #literalContaining} and {@link #draft}
  * read it and nothing else. Every other graph of the dataset is machinery, not model: the
@@ -56,7 +56,7 @@ import io.kogn.resourceengine.kernel.ProjectId;
  * Naming the content graph in every model query is what keeps a published copy of a resource from showing up
  * twice.</p>
  *
- * <p><strong>Three deliberate exceptions</strong> read outside a project's content graph:
+ * <p><strong>Three deliberate exceptions</strong> read outside a dataset's content graph:
  * {@link #history}, {@link #publishState} and {@link #findDeleted} read the library's history of
  * one resource - the publish entries, tombstones and the versions they name, never a draft;
  * {@link #findDeletedByCode}, and {@link #findDeleted} and {@link #publishState} for a deletion
@@ -93,15 +93,15 @@ public final class StoreReader {
     }
 
     /**
-     * Reads every statement of the project and assembles a {@link StoreSnapshot}.
+     * Reads every statement of the dataset and assembles a {@link StoreSnapshot}.
      *
-     * @param projectId the project to read
+     * @param datasetKey the dataset to read
      * @return the snapshot over all statements
      */
-    public StoreSnapshot readSnapshot(ProjectId projectId) {
-        Objects.requireNonNull(projectId, "projectId");
+    public StoreSnapshot readSnapshot(DatasetKey datasetKey) {
+        Objects.requireNonNull(datasetKey, "datasetKey");
         String query = "SELECT DISTINCT ?s ?p ?o WHERE { " + inContentGraph("?s ?p ?o") + " }";
-        try (DatasetHandle handle = acquire(projectId)) {
+        try (DatasetHandle handle = acquire(datasetKey)) {
             List<Triple> triples = handle.sparqlQuery().select(query)
                     .map(StoreReader::toTriple)
                     .filter(Optional::isPresent)
@@ -137,21 +137,21 @@ public final class StoreReader {
      * resource and a published copy both carry the identifier too, and neither is a resource
      * to resolve.</p>
      *
-     * @param projectId the project to read
+     * @param datasetKey the dataset to read
      * @param identifier  the {@code dcterms:identifier} lexical value
      * @return the matching subject references (distinct) - absolute IRIs, or blank-node
      *         references as rendered by {@link #toNode}
      */
-    public List<String> findByIdentifier(ProjectId projectId, String identifier) {
-        Objects.requireNonNull(projectId, "projectId");
+    public List<String> findByIdentifier(DatasetKey datasetKey, String identifier) {
+        Objects.requireNonNull(datasetKey, "datasetKey");
         Objects.requireNonNull(identifier, "identifier");
-        try (DatasetHandle handle = acquire(projectId)) {
+        try (DatasetHandle handle = acquire(datasetKey)) {
             return findByIdentifier(handle.sparqlQuery(), identifier);
         }
     }
 
     /**
-     * {@link #findByIdentifier(ProjectId, String)} over a given query endpoint - a transaction of
+     * {@link #findByIdentifier(DatasetKey, String)} over a given query endpoint - a transaction of
      * {@link #read}.
      *
      * @param query      the endpoint to ask, e.g. the read transaction
@@ -178,7 +178,7 @@ public final class StoreReader {
      * regardless of language tag or datatype - the free-text search behind {@code text_search}
      * (kogn-io/arknet#594 Part 1). {@code impact_analysis} answers "what references this
      * resource" over a fixed set of edges; this answers "where does this text occur" over every
-     * literal the project holds, a question the edge-only tools cannot answer at all.
+     * literal the dataset holds, a question the edge-only tools cannot answer at all.
      *
      * <p><strong>{@code needle} is bound, never concatenated.</strong> Unlike {@link
      * #findByIdentifier}, which validates a caller-typed handle against the narrow {@code
@@ -192,7 +192,7 @@ public final class StoreReader {
      *
      * @param query     the endpoint to ask, e.g. the read transaction
      * @param needle    the substring to search for; must not be blank (an empty needle would
-     *                  match every literal in the project, which answers no question a caller
+     *                  match every literal in the dataset, which answers no question a caller
      *                  could have meant to ask)
      * @return every matching statement (subject, predicate, literal object), in no particular
      *         order
@@ -220,9 +220,9 @@ public final class StoreReader {
      * (kogn-io/arknet#474; contract and key vocabulary in {@link
      * io.kogn.resourceengine.mcpsupport.FieldLanguageLookup}).
      *
-     * <p><strong>Addressed by {@link DatasetId}, not by {@link ProjectId}</strong>, unlike every
-     * other read here: {@code project_update} needs the very same answer for a project's registry
-     * record, which lives in the reserved system dataset - an id {@link ProjectId} refuses to hold
+     * <p><strong>Addressed by {@link DatasetId}, not by {@link DatasetKey}</strong>, unlike every
+     * other read here: {@code dataset_update} needs the very same answer for a dataset's registry
+     * record, which lives in the reserved registry dataset - an id {@link DatasetKey} refuses to hold
      * by construction. Rather than a second, near-identical query method, the one method takes the
      * dataset and the graph directly and its callers name which ones they mean.</p>
      *
@@ -243,7 +243,7 @@ public final class StoreReader {
      * @param dataset    the dataset holding the resource
      * @param graph      the absolute IRI of the named graph holding it
      * @param identifier the resource's {@code dcterms:identifier} lexical value (e.g. {@code FR-1},
-     *                   or a project label for a registry record)
+     *                   or a dataset label for a registry record)
      * @return field key (predicate local name, or owning-edge local name for a child's fields) to
      *         the language tags found for it; empty for an identifier nothing carries
      */
@@ -273,22 +273,22 @@ public final class StoreReader {
     }
 
     /**
-     * Runs {@code work} in one read transaction of the project's dataset, so that every read it
+     * Runs {@code work} in one read transaction of the dataset, so that every read it
      * makes through the transaction-scoped methods of this class ({@link #draft}, {@link
      * #history(DatasetTx, String)}, {@link #publishState(DatasetTx, String)}, {@link
      * #findDeleted(DatasetTx, String)}, {@link #findDeletedByCode(SparqlQuery, String)}, {@link
      * #findByIdentifier(SparqlQuery, String)}, {@link #literalContaining(SparqlQuery, String)})
      * sees the same state. A lost commit runs {@code work} again ({@link ReadTransactions}).
      *
-     * @param projectId the project to read
+     * @param datasetKey the dataset to read
      * @param work      the reads; they must not write, since they may run more than once
      * @param <T>       the result type
      * @return what {@code work} returned in the attempt that committed
      */
-    public <T> T read(ProjectId projectId, Function<DatasetTx, T> work) {
-        Objects.requireNonNull(projectId, "projectId");
+    public <T> T read(DatasetKey datasetKey, Function<DatasetTx, T> work) {
+        Objects.requireNonNull(datasetKey, "datasetKey");
         Objects.requireNonNull(work, "work");
-        try (DatasetHandle handle = acquire(projectId)) {
+        try (DatasetHandle handle = acquire(datasetKey)) {
             return ReadTransactions.read(handle, work);
         }
     }
@@ -398,20 +398,20 @@ public final class StoreReader {
      * resolves to the IRI it is recorded on, which {@link #findDeleted} reads as such a deletion.
      * Empty when no deleted resource retained the code.
      *
-     * @param projectId the project to read
+     * @param datasetKey the dataset to read
      * @param code      the business code, e.g. {@code TERM-12}
      * @return the IRI of the deleted resource (or of its retained code's record), or empty
      */
-    public Optional<String> findDeletedByCode(ProjectId projectId, String code) {
-        Objects.requireNonNull(projectId, "projectId");
+    public Optional<String> findDeletedByCode(DatasetKey datasetKey, String code) {
+        Objects.requireNonNull(datasetKey, "datasetKey");
         Objects.requireNonNull(code, "code");
-        try (DatasetHandle handle = acquire(projectId)) {
+        try (DatasetHandle handle = acquire(datasetKey)) {
             return findDeletedByCode(handle.sparqlQuery(), code);
         }
     }
 
     /**
-     * {@link #findDeletedByCode(ProjectId, String)} over a given query endpoint - a transaction of
+     * {@link #findDeletedByCode(DatasetKey, String)} over a given query endpoint - a transaction of
      * {@link #read}.
      *
      * @param query the endpoint to ask, e.g. the read transaction
@@ -483,9 +483,9 @@ public final class StoreReader {
                 entry.creator().map(IRI::getIRIString).orElse(null));
     }
 
-    /** Acquires the project's dataset - the one line every read method here shares. */
-    private DatasetHandle acquire(ProjectId projectId) {
-        return lifecycle.acquire(new DatasetId(projectId.value()));
+    /** Acquires the dataset - the one line every read method here shares. */
+    private DatasetHandle acquire(DatasetKey datasetKey) {
+        return lifecycle.acquire(new DatasetId(datasetKey.value()));
     }
 
     /**

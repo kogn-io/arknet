@@ -24,7 +24,7 @@ import io.kogn.rdf.terms.SimpleRdf;
 import io.kogn.rdf.terms.Triple;
 import io.kogn.rdf.terms.vocab.VocabRdf;
 
-import io.kogn.resourceengine.kernel.ProjectId;
+import io.kogn.resourceengine.kernel.DatasetKey;
 import io.kogn.resourceengine.kernel.ResourceIdFactory;
 import io.kogn.resourceengine.resource.application.port.in.SubmitDocument;
 import io.kogn.resourceengine.resource.application.port.in.SubmitResult;
@@ -61,7 +61,7 @@ import io.kogn.resourceengine.resource.domain.SubmittedDocument;
  * caught by the write itself, which finds no type for the reference.</p>
  *
  * <p><strong>Given IRIs.</strong> A create may name the whole IRI of its new resource, under the base
- * of the application. If the project already holds a resource of that IRI, the create
+ * of the application. If the dataset already holds a resource of that IRI, the create
  * succeeds without a change when its current content is the same, and rejects the document
  * otherwise - also after a lost race, since the second run compares with what the winner wrote. A
  * handle names an existing resource and never a new one, so a create naming one is rejected before
@@ -71,7 +71,7 @@ import io.kogn.resourceengine.resource.domain.SubmittedDocument;
  * the code like a handle and, inside the write transaction, checks that the resource it names is an
  * instance of {@code prov:Agent} by the ontology - a W3C class, not one of a bounded context, so the
  * engine still names no class of the model (ADR-69). The actor becomes the creator of every history
- * entry the document adds; a code that names no such resource of the project rejects the document.
+ * entry the document adds; a code that names no such resource of the dataset rejects the document.
  * The client software the submitter names is the comment of the same entries. Neither is
  * verified.</p>
  *
@@ -134,32 +134,32 @@ public final class SubmitService implements SubmitDocument {
     }
 
     @Override
-    public SubmitResult submit(final ProjectId projectId, final String document, final Submitter submitter) {
-        Objects.requireNonNull(projectId, "projectId");
+    public SubmitResult submit(final DatasetKey datasetKey, final String document, final Submitter submitter) {
+        Objects.requireNonNull(datasetKey, "datasetKey");
         Objects.requireNonNull(document, "document");
         Objects.requireNonNull(submitter, "submitter");
         Graph graph = parse(document);
         try {
-            Optional<Creator> creator = submitter.actor().map(code -> creator(projectId, code));
+            Optional<Creator> creator = submitter.actor().map(code -> creator(datasetKey, code));
             Authorship authorship = new Authorship(creator.map(Creator::iri),
                     submitter.client().map(client -> CLIENT_COMMENT_PREFIX + client));
             rejectHandlesOfNewResources(graph);
-            return apply(projectId, SubmittedDocument.of(resolveHandles(projectId, graph), schema, base), creator,
+            return apply(datasetKey, SubmittedDocument.of(resolveHandles(datasetKey, graph), schema, base), creator,
                     authorship);
         } catch (SubmitRejectedException e) {
             throw explained(e.getMessage(), prefixes.usedIn(e.getMessage()));
         }
     }
 
-    private SubmitResult apply(final ProjectId projectId, final SubmittedDocument parsed,
+    private SubmitResult apply(final DatasetKey datasetKey, final SubmittedDocument parsed,
             final Optional<Creator> creator, final Authorship authorship) {
         SubmitConflictException lost = null;
         for (int attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
             try {
                 List<SubmittedChange> changes = new ArrayList<>();
                 LocalDate today = LocalDate.now(clock);
-                repository.writeAll(projectId, authorship, batch -> {
-                    creator.ifPresent(actor -> requireAgent(projectId, actor, batch));
+                repository.writeAll(datasetKey, authorship, batch -> {
+                    creator.ifPresent(actor -> requireAgent(datasetKey, actor, batch));
                     changes.addAll(new DocumentApplication(parsed, schema, batch, ids, today).apply());
                 });
                 return new SubmitResult(changes);
@@ -175,11 +175,11 @@ public final class SubmitService implements SubmitDocument {
     private record Creator(String code, IRI iri) {
     }
 
-    private Creator creator(final ProjectId projectId, final String code) {
+    private Creator creator(final DatasetKey datasetKey, final String code) {
         try {
-            return new Creator(code, RDF_FACTORY.createIRI(handles.resolve(projectId, code)));
+            return new Creator(code, RDF_FACTORY.createIRI(handles.resolve(datasetKey, code)));
         } catch (IllegalArgumentException e) {
-            throw new SubmitRejectedException(noActor(projectId, code, "it names no single resource"));
+            throw new SubmitRejectedException(noActor(datasetKey, code, "it names no single resource"));
         }
     }
 
@@ -187,7 +187,7 @@ public final class SubmitService implements SubmitDocument {
      * Checks in the write transaction that the creator still is an agent: a resource deleted or
      * retyped since the lookup does not get to stand in the history.
      */
-    private void requireAgent(final ProjectId projectId, final Creator creator,
+    private void requireAgent(final DatasetKey datasetKey, final Creator creator,
             final ResourceBatch batch) {
         Set<IRI> types = batch.slice(creator.iri()).stream(creator.iri(), VocabRdf.TYPE, null)
                 .map(Triple::getObject).filter(IRI.class::isInstance).map(IRI.class::cast)
@@ -198,19 +198,19 @@ public final class SubmitService implements SubmitDocument {
         String found = types.isEmpty() ? "no living resource"
                 : "<" + creator.iri().getIRIString() + ">, typed " + types.stream()
                         .map(type -> "<" + type.getIRIString() + ">").sorted().collect(Collectors.joining(", "));
-        throw new SubmitRejectedException(noActor(projectId, creator.code(), "it names " + found
+        throw new SubmitRejectedException(noActor(datasetKey, creator.code(), "it names " + found
                 + ", which is no instance of <" + PROV_AGENT + ">"));
     }
 
-    private String noActor(final ProjectId projectId, final String code, final String reason) {
-        return "the actor " + code + " this call names as its creator is no actor of project " + projectId.value()
-                + ": " + reason + ". A code counts only in the project that assigned it; resource_list with type "
-                + actorListing() + " lists the actors of this project. Name one of them, or name no actor to"
+    private String noActor(final DatasetKey datasetKey, final String code, final String reason) {
+        return "the actor " + code + " this call names as its creator is no actor of dataset " + datasetKey.value()
+                + ": " + reason + ". A code counts only in the dataset that assigned it; resource_list with type "
+                + actorListing() + " lists the actors of this dataset. Name one of them, or name no actor to"
                 + " write without a creator - do not guess a code and do not create an actor just for this";
     }
 
     /**
-     * The class to list the actors of a project by: the most specific class every agent resource type
+     * The class to list the actors of a dataset by: the most specific class every agent resource type
      * shares below {@code prov:Agent}, or the agent types themselves if they share none.
      */
     private String actorListing() {
@@ -243,12 +243,12 @@ public final class SubmitService implements SubmitDocument {
         }
     }
 
-    private Graph resolveHandles(final ProjectId projectId, final Graph graph) {
+    private Graph resolveHandles(final DatasetKey datasetKey, final Graph graph) {
         Map<String, String> iriByHandle = new LinkedHashMap<>();
         List<String> unresolved = new ArrayList<>();
         HandleReferences.in(graph).forEach(handle -> {
             try {
-                iriByHandle.put(handle, handles.resolve(projectId, handle));
+                iriByHandle.put(handle, handles.resolve(datasetKey, handle));
             } catch (IllegalArgumentException e) {
                 unresolved.add("<" + handle + "> " + e.getMessage());
             }

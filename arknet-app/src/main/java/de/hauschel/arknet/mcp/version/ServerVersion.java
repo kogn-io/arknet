@@ -10,11 +10,11 @@ import java.util.Optional;
 /**
  * Which build of arknet this daemon is running (issue #194).
  *
- * <p>One shared daemon serves every project on the machine and is started by hand, so "which
+ * <p>One shared daemon serves every dataset on the machine and is started by hand, so "which
  * build am I calling?" is a question no caller could answer without knowing how the daemon was
  * started ({@code docker ps} plus an image timestamp compared against a merge date). This value object is the single answer three places give: the MCP {@code initialize}
  * handshake (its {@code serverInfo}, which every client sees), the export envelope
- * of {@code project_export}, and the suffix stamped onto every failing tool call
+ * of {@code dataset_export}, and the suffix stamped onto every failing tool call
  * ({@link ToolErrorVersionStamp}).</p>
  *
  * <p><strong>One string, three consumers.</strong> The composition root builds one bean of this

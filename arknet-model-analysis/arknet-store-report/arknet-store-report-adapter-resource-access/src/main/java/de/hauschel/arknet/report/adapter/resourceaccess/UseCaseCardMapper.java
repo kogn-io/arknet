@@ -45,7 +45,7 @@ final class UseCaseCardMapper {
 
     /**
      * @param useCases the rendered use cases, in any order
-     * @param glossary the project's glossary
+     * @param glossary the dataset's glossary
      * @return the section, its cards ordered by business code; a resource
      *         no card can be built of is left out
      */
@@ -59,7 +59,7 @@ final class UseCaseCardMapper {
 
     /**
      * @param useCase  a rendered use case
-     * @param glossary the project's glossary
+     * @param glossary the dataset's glossary
      * @return its card
      */
     static ModelCard card(final RenderedResource useCase, final Glossary glossary) {

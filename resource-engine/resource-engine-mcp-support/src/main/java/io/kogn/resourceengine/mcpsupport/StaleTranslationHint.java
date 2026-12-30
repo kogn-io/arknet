@@ -10,13 +10,13 @@ import java.util.Objects;
 import java.util.SequencedMap;
 import java.util.Set;
 
-import io.kogn.resourceengine.kernel.ProjectId;
+import io.kogn.resourceengine.kernel.DatasetKey;
 
 /**
- * The signal a single-language write leaves behind (kogn-io/arknet#474): {@code project_update}
- * writes exactly one language, so correcting the German project description leaves the English
+ * The signal a single-language write leaves behind (kogn-io/arknet#474): {@code dataset_update}
+ * writes exactly one language, so correcting the German dataset description leaves the English
  * one standing - without an error and, before this, without a word. This renders that word, once,
- * for every update tool that touches a multilingual field ({@code project_update}).
+ * for every update tool that touches a multilingual field ({@code dataset_update}).
  *
  * <p><strong>Never blocks, never guesses.</strong> The result is a block the tool appends to its
  * answer once the write has succeeded, nothing more. A hint is produced only where all four of
@@ -24,8 +24,8 @@ import io.kogn.resourceengine.kernel.ProjectId;
  *
  * <ul>
  *   <li>the call wrote a language (a write that resolved to no tag at all - {@code
- *       project_update} without a {@code language} - has nothing to compare against);</li>
- *   <li>the project maintains a language other than the one written (an empty or single-entry
+ *       dataset_update} without a {@code language} - has nothing to compare against);</li>
+ *   <li>the dataset maintains a language other than the one written (an empty or single-entry
  *       set is no promise, and without a promise incompleteness is undefined - the whole point of
  *       kogn-io/arknet#412);</li>
  *   <li>the field being written already carried the written language <em>before</em> the call.
@@ -47,7 +47,7 @@ import io.kogn.resourceengine.kernel.ProjectId;
  * the snapshot older, never make it describe a field this call itself emptied.</p>
  *
  * <p>What the snapshot rests on is that a write leaves every other language's variant of the
- * field it writes standing. That holds for a <em>direct literal field</em> such as the project
+ * field it writes standing. That holds for a <em>direct literal field</em> such as the dataset
  * description; a field pooled over a child edge would not satisfy it, so a caller must not report
  * one.</p>
  *
@@ -78,12 +78,12 @@ public final class StaleTranslationHint {
      * The hint for a write to a model resource, to be asked <em>before</em> the write and
      * appended to that tool's answer after it succeeded (see the class comment for why).
      *
-     * @param projectId           the project the write targets
+     * @param datasetKey          the dataset the write targets
      * @param code                the resource's business code (e.g. {@code FR-3})
      * @param writtenLanguage     the BCP-47 tag this call writes under, or {@code null} if it
      *                            writes none
-     * @param maintainedLanguages the project's declared language set
-     *                            ({@link ResolvedProject#maintainedLanguages()})
+     * @param maintainedLanguages the dataset's declared language set
+     *                            ({@link ResolvedDataset#maintainedLanguages()})
      * @param fieldsWritten       the multilingual fields this call is about to write, as
      *                            {@link FieldLanguageLookup} keys, in the order they should be
      *                            reported - a child edge under which the same call also removes
@@ -91,36 +91,36 @@ public final class StaleTranslationHint {
      * @return the block to append - empty when there is nothing to report, otherwise separated
      *         from the answer above it by a blank line
      */
-    public String forResource(final ProjectId projectId, final String code, final String writtenLanguage,
+    public String forResource(final DatasetKey datasetKey, final String code, final String writtenLanguage,
             final List<String> maintainedLanguages, final List<String> fieldsWritten) {
         if (nothingCanBeStale(writtenLanguage, maintainedLanguages, fieldsWritten)) {
             return "";
         }
-        return section(fieldLanguages.ofResource(projectId, code), writtenLanguage, maintainedLanguages,
+        return section(fieldLanguages.ofResource(datasetKey, code), writtenLanguage, maintainedLanguages,
                 fieldsWritten);
     }
 
     /**
-     * The hint for a write to a project's own registry record ({@code project_update}) - same
+     * The hint for a write to a dataset's own registry record ({@code dataset_update}) - same
      * rules and the same timing, different lookup, because that record lives in the reserved
-     * system dataset rather than in the project's own (see
-     * {@link FieldLanguageLookup#ofProjectRegistration}).
+     * registry dataset rather than in the dataset itself (see
+     * {@link FieldLanguageLookup#ofDatasetRegistration}).
      *
-     * @param projectLabel        the project's label, as its registry record carries it
+     * @param datasetLabel        the dataset's label, as its registry record carries it
      * @param writtenLanguage     the BCP-47 tag this call writes under, or {@code null}
-     * @param maintainedLanguages the project's declared language set as this call will
-     *                            <em>leave</em> it - {@code project_update} can change the set in
+     * @param maintainedLanguages the dataset's declared language set as this call will
+     *                            <em>leave</em> it - {@code dataset_update} can change the set in
      *                            the same breath as the description, and the promise that counts
      *                            is the one in force once it returns
      * @param fieldsWritten       the multilingual fields this call is about to write
      * @return the block to append, as in {@link #forResource}
      */
-    public String forProjectRegistration(final String projectLabel, final String writtenLanguage,
+    public String forDatasetRegistration(final String datasetLabel, final String writtenLanguage,
             final List<String> maintainedLanguages, final List<String> fieldsWritten) {
         if (nothingCanBeStale(writtenLanguage, maintainedLanguages, fieldsWritten)) {
             return "";
         }
-        return section(fieldLanguages.ofProjectRegistration(projectLabel), writtenLanguage, maintainedLanguages,
+        return section(fieldLanguages.ofDatasetRegistration(datasetLabel), writtenLanguage, maintainedLanguages,
                 fieldsWritten);
     }
 
@@ -130,7 +130,7 @@ public final class StaleTranslationHint {
      *
      * @param writtenLanguage     the BCP-47 tag this call writes under, or {@code null}/blank if
      *                            it writes none
-     * @param maintainedLanguages the project's declared language set, in the order the project
+     * @param maintainedLanguages the dataset's declared language set, in the order the dataset
      *                            declared it (the order the hint lists them in)
      * @param languagesByField    the fields this call writes, in reporting order, each mapped to
      *                            the tags that field carries in the store <em>before</em> the
@@ -170,7 +170,7 @@ public final class StaleTranslationHint {
 
     /**
      * Whether the answer is already known to be "no hint" without asking the store - the guard
-     * that keeps a single-language project, and a call that touched no multilingual field, from
+     * that keeps a single-language dataset, and a call that touched no multilingual field, from
      * paying for a read whose result cannot matter.
      */
     private static boolean nothingCanBeStale(final String writtenLanguage, final List<String> maintainedLanguages,
@@ -178,7 +178,7 @@ public final class StaleTranslationHint {
         return fieldsWritten.isEmpty() || otherLanguages(writtenLanguage, maintainedLanguages).isEmpty();
     }
 
-    /** The maintained languages this call did not write, in the order the project declared them. */
+    /** The maintained languages this call did not write, in the order the dataset declared them. */
     private static List<String> otherLanguages(final String writtenLanguage,
             final List<String> maintainedLanguages) {
         if (writtenLanguage == null || writtenLanguage.isBlank()) {

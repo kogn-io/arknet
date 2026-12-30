@@ -4,7 +4,7 @@
       "type": "http",
       "url": "http://127.0.0.1:47331/mcp",
       "headers": {
-        "X-Arknet-Project-Anchor": "${PWD}"
+        "X-Arknet-Dataset-Anchor": "${PWD}"
       }
     }
   }

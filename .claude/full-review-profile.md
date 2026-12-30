@@ -33,11 +33,11 @@ the skill's generic methodology.
   `resource_get`/`resource_history` read one resource in a read transaction instead (`draft`,
   `history`, `publishState`, `findDeleted`): the history comes from the library versioning's
   history of one resource - the graphs the content-graph snapshot never reads.
-- The wiring classes (`ResourceStoreAutoConfiguration` in resource-engine-starter, `ResourceStoreProjectAutoConfiguration` in resource-engine-project-starter, `ModelAnalysisConfiguration` and `ArknetMcpConfiguration` in arknet-app) don't deserve a craftsmanship
+- The wiring classes (`ResourceStoreAutoConfiguration` in resource-engine-starter, `ResourceStoreDatasetAutoConfiguration` in resource-engine-dataset-starter, `ModelAnalysisConfiguration` and `ArknetMcpConfiguration` in arknet-app) don't deserve a craftsmanship
   deduction in this skill — that's `/clean-code-review`'s job. For Full Review the only thing
-  that matters: is every project-scoped component's bean family (all except `resource-engine-project`,
+  that matters: is every dataset-scoped component's bean family (all except `resource-engine-dataset`,
   which resolves the raw anchor itself) actually wired per-call rather than as
-  a singleton with `ProjectId`, and is there no fallback path without an anchor -- no default,
+  a singleton with `DatasetKey`, and is there no fallback path without an anchor -- no default,
   no silent fallback to the daemon's own working directory? Both held up cleanly on the
   2026-08-01 audit.
 
@@ -46,7 +46,7 @@ the skill's generic methodology.
 Feeds the skill's `next` mode (pick the module due for review without anyone having to decide).
 Priority: 1 = port/contract-carrying and cross-cutting (weighted above the rest per the module
 weighting above), 2 = the components (one row each), 3 = self-check/meta module. `arknet-ontology`, `resource-engine-ontology` and the
-five context ontology modules (`resource-engine-project-ontology`, `arknet-product-requirements-ontology`, `arknet-domain-modelling-ontology`,
+five context ontology modules (`resource-engine-dataset-ontology`, `arknet-product-requirements-ontology`, `arknet-domain-modelling-ontology`,
 `arknet-architecture-decisions-ontology`, `arknet-actor-ontology`) carry no Java ports (`.ttl` resources only)
 and are out of scope for this skill entirely — not listed.
 
@@ -55,7 +55,7 @@ and are out of scope for this skill entirely — not listed.
 | `arknet-app` | `arknet-app` | 1 | `f7ad8db8` | 2026-08-06 |
 | `resource-engine-kernel` | `resource-engine/resource-engine-kernel` | 1 | `e157bc5` | 2026-08-01 |
 | `resource-engine-persistence` | `resource-engine/resource-engine-persistence` | 1 | `8a579e5` | 2026-08-01 |
-| `resource-engine-project` | `resource-engine/resource-engine-project` | 2 | `ae218d2` | 2026-08-01 |
+| `resource-engine-dataset` | `resource-engine/resource-engine-dataset` | 2 | `ae218d2` | 2026-08-01 |
 | `arknet-model-evaluation` | `arknet-model-analysis/arknet-model-evaluation` | 2 | — | never reviewed |
 | `resource-engine-access` | `resource-engine/resource-engine-access` | 2 | — | never reviewed |
 | `arknet-store-report` | `arknet-model-analysis/arknet-store-report` | 2 | — | never reviewed |
@@ -66,7 +66,7 @@ and are out of scope for this skill entirely — not listed.
 The traps below name modules, classes and tools of the six typed model components (requirements, use-cases, ubiquitous-language, bounded-context, adr, actor-register), which no longer exist; those names are historical, the lesson of each trap applies to the code that took their place.
 
 - **A port's implementation often lives in a different module than the port itself.** Several
-  tool-adapter support ports (`ProjectResolver`) have their sole implementation in `arknet-app`'s
+  tool-adapter support ports (`DatasetResolver`) have their sole implementation in `arknet-app`'s
   composition root, not in a sibling `*-core`/`*-adapter-*` module. Grep the whole repo for
   `implements <PortName>` before concluding a port is unimplemented or before skipping Phase 1's
   interface-vs-implementation comparison — stopping at the port's own module directory misses the
@@ -89,21 +89,21 @@ The traps below name modules, classes and tools of the six typed model component
   `ActorVocabularyMatchesOntologyTest`). The lesson stands regardless: always verify an
   "intentional"/"deliberately limited" scope claim against `arknet-architecture-tests` before
   accepting it -- don't take a comment's word for it.
-- **Anchor/Project routing is the one recurring hot spot.** `ProjectId`,
-  `ProjectResolver`, `UnresolvedProjectAnchorException` (mcp-support) plus `RegisteredAnchorProjectResolver`
-  (`resource-engine-project-starter`) together implement "no default, no fallback, registry lookup only". Any future
-  change touching project routing should be re-checked against that invariant specifically: no
+- **Anchor/Dataset routing is the one recurring hot spot.** `DatasetKey`,
+  `DatasetResolver`, `UnresolvedDatasetAnchorException` (mcp-support) plus `RegisteredAnchorDatasetResolver`
+  (`resource-engine-dataset-starter`) together implement "no default, no fallback, registry lookup only". Any future
+  change touching dataset routing should be re-checked against that invariant specifically: no
   default anchor, and no migration of legacy opaque ids onto it.
   **Extension found (2026-08-01, issue #149):** the "no call without an anchor" wording is
-  absolute in `CLAUDE.md` but does NOT hold for `project_list`, nor for `project_export` in
-  its default scope, which enumerate across all registered projects. Correct as built, but
+  absolute in `CLAUDE.md` but does NOT hold for `dataset_list`, nor for `dataset_export` in
+  its default scope, which enumerate across all registered datasets. Correct as built, but
   undocumented as an exception — check any future absolute-sounding no-fallback claim against
-  these two tools specifically. `project_export`'s `projectOnly=true` scope (2026-09-02) does resolve an
+  these two tools specifically. `dataset_export`'s `datasetOnly=true` scope (2026-09-02) does resolve an
   anchor, through the same `AnchorContext` path as every other tool, and is bound by the same
   no-default invariant again: the narrowed export has no fall-back to the full one. It also carries the one exception to
-  "every tool takes an optional `projectAnchor` parameter": `project_export` takes one, but rejects
+  "every tool takes an optional `datasetAnchor` parameter": `dataset_export` takes one, but rejects
   it outside that scope instead of ignoring it, because the default scope addresses no single
-  project and an anchor silently dropped there would hand the caller the opposite of what it asked
+  dataset and an anchor silently dropped there would hand the caller the opposite of what it asked
   for.
 - **`CodeAssignment`'s retry loop is duplicated logic made generic, not a shared implementation
   detail.** It exists in the kernel (not `resource-engine-persistence`) because the calling
@@ -251,7 +251,7 @@ The traps below name modules, classes and tools of the six typed model component
   transparently on a lost commit race (`registerRetryingOnUnattributedConflict`, added by issue
   #67 specifically to close this gap for registration). `adopt()` calls the same
   `registry.register(project)` under the same TOCTOU exposure (existence-check then write, no
-  transaction spanning both) but has no retry wrapper — a losing concurrent `project_adopt` call
+  transaction spanning both) but has no retry wrapper — a losing concurrent `dataset_adopt` call
   gets a raw, port-undocumented `ResourceAlreadyExistsException` instead. When a past issue's
   title says "add retry/CAS-safety to X", grep for other call sites that hit the same guarded
   resource through a structurally similar path and check whether the fix was generalized or only
@@ -273,8 +273,8 @@ The traps below name modules, classes and tools of the six typed model component
 
 ## Recurring architectural invariants to keep in mind
 
-- Registered anchors, not derived — governs `ProjectId`/`ProjectResolver`.
-- Shared daemon, per-call resolution — the reason `ProjectResolver` resolves per call
+- Registered anchors, not derived — governs `DatasetKey`/`DatasetResolver`.
+- Shared daemon, per-call resolution — the reason `DatasetResolver` resolves per call
   rather than injecting a singleton.
 - Shared SHACL write gate as its own module — the reason
   `resource-engine-persistence` exists separately from the kernel despite both being "shared

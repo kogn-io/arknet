@@ -28,7 +28,7 @@ import java.util.function.Function;
  * shapes: the card builder decides the shape, the renderer decides the look. Parsing in
  * {@code HtmlReportRenderer} would put the author's structure behind one output channel, and a
  * future Vaadin review UI would have to re-derive it. The store literal itself stays raw -
- * nothing is rewritten on write, and {@code project_export} is untouched.</p>
+ * nothing is rewritten on write, and {@code dataset_export} is untouched.</p>
  *
  * <p><strong>What this cannot do.</strong> The subset is not validated anywhere: SHACL sees a
  * string, and an unbalanced {@code **} simply stays literal text rather than being reported. That
@@ -111,7 +111,7 @@ public final class ProseMarkdown {
     /**
      * The text of a {@code - } bullet line, or {@code null} if this is not one.
      *
-     * <p>A single {@code -} followed by whitespace, and nothing else: the project's own prose is
+     * <p>A single {@code -} followed by whitespace, and nothing else: the dataset's own prose is
      * full of {@code --} used as a dash, and a sentence opening with one must not silently become
      * a list.</p>
      */

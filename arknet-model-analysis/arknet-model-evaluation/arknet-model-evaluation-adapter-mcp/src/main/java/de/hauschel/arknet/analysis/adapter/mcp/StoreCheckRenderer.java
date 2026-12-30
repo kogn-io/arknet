@@ -61,7 +61,7 @@ public final class StoreCheckRenderer {
     /**
      * Renders the language section.
      *
-     * @param maintainedLanguages what the project undertakes to maintain; empty means the check did
+     * @param maintainedLanguages what the dataset undertakes to maintain; empty means the check did
      *                            not run
      * @param gaps                the findings, already ordered
      * @return the section text
@@ -73,9 +73,9 @@ public final class StoreCheckRenderer {
             // Deliberately not "no gaps found": with no declared set there is no target state, so a
             // field carrying one language is not incomplete against anything. Reporting a clean
             // result here would answer a question that was never asked (kogn-io/arknet#412).
-            return "LANGUAGE: not checked - this project declares no maintained language set, so there "
+            return "LANGUAGE: not checked - this dataset declares no maintained language set, so there "
                     + "is no target state to compare its fields against. Declare one with "
-                    + "project_update(languages=[\"de\",\"en\"]), then run this check again.\n\n" + LANGUAGE_BLIND_SPOT;
+                    + "dataset_update(languages=[\"de\",\"en\"]), then run this check again.\n\n" + LANGUAGE_BLIND_SPOT;
         }
         final StringBuilder rendered = new StringBuilder("LANGUAGE: maintained languages ")
                 .append(String.join(", ", maintainedLanguages)).append(".");

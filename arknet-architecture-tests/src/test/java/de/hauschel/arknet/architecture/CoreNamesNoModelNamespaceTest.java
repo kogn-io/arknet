@@ -5,11 +5,11 @@ package de.hauschel.arknet.architecture;
 
 import static de.hauschel.arknet.architecture.support.OntologyFixtures.parse;
 import static de.hauschel.arknet.architecture.support.OntologyFixtures.shippedOntologyResources;
+import static de.hauschel.arknet.architecture.support.ProductionCode.DATASET_REGISTRY;
+import static de.hauschel.arknet.architecture.support.ProductionCode.DATASET_STARTER;
 import static de.hauschel.arknet.architecture.support.ProductionCode.KERNEL;
 import static de.hauschel.arknet.architecture.support.ProductionCode.MCP_SUPPORT;
 import static de.hauschel.arknet.architecture.support.ProductionCode.PERSISTENCE;
-import static de.hauschel.arknet.architecture.support.ProductionCode.PROJECT_REGISTRY;
-import static de.hauschel.arknet.architecture.support.ProductionCode.PROJECT_STARTER;
 import static de.hauschel.arknet.architecture.support.ProductionCode.RESOURCE_ACCESS;
 import static de.hauschel.arknet.architecture.support.ProductionCode.STARTERS;
 import static de.hauschel.arknet.architecture.support.ProductionCode.STORAGE_BACKENDS;
@@ -41,13 +41,13 @@ import com.tngtech.archunit.core.domain.JavaClasses;
 import de.hauschel.arknet.architecture.support.ProductionCode;
 import de.hauschel.arknet.modelanalysis.ArkreqVocabulary;
 import de.hauschel.arknet.modelanalysis.ArknetVocabulary;
-import io.kogn.resourceengine.project.adapter.kogniordf.ArkprjVocabulary;
+import io.kogn.resourceengine.dataset.adapter.kogniordf.ArkprjVocabulary;
 import io.kogn.resourceengine.resource.domain.ArkresVocabulary;
 
 /**
  * Nails down where ArchUnit cannot see it that the generic core names no IRI from the namespace of
  * a model context: generic resource access (ADR-69), the persistence support, the shared kernel,
- * the project registry, the tool adapter support, the resource store starters, the storage
+ * the dataset registry, the tool adapter support, the resource store starters, the storage
  * backend, and any package added beside them.
  *
  * <p><strong>Why a scan of the class files.</strong> {@code DependencyRulesTest} rule 16 sees
@@ -63,7 +63,7 @@ import io.kogn.resourceengine.resource.domain.ArkresVocabulary;
  * is forbidden in every core package the moment a shipped file binds a prefix to it; a hand-kept
  * list of forbidden namespaces would be the forgotten line this test exists to catch. What is kept
  * by hand is the opposite, short list: the namespaces a core package may name because they are its
- * own. Every core package may name {@code arkres:}, and the project registry alone also its
+ * own. Every core package may name {@code arkres:}, and the dataset registry alone also its
  * {@code arkprj:} ({@link ArkprjVocabulary}). The packages themselves are not listed either, they are
  * read off the classes below the root of the core. None may name {@code arknet:}, the utility
  * vocabulary of the model contexts ({@link ArknetVocabulary}): what the core needs of it, the
@@ -84,7 +84,7 @@ class CoreNamesNoModelNamespaceTest {
 
     /** The core packages with a namespace of their own beside those. */
     private static final Map<String, Set<String>> FURTHER_OWN_NAMESPACES =
-            Map.of(PROJECT_REGISTRY, Set.of(ArkprjVocabulary.NAMESPACE));
+            Map.of(DATASET_REGISTRY, Set.of(ArkprjVocabulary.NAMESPACE));
 
     /**
      * An IRI under the arknet base that names stored data instead of a vocabulary: no {@code #} ends its
@@ -118,7 +118,7 @@ class CoreNamesNoModelNamespaceTest {
 
     /**
      * The application names what is stored (ADR-76): no class of the core builds in an IRI of arknet for
-     * resources, projects, graphs or the exporting software.
+     * resources, datasets, graphs or the exporting software.
      */
     @ParameterizedTest
     @MethodSource("corePackages")
@@ -149,7 +149,7 @@ class CoreNamesNoModelNamespaceTest {
     /** The derived packages hold every part of the core the rules name, or the scan would pass one over. */
     @Test
     void theScannedPackagesHoldEveryPartOfTheCoreTheRulesName() {
-        final Set<String> named = Set.of(RESOURCE_ACCESS, PERSISTENCE, KERNEL, PROJECT_REGISTRY, MCP_SUPPORT,
+        final Set<String> named = Set.of(RESOURCE_ACCESS, PERSISTENCE, KERNEL, DATASET_REGISTRY, MCP_SUPPORT,
                 STARTERS, STORAGE_BACKENDS);
         assertTrue(corePackages().containsAll(named), "scanned: " + corePackages() + ", named: " + named);
     }
@@ -169,19 +169,19 @@ class CoreNamesNoModelNamespaceTest {
                 "no class of resource-engine-access-adapter-mcp seen: " + packages);
     }
 
-    /** Every module of the project registry is on the classpath, or its scan proves nothing. */
+    /** Every module of the dataset registry is on the classpath, or its scan proves nothing. */
     @Test
-    void theScanSeesAClassOfEveryModuleOfTheProjectRegistry() {
-        final Set<String> packages = classesIn(PROJECT_REGISTRY).stream()
+    void theScanSeesAClassOfEveryModuleOfTheDatasetRegistry() {
+        final Set<String> packages = classesIn(DATASET_REGISTRY).stream()
                 .map(JavaClass::getPackageName)
                 .collect(Collectors.toSet());
 
         assertTrue(packages.stream().anyMatch(p -> !p.contains(".adapter")),
-                "no class of resource-engine-project-core seen: " + packages);
-        assertTrue(packages.contains(PROJECT_REGISTRY + ".adapter.kogniordf"),
-                "no class of resource-engine-project-adapter-kogniordf seen: " + packages);
-        assertTrue(packages.contains(PROJECT_REGISTRY + ".adapter.mcp"),
-                "no class of resource-engine-project-adapter-mcp seen: " + packages);
+                "no class of resource-engine-dataset-core seen: " + packages);
+        assertTrue(packages.contains(DATASET_REGISTRY + ".adapter.kogniordf"),
+                "no class of resource-engine-dataset-adapter-kogniordf seen: " + packages);
+        assertTrue(packages.contains(DATASET_REGISTRY + ".adapter.mcp"),
+                "no class of resource-engine-dataset-adapter-mcp seen: " + packages);
     }
 
     /** Both resource store starters are on the classpath, or the scan of their package proves nothing. */
@@ -193,13 +193,13 @@ class CoreNamesNoModelNamespaceTest {
 
         assertTrue(packages.contains(STARTERS),
                 "no class of resource-engine-starter seen: " + packages);
-        assertTrue(packages.contains(PROJECT_STARTER),
-                "no class of resource-engine-project-starter seen: " + packages);
+        assertTrue(packages.contains(DATASET_STARTER),
+                "no class of resource-engine-dataset-starter seen: " + packages);
     }
 
     /**
      * The derived lists reach the model contexts, forbid {@code arknet:} in the core, and leave
-     * {@code arkprj:} to the project registry alone. Without this a broken derivation -- an
+     * {@code arkprj:} to the dataset registry alone. Without this a broken derivation -- an
      * empty list -- would turn the scan green for any class.
      */
     @Test
@@ -224,11 +224,11 @@ class CoreNamesNoModelNamespaceTest {
         assertTrue(persistence.contains(ArkprjVocabulary.NAMESPACE),
                 "arkprj: must be forbidden in the persistence support: " + persistence);
 
-        final Set<String> registry = forbiddenIn(PROJECT_REGISTRY);
+        final Set<String> registry = forbiddenIn(DATASET_REGISTRY);
         assertTrue(registry.contains(ARKNET_NAMESPACE),
-                "arknet: must be forbidden in the project registry: " + registry);
+                "arknet: must be forbidden in the dataset registry: " + registry);
         assertFalse(registry.contains(ArkprjVocabulary.NAMESPACE),
-                "arkprj: is the project registry's own vocabulary: " + registry);
+                "arkprj: is the dataset registry's own vocabulary: " + registry);
     }
 
     /** The scan bites: an IRI of a context in a constant pool is found, one of arkres: is not. */

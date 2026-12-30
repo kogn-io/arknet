@@ -57,7 +57,7 @@ if [ -n "$REPORT_DIR" ]; then
   chown -R "$TARGET_UID:$TARGET_GID" "$REPORT_DIR"
 fi
 
-# project_export's backup dir (issue: project_export AccessDeniedException on
+# dataset_export's backup dir (issue: dataset_export AccessDeniedException on
 # /.arknet/export) -- same reasoning as REPORT_DIR above.
 EXPORT_DIR="${ARKNET_EXPORT_DIR:-}"
 if [ -n "$EXPORT_DIR" ]; then

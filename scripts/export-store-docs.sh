@@ -7,16 +7,16 @@
 # only source of truth. Run manually, on demand, after writing to arknet's
 # own store data (any `submit`).
 #
-# Usage: scripts/export-store-docs.sh <trig-source-path> [project-anchor]
-#   <trig-source-path>  the path the arknet MCP tool `project_export`
-#                        (projectOnly=true) reported for this project - call
+# Usage: scripts/export-store-docs.sh <trig-source-path> [dataset-anchor]
+#   <trig-source-path>  the path the arknet MCP tool `dataset_export`
+#                        (datasetOnly=true) reported for this dataset - call
 #                        it first, then pass the path from its result line.
-#   [project-anchor]    defaults to this checkout's root; override only if
+#   [dataset-anchor]    defaults to this checkout's root; override only if
 #                        it differs from the anchor registered for "arknet".
 
 set -euo pipefail
 
-TRIG_SRC="${1:?usage: export-store-docs.sh <trig-source-path> [project-anchor]}"
+TRIG_SRC="${1:?usage: export-store-docs.sh <trig-source-path> [dataset-anchor]}"
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ANCHOR="${2:-$REPO_ROOT}"
 DAEMON="${ARKNET_DAEMON:-http://127.0.0.1:47331}"
@@ -53,7 +53,7 @@ awk '
   }
 ' "$TRIG_SRC" > "$OUT_DIR/arknet.trig"
 
-curl -fsS -G --data-urlencode "projectAnchor=$ANCHOR" "$DAEMON/report" -o "$OUT_DIR/report.html"
+curl -fsS -G --data-urlencode "datasetAnchor=$ANCHOR" "$DAEMON/report" -o "$OUT_DIR/report.html"
 
 echo "Wrote $OUT_DIR/arknet.trig and $OUT_DIR/report.html"
 echo "Review the diff, then: git add docs/adr-export && git commit"

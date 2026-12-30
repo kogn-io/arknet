@@ -8,11 +8,11 @@ import java.util.Objects;
 import de.hauschel.arknet.analysis.application.port.in.CheckDecisionRecords;
 import de.hauschel.arknet.analysis.application.port.out.DecisionRecords;
 import de.hauschel.arknet.analysis.domain.DecisionRecordCheck;
+import io.kogn.resourceengine.kernel.DatasetKey;
 import io.kogn.resourceengine.kernel.DisplayLocale;
-import io.kogn.resourceengine.kernel.ProjectId;
 
 /**
- * Application service behind {@code adr_check}: reads a project's decisions once through
+ * Application service behind {@code adr_check}: reads a dataset's decisions once through
  * {@link DecisionRecords} and runs {@link DecisionRecordCheck} over them.
  *
  * <p>Its own service rather than a method on {@link ModelAnalysisService}: that one turns the raw
@@ -32,9 +32,9 @@ public final class DecisionRecordCheckService implements CheckDecisionRecords {
     }
 
     @Override
-    public DecisionRecordCheck.Report check(final ProjectId projectId, final DisplayLocale displayLocale) {
-        Objects.requireNonNull(projectId, "projectId");
+    public DecisionRecordCheck.Report check(final DatasetKey datasetKey, final DisplayLocale displayLocale) {
+        Objects.requireNonNull(datasetKey, "datasetKey");
         Objects.requireNonNull(displayLocale, "displayLocale");
-        return DecisionRecordCheck.run(decisionRecords.read(projectId, displayLocale));
+        return DecisionRecordCheck.run(decisionRecords.read(datasetKey, displayLocale));
     }
 }

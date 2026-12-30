@@ -12,13 +12,13 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static de.hauschel.arknet.architecture.support.ProductionCode.ARKNET;
 import static de.hauschel.arknet.architecture.support.ProductionCode.COMPOSITION_ROOT;
 import static de.hauschel.arknet.architecture.support.ProductionCode.CORE;
+import static de.hauschel.arknet.architecture.support.ProductionCode.DATASET_REGISTRY;
+import static de.hauschel.arknet.architecture.support.ProductionCode.DATASET_STARTER;
 import static de.hauschel.arknet.architecture.support.ProductionCode.KERNEL;
 import static de.hauschel.arknet.architecture.support.ProductionCode.MCP_SUPPORT;
 import static de.hauschel.arknet.architecture.support.ProductionCode.MODEL_ANALYSIS_VOCABULARY;
 import static de.hauschel.arknet.architecture.support.ProductionCode.MODEL_EVALUATION;
 import static de.hauschel.arknet.architecture.support.ProductionCode.PERSISTENCE;
-import static de.hauschel.arknet.architecture.support.ProductionCode.PROJECT_REGISTRY;
-import static de.hauschel.arknet.architecture.support.ProductionCode.PROJECT_STARTER;
 import static de.hauschel.arknet.architecture.support.ProductionCode.RDF4J_BACKEND;
 import static de.hauschel.arknet.architecture.support.ProductionCode.RESOURCE_ACCESS;
 import static de.hauschel.arknet.architecture.support.ProductionCode.STARTERS;
@@ -95,7 +95,7 @@ import de.hauschel.arknet.architecture.support.ProductionCode;
  * {@code LabelMentions} in a {@code de.hauschel.arknet.report} class, rule 24 by naming a type of
  * {@code org.springframework.web} in a {@code de.hauschel.arknet.report} class outside its web adapter,
  * rule 25 by naming a type of model analysis in a {@code io.kogn.resourceengine.starter} class,
- * rule 26 by naming a type of the project registry in a class of that very package, rule 27 by naming
+ * rule 26 by naming a type of the dataset registry in a class of that very package, rule 27 by naming
  * a class of the storage backend in any class outside it (in {@code arknet-app} that takes a compile
  * scope on the backend first), rule 28 by naming a class of model analysis in a class of the core, which
  * takes a dependency of its module on arknet first.
@@ -138,7 +138,7 @@ class DependencyRulesTest {
      * {@code io.kogn.resourceengine.kernel}, as a list rather than as a predicate (rule 12).
      */
     private static final Set<String> SHARED_KERNEL_TERMS = Set.of(
-            "ProjectId",
+            "DatasetKey",
             "ResourceId",
             "ResourceIdFactory",
             "DefaultResourceId",
@@ -170,7 +170,7 @@ class DependencyRulesTest {
      * {@code ..adapter..} exclusion turns the context packages into the cores.
      */
     private static final String[] BOUNDED_CONTEXT_PACKAGES = {
-            PROJECT_REGISTRY + "..",
+            DATASET_REGISTRY + "..",
             MODEL_ANALYSIS_VOCABULARY + "..",
             MODEL_EVALUATION + "..",
             STORE_REPORT + ".."
@@ -183,7 +183,7 @@ class DependencyRulesTest {
      * depending on its own packages.
      */
     private static final String[] MODEL_CONTEXT_PACKAGES = {
-            PROJECT_REGISTRY + ".."
+            DATASET_REGISTRY + ".."
     };
 
     /** The modules of model analysis: its vocabulary module, the evaluation and the store report. */
@@ -319,7 +319,7 @@ class DependencyRulesTest {
      * Rule 11 -- no core depends on {@code resource-engine-mcp-support} (ADR-56).
      *
      * <p>The support module of the driving adapters holds what the shared kernel used to carry
-     * alongside its model terms: resolving a client anchor to a project, the stale-translation
+     * alongside its model terms: resolving a client anchor to a dataset, the stale-translation
      * signal and the field-language lookup behind it, the shapes of a writing tool's answer, the
      * shared tool parameter texts. None of it is a term any {@code *-core} speaks, and the split
      * is only worth its module as long as it stays that way. Maven backs it today -- no
@@ -371,7 +371,7 @@ class DependencyRulesTest {
      * way a context may know a neighbour: as the published language in the store, read through
      * its own out-port and addressed by the {@code Ark*Vocabulary} predicate constants. The
      * moment a class here names a requirement, a term, a use case, a bounded context, a decision,
-     * an actor or a project -- the component has stopped reading a published language and started
+     * an actor or a dataset -- the component has stopped reading a published language and started
      * depending on its neighbours, which is the construction it was cut out of the composition
      * root to end.</p>
      *
@@ -470,7 +470,7 @@ class DependencyRulesTest {
      * draws. The composition root wires it like every other component (ADR-70); the two
      * resource store starters ({@code io.kogn.resourceengine.starter..}) are the composition units
      * outside every bounded context that ADR-73 lets wire it for any application; rule 25 keeps both
-     * off model analysis, rule 26 keeps the base off the project registry and MCP. No bounded context
+     * off model analysis, rule 26 keeps the base off the dataset registry and MCP. No bounded context
      * has a reason to name it - except to read: the store report shows every resource type
      * as cards, and generic resource access is the one read path that renders a resource of any
      * type from the ontology and the shapes. Its out-adapter
@@ -658,27 +658,27 @@ class DependencyRulesTest {
                             + "is wired by the composition root");
 
     /**
-     * Rule 26 -- the base of the two resource store starters names neither the project registry nor
+     * Rule 26 -- the base of the two resource store starters names neither the dataset registry nor
      * MCP.
      *
      * <p>An application that writes and reads resources from Java gets neither of them nor their
      * technology line (ADR-73); the second starter, one package below, adds both. The base's own test
      * proves the same for its Maven dependencies. The rule covers every subpackage but
-     * {@code project}: the second starter lives there and is the module that does name them. Naming
+     * {@code dataset}: the second starter lives there and is the module that does name them. Naming
      * that package is ruled out too, or the base would depend on what is built on top of it.</p>
      */
     @ArchTest
-    static final ArchRule resource_store_base_names_neither_project_registry_nor_mcp =
+    static final ArchRule resource_store_base_names_neither_dataset_registry_nor_mcp =
             noClasses()
                     .that().resideInAPackage(STARTERS + "..")
-                    .and().resideOutsideOfPackage(PROJECT_STARTER + "..")
+                    .and().resideOutsideOfPackage(DATASET_STARTER + "..")
                     .should().dependOnClassesThat().resideInAnyPackage(
-                            PROJECT_REGISTRY + "..", MCP_SUPPORT + "..",
+                            DATASET_REGISTRY + "..", MCP_SUPPORT + "..",
                             RESOURCE_ACCESS + ".adapter.mcp..",
-                            PROJECT_STARTER + "..",
+                            DATASET_STARTER + "..",
                             "org.springframework.ai..", "io.modelcontextprotocol..")
-                    .because("the base wires resource access only; project registry and MCP tools are "
-                            + "added by resource-engine-project-starter (ADR-73)");
+                    .because("the base wires resource access only; dataset registry and MCP tools are "
+                            + "added by resource-engine-dataset-starter (ADR-73)");
 
     /**
      * Rule 28 -- the generic core names no class of arknet.

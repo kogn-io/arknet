@@ -32,8 +32,8 @@ import io.kogn.rdf.dataset.hosting.DatasetStoreConfig;
 import io.kogn.rdf.rdf4j.dataset.hosting.DatasetLifecycleRdf4j;
 import io.kogn.rdf.terms.Graph;
 
+import io.kogn.resourceengine.kernel.DatasetKey;
 import io.kogn.resourceengine.kernel.DisplayLocale;
-import io.kogn.resourceengine.kernel.ProjectId;
 import io.kogn.resourceengine.kernel.UuidResourceIdFactory;
 import io.kogn.resourceengine.persistence.RdfNode;
 import io.kogn.resourceengine.persistence.StoreReader;
@@ -58,7 +58,7 @@ import io.kogn.resourceengine.resource.domain.SubmitRejectedException;
  */
 class BeforeAfterRulesRealStoreTest {
 
-    static final ProjectId PROJECT = new ProjectId("test-project");
+    static final DatasetKey DATASET = new DatasetKey("test-project");
     static final String FX = "https://example.org/papers#";
     static final String PREFIXES = "@prefix arkres: <https://w3id.org/arknet/resource#> .\n"
             + "@prefix fx: <" + FX + "> .\n@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .\n";
@@ -237,7 +237,7 @@ class BeforeAfterRulesRealStoreTest {
                 BINDINGS, new ResourceIriBase(ExampleIris.STORE.resourceBase()), DisplayLocale.DEFAULT);
         ResourceTypeDescription description = describer.describe("fx:Paper", "en");
         String paper = created(submit(description.example()));
-        String code = StoreReads.outgoing(reader, PROJECT, paper).stream()
+        String code = StoreReads.outgoing(reader, DATASET, paper).stream()
                 .filter(triple -> triple.predicate().equals("http://purl.org/dc/terms/identifier"))
                 .map(triple -> ((RdfNode.Literal) triple.object()).lexicalForm()).findFirst().orElseThrow();
 
@@ -263,7 +263,7 @@ class BeforeAfterRulesRealStoreTest {
     }
 
     private SubmitResult submit(final String document) {
-        return service(lifecycle, repository(lifecycle)).submit(PROJECT, PREFIXES + document);
+        return service(lifecycle, repository(lifecycle)).submit(DATASET, PREFIXES + document);
     }
 
     /** The engine over the paper fixture's rule data, the given store side and the fixed clock. */
@@ -286,7 +286,7 @@ class BeforeAfterRulesRealStoreTest {
     }
 
     private Set<String> field(final String iri, final String property) {
-        return StoreReads.outgoing(reader, PROJECT, iri).stream()
+        return StoreReads.outgoing(reader, DATASET, iri).stream()
                 .filter(triple -> triple.predicate().equals(property))
                 .map(triple -> switch (triple.object()) {
                     case RdfNode.Resource resource -> resource.iri();

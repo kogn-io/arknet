@@ -38,8 +38,8 @@ final class BoundedContextCardMapper {
 
     /**
      * @param contexts      the rendered bounded contexts, in any order
-     * @param relationships every rendered context relationship of the project
-     * @param glossary      the project's glossary
+     * @param relationships every rendered context relationship of the dataset
+     * @param glossary      the dataset's glossary
      * @return the section, its cards ordered by business code; a resource
      *         no card can be built of is left out
      */
@@ -54,9 +54,9 @@ final class BoundedContextCardMapper {
 
     /**
      * @param context       a rendered bounded context
-     * @param relationships every rendered context relationship of the project; those that do not name
+     * @param relationships every rendered context relationship of the dataset; those that do not name
      *                      {@code context} on either side are left out
-     * @param glossary      the project's glossary
+     * @param glossary      the dataset's glossary
      * @return its card
      */
     static ModelCard card(final RenderedResource context, final List<RenderedResource> relationships,

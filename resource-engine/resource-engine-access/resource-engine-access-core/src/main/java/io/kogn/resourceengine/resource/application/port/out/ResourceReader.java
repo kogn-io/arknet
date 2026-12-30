@@ -13,7 +13,7 @@ import io.kogn.rdf.terms.BlankNode;
 import io.kogn.rdf.terms.IRI;
 import io.kogn.rdf.terms.ReadableGraph;
 
-import io.kogn.resourceengine.kernel.ProjectId;
+import io.kogn.resourceengine.kernel.DatasetKey;
 
 /**
  * The read side of the store for generic access: every read of one call runs in one read
@@ -25,14 +25,14 @@ import io.kogn.resourceengine.kernel.ProjectId;
 public interface ResourceReader {
 
     /**
-     * Runs {@code reading} against one consistent state of a project.
+     * Runs {@code reading} against one consistent state of a dataset.
      *
-     * @param projectId the project to read
+     * @param datasetKey the dataset to read
      * @param reading   the reads; they must not write and may run more than once
      * @param <T>       the result type
      * @return what {@code reading} returned
      */
-    <T> T read(ProjectId projectId, Function<Snapshot, T> reading);
+    <T> T read(DatasetKey datasetKey, Function<Snapshot, T> reading);
 
     /** The reads available inside one {@link #read} call. */
     interface Snapshot {
@@ -47,7 +47,7 @@ public interface ResourceReader {
         ReadableGraph slice(IRI resource);
 
         /**
-         * The stored triples, of any resource of the project or of its children, whose object is
+         * The stored triples, of any resource of the dataset or of its children, whose object is
          * {@code resource}.
          *
          * @param resource the resource's IRI

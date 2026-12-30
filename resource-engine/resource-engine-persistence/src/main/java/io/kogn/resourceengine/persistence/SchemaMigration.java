@@ -39,13 +39,13 @@ import io.kogn.rdf.terms.SimpleRdf;
 import io.kogn.rdf.terms.Triple;
 import io.kogn.rdf.terms.vocab.VocabDct;
 import io.kogn.rdf.terms.vocab.VocabXsd;
-import io.kogn.resourceengine.kernel.ProjectId;
+import io.kogn.resourceengine.kernel.DatasetKey;
 
 /**
- * Brings the stored data of every project dataset to the current ontology, at daemon start: the
+ * Brings the stored data of every dataset to the current ontology, at daemon start: the
  * migration steps a dataset has not recorded yet run on it, once, in order.
  *
- * <p><strong>Schema state.</strong> Each project dataset records the ids of the steps that ran on it
+ * <p><strong>Schema state.</strong> Each dataset records the ids of the steps that ran on it
  * in {@link StoreIris#schemaGraph()}, one resource per step with its id ({@code dcterms:identifier}) and the
  * time it was recorded ({@code dcterms:created}). A step recorded there never runs on the dataset
  * again, so a second start does nothing. A dataset that holds no data at all - none outside the
@@ -71,7 +71,7 @@ import io.kogn.resourceengine.kernel.ProjectId;
  * <p>A step that reshapes a whole dataset is a step like any other: it takes the same one backup,
  * runs in the same transaction, and its end state faces the same one check.</p>
  *
- * <p>The reserved system dataset of the project registry is outside the versioning and is never
+ * <p>The reserved registry dataset is outside the versioning and is never
  * migrated. Earlier versions of a resource keep the form they were published in.</p>
  */
 public final class SchemaMigration {
@@ -85,10 +85,10 @@ public final class SchemaMigration {
      */
     static final String EARLIER_VERSION_WAY_OUT = "Upgrade through an earlier arknet version that still"
             + " carries them - the release notes name the last one: start a daemon of that version once on"
-            + " this storage directory, which migrates the project, then this version.";
+            + " this storage directory, which migrates the dataset, then this version.";
 
     private static final Logger LOG = LoggerFactory.getLogger(SchemaMigration.class);
-    private static final DatasetId SYSTEM_DATASET = new DatasetId(ProjectId.RESERVED_SYSTEM_DATASET);
+    private static final DatasetId REGISTRY_DATASET = new DatasetId(DatasetKey.RESERVED_REGISTRY_DATASET);
     private static final RDF RDF_FACTORY = new SimpleRdf();
 
     private final StoreIris iris;
@@ -107,9 +107,9 @@ public final class SchemaMigration {
      *                 content graph, its own gate is not used
      * @param gate     the gate over every current shape a changed resource is checked against
      * @param backup the backup taken of a dataset before its first step runs, the only one
-     * @param defaultLanguages tells the steps the default language of the project a dataset belongs to
+     * @param defaultLanguages tells the steps the default language of a dataset
      * @param foreignInfrastructureGraphs the absolute IRIs of the graphs other components keep in a
-     *                 project dataset that are no model, see {@link #holdsData}
+     *                 dataset that are no model, see {@link #holdsData}
      * @param clock  the clock the recorded steps are stamped from
      */
     public SchemaMigration(StoreIris iris, SchemaMigrationSteps steps, VersionedWriteFunnel funnel,
@@ -127,7 +127,7 @@ public final class SchemaMigration {
     }
 
     /**
-     * Migrates every dataset {@code lifecycle} knows except the system dataset, logging one summary
+     * Migrates every dataset {@code lifecycle} knows except the registry dataset, logging one summary
      * per dataset that changed or failed and one line per violation and note.
      *
      * @param lifecycle the unguarded lifecycle of the storage root
@@ -141,7 +141,7 @@ public final class SchemaMigration {
             LOG.warn("schema migration: cannot remove an interrupted backup: {}", describe(e));
         }
         return lifecycle.list().stream()
-                .filter(id -> !SYSTEM_DATASET.equals(id))
+                .filter(id -> !REGISTRY_DATASET.equals(id))
                 .sorted(Comparator.comparing(DatasetId::value))
                 .map(id -> migrate(lifecycle, id))
                 .toList();
@@ -151,13 +151,13 @@ public final class SchemaMigration {
      * Migrates one dataset; never throws for a failed migration, the report says so.
      *
      * @param lifecycle the unguarded lifecycle of the storage root
-     * @param id        the project dataset
+     * @param id        the dataset
      * @return the report
      */
     public SchemaMigrationReport migrate(DatasetLifecycle lifecycle, DatasetId id) {
         Objects.requireNonNull(lifecycle, "lifecycle");
         Objects.requireNonNull(id, "id");
-        if (SYSTEM_DATASET.equals(id)) {
+        if (REGISTRY_DATASET.equals(id)) {
             return SchemaMigrationReport.of(id.value(), SchemaMigrationReport.Outcome.NOT_NEEDED, null);
         }
         SchemaMigrationReport report = backedUpMigration(lifecycle, id);
@@ -224,7 +224,7 @@ public final class SchemaMigration {
             defaultLanguage = defaultLanguages.defaultLanguage(lifecycle, id);
         } catch (RuntimeException e) {
             return SchemaMigrationReport.of(id.value(), SchemaMigrationReport.Outcome.FAILED,
-                    "not migrated, the project's default language could not be read: " + describe(e));
+                    "not migrated, the dataset's default language could not be read: " + describe(e));
         }
         try {
             MigrationBackup.Copy copy = backup.backUp(lifecycle, id, ids(due));

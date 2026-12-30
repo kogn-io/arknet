@@ -11,7 +11,7 @@
     </parent>
 
     <artifactId>arknet-store-report-adapter-kogniordf</artifactId>
-    <description>Out-adapter: serves the StoreSnapshots out-port with the generic SELECT ?s ?p ?o over the project dataset through the shared kognio-rdf read path.</description>
+    <description>Out-adapter: serves the StoreSnapshots out-port with the generic SELECT ?s ?p ?o over the dataset through the shared kognio-rdf read path.</description>
 
     <dependencies>
         <dependency>

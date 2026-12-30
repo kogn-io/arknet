@@ -24,7 +24,7 @@ import io.kogn.rdf.terms.vocab.VocabDct;
 import io.kogn.rdf.versioning.EntryDetails;
 
 import io.kogn.resourceengine.kernel.CodeCounter;
-import io.kogn.resourceengine.kernel.ProjectId;
+import io.kogn.resourceengine.kernel.DatasetKey;
 import io.kogn.resourceengine.persistence.ChildFragments;
 import io.kogn.resourceengine.persistence.VersionedWriteFunnel;
 import io.kogn.resourceengine.persistence.WriteConstraintViolationException;
@@ -37,7 +37,7 @@ import io.kogn.resourceengine.resource.domain.SubmitRejectedException;
 
 /**
  * {@link ResourceRepository} over the {@link VersionedWriteFunnel}: one {@link VersionedWriteFunnel#writeAll}
- * per call, one project dataset per {@link ProjectId}, every read on the batch's transaction.
+ * per call, one dataset per {@link DatasetKey}, every read on the batch's transaction.
  *
  * <p>A history entry carries no creator and no comment yet; activities are not kept as resources of
  * their own - the entry the versioning library records for each changed resource is the trace.</p>
@@ -55,13 +55,13 @@ final class KognioRdfResourceRepository implements ResourceRepository {
     }
 
     @Override
-    public void writeAll(final ProjectId projectId, final Authorship authorship,
+    public void writeAll(final DatasetKey datasetKey, final Authorship authorship,
             final Consumer<ResourceBatch> writes) {
-        Objects.requireNonNull(projectId, "projectId");
+        Objects.requireNonNull(datasetKey, "datasetKey");
         Objects.requireNonNull(authorship, "authorship");
         Objects.requireNonNull(writes, "writes");
         try {
-            funnel.writeAll(new DatasetId(projectId.value()), new EntryDetails(authorship.creator(),
+            funnel.writeAll(new DatasetId(datasetKey.value()), new EntryDetails(authorship.creator(),
                     authorship.comment()),
                     lost -> new SubmitConflictException("a concurrent write committed first", lost),
                     batch -> writes.accept(new FunnelBatch(batch)));

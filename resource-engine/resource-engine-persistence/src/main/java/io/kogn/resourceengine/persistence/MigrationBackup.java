@@ -10,7 +10,7 @@ import io.kogn.rdf.dataset.hosting.DatasetId;
 import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
 
 /**
- * The backup a migration takes of a project dataset before it changes anything in it.
+ * The backup a migration takes of a dataset before it changes anything in it.
  *
  * <p>A migration calls {@link #backUp} once per dataset, after it found a step due and before the
  * first step runs, and migrates the dataset only if the call returned. A backup that throws leaves

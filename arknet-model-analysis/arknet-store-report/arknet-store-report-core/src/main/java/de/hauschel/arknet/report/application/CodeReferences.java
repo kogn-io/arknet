@@ -33,7 +33,7 @@ import de.hauschel.arknet.report.domain.Span;
  * another.</p>
  *
  * <p><strong>Only codes that actually have a card are linked.</strong> The matcher is built from
- * the cards in hand, so a text naming {@code ADR-99} in a project whose decisions stop at 20
+ * the cards in hand, so a text naming {@code ADR-99} in a dataset whose decisions stop at 20
  * stays plain text rather than becoming a link into nothing. The report never claims a resource
  * exists because a sentence mentioned it - the same discipline {@link Span.TermGap} keeps for
  * the glossary, only the honest answer here is "this is prose", not "this is a gap": a code in a

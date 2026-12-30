@@ -23,8 +23,8 @@ import de.hauschel.arknet.analysis.adapter.kogniordf.KognioRdfDecisionRecords;
 import de.hauschel.arknet.analysis.domain.DecisionCorpus;
 import de.hauschel.arknet.analysis.domain.SkippedDecision;
 import de.hauschel.arknet.mcp.StoreReaders;
+import io.kogn.resourceengine.kernel.DatasetKey;
 import io.kogn.resourceengine.kernel.DisplayLocale;
-import io.kogn.resourceengine.kernel.ProjectId;
 
 /**
  * Pins one case per way the reader behind {@code adr_check} leaves a decision out: the reason it
@@ -33,7 +33,7 @@ import io.kogn.resourceengine.kernel.ProjectId;
  */
 class KognioRdfDecisionRecordsSkipReasonTest {
 
-    private static final ProjectId PROJECT = new ProjectId("decision-skip-reasons");
+    private static final DatasetKey DATASET = new DatasetKey("decision-skip-reasons");
     private static final DisplayLocale LOCALE = new DisplayLocale(Locale.ENGLISH, Locale.ENGLISH);
 
     private static final String PREFIXES = """
@@ -58,7 +58,7 @@ class KognioRdfDecisionRecordsSkipReasonTest {
 
     @AfterEach
     void tearDown() {
-        lifecycle.shutDown(new DatasetId(PROJECT.value()));
+        lifecycle.shutDown(new DatasetId(DATASET.value()));
     }
 
     @Test
@@ -164,7 +164,7 @@ class KognioRdfDecisionRecordsSkipReasonTest {
 
     /** Reads a store holding exactly {@code triples} and expects the one record {@code ADR-1} left out. */
     private void assertSkipped(final String triples, final String reasonStart) {
-        try (DatasetHandle handle = lifecycle.acquire(new DatasetId(PROJECT.value()))) {
+        try (DatasetHandle handle = lifecycle.acquire(new DatasetId(DATASET.value()))) {
             handle.transactor().inTransaction(tx -> {
                 tx.update(PREFIXES + "INSERT DATA { GRAPH <https://w3id.org/arknet/model/content> {\n" + triples
                         + "} }");
@@ -172,7 +172,7 @@ class KognioRdfDecisionRecordsSkipReasonTest {
             });
         }
 
-        final DecisionCorpus corpus = new KognioRdfDecisionRecords(StoreReaders.over(lifecycle)).read(PROJECT, LOCALE);
+        final DecisionCorpus corpus = new KognioRdfDecisionRecords(StoreReaders.over(lifecycle)).read(DATASET, LOCALE);
 
         final List<SkippedDecision> skipped = corpus.skipped().stream()
                 .filter(decision -> decision.code().equals("ADR-1"))

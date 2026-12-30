@@ -17,14 +17,14 @@ import org.junit.jupiter.api.io.TempDir;
 
 import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
 
-import io.kogn.resourceengine.kernel.ProjectId;
+import io.kogn.resourceengine.kernel.DatasetKey;
 import io.kogn.resourceengine.persistence.StoreReader;
 import io.kogn.resourceengine.resource.application.port.in.SubmitResult;
 
 /** The seed helper writes through submit into a real store, and the store reads it back. */
 class SubmitSeedTest {
 
-    private static final ProjectId PROJECT = new ProjectId("seed-project");
+    private static final DatasetKey DATASET = new DatasetKey("seed-project");
 
     @TempDir
     Path storageDir;
@@ -46,19 +46,19 @@ class SubmitSeedTest {
     @Test
     void createReturnsTheCodeOfTheSeededResourceAndTheStoreHoldsIt() {
         // when
-        final String code = seed.create(PROJECT,
+        final String code = seed.create(DATASET,
                 "a skos:Concept ; skos:prefLabel \"Seed\"@en ; skos:definition \"Seeded through submit.\"@en");
 
         // then
         assertNotNull(code);
-        assertTrue(new StoreReader(lifecycle, ArknetIris.STORE).readSnapshot(PROJECT).resourceCount() > 0);
-        assertEquals(1, new StoreReader(lifecycle, ArknetIris.STORE).findByIdentifier(PROJECT, code).size());
+        assertTrue(new StoreReader(lifecycle, ArknetIris.STORE).readSnapshot(DATASET).resourceCount() > 0);
+        assertEquals(1, new StoreReader(lifecycle, ArknetIris.STORE).findByIdentifier(DATASET, code).size());
     }
 
     @Test
     void submitReportsEveryCreatedResourceInOneDocument() {
         // when
-        final SubmitResult result = seed.submit(PROJECT, """
+        final SubmitResult result = seed.submit(DATASET, """
                 [] a arkres:Create ; arkres:object _:a .
                 _:a a skos:Concept ; skos:prefLabel "One"@en ; skos:definition "First."@en .
                 [] a arkres:Create ; arkres:object _:b .
@@ -81,10 +81,10 @@ class SubmitSeedTest {
 
         // when
         for (final String properties : documents) {
-            final String code = seed.create(PROJECT, properties);
+            final String code = seed.create(DATASET, properties);
 
             // then
-            assertEquals(1, new StoreReader(lifecycle, ArknetIris.STORE).findByIdentifier(PROJECT, code).size(),
+            assertEquals(1, new StoreReader(lifecycle, ArknetIris.STORE).findByIdentifier(DATASET, code).size(),
                     properties);
         }
     }

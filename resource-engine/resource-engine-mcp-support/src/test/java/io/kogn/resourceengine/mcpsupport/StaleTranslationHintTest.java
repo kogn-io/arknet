@@ -15,7 +15,7 @@ import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 
-import io.kogn.resourceengine.kernel.ProjectId;
+import io.kogn.resourceengine.kernel.DatasetKey;
 
 /**
  * Nails down the rules of the stale-translation signal (kogn-io/arknet#474): which combination of
@@ -24,7 +24,7 @@ import io.kogn.resourceengine.kernel.ProjectId;
  */
 class StaleTranslationHintTest {
 
-    private static final ProjectId PROJECT = new ProjectId("test-project");
+    private static final DatasetKey DATASET = new DatasetKey("test-project");
 
     /** Builds the "field -> tags this field already carries" argument in a defined order. */
     private static LinkedHashMap<String, Set<String>> fields(final Object... pairs) {
@@ -55,7 +55,7 @@ class StaleTranslationHintTest {
     }
 
     @Test
-    void listsOneLineForEachMaintainedLanguageInTheOrderTheProjectDeclaredThem() {
+    void listsOneLineForEachMaintainedLanguageInTheOrderTheDatasetDeclaredThem() {
         final String hint = StaleTranslationHint.render("de", List.of("de", "en", "fr"),
                 fields("title", Set.of("de", "en", "fr"), "description", Set.of("de", "fr")));
 
@@ -64,7 +64,7 @@ class StaleTranslationHintTest {
         assertTrue(hint.indexOf("en:") < hint.indexOf("fr:"), hint);
     }
 
-    /** A project that maintains a single language has no other language to go stale. */
+    /** A dataset that maintains a single language has no other language to go stale. */
     @Test
     void staysSilentForASingleMaintainedLanguage() {
         assertEquals("", StaleTranslationHint.render("de", List.of("de"),
@@ -120,9 +120,9 @@ class StaleTranslationHintTest {
         assertFalse(hint.contains("description"), hint);
     }
 
-    /** A language the field carries but the project does not maintain is nobody's promise. */
+    /** A language the field carries but the dataset does not maintain is nobody's promise. */
     @Test
-    void ignoresALanguageTheProjectDoesNotMaintain() {
+    void ignoresALanguageTheDatasetDoesNotMaintain() {
         assertEquals("", StaleTranslationHint.render("de", List.of("de", "en"),
                 fields("definition", Set.of("de", "it"))));
     }
@@ -133,7 +133,7 @@ class StaleTranslationHintTest {
         assertEquals("", StaleTranslationHint.render("de", List.of("de", "en"), fields()));
     }
 
-    /** An untagged write (project_update without a language) has no written language to name. */
+    /** An untagged write (dataset_update without a language) has no written language to name. */
     @Test
     void staysSilentWithoutAWrittenLanguage() {
         assertEquals("", StaleTranslationHint.render(null, List.of("de", "en"),
@@ -167,7 +167,7 @@ class StaleTranslationHintTest {
         final StaleTranslationHint hints = new StaleTranslationHint(lookup(
                 Map.of("definition", Set.of("de", "en"))));
 
-        final String section = hints.forResource(PROJECT, "TERM-1", "de", List.of("de", "en"),
+        final String section = hints.forResource(DATASET, "TERM-1", "de", List.of("de", "en"),
                 List.of("definition"));
 
         assertTrue(section.startsWith("\n\n"), section);
@@ -179,35 +179,35 @@ class StaleTranslationHintTest {
     void doesNotConsultTheLookupWhenNoOtherLanguageIsMaintained() {
         final StaleTranslationHint hints = new StaleTranslationHint(new FieldLanguageLookup() {
             @Override
-            public Map<String, Set<String>> ofResource(final ProjectId projectId, final String code) {
+            public Map<String, Set<String>> ofResource(final DatasetKey datasetKey, final String code) {
                 throw new AssertionError("the lookup must not be consulted");
             }
 
             @Override
-            public Map<String, Set<String>> ofProjectRegistration(final String projectLabel) {
+            public Map<String, Set<String>> ofDatasetRegistration(final String datasetLabel) {
                 throw new AssertionError("the lookup must not be consulted");
             }
         });
 
-        assertEquals("", hints.forResource(PROJECT, "TERM-1", "de", List.of("de"), List.of("definition")));
-        assertEquals("", hints.forProjectRegistration("acme", "de", List.of("de"), List.of("description")));
+        assertEquals("", hints.forResource(DATASET, "TERM-1", "de", List.of("de"), List.of("definition")));
+        assertEquals("", hints.forDatasetRegistration("acme", "de", List.of("de"), List.of("description")));
     }
 
     @Test
-    void readsTheProjectRegistrationThroughItsOwnLookupMethod() {
+    void readsTheDatasetRegistrationThroughItsOwnLookupMethod() {
         final StaleTranslationHint hints = new StaleTranslationHint(new FieldLanguageLookup() {
             @Override
-            public Map<String, Set<String>> ofResource(final ProjectId projectId, final String code) {
-                throw new AssertionError("a project registration does not live in the project's own dataset");
+            public Map<String, Set<String>> ofResource(final DatasetKey datasetKey, final String code) {
+                throw new AssertionError("a dataset registration does not live in the dataset itself");
             }
 
             @Override
-            public Map<String, Set<String>> ofProjectRegistration(final String projectLabel) {
-                return "acme".equals(projectLabel) ? Map.of("description", Set.of("de", "en")) : Map.of();
+            public Map<String, Set<String>> ofDatasetRegistration(final String datasetLabel) {
+                return "acme".equals(datasetLabel) ? Map.of("description", Set.of("de", "en")) : Map.of();
             }
         });
 
-        assertTrue(hints.forProjectRegistration("acme", "de", List.of("de", "en"), List.of("description"))
+        assertTrue(hints.forDatasetRegistration("acme", "de", List.of("de", "en"), List.of("description"))
                 .contains("en: description"));
     }
 
@@ -219,12 +219,12 @@ class StaleTranslationHintTest {
     private static FieldLanguageLookup lookup(final Map<String, Set<String>> byField) {
         return new FieldLanguageLookup() {
             @Override
-            public Map<String, Set<String>> ofResource(final ProjectId projectId, final String code) {
+            public Map<String, Set<String>> ofResource(final DatasetKey datasetKey, final String code) {
                 return byField;
             }
 
             @Override
-            public Map<String, Set<String>> ofProjectRegistration(final String projectLabel) {
+            public Map<String, Set<String>> ofDatasetRegistration(final String datasetLabel) {
                 return byField;
             }
         };

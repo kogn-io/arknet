@@ -20,7 +20,7 @@ import io.kogn.resourceengine.persistence.Triple;
 /**
  * Unit tests for the one structural rule behind {@code store_check LANGUAGE}
  * (kogn-io/arknet#412): a predicate that already carries a language-tagged literal is expected to
- * carry one for every language the project maintains.
+ * carry one for every language the dataset maintains.
  *
  * <p>Every fixture here is a bare triple list, never a live store - the rule has nothing to do
  * with RDF4J, with a bounded context or with a field name, and a fixture that pulled any of those
@@ -93,7 +93,7 @@ class LanguageGapCheckTest {
     }
 
     @Test
-    void runsNoCheckAtAllWhenTheProjectMaintainsNoLanguages() {
+    void runsNoCheckAtAllWhenTheDatasetMaintainsNoLanguages() {
         StoreSnapshot snapshot = StoreSnapshot.of(ID, List.of(
                 literal(ID + "t1", DCTERMS + "identifier", "TERM-1", null),
                 literal(ID + "t1", SKOS + "definition", "Eine Definition", "de")));
@@ -176,7 +176,7 @@ class LanguageGapCheckTest {
     }
 
     @Test
-    void reportsEveryMissingLanguageOfAFieldInTheOrderTheProjectDeclaredThem() {
+    void reportsEveryMissingLanguageOfAFieldInTheOrderTheDatasetDeclaredThem() {
         StoreSnapshot snapshot = StoreSnapshot.of(ID, List.of(
                 literal(ID + "t1", DCTERMS + "identifier", "TERM-1", null),
                 literal(ID + "t1", SKOS + "definition", "Une definition", "fr")));

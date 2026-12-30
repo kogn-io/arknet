@@ -26,6 +26,7 @@ import de.hauschel.arknet.mcp.dataset.StoreStartup;
 import de.hauschel.arknet.mcp.version.OntologyVersions;
 import de.hauschel.arknet.mcp.version.ServerVersion;
 import de.hauschel.arknet.mcp.version.ToolErrorVersionStamp;
+import io.kogn.resourceengine.dataset.adapter.kogniordf.RegistryIris;
 import io.kogn.resourceengine.kernel.DisplayLocale;
 import io.kogn.resourceengine.persistence.ExportIris;
 import io.kogn.resourceengine.persistence.ExportMetadata;
@@ -33,7 +34,6 @@ import io.kogn.resourceengine.persistence.LabelPredicates;
 import io.kogn.resourceengine.persistence.Prefixes;
 import io.kogn.resourceengine.persistence.StorageBackend;
 import io.kogn.resourceengine.persistence.StoreIris;
-import io.kogn.resourceengine.project.adapter.kogniordf.RegistryIris;
 
 /**
  * Daemon wiring of the arknet MCP composition root: what only the one long-running server needs on
@@ -41,9 +41,9 @@ import io.kogn.resourceengine.project.adapter.kogniordf.RegistryIris;
  *
  * <p><strong>How the daemon is composed.</strong> The resource store - generic resource access
  * (ADR-69) with its tools {@code describe}, {@code submit}, {@code resource_get},
- * {@code resource_history}, {@code resource_list}, {@code text_search}, and the project registry
- * with the {@code project_*} tools - comes from the auto-configurations of
- * {@code resource-engine-starter} and {@code resource-engine-project-starter} on top of
+ * {@code resource_history}, {@code resource_list}, {@code text_search}, and the dataset registry
+ * with the {@code dataset_*} tools - comes from the auto-configurations of
+ * {@code resource-engine-starter} and {@code resource-engine-dataset-starter} on top of
  * it (ADR-73). Model analysis ({@code store_check}, {@code adr_check},
  * the traceability tools and the store report) is wired by {@link ModelAnalysisConfiguration}.
  * This class adds the daemon concerns: the storage lock, the startup migration, the version stamped
@@ -80,7 +80,7 @@ public class ArknetMcpConfiguration {
      * The daemon-wide guard against a second arknet process starting against the same storage
      * root (issue #139): an exclusive OS file lock over {@code storageDir}, acquired once here,
      * before {@link #datasetLifecycle} - and therefore the startup migration, the backup and
-     * anything able to open a project dataset - is even constructed. {@link DependsOn} on
+     * anything able to open a dataset - is even constructed. {@link DependsOn} on
      * {@link #datasetLifecycle} makes Spring build this bean first, so a losing second daemon
      * fails the whole application context at startup with {@code DaemonAlreadyRunningException}
      * instead of migrating and backing up the same storage folder at the same time as the winner -
@@ -99,7 +99,7 @@ public class ArknetMcpConfiguration {
 
     /**
      * The single kognio-rdf dataset lifecycle shared by every store consumer: the generic
-     * resource access, the project registry, the analysis and the store report.
+     * resource access, the dataset registry, the analysis and the store report.
      *
      * <p>One bean, so all consumers acquire datasets from the <em>same</em> persistent store under
      * {@code arknet.rdf.storage} instead of each factory building its own lifecycle over the same
@@ -187,9 +187,9 @@ public class ArknetMcpConfiguration {
     }
 
     /**
-     * The metadata graph appended to every {@code project_export} dump. Reads the shipped ontology
+     * The metadata graph appended to every {@code dataset_export} dump. Reads the shipped ontology
      * modules' {@code owl:versionInfo} once, at wiring time: they are classpath resources of a
-     * running server and cannot change under it. Handed over as finished values, so the project
+     * running server and cannot change under it. Handed over as finished values, so the dataset
      * registry's store adapter that appends the envelope names neither {@link ServerVersion} nor
      * any other context's ontology.
      */

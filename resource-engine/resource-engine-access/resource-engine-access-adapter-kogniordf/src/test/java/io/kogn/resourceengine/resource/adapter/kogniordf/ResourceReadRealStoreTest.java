@@ -109,7 +109,7 @@ class ResourceReadRealStoreTest {
         // given
         ResourceTypeDescription description = DESCRIBER.describe(type, "en");
         Optional<String> codePrefix = description.summary().codePrefix();
-        SubmittedChange created = submit.submit(SubmitRealStoreTest.PROJECT, description.example()).changes().stream()
+        SubmittedChange created = submit.submit(SubmitRealStoreTest.DATASET, description.example()).changes().stream()
                 .filter(change -> codePrefix.map(prefix -> change.code() != null && change.code().startsWith(prefix))
                         .orElse(change.code() == null))
                 .findFirst().orElseThrow();
@@ -142,7 +142,7 @@ class ResourceReadRealStoreTest {
     @Test
     void theLabelIsTheFieldTheShapeOfTheTypeMarks() {
         // given
-        submit.submit(SubmitRealStoreTest.PROJECT, "[] a arkres:Create ; arkres:object _:book .\n"
+        submit.submit(SubmitRealStoreTest.DATASET, "[] a arkres:Create ; arkres:object _:book .\n"
                 + "_:book a lib:Book ; lib:title \"Moby-Dick\"@en ; lib:summary \"A captain hunts a whale.\"@en ;"
                 + " lib:chapter [ lib:position 1 ; lib:heading \"Loomings\"@en ] .\n");
 
@@ -156,9 +156,9 @@ class ResourceReadRealStoreTest {
     @Test
     void childrenComeInOrderAndASymmetricEdgeIsReadFromBothEnds() {
         // given
-        submit.submit(SubmitRealStoreTest.PROJECT, policy("\"Lend novels\"@en",
+        submit.submit(SubmitRealStoreTest.DATASET, policy("\"Lend novels\"@en",
                 "lib:effect " + effect(2, "Second.") + " , " + effect(1, "First.")));
-        submit.submit(SubmitRealStoreTest.PROJECT, policy("\"Lend atlases\"@en",
+        submit.submit(SubmitRealStoreTest.DATASET, policy("\"Lend atlases\"@en",
                 "lib:effect " + effect(1, "Only.") + " ; lib:seeAlso <POLICY-1>"));
 
         // when
@@ -178,13 +178,13 @@ class ResourceReadRealStoreTest {
     @Test
     void aDeletedResourceAnswersWithItsDeletionAndHistory() {
         // given
-        submit.submit(SubmitRealStoreTest.PROJECT, policy("\"Lend novels\"@en", "lib:effect "
+        submit.submit(SubmitRealStoreTest.DATASET, policy("\"Lend novels\"@en", "lib:effect "
                 + effect(1, "Only.")));
-        submit.submit(SubmitRealStoreTest.PROJECT, "[] a arkres:Delete ; arkres:object <POLICY-1> .");
+        submit.submit(SubmitRealStoreTest.DATASET, "[] a arkres:Delete ; arkres:object <POLICY-1> .");
 
         // when
-        ResourceReading reading = read.read(SubmitRealStoreTest.PROJECT, List.of("POLICY-1"), "en", false).get(0);
-        HistoryReading entries = history.history(SubmitRealStoreTest.PROJECT, "POLICY-1", "en");
+        ResourceReading reading = read.read(SubmitRealStoreTest.DATASET, List.of("POLICY-1"), "en", false).get(0);
+        HistoryReading entries = history.history(SubmitRealStoreTest.DATASET, "POLICY-1", "en");
 
         // then
         ResourceReading.Deleted deleted = assertInstanceOf(ResourceReading.Deleted.class, reading);
@@ -211,16 +211,16 @@ class ResourceReadRealStoreTest {
     @Test
     void theReaderListsATypeAndFindsLiteralsInTheSameStore() {
         // given
-        submit.submit(SubmitRealStoreTest.PROJECT, policy("\"Lend novels\"@en", "lib:effect "
+        submit.submit(SubmitRealStoreTest.DATASET, policy("\"Lend novels\"@en", "lib:effect "
                 + effect(1, "Fewer reminders are sent.")));
         KognioRdfResourceReader reader = new KognioRdfResourceReader(new StoreReader(lifecycle, ExampleIris.STORE),
                 ExampleIris.STORE);
         SimpleRdf rdf = new SimpleRdf();
 
         // when
-        Set<IRI> policies = reader.read(SubmitRealStoreTest.PROJECT,
+        Set<IRI> policies = reader.read(SubmitRealStoreTest.DATASET,
                 snapshot -> snapshot.typedWith(Set.of(rdf.createIRI(POLICY_CLASS))));
-        long hits = reader.read(SubmitRealStoreTest.PROJECT, snapshot -> snapshot.literalsContaining("FEWER REMINDERS")
+        long hits = reader.read(SubmitRealStoreTest.DATASET, snapshot -> snapshot.literalsContaining("FEWER REMINDERS")
                 .size());
 
         // then
@@ -232,7 +232,7 @@ class ResourceReadRealStoreTest {
     void anEdgeOutOfTheStoreIsAFieldWithTheExternalIri() {
         // given
         String external = "https://vocab.example.org/commerce#Order";
-        submit.submit(SubmitRealStoreTest.PROJECT, "[] a arkres:Create ; arkres:object _:t .\n"
+        submit.submit(SubmitRealStoreTest.DATASET, "[] a arkres:Create ; arkres:object _:t .\n"
                 + "_:t a top:Topic ; top:word \"Order\"@en ; top:meaning \"A request to buy.\"@en ;"
                 + " top:sameAsIn <" + external + "> .\n");
 
@@ -252,9 +252,9 @@ class ResourceReadRealStoreTest {
     @Test
     void anEdgeWithAnInverseLabelIsAFieldOfItsTargetUnderThatLabel() {
         // given
-        submit.submit(SubmitRealStoreTest.PROJECT, "[] a arkres:Create ; arkres:object _:animals .\n"
+        submit.submit(SubmitRealStoreTest.DATASET, "[] a arkres:Create ; arkres:object _:animals .\n"
                 + "_:animals a top:Topic ; top:word \"Animals\"@en ; top:meaning \"Living beings.\"@en .\n");
-        submit.submit(SubmitRealStoreTest.PROJECT, "[] a arkres:Create ; arkres:object _:whales .\n"
+        submit.submit(SubmitRealStoreTest.DATASET, "[] a arkres:Create ; arkres:object _:whales .\n"
                 + "_:whales a top:Topic ; top:word \"Whales\"@en ; top:meaning \"Large sea mammals.\"@en ;"
                 + " top:broader <TOPIC-1> .\n");
 
@@ -285,7 +285,7 @@ class ResourceReadRealStoreTest {
         slice.add(department, VocabRdf.TYPE, rdf.createIRI(LIB + "Department"));
         slice.add(department, rdf.createIRI(LIB + "size"), rdf.createIRI(LIB + "Large"));
         RESOURCES.over(lifecycle, DisplayLocale.DEFAULT).writeAll(
-                SubmitRealStoreTest.PROJECT, Authorship.NONE,
+                SubmitRealStoreTest.DATASET, Authorship.NONE,
                 batch -> batch.create(section, "SECTION-1", slice, rdf.createGraph()));
 
         // when
@@ -318,7 +318,7 @@ class ResourceReadRealStoreTest {
         secondSlice.add(second, note, across);
         secondSlice.add(across, mentions, first);
         RESOURCES.over(lifecycle, DisplayLocale.DEFAULT).writeAll(
-                SubmitRealStoreTest.PROJECT, Authorship.NONE, batch -> {
+                SubmitRealStoreTest.DATASET, Authorship.NONE, batch -> {
                     batch.create(first, "SECTION-1", firstSlice, RDF.createGraph());
                     batch.create(second, "SECTION-2", secondSlice, RDF.createGraph());
                 });
@@ -343,7 +343,7 @@ class ResourceReadRealStoreTest {
 
     private RenderedResource found(final String handle) {
         return assertInstanceOf(ResourceReading.Found.class,
-                read.read(SubmitRealStoreTest.PROJECT, List.of(handle), "en", false).get(0)).resource();
+                read.read(SubmitRealStoreTest.DATASET, List.of(handle), "en", false).get(0)).resource();
     }
 
     private static String policy(final String name, final String more) {

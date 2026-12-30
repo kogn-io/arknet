@@ -10,8 +10,8 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import de.hauschel.arknet.analysis.domain.TraceabilityGraph;
+import io.kogn.resourceengine.kernel.DatasetKey;
 import io.kogn.resourceengine.kernel.DisplayLocale;
-import io.kogn.resourceengine.kernel.ProjectId;
 import io.kogn.resourceengine.persistence.Prefixes;
 import io.kogn.resourceengine.persistence.RdfNode;
 import io.kogn.resourceengine.persistence.StoreSnapshot;
@@ -67,15 +67,15 @@ class TraceabilityRendererTest {
     private static final String ACTOR_B = ID + "actor-b";
 
     private final TraceabilityRenderer renderer = new TraceabilityRenderer(TestPrefixes.domain());
-    private static final ProjectId PROJECT = new ProjectId("sample-project");
+    private static final DatasetKey DATASET = new DatasetKey("sample-project");
 
     @Test
     void traceMatrixReportsUsedTermsAndRealisingUseCasePerRequirement() {
         TraceabilityGraph graph = TraceabilityGraph.of(fixtureSnapshot(), DisplayLocale.DEFAULT);
 
-        String matrix = renderer.traceMatrix(PROJECT, graph);
+        String matrix = renderer.traceMatrix(DATASET, graph);
 
-        assertThat(matrix).contains("# Traceability matrix -- project sample-project -- 2 requirement(s)");
+        assertThat(matrix).contains("# Traceability matrix -- dataset sample-project -- 2 requirement(s)");
         assertThat(matrix).contains("FR-1 \"Login\"\n    uses terms  : TERM-1\n    realised by : UC1\n");
         assertThat(matrix).contains("FR-2 \"Logout\"\n    uses terms  : (none)\n    realised by : (none)\n");
         assertThat(matrix).endsWith(TraceabilityRenderer.TRACE_MATRIX_SCOPE);
@@ -85,7 +85,7 @@ class TraceabilityRendererTest {
     void traceMatrixLeavesOutTheTypeTagABusinessCodeAlreadyCarries() {
         TraceabilityGraph graph = TraceabilityGraph.of(fixtureSnapshot(), DisplayLocale.DEFAULT);
 
-        String matrix = renderer.traceMatrix(PROJECT, graph);
+        String matrix = renderer.traceMatrix(DATASET, graph);
 
         assertThat(matrix).doesNotContain("[FunctionalRequirement]");
     }
@@ -96,7 +96,7 @@ class TraceabilityRendererTest {
                 iri(FR_10, RDF_TYPE, ARKREQ + "NonFunctionalRequirement"),
                 lit(FR_10, TITLE, "Fast"))), DisplayLocale.DEFAULT);
 
-        String matrix = renderer.traceMatrix(PROJECT, graph);
+        String matrix = renderer.traceMatrix(DATASET, graph);
 
         assertThat(matrix).contains("fr-10 [NonFunctionalRequirement] \"Fast\"\n");
     }
@@ -105,9 +105,9 @@ class TraceabilityRendererTest {
     void traceMatrixWithoutTermsDropsOnlyTheUsesTermsLines() {
         TraceabilityGraph graph = TraceabilityGraph.of(fixtureSnapshot(), DisplayLocale.DEFAULT);
 
-        String matrix = renderer.traceMatrix(PROJECT, graph, false);
+        String matrix = renderer.traceMatrix(DATASET, graph, false);
 
-        assertThat(matrix).contains("# Traceability matrix -- project sample-project -- 2 requirement(s)");
+        assertThat(matrix).contains("# Traceability matrix -- dataset sample-project -- 2 requirement(s)");
         assertThat(matrix).contains("FR-1 \"Login\"\n    realised by : UC1\n");
         assertThat(matrix).contains("FR-2 \"Logout\"\n    realised by : (none)\n");
         assertThat(matrix).doesNotContain("uses terms").doesNotContain("TERM-1");
@@ -118,7 +118,7 @@ class TraceabilityRendererTest {
     void traceMatrixWithTermsEqualsTheDefaultCall() {
         TraceabilityGraph graph = TraceabilityGraph.of(fixtureSnapshot(), DisplayLocale.DEFAULT);
 
-        assertThat(renderer.traceMatrix(PROJECT, graph, true)).isEqualTo(renderer.traceMatrix(PROJECT, graph));
+        assertThat(renderer.traceMatrix(DATASET, graph, true)).isEqualTo(renderer.traceMatrix(DATASET, graph));
     }
 
     // The orphan check itself moved to OrphanCheckTest (core module) with kogn-io/arknet#473;
@@ -135,9 +135,9 @@ class TraceabilityRendererTest {
     void impactAnalysisCollapsesTheStepHopAndNeverReportsTheStepItself() {
         TraceabilityGraph graph = TraceabilityGraph.of(fixtureSnapshot(), DisplayLocale.DEFAULT);
 
-        String impact = renderer.impactAnalysis(PROJECT, graph, TERM_1, false);
+        String impact = renderer.impactAnalysis(DATASET, graph, TERM_1, false);
 
-        assertThat(impact).contains("# Impact analysis -- project sample-project -- target: TERM-1");
+        assertThat(impact).contains("# Impact analysis -- dataset sample-project -- target: TERM-1");
         assertThat(impact).contains("## Transitively affected (2)");
         assertThat(impact).contains("FR-1").contains("UC1");
         assertThat(impact).doesNotContain(STEP_1);
@@ -152,7 +152,7 @@ class TraceabilityRendererTest {
     void impactAnalysisWithDirectOnlyReportsOnlyTheDirectDependent() {
         TraceabilityGraph graph = TraceabilityGraph.of(fixtureSnapshot(), DisplayLocale.DEFAULT);
 
-        String impact = renderer.impactAnalysis(PROJECT, graph, TERM_1, true);
+        String impact = renderer.impactAnalysis(DATASET, graph, TERM_1, true);
 
         assertThat(impact).contains("## Directly affected (1)");
         assertThat(impact).contains("FR-1").doesNotContain("UC1");
@@ -162,7 +162,7 @@ class TraceabilityRendererTest {
     void impactAnalysisOfAnUnreferencedResourceReportsNone() {
         TraceabilityGraph graph = TraceabilityGraph.of(fixtureSnapshot(), DisplayLocale.DEFAULT);
 
-        String impact = renderer.impactAnalysis(PROJECT, graph, FR_2, false);
+        String impact = renderer.impactAnalysis(DATASET, graph, FR_2, false);
 
         assertThat(impact).contains("## Transitively affected (0)");
         assertThat(impact).contains("- none");
@@ -180,7 +180,7 @@ class TraceabilityRendererTest {
         TraceabilityGraph graph = TraceabilityGraph.of(fixtureSnapshot(), DisplayLocale.DEFAULT);
         String unknownIri = ID + "fr-999";
 
-        String impact = renderer.impactAnalysis(PROJECT, graph, unknownIri, false);
+        String impact = renderer.impactAnalysis(DATASET, graph, unknownIri, false);
 
         assertThat(impact).isEqualTo("Resource not found (no statements): " + unknownIri + "\n<" + unknownIri + ">");
         assertThat(impact).doesNotContain("Transitively affected");
@@ -190,9 +190,9 @@ class TraceabilityRendererTest {
     void roleUseCaseMatrixReportsBothDirectionsOfRoleInvolvement() {
         TraceabilityGraph graph = TraceabilityGraph.of(roleUseCaseFixtureSnapshot(), DisplayLocale.DEFAULT);
 
-        String matrix = renderer.roleUseCaseMatrix(PROJECT, graph);
+        String matrix = renderer.roleUseCaseMatrix(DATASET, graph);
 
-        assertThat(matrix).contains("# Role/use-case matrix -- project sample-project");
+        assertThat(matrix).contains("# Role/use-case matrix -- dataset sample-project");
         assertThat(matrix).contains("## Roles (2)");
         assertThat(matrix).contains("## Use cases (2)");
         String rolesSection = matrix.substring(matrix.indexOf("## Roles"), matrix.indexOf("## Use cases"));
@@ -216,7 +216,7 @@ class TraceabilityRendererTest {
     void roleUseCaseMatrixIncludesARoleNoUseCaseReferencesYet() {
         TraceabilityGraph graph = TraceabilityGraph.of(roleWithoutUseCaseFixtureSnapshot(), DisplayLocale.DEFAULT);
 
-        String matrix = renderer.roleUseCaseMatrix(PROJECT, graph);
+        String matrix = renderer.roleUseCaseMatrix(DATASET, graph);
 
         assertThat(matrix).contains("## Roles (2)");
         String rolesSection = matrix.substring(matrix.indexOf("## Roles"), matrix.indexOf("## Use cases"));
@@ -225,10 +225,10 @@ class TraceabilityRendererTest {
     }
 
     @Test
-    void roleUseCaseMatrixReportsNoneForAProjectWithoutUseCases() {
+    void roleUseCaseMatrixReportsNoneForADatasetWithoutUseCases() {
         TraceabilityGraph graph = TraceabilityGraph.of(fixtureSnapshot(), DisplayLocale.DEFAULT);
 
-        String matrix = renderer.roleUseCaseMatrix(PROJECT, graph);
+        String matrix = renderer.roleUseCaseMatrix(DATASET, graph);
 
         assertThat(matrix).contains("## Roles (0)").contains("## Use cases (1)");
     }
@@ -248,7 +248,7 @@ class TraceabilityRendererTest {
     void roleUseCaseMatrixIncludesActorsWithAndWithoutAFillingRole() {
         TraceabilityGraph graph = TraceabilityGraph.of(actorRoleFixtureSnapshot(), DisplayLocale.DEFAULT);
 
-        String matrix = renderer.roleUseCaseMatrix(PROJECT, graph);
+        String matrix = renderer.roleUseCaseMatrix(DATASET, graph);
 
         assertThat(matrix).contains("## Actors (2)");
         String actorsSection = matrix.substring(matrix.indexOf("## Actors"));
@@ -260,9 +260,9 @@ class TraceabilityRendererTest {
     void termCooccurrenceFindsTermsNamedTogetherInRequirementAndUseCaseText() {
         TraceabilityGraph graph = TraceabilityGraph.of(termCooccurrenceFixtureSnapshot(), DisplayLocale.DEFAULT);
 
-        String report = renderer.termCooccurrence(PROJECT, graph);
+        String report = renderer.termCooccurrence(DATASET, graph);
 
-        assertThat(report).contains("# Term co-occurrence -- project sample-project");
+        assertThat(report).contains("# Term co-occurrence -- dataset sample-project");
         assertThat(report).contains("## Term pairs named together in the same text (1)");
         assertThat(report).contains("TERM-A").contains("TERM-B").contains("2 text(s)");
         assertThat(report).contains("FR-10").contains("UC10");
@@ -304,7 +304,7 @@ class TraceabilityRendererTest {
                 lit(FR_10, IDENTIFIER, "FR-10"),
                 lit(FR_10, DESCRIPTION, "Der Kunde platziert eine Order."))), DisplayLocale.DEFAULT);
 
-        String report = renderer.termCooccurrence(PROJECT, graph);
+        String report = renderer.termCooccurrence(DATASET, graph);
 
         assertThat(report).contains("## Term pairs named together in the same text (1)");
         assertThat(report).contains("TERM-C").contains("TERM-HOMONYM-A");
@@ -315,7 +315,7 @@ class TraceabilityRendererTest {
     void termCooccurrenceReportsNoneWhenNoTwoTermsShareAText() {
         TraceabilityGraph graph = TraceabilityGraph.of(fixtureSnapshot(), DisplayLocale.DEFAULT);
 
-        String report = renderer.termCooccurrence(PROJECT, graph);
+        String report = renderer.termCooccurrence(DATASET, graph);
 
         assertThat(report).contains("## Term pairs named together in the same text (0)");
         assertThat(report).contains("- none");
@@ -345,7 +345,7 @@ class TraceabilityRendererTest {
                 iri(CRITERION_10, RDF_TYPE, ARKREQ + "AcceptanceCriterion"),
                 lit(CRITERION_10, CRITERION_TEXT, "Die Bestellung wird angezeigt."))), DisplayLocale.DEFAULT);
 
-        String report = renderer.termCooccurrence(PROJECT, graph);
+        String report = renderer.termCooccurrence(DATASET, graph);
 
         assertThat(report).as("pair (1) exists only because criterion-only term TERM-B still counts (#697)")
                 .contains("## Term pairs named together in the same text (1)");
@@ -355,7 +355,7 @@ class TraceabilityRendererTest {
     /** kogn-io/arknet#696: the same capitalisation and hyphen rules as {@code store_check ORPHAN}. */
     @Test
     void termCooccurrenceIgnoresALowercaseModalVerbAsTheCapitalisedTermInGermanText() {
-        String report = renderer.termCooccurrence(PROJECT,
+        String report = renderer.termCooccurrence(DATASET,
                 twoTermGraph("Soll", "Kunde", "Der Kunde soll zahlen.", "de"));
 
         assertThat(report).contains("## Term pairs named together in the same text (0)");
@@ -363,7 +363,7 @@ class TraceabilityRendererTest {
 
     @Test
     void termCooccurrenceCountsTheCapitalisedTermInGermanText() {
-        String report = renderer.termCooccurrence(PROJECT,
+        String report = renderer.termCooccurrence(DATASET,
                 twoTermGraph("Soll", "Kunde", "Der Kunde und das Soll.", "de"));
 
         assertThat(report).contains("## Term pairs named together in the same text (1)");
@@ -371,17 +371,17 @@ class TraceabilityRendererTest {
 
     @Test
     void termCooccurrenceKeepsCaseInsensitiveMatchingForEnglishAndUntaggedText() {
-        assertThat(renderer.termCooccurrence(PROJECT,
+        assertThat(renderer.termCooccurrence(DATASET,
                 twoTermGraph("Customer", "Order", "the customer places an order", "en")))
                 .contains("## Term pairs named together in the same text (1)");
-        assertThat(renderer.termCooccurrence(PROJECT,
+        assertThat(renderer.termCooccurrence(DATASET,
                 twoTermGraph("Customer", "Order", "the customer places an order", null)))
                 .contains("## Term pairs named together in the same text (1)");
     }
 
     @Test
     void termCooccurrenceIgnoresAHyphenatedCompoundAsItsPartTerm() {
-        String report = renderer.termCooccurrence(PROJECT,
+        String report = renderer.termCooccurrence(DATASET,
                 twoTermGraph("Kontoauszug", "Kunde", "Der Kunde startet den Kontoauszug-Import.", null));
 
         assertThat(report).contains("## Term pairs named together in the same text (0)");

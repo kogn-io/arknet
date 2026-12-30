@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * What the {@link SchemaMigration} did with one project dataset.
+ * What the {@link SchemaMigration} did with one dataset.
  *
  * @param dataset          the dataset id
  * @param outcome          what happened

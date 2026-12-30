@@ -7,7 +7,7 @@ import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 
 import io.kogn.resourceengine.starter.ResourceStoreAutoConfiguration;
-import io.kogn.resourceengine.starter.project.ResourceStoreProjectAutoConfiguration;
+import io.kogn.resourceengine.starter.dataset.ResourceStoreDatasetAutoConfiguration;
 import io.kogn.resourceengine.storebackend.rdf4j.Rdf4jStorageBackendAutoConfiguration;
 
 /**
@@ -23,7 +23,7 @@ public final class ComposedDaemon {
 
     /**
      * The export directory is set here because no starter has a default for it and a context runner does
-     * not read {@code application.properties}; nothing is created there until {@code project_export}
+     * not read {@code application.properties}; nothing is created there until {@code dataset_export}
      * runs, so a test that calls it sets its own. The IRIs are the ones of {@code application.properties}.
      *
      * @return a context runner over the daemon's wiring, to which a test adds its properties
@@ -37,7 +37,7 @@ public final class ComposedDaemon {
     static ApplicationContextRunner withoutBackend() {
         return new ApplicationContextRunner()
                 .withConfiguration(AutoConfigurations.of(ResourceStoreAutoConfiguration.class,
-                        ResourceStoreProjectAutoConfiguration.class))
+                        ResourceStoreDatasetAutoConfiguration.class))
                 .withPropertyValues("arknet.export.dir=target/unused-export")
                 .withPropertyValues(ArknetIris.properties())
                 .withUserConfiguration(ArknetMcpConfiguration.class, ModelAnalysisConfiguration.class);

@@ -8,7 +8,7 @@ import java.util.Comparator;
 /**
  * Orders business codes ({@code FR-1}, {@code ADR-10}, {@code BC-2}, ...) by their prefix and
  * parsed running number, not by {@link String}'s natural (lexicographic) order - {@code "ADR-10"}
- * sorts before {@code "ADR-2"} under natural order once a project passes ten decisions. Falls
+ * sorts before {@code "ADR-2"} under natural order once a dataset passes ten decisions. Falls
  * back to the plain lexicographic order for a code whose suffix does not parse as a number, so
  * every code still sorts somewhere instead of the comparator breaking.
  *

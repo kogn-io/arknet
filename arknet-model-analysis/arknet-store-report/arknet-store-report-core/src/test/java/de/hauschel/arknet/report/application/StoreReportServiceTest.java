@@ -12,12 +12,12 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 
 import de.hauschel.arknet.report.application.port.in.StoreReport;
-import de.hauschel.arknet.report.application.port.out.ProjectLabels;
-import de.hauschel.arknet.report.application.port.out.ProjectLabels.ProjectLabel;
+import de.hauschel.arknet.report.application.port.out.DatasetLabels;
+import de.hauschel.arknet.report.application.port.out.DatasetLabels.DatasetLabel;
 import de.hauschel.arknet.report.application.port.out.StoreSnapshots;
 import de.hauschel.arknet.report.domain.Glossary;
+import io.kogn.resourceengine.kernel.DatasetKey;
 import io.kogn.resourceengine.kernel.DisplayLocale;
-import io.kogn.resourceengine.kernel.ProjectId;
 import io.kogn.resourceengine.kernel.ResourceId;
 import io.kogn.resourceengine.persistence.Prefixes;
 import io.kogn.resourceengine.persistence.RdfNode;
@@ -26,7 +26,7 @@ import io.kogn.resourceengine.persistence.Triple;
 
 class StoreReportServiceTest {
 
-    private static final ProjectId PROJECT = new ProjectId("sample-project");
+    private static final DatasetKey DATASET = new DatasetKey("sample-project");
     private static final String TERM = "https://w3id.org/arknet/id/store-report-test-term-1";
     private static final String RDF_TYPE = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type";
     private static final String SKOS = "http://www.w3.org/2004/02/skos/core#";
@@ -40,23 +40,23 @@ class StoreReportServiceTest {
             new Triple(TERM, SKOS + "prefLabel", new RdfNode.Literal("Login", LANG_STRING, "en"))));
 
     private final AtomicInteger snapshotReads = new AtomicInteger();
-    private final StoreSnapshots snapshots = projectId -> {
+    private final StoreSnapshots snapshots = datasetKey -> {
         snapshotReads.incrementAndGet();
-        return PROJECT.equals(projectId) ? SNAPSHOT : StoreSnapshot.of("https://w3id.org/arknet/id/", List.of());
+        return DATASET.equals(datasetKey) ? SNAPSHOT : StoreSnapshot.of("https://w3id.org/arknet/id/", List.of());
     };
-    private static final ProjectLabels NO_LABELS = projectId -> Optional.empty();
+    private static final DatasetLabels NO_LABELS = datasetKey -> Optional.empty();
 
-    private StoreReportService service(final FakeModelSections sections, final ProjectLabels labels) {
+    private StoreReportService service(final FakeModelSections sections, final DatasetLabels labels) {
         return new StoreReportService(snapshots, sections, labels, TestPrefixes.domain(), DisplayLocale.DEFAULT);
     }
 
     @Test
     void theDigestAndTheHtmlComeFromOneReadOfTheStore() {
         final StoreReport report = service(new FakeModelSections().with("requirements", "FR-1"), NO_LABELS)
-                .render(PROJECT, null);
+                .render(DATASET, null);
 
-        assertThat(report.projectId()).isEqualTo(PROJECT);
-        assertThat(report.digest()).contains("# Project sample-project --").contains("-> resource_get(\"TERM-1\")");
+        assertThat(report.datasetKey()).isEqualTo(DATASET);
+        assertThat(report.digest()).contains("# Dataset sample-project --").contains("-> resource_get(\"TERM-1\")");
         assertThat(report.html()).startsWith("<!doctype html>").contains("arknet Store Report")
                 .contains("id=\"sec-requirements\"").contains("FR-1");
         assertThat(report.specification().get()).startsWith("<!doctype html>").contains("</html>");
@@ -64,31 +64,31 @@ class StoreReportServiceTest {
     }
 
     /**
-     * A project registered with a human-readable label shows it in both the digest and the HTML
+     * A dataset registered with a human-readable label shows it in both the digest and the HTML
      * header, with the raw id kept alongside rather than replaced.
      */
     @Test
     void namesTheRegisteredLabelInTheDigestAndTheHtmlHeader() {
-        final ProjectLabels labels = projectId -> PROJECT.equals(projectId)
-                ? Optional.of(new ProjectLabel("arknet-demo", null)) : Optional.empty();
+        final DatasetLabels labels = datasetKey -> DATASET.equals(datasetKey)
+                ? Optional.of(new DatasetLabel("arknet-demo", null)) : Optional.empty();
 
-        final StoreReport report = service(new FakeModelSections(), labels).render(PROJECT, null);
+        final StoreReport report = service(new FakeModelSections(), labels).render(DATASET, null);
 
-        assertThat(report.digest()).contains("# Project arknet-demo (id: sample-project) --");
-        assertThat(report.html()).contains("<span class=\"ws\">project: arknet-demo (id: sample-project)</span>");
+        assertThat(report.digest()).contains("# Dataset arknet-demo (id: sample-project) --");
+        assertThat(report.html()).contains("<span class=\"ws\">dataset: arknet-demo (id: sample-project)</span>");
     }
 
     /**
-     * Regression test for issue #276: the report honours the project's own default language rather
+     * Regression test for issue #276: the report honours the dataset's own default language rather
      * than the daemon's process-wide one - for the model sections it reads and for the language a
      * card shows first of the texts the store holds in several.
      */
     @Test
-    void rendersInTheProjectsOwnDefaultLanguageNotTheDaemons() {
+    void rendersInTheDatasetsOwnDefaultLanguageNotTheDaemons() {
         final FakeModelSections sections = new FakeModelSections().terms(List.of(
                 new Glossary.Entry(ResourceId.of(TERM), "TERM-1", "Anmeldung", "Der Nachweis der Identitaet.")));
 
-        final StoreReport report = service(sections, NO_LABELS).render(PROJECT, "de");
+        final StoreReport report = service(sections, NO_LABELS).render(DATASET, "de");
 
         assertThat(sections.requestedLanguages).containsOnly("de");
         assertThat(report.html())
@@ -101,7 +101,7 @@ class StoreReportServiceTest {
     @Test
     void theSpecificationReusesTheSectionsTheReportRead() {
         final FakeModelSections sections = new FakeModelSections().with("requirements", "FR-1");
-        final StoreReport report = service(sections, NO_LABELS).render(PROJECT, null);
+        final StoreReport report = service(sections, NO_LABELS).render(DATASET, null);
         final int reads = sections.requestedLanguages.size();
 
         report.specification().get();

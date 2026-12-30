@@ -87,7 +87,7 @@
         <!-- The generic core under a group of its own; none of its modules depends on one below. -->
         <module>resource-engine</module>
 
-        <!-- Bounded contexts of arknet, in BC order; BC-5, the project registry, is in resource-engine. -->
+        <!-- Bounded contexts of arknet, in BC order; BC-5, the dataset registry, is in resource-engine. -->
         <module>arknet-product-requirements</module>
         <module>arknet-domain-modelling</module>
         <module>arknet-architecture-decisions</module>
@@ -120,7 +120,7 @@
     <dependencyManagement>
         <dependencies>
             <!-- Shared Kernel: von mehreren Bounded Contexts (requirements, ubiquitous-language)
-                 geteilte Domain-Bausteine (ProjectId). Version zentral hier gemanaged. -->
+                 geteilte Domain-Bausteine (DatasetKey). Version zentral hier gemanaged. -->
             <dependency>
                 <groupId>io.kogn.resourceengine</groupId>
                 <artifactId>resource-engine-kernel</artifactId>

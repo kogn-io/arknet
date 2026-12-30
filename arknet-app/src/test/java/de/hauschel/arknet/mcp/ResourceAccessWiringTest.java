@@ -20,9 +20,9 @@ import org.springframework.ai.mcp.annotation.provider.tool.SyncMcpToolProvider;
 import org.springframework.boot.test.context.assertj.AssertableApplicationContext;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 
-import io.kogn.resourceengine.project.application.ProjectService;
-import io.kogn.resourceengine.project.domain.Anchor;
-import io.kogn.resourceengine.project.domain.AnchorType;
+import io.kogn.resourceengine.dataset.application.DatasetService;
+import io.kogn.resourceengine.dataset.domain.Anchor;
+import io.kogn.resourceengine.dataset.domain.AnchorType;
 import io.kogn.resourceengine.resource.adapter.mcp.ResourceAccessMcpTools;
 import io.kogn.resourceengine.resource.adapter.mcp.ResourceListMcpTools;
 import io.kogn.resourceengine.resource.adapter.mcp.ResourceReadMcpTools;
@@ -67,14 +67,14 @@ class ResourceAccessWiringTest {
             "resource_get", "resource_history", "resource_list", "text_search",
             "store_check", "trace_matrix", "impact_analysis", "orphan_check", "role_usecase_matrix",
             "term_cooccurrence", "adr_check",
-            "store_overview", "project_export",
-            "project_add", "project_adopt", "project_attach_anchor", "project_delete", "project_list",
-            "project_rename", "project_update");
+            "store_overview", "dataset_export",
+            "dataset_add", "dataset_adopt", "dataset_attach_anchor", "dataset_delete", "dataset_list",
+            "dataset_rename", "dataset_update");
 
     @TempDir
     Path storageDir;
 
-    /** Where the registered project's anchor lives - apart from {@link #storageDir}, which the store lists. */
+    /** Where the registered dataset's anchor lives - apart from {@link #storageDir}, which the store lists. */
     @TempDir
     Path workspace;
 
@@ -165,7 +165,7 @@ class ResourceAccessWiringTest {
                 .run(context -> {
                     assertThat(context).hasNotFailed();
                     Path checkout = Files.createDirectories(workspace.resolve("resource-access"));
-                    context.getBean(ProjectService.class).register("resource-access",
+                    context.getBean(DatasetService.class).register("resource-access",
                             new Anchor(checkout.toString(), AnchorType.PATH), null, null, LANGUAGE, null);
                     body.accept(context, context.getBean(ResourceAccessMcpTools.class), checkout.toString());
                 });

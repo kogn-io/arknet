@@ -38,7 +38,7 @@ class StoreCheckRendererTest {
     void saysItDidNotCheckRatherThanReportingACleanResultWhenNoLanguagesAreMaintained() {
         String rendered = renderer.languageSection(List.of(), List.of());
 
-        assertThat(rendered).contains("not checked").contains("project_update");
+        assertThat(rendered).contains("not checked").contains("dataset_update");
         assertThat(rendered).doesNotContain("No field is missing");
         assertThat(rendered).contains(StoreCheckRenderer.LANGUAGE_BLIND_SPOT);
     }

@@ -30,8 +30,8 @@ import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
 import io.kogn.rdf.dataset.hosting.DatasetStoreConfig;
 import io.kogn.rdf.rdf4j.dataset.hosting.DatasetLifecycleRdf4j;
 
+import io.kogn.resourceengine.kernel.DatasetKey;
 import io.kogn.resourceengine.kernel.DisplayLocale;
-import io.kogn.resourceengine.kernel.ProjectId;
 import io.kogn.resourceengine.kernel.UuidResourceIdFactory;
 import io.kogn.resourceengine.persistence.RdfNode;
 import io.kogn.resourceengine.persistence.StoreReader;
@@ -50,7 +50,7 @@ import io.kogn.resourceengine.resource.domain.SubmitRejectedException;
  */
 class EngineGuaranteesRealStoreTest {
 
-    private static final ProjectId PROJECT = new ProjectId("test-project");
+    private static final DatasetKey DATASET = new DatasetKey("test-project");
 
     private static final String PREFIXES = SubmitRealStoreTest.PREFIXES;
 
@@ -95,8 +95,8 @@ class EngineGuaranteesRealStoreTest {
 
         // then
         assertTrue(rejected.getMessage().contains("the store assigns its code"), rejected.getMessage());
-        assertTrue(reader.findByIdentifier(PROJECT, "BOOK-7").isEmpty());
-        assertTrue(reader.findByIdentifier(PROJECT, "BOOK-1").isEmpty());
+        assertTrue(reader.findByIdentifier(DATASET, "BOOK-7").isEmpty());
+        assertTrue(reader.findByIdentifier(DATASET, "BOOK-1").isEmpty());
     }
 
     @Test
@@ -110,8 +110,8 @@ class EngineGuaranteesRealStoreTest {
 
         // then
         assertTrue(rejected.getMessage().contains("the store assigns the code"), rejected.getMessage());
-        assertEquals(1, StoreReads.history(reader, PROJECT, book).size());
-        assertTrue(!reader.findByIdentifier(PROJECT, "BOOK-1").isEmpty());
+        assertEquals(1, StoreReads.history(reader, DATASET, book).size());
+        assertTrue(!reader.findByIdentifier(DATASET, "BOOK-1").isEmpty());
     }
 
     // --- types: a create names a concrete resource type, nothing changes it afterwards --------
@@ -139,7 +139,7 @@ class EngineGuaranteesRealStoreTest {
 
         // then
         assertTrue(rejected.getMessage().contains("the type stays"), rejected.getMessage());
-        assertEquals(1, StoreReads.history(reader, PROJECT, book).size());
+        assertEquals(1, StoreReads.history(reader, DATASET, book).size());
     }
 
     // --- IRIs: no resource and no owned child is a blank node ---------------------------------
@@ -164,7 +164,7 @@ class EngineGuaranteesRealStoreTest {
 
         // then
         assertTrue(rejected.getMessage().contains(LIB + "about"), rejected.getMessage());
-        assertTrue(reader.findByIdentifier(PROJECT, "BOOK-1").isEmpty());
+        assertTrue(reader.findByIdentifier(DATASET, "BOOK-1").isEmpty());
     }
 
     @Test
@@ -187,7 +187,7 @@ class EngineGuaranteesRealStoreTest {
     @Test
     void positionsADocumentGivesOnlyOrderTheChildrenAndTheStoreNumbersThemFromOne() {
         // when
-        String book = SubmitRealStoreTest.iriOf(submit.submit(PROJECT, PREFIXES
+        String book = SubmitRealStoreTest.iriOf(submit.submit(DATASET, PREFIXES
                 + "[] a arkres:Create ; arkres:object _:book .\n_:book a lib:Book ;"
                 + " lib:title \"Moby-Dick\"@en ; lib:summary \"A captain hunts a whale.\"@en ;"
                 + " lib:chapter [ lib:position 9 ; lib:heading \"Second one.\"@en ] ,"
@@ -203,7 +203,7 @@ class EngineGuaranteesRealStoreTest {
         String book = storedBook();
 
         // when
-        submit.submit(PROJECT, PREFIXES + "[] a arkres:AddTo ; arkres:object <" + book + "> ;"
+        submit.submit(DATASET, PREFIXES + "[] a arkres:AddTo ; arkres:object <" + book + "> ;"
                 + " arkres:field lib:chapter ;"
                 + " arkres:value [ lib:position 99 ; lib:heading \"Second one.\"@en ] .\n");
 
@@ -221,7 +221,7 @@ class EngineGuaranteesRealStoreTest {
 
         // then
         assertTrue(rejected.getMessage().contains(rule), rejected.getMessage());
-        assertTrue(reader.findByIdentifier(PROJECT, "BOOK-1").isEmpty());
+        assertTrue(reader.findByIdentifier(DATASET, "BOOK-1").isEmpty());
     }
 
     // --- language tags: every text a document writes carries one ------------------------------
@@ -258,16 +258,16 @@ class EngineGuaranteesRealStoreTest {
         // then
         assertTrue(rejected.getMessage().contains(LIB + "title of " + book), rejected.getMessage());
         assertTrue(rejected.getMessage().contains("language tag"), rejected.getMessage());
-        assertEquals(1, StoreReads.history(reader, PROJECT, book).size());
+        assertEquals(1, StoreReads.history(reader, DATASET, book).size());
     }
 
     @Test
     void aStoredTextWithoutALanguageTagBlocksNeitherItsResourceNorItsNeighbours() {
         // given: a topic with a meaning stored untagged, as written before the tag was mandatory
-        String topic = SubmitRealStoreTest.iriOf(submit.submit(PROJECT, PREFIXES
+        String topic = SubmitRealStoreTest.iriOf(submit.submit(DATASET, PREFIXES
                 + "[] a arkres:Create ; arkres:object _:t .\n_:t a top:Topic ;"
                 + " top:word \"Order\"@en ; top:meaning \"A request to buy.\"@en .\n"), "TOPIC-1");
-        try (DatasetHandle handle = lifecycle.acquire(new DatasetId(PROJECT.value()))) {
+        try (DatasetHandle handle = lifecycle.acquire(new DatasetId(DATASET.value()))) {
             handle.transactor().inTransaction(tx -> {
                 tx.update("INSERT DATA { GRAPH <https://example.org/graph/content> { <" + topic
                         + "> <" + TOP + "meaning> \"A request, untagged\" } }");
@@ -276,27 +276,27 @@ class EngineGuaranteesRealStoreTest {
         }
 
         // when
-        submit.submit(PROJECT, PREFIXES + "[] a arkres:Update ; arkres:object <" + topic + "> ;"
+        submit.submit(DATASET, PREFIXES + "[] a arkres:Update ; arkres:object <" + topic + "> ;"
                 + " arkres:set [ top:word \"Purchase order\"@en ] .\n");
-        submit.submit(PROJECT, PREFIXES + BOOK + "; lib:about <" + topic + "> .\n");
+        submit.submit(DATASET, PREFIXES + BOOK + "; lib:about <" + topic + "> .\n");
 
         // then
         assertTrue(values(topic, TOP + "meaning").contains("A request, untagged"));
-        assertTrue(!reader.findByIdentifier(PROJECT, "BOOK-1").isEmpty());
+        assertTrue(!reader.findByIdentifier(DATASET, "BOOK-1").isEmpty());
     }
 
     // --- helpers -------------------------------------------------------------------------------
 
     private String storedBook() {
-        return SubmitRealStoreTest.iriOf(submit.submit(PROJECT, PREFIXES + BOOK + ".\n"), "BOOK-1");
+        return SubmitRealStoreTest.iriOf(submit.submit(DATASET, PREFIXES + BOOK + ".\n"), "BOOK-1");
     }
 
     private SubmitRejectedException rejected(final String document) {
-        return assertThrows(SubmitRejectedException.class, () -> submit.submit(PROJECT, PREFIXES + document));
+        return assertThrows(SubmitRejectedException.class, () -> submit.submit(DATASET, PREFIXES + document));
     }
 
     private List<String> values(final String iri, final String property) {
-        return StoreReads.outgoing(reader, PROJECT, iri).stream()
+        return StoreReads.outgoing(reader, DATASET, iri).stream()
                 .filter(triple -> property.equals(triple.predicate()))
                 .map(Triple::object)
                 .map(EngineGuaranteesRealStoreTest::lexical)

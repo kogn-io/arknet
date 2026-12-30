@@ -12,8 +12,8 @@ import java.util.Objects;
 
 import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
 
+import io.kogn.resourceengine.kernel.DatasetKey;
 import io.kogn.resourceengine.kernel.DisplayLocale;
-import io.kogn.resourceengine.kernel.ProjectId;
 import io.kogn.resourceengine.kernel.UuidResourceIdFactory;
 import io.kogn.resourceengine.resource.adapter.kogniordf.KognioRdfResourceRepositoryFactory;
 import io.kogn.resourceengine.resource.application.ReadService;
@@ -53,24 +53,24 @@ public final class SubmitSeed {
     /**
      * Submits a document; the engine declares the prefixes itself.
      *
-     * @param project  the project whose dataset is written
+     * @param dataset  the dataset that is written
      * @param document the activities, as Turtle without prefix declarations
      * @return what the document changed
      */
-    public SubmitResult submit(final ProjectId project, final String document) {
-        return submit.submit(project, document);
+    public SubmitResult submit(final DatasetKey dataset, final String document) {
+        return submit.submit(dataset, document);
     }
 
     /**
      * Creates one resource. {@code properties} is the predicate-object list of the new resource, for
      * example {@code a skos:Concept ; skos:prefLabel "Term"@en ; skos:definition "Text"@en}.
      *
-     * @param project    the project whose dataset is written
+     * @param dataset    the dataset that is written
      * @param properties the predicate-object list, without subject and final dot
      * @return the business code the store assigned, {@code null} for a type without codes
      */
-    public String create(final ProjectId project, final String properties) {
-        final SubmitResult result = submit(project, "[] a arkres:Create ; arkres:object " + NEW_RESOURCE + " .\n"
+    public String create(final DatasetKey dataset, final String properties) {
+        final SubmitResult result = submit(dataset, "[] a arkres:Create ; arkres:object " + NEW_RESOURCE + " .\n"
                 + NEW_RESOURCE + " " + properties + " .\n");
         return codes(result).getFirst();
     }

@@ -100,8 +100,8 @@ class SubmitCodeAssignmentRealStoreConcurrencyTest {
         String racerCode = code(racer);
         assertEquals(Set.of(type.prefix() + 1, type.prefix() + 2), Set.of(winnerCode, racerCode));
         assertEquals(2, outcome.runs(), "the lost commit runs the document once more");
-        assertFalse(race.reader().findByIdentifier(SubmitRealStoreTest.PROJECT, winnerCode).isEmpty());
-        assertFalse(race.reader().findByIdentifier(SubmitRealStoreTest.PROJECT, racerCode).isEmpty());
+        assertFalse(race.reader().findByIdentifier(SubmitRealStoreTest.DATASET, winnerCode).isEmpty());
+        assertFalse(race.reader().findByIdentifier(SubmitRealStoreTest.DATASET, racerCode).isEmpty());
     }
 
     private static Document reader(final String neighbour, final String name) {

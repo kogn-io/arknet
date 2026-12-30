@@ -31,7 +31,7 @@ import de.hauschel.arknet.modelanalysis.ArkactVocabulary;
 import de.hauschel.arknet.modelanalysis.ArkreqVocabulary;
 
 /**
- * An in-memory directed multigraph over one project's statements, purpose-built for the
+ * An in-memory directed multigraph over one dataset's statements, purpose-built for the
  * cross-bounded-context edges the traceability tools traverse:
  * {@code arkreq:usesTerm} (Requirement/UseCase -&gt; Term, issue #329), {@code arkreq:primaryRole}/
  * {@code arkreq:supportingRole} (UseCase -&gt; Role, ADR-37/kogn-io/arknet#405 Part C - formerly
@@ -61,7 +61,7 @@ import de.hauschel.arknet.modelanalysis.ArkreqVocabulary;
  * <p>Built once per read from a {@link StoreSnapshot} - the same generic {@code SELECT ?s ?p
  * ?o} {@link io.kogn.resourceengine.persistence.StoreReader} already reads for {@code
  * store_overview}/{@code resource_get} - instead of three bespoke SPARQL
- * property-path queries: at this project's single-user, local-store scale an
+ * property-path queries: at this dataset's single-user, local-store scale an
  * in-memory traversal over the full triple set is simpler and just as fast, and it keeps this
  * class, like {@code StoreReader}, free of any RDF4J or further kognio-rdf dependency (it
  * consumes only the neutral {@link Triple}/{@link RdfNode} model).</p>
@@ -381,7 +381,7 @@ public final class TraceabilityGraph {
     }
 
     /**
-     * Builds a graph from every statement of a project snapshot.
+     * Builds a graph from every statement of a dataset snapshot.
      *
      * <p>Label/identifier lookups ({@link #labelOf(String)}/{@link #identifierOf(String)}) defer
      * to each subject's already-built {@link StoreResource#label(DisplayLocale)}/{@link
@@ -490,7 +490,7 @@ public final class TraceabilityGraph {
 
     /**
      * @return the IRIs of every {@code arkact:HumanActor}/{@code SystemActor}/{@code LegalActor}/
-     *         {@code GroupActor} in the project, sorted - independent of which named graph it
+     *         {@code GroupActor} in the dataset, sorted - independent of which named graph it
      *         lives in: since issue #336 an actor lives in {@code arknet-actor}'s own register
      *         graph rather than the ubiquitous-language graph, but this traversal is graph-agnostic
      *         (it indexes {@link StoreSnapshot}'s resources by type, never by graph), so it finds
@@ -504,7 +504,7 @@ public final class TraceabilityGraph {
     }
 
     /**
-     * @return the IRIs of every {@code arkact:Role} in the project, sorted - independent of
+     * @return the IRIs of every {@code arkact:Role} in the dataset, sorted - independent of
      *         whether any use case references it via {@code arkreq:primaryRole}/{@code
      *         supportingRole} (ADR-37/kogn-io/arknet#405 Part C, formerly {@link #actorIris()}'s
      *         four concrete Actor types before this edge repointed at {@code arkact:Role}).
@@ -879,7 +879,7 @@ public final class TraceabilityGraph {
      * IRIs {@code LabelMentions} reports - so the exemption can only ever fire where one and the
      * same IRI is typed both {@code skos:Concept} and {@code arkact:Role}. Under a well-formed
      * write path that does not happen: {@code submit} mints a role's own identity, and ADR-37
-     * keeps role and glossary term apart as separate resources. A project that names a role in a
+     * keeps role and glossary term apart as separate resources. A dataset that names a role in a
      * goal text and keeps a same-named term therefore still gets that mention reported as
      * unlinked. Stated here rather than quietly widened: making the exemption reach a same-named
      * term would mean resolving a role to its term (by {@code filledBy}, or by label), which is a

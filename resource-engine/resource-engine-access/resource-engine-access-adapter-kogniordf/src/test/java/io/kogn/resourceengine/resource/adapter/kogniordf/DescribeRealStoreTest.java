@@ -112,7 +112,7 @@ class DescribeRealStoreTest {
         ResourceTypeDescription description = DESCRIBER.describe(type, "en");
 
         // when
-        SubmitResult result = submit.submit(SubmitRealStoreTest.PROJECT, description.example());
+        SubmitResult result = submit.submit(SubmitRealStoreTest.DATASET, description.example());
 
         // then
         assertTrue(result.changes().stream().allMatch(change -> change.kind() == SubmittedChange.Kind.CREATED),
@@ -129,14 +129,14 @@ class DescribeRealStoreTest {
         // given
         ResourceTypeDescription description = DESCRIBER.describe(type, "en");
         Optional<String> codePrefix = description.summary().codePrefix();
-        SubmittedChange created = submit.submit(SubmitRealStoreTest.PROJECT, description.example()).changes().stream()
+        SubmittedChange created = submit.submit(SubmitRealStoreTest.DATASET, description.example()).changes().stream()
                 .filter(change -> codePrefix.map(prefix -> change.code() != null && change.code().startsWith(prefix))
                         .orElse(change.code() == null))
                 .findFirst().orElseThrow();
 
         // when
         List<SubmitResult> results = description.changeExamples().stream()
-                .map(change -> submit.submit(SubmitRealStoreTest.PROJECT,
+                .map(change -> submit.submit(SubmitRealStoreTest.DATASET,
                         change.document().replace(ChangeExample.PLACEHOLDER,
                                 "<" + (created.code() != null ? created.code() : created.iri()) + ">")))
                 .toList();
@@ -176,12 +176,12 @@ class DescribeRealStoreTest {
     void aChangeExampleSubmittedWithItsPlaceholderIsRejected(final String type) {
         // given
         ResourceTypeDescription description = DESCRIBER.describe(type, "en");
-        submit.submit(SubmitRealStoreTest.PROJECT, description.example());
+        submit.submit(SubmitRealStoreTest.DATASET, description.example());
         ChangeExample delete = description.changeExamples().get(description.changeExamples().size() - 1);
 
         // when
         SubmitRejectedException rejected = assertThrows(SubmitRejectedException.class,
-                () -> submit.submit(SubmitRealStoreTest.PROJECT, delete.document()));
+                () -> submit.submit(SubmitRealStoreTest.DATASET, delete.document()));
 
         // then
         assertTrue(rejected.getMessage().contains("CODE-OR-IRI-RETURNED-BY-SUBMIT"), rejected.getMessage());

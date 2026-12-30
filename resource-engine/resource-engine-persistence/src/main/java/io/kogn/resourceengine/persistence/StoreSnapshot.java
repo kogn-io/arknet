@@ -14,7 +14,7 @@ import java.util.TreeMap;
 import java.util.stream.Collectors;
 
 /**
- * An in-memory, domain-agnostic view over the statements read from a project dataset.
+ * An in-memory, domain-agnostic view over the statements read from a dataset.
  *
  * <p>Built purely from a flat {@code List<Triple>} (one generic {@code SELECT ?s ?p ?o}),
  * so it works identically for requirements, glossary terms or any future bounded context.
@@ -66,7 +66,7 @@ public final class StoreSnapshot {
     }
 
     /**
-     * Builds a snapshot from all statements of a project.
+     * Builds a snapshot from all statements of a dataset.
      *
      * @param resourceBase    the base the application's resources lie under: only a reference below it
      *                        can be {@linkplain #danglingReferences() dangling}

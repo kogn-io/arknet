@@ -87,7 +87,7 @@ class ShippedDescriptionsRealStoreTest {
         ResourceTypeDescription description = DESCRIBER.describe(type, "en");
 
         // when
-        SubmitResult result = submit.submit(ShippedModelFixtures.PROJECT, description.example());
+        SubmitResult result = submit.submit(ShippedModelFixtures.DATASET, description.example());
 
         // then
         assertTrue(result.changes().stream().allMatch(change -> change.kind() == SubmittedChange.Kind.CREATED),
@@ -104,14 +104,14 @@ class ShippedDescriptionsRealStoreTest {
         // given
         ResourceTypeDescription description = DESCRIBER.describe(type, "en");
         Optional<String> codePrefix = description.summary().codePrefix();
-        SubmittedChange created = submit.submit(ShippedModelFixtures.PROJECT, description.example()).changes().stream()
+        SubmittedChange created = submit.submit(ShippedModelFixtures.DATASET, description.example()).changes().stream()
                 .filter(change -> codePrefix.map(prefix -> change.code() != null && change.code().startsWith(prefix))
                         .orElse(change.code() == null))
                 .findFirst().orElseThrow();
 
         // when
         List<SubmitResult> results = description.changeExamples().stream()
-                .map(change -> submit.submit(ShippedModelFixtures.PROJECT,
+                .map(change -> submit.submit(ShippedModelFixtures.DATASET,
                         change.document().replace(ChangeExample.PLACEHOLDER,
                                 "<" + (created.code() != null ? created.code() : created.iri()) + ">")))
                 .toList();

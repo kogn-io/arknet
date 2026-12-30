@@ -31,7 +31,7 @@ import io.kogn.rdf.rdf4j.dataset.hosting.DatasetLifecycleRdf4j;
 class SchemaStateRefusingDatasetLifecycleTest {
 
     private static final String FOREIGN_GRAPH = "https://example.org/graph/foreign";
-    private static final DatasetId PROJECT = new DatasetId("project-a");
+    private static final DatasetId DATASET = new DatasetId("project-a");
     private static final String RETIRED = "0001-removed-heal";
     private static final String RENAME = "0002-rename";
     private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-11-29T10:00:00Z"), ZoneOffset.UTC);
@@ -62,7 +62,7 @@ class SchemaStateRefusingDatasetLifecycleTest {
         withData();
         stamp(RETIRED, RENAME);
 
-        assertDoesNotThrow(() -> guard.acquire(PROJECT).close());
+        assertDoesNotThrow(() -> guard.acquire(DATASET).close());
     }
 
     @Test
@@ -70,7 +70,7 @@ class SchemaStateRefusingDatasetLifecycleTest {
         withData();
         stamp(RETIRED);
 
-        SchemaStateException refused = assertThrows(SchemaStateException.class, () -> guard.acquire(PROJECT));
+        SchemaStateException refused = assertThrows(SchemaStateException.class, () -> guard.acquire(DATASET));
 
         assertTrue(refused.getMessage().contains(RENAME), refused.getMessage());
         assertTrue(refused.getMessage().contains("9.9.9"), refused.getMessage());
@@ -82,7 +82,7 @@ class SchemaStateRefusingDatasetLifecycleTest {
         withData();
         stamp(RETIRED, RENAME, "0099-later");
 
-        SchemaStateException refused = assertThrows(SchemaStateException.class, () -> guard.acquire(PROJECT));
+        SchemaStateException refused = assertThrows(SchemaStateException.class, () -> guard.acquire(DATASET));
 
         assertTrue(refused.getMessage().contains("0099-later"), refused.getMessage());
     }
@@ -92,7 +92,7 @@ class SchemaStateRefusingDatasetLifecycleTest {
         withData();
         stamp(RETIRED, RENAME);
 
-        assertDoesNotThrow(() -> guard.acquire(PROJECT).close());
+        assertDoesNotThrow(() -> guard.acquire(DATASET).close());
         assertEquals(Set.of(RETIRED, RENAME), applied());
     }
 
@@ -100,7 +100,7 @@ class SchemaStateRefusingDatasetLifecycleTest {
     void aDatasetWithDataLackingARetiredStepIsRefusedWithTheWayOut() {
         withData();
 
-        SchemaStateException refused = assertThrows(SchemaStateException.class, () -> guard.acquire(PROJECT));
+        SchemaStateException refused = assertThrows(SchemaStateException.class, () -> guard.acquire(DATASET));
 
         assertTrue(refused.getMessage().contains(RETIRED), refused.getMessage());
         assertTrue(refused.getMessage().contains("earlier arknet version"), refused.getMessage());
@@ -109,7 +109,7 @@ class SchemaStateRefusingDatasetLifecycleTest {
 
     @Test
     void aDatasetWithoutDataGetsTheFullStateOnFirstUse() {
-        assertDoesNotThrow(() -> guard.acquire(PROJECT).close());
+        assertDoesNotThrow(() -> guard.acquire(DATASET).close());
 
         assertEquals(Set.of(RETIRED, RENAME), applied());
     }
@@ -118,7 +118,7 @@ class SchemaStateRefusingDatasetLifecycleTest {
     void aDatasetHoldingOnlyAForeignInfrastructureGraphHoldsNoData() {
         insert(FOREIGN_GRAPH);
 
-        assertDoesNotThrow(() -> guard.acquire(PROJECT).close());
+        assertDoesNotThrow(() -> guard.acquire(DATASET).close());
 
         assertEquals(Set.of(RETIRED, RENAME), applied());
     }
@@ -127,7 +127,7 @@ class SchemaStateRefusingDatasetLifecycleTest {
     void aGraphNotNamedAsInfrastructureCountsAsData() {
         insert("https://example.org/graph/forgotten");
 
-        assertThrows(SchemaStateException.class, () -> guard.acquire(PROJECT));
+        assertThrows(SchemaStateException.class, () -> guard.acquire(DATASET));
         assertEquals(Set.of(), applied());
     }
 
@@ -136,7 +136,7 @@ class SchemaStateRefusingDatasetLifecycleTest {
     }
 
     private void insert(String graph) {
-        try (DatasetHandle handle = store.acquire(PROJECT)) {
+        try (DatasetHandle handle = store.acquire(DATASET)) {
             handle.transactor().inTransaction(tx -> {
                 tx.update("INSERT DATA { GRAPH <" + graph + "> { <urn:s> <urn:p> \"o\" } }");
                 return null;
@@ -145,7 +145,7 @@ class SchemaStateRefusingDatasetLifecycleTest {
     }
 
     private void stamp(String... ids) {
-        try (DatasetHandle handle = store.acquire(PROJECT)) {
+        try (DatasetHandle handle = store.acquire(DATASET)) {
             handle.transactor().inTransaction(tx -> {
                 SchemaMigration.stamp(ExampleIris.STORE, tx, List.of(ids), CLOCK.instant());
                 return null;
@@ -154,7 +154,7 @@ class SchemaStateRefusingDatasetLifecycleTest {
     }
 
     private Set<String> applied() {
-        try (DatasetHandle handle = store.acquire(PROJECT)) {
+        try (DatasetHandle handle = store.acquire(DATASET)) {
             return SchemaMigration.appliedSteps(ExampleIris.STORE, handle.sparqlQuery());
         }
     }

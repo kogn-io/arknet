@@ -23,7 +23,7 @@ public final class UnmentionedTerms {
     /**
      * @param blocks            the card's blocks, appended to if any unmentioned term remains
      * @param linked            the resource's linked term identities
-     * @param glossary          the project's glossary
+     * @param glossary          the dataset's glossary
      * @param texts             the prose already scanned for mentions (e.g. description and
      *                          acceptance criteria, or a domain vision)
      * @param sectionTitle      the block title when {@code texts} names no glossary term at all -

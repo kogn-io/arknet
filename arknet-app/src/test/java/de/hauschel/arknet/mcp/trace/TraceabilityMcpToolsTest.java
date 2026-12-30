@@ -18,10 +18,10 @@ import de.hauschel.arknet.analysis.adapter.mcp.TraceabilityMcpTools;
 import de.hauschel.arknet.mcp.ComposedDaemon;
 import de.hauschel.arknet.mcp.SeededResources;
 import de.hauschel.arknet.mcp.SubmitSeed;
-import io.kogn.resourceengine.kernel.ProjectId;
-import io.kogn.resourceengine.project.application.ProjectService;
-import io.kogn.resourceengine.project.domain.Anchor;
-import io.kogn.resourceengine.project.domain.AnchorType;
+import io.kogn.resourceengine.dataset.application.DatasetService;
+import io.kogn.resourceengine.dataset.domain.Anchor;
+import io.kogn.resourceengine.dataset.domain.AnchorType;
+import io.kogn.resourceengine.kernel.DatasetKey;
 
 /**
  * End-to-end tests of the five traceability tools against a real kognio-rdf store
@@ -34,11 +34,11 @@ import io.kogn.resourceengine.project.domain.AnchorType;
 class TraceabilityMcpToolsTest {
 
     /**
-     * The anchor every tool call below addresses its project by. Registered per test through the
-     * real {@link ProjectService}, exactly as a client would - which is also why the project's
-     * {@link ProjectId} is no longer a constant here: it is minted by the registration.
+     * The anchor every tool call below addresses its dataset by. Registered per test through the
+     * real {@link DatasetService}, exactly as a client would - which is also why the dataset's
+     * {@link DatasetKey} is no longer a constant here: it is minted by the registration.
      *
-     * <p>These tests used to pin the project through {@code arknet.workspace.id} instead. That
+     * <p>These tests used to pin the dataset through {@code arknet.workspace.id} instead. That
      * property is gone with the rest of the derived resolution path, and
      * replacing it with a stubbed resolver would have been the weaker test: routing a real tool
      * call through the real registry is precisely the behaviour the switch-over changed.</p>
@@ -61,24 +61,24 @@ class TraceabilityMcpToolsTest {
     }
 
     /**
-     * Registers the project {@link #ANCHOR} resolves to and returns its id, so the seeding calls
+     * Registers the dataset {@link #ANCHOR} resolves to and returns its id, so the seeding calls
      * below address the very dataset the tools will read through that anchor.
      */
-    private static ProjectId registerProject(final org.springframework.context.ApplicationContext context) {
-        return context.getBean(ProjectService.class)
+    private static DatasetKey registerDataset(final org.springframework.context.ApplicationContext context) {
+        return context.getBean(DatasetService.class)
                 .register("trace-tools-test", new Anchor(ANCHOR, AnchorType.PATH), null, null, null, null)
                 .id();
     }
 
     /**
-     * Same as {@link #registerProject}, but with a configured project default language - needed
-     * to reproduce issue #274: a project whose default language differs from the daemon's
+     * Same as {@link #registerDataset}, but with a configured dataset default language - needed
+     * to reproduce issue #274: a dataset whose default language differs from the daemon's
      * process-wide {@code DisplayLocale} bean (english unless configured, see
      * {@code ResourceStoreAutoConfiguration#displayLocale}).
      */
-    private static ProjectId registerProject(
+    private static DatasetKey registerDataset(
             final org.springframework.context.ApplicationContext context, final String defaultLanguage) {
-        return context.getBean(ProjectService.class)
+        return context.getBean(DatasetService.class)
                 .register("trace-tools-test", new Anchor(ANCHOR, AnchorType.PATH), null, null, defaultLanguage, null)
                 .id();
     }
@@ -89,21 +89,21 @@ class TraceabilityMcpToolsTest {
     }
 
     /** A glossary term with an English label and definition; returns its code. */
-    private static String term(final SubmitSeed seed, final ProjectId project, final String label,
+    private static String term(final SubmitSeed seed, final DatasetKey dataset, final String label,
             final String definition) {
-        return seed.create(project, "a skos:Concept ; skos:prefLabel \"" + label + "\"@en ;"
+        return seed.create(dataset, "a skos:Concept ; skos:prefLabel \"" + label + "\"@en ;"
                 + " skos:definition \"" + definition + "\"@en");
     }
 
     /** A role without description or actor; returns its code. */
-    private static String role(final SubmitSeed seed, final ProjectId project, final String name) {
-        return seed.create(project, "a arkact:Role ; arknet:name \"" + name + "\"@en");
+    private static String role(final SubmitSeed seed, final DatasetKey dataset, final String name) {
+        return seed.create(dataset, "a arkact:Role ; arknet:name \"" + name + "\"@en");
     }
 
     /** A functional requirement with one criterion and the given extra properties; returns its code. */
-    private static String requirement(final SubmitSeed seed, final ProjectId project, final String title,
+    private static String requirement(final SubmitSeed seed, final DatasetKey dataset, final String title,
             final String description, final String criterion, final String language, final String more) {
-        return seed.create(project, "a arkreq:FunctionalRequirement ; dcterms:title \"" + title + "\"@" + language
+        return seed.create(dataset, "a arkreq:FunctionalRequirement ; dcterms:title \"" + title + "\"@" + language
                 + " ; dcterms:description \"" + description + "\"@" + language
                 + " ; arkreq:acceptanceCriterion [ arknet:position 1 ; arkreq:criterionText \"" + criterion + "\"@"
                 + language + " ]" + more);
@@ -113,11 +113,11 @@ class TraceabilityMcpToolsTest {
      * A use case with one main step; {@code realises} is the code of the requirement the step
      * realises and the use case satisfies, or {@code null}. Returns its code.
      */
-    private static String useCase(final SubmitSeed seed, final ProjectId project, final String title,
+    private static String useCase(final SubmitSeed seed, final DatasetKey dataset, final String title,
             final String goal, final String roleCode, final String step, final String realises) {
         String edge = realises == null ? "" : " ; arkreq:realises <" + realises + ">";
         String satisfies = realises == null ? "" : " ; oslc_rm:satisfies <" + realises + ">";
-        return seed.create(project, "a arkreq:UseCase ; dcterms:title \"" + title + "\"@en ;"
+        return seed.create(dataset, "a arkreq:UseCase ; dcterms:title \"" + title + "\"@en ;"
                 + " arkreq:goal \"" + goal + "\"@en ; arkreq:primaryRole <" + roleCode + ">" + satisfies
                 + " ; arkreq:mainStep [ arknet:position 1 ; arkreq:stepText \"" + step + "\"@en" + edge + " ]");
     }
@@ -126,23 +126,23 @@ class TraceabilityMcpToolsTest {
     void traceMatrixReportsUsedTermsAndRealisingUseCasesPerRequirement() {
         runner().run(context -> {
             assertThat(context).hasNotFailed();
-            ProjectId project = registerProject(context);
+            DatasetKey dataset = registerDataset(context);
             SubmitSeed seed = seed(context);
             TraceabilityMcpTools tools = context.getBean(TraceabilityMcpTools.class);
 
-            String term = term(seed, project, "Anmeldung", "The act of proving one's identity.");
-            String role = role(seed, project, "Customer");
+            String term = term(seed, dataset, "Anmeldung", "The act of proving one's identity.");
+            String role = role(seed, dataset, "Customer");
 
-            String fr1 = requirement(seed, project, "Login", "The system shall authenticate a user.",
+            String fr1 = requirement(seed, dataset, "Login", "The system shall authenticate a user.",
                     "Login succeeds with valid credentials", "en", " ; arkreq:usesTerm <" + term + ">");
-            String fr2 = requirement(seed, project, "Logout", "The system shall let a user log out.",
+            String fr2 = requirement(seed, dataset, "Logout", "The system shall let a user log out.",
                     "Logout succeeds", "en", "");
 
-            useCase(seed, project, "Log in", "Customer authenticates", role, "Customer enters credentials", fr1);
+            useCase(seed, dataset, "Log in", "Customer authenticates", role, "Customer enters credentials", fr1);
 
             String matrix = tools.traceMatrix(null, null, ANCHOR);
 
-            assertThat(matrix).contains("# Traceability matrix -- project " + project.value());
+            assertThat(matrix).contains("# Traceability matrix -- dataset " + dataset.value());
             assertThat(matrix).contains(fr1).contains(fr2);
             assertThat(matrix).contains("uses terms  : " + term);
             assertThat(matrix).contains("realised by : UC1");
@@ -161,19 +161,19 @@ class TraceabilityMcpToolsTest {
     void orphanCheckListsUnrealisedRequirementsAndUnusedTermsButNotTheRole() {
         runner().run(context -> {
             assertThat(context).hasNotFailed();
-            ProjectId project = registerProject(context);
+            DatasetKey dataset = registerDataset(context);
             SubmitSeed seed = seed(context);
             TraceabilityMcpTools tools = context.getBean(TraceabilityMcpTools.class);
 
-            term(seed, project, "Passwort", "A secret credential.");
-            String role = role(seed, project, "Customer");
+            term(seed, dataset, "Passwort", "A secret credential.");
+            String role = role(seed, dataset, "Customer");
 
-            String fr1 = requirement(seed, project, "Login", "The system shall authenticate a user.",
+            String fr1 = requirement(seed, dataset, "Login", "The system shall authenticate a user.",
                     "Login succeeds with valid credentials", "en", "");
-            String fr2 = requirement(seed, project, "Logout", "The system shall let a user log out.",
+            String fr2 = requirement(seed, dataset, "Logout", "The system shall let a user log out.",
                     "Logout succeeds", "en", "");
 
-            useCase(seed, project, "Log in", "Customer authenticates", role, "Customer enters credentials", fr1);
+            useCase(seed, dataset, "Log in", "Customer authenticates", role, "Customer enters credentials", fr1);
 
             String report = tools.orphanCheck(null, ANCHOR);
 
@@ -195,21 +195,21 @@ class TraceabilityMcpToolsTest {
     void impactAnalysisResolvesABareBusinessIdAndReportsTransitiveDependents() {
         runner().run(context -> {
             assertThat(context).hasNotFailed();
-            ProjectId project = registerProject(context);
+            DatasetKey dataset = registerDataset(context);
             SubmitSeed seed = seed(context);
             TraceabilityMcpTools tools = context.getBean(TraceabilityMcpTools.class);
 
-            String term = term(seed, project, "Anmeldung", "The act of proving one's identity.");
-            String role = role(seed, project, "Customer");
+            String term = term(seed, dataset, "Anmeldung", "The act of proving one's identity.");
+            String role = role(seed, dataset, "Customer");
 
-            String fr1 = requirement(seed, project, "Login", "The system shall authenticate a user.",
+            String fr1 = requirement(seed, dataset, "Login", "The system shall authenticate a user.",
                     "Login succeeds with valid credentials", "en", " ; arkreq:usesTerm <" + term + ">");
 
-            useCase(seed, project, "Log in", "Customer authenticates", role, "Customer enters credentials", fr1);
+            useCase(seed, dataset, "Log in", "Customer authenticates", role, "Customer enters credentials", fr1);
 
             String impact = tools.impactAnalysis(null, term, null, ANCHOR);
 
-            assertThat(impact).contains("# Impact analysis -- project " + project.value());
+            assertThat(impact).contains("# Impact analysis -- dataset " + dataset.value());
             assertThat(impact).contains("target: " + term);
             assertThat(impact).contains("## Transitively affected (2)");
             assertThat(impact).contains(fr1).contains("UC1");
@@ -226,17 +226,17 @@ class TraceabilityMcpToolsTest {
     void impactAnalysisWithDirectOnlyReportsOnlyTheDirectDependent() {
         runner().run(context -> {
             assertThat(context).hasNotFailed();
-            ProjectId project = registerProject(context);
+            DatasetKey dataset = registerDataset(context);
             SubmitSeed seed = seed(context);
             TraceabilityMcpTools tools = context.getBean(TraceabilityMcpTools.class);
 
-            String term = term(seed, project, "Anmeldung", "The act of proving one's identity.");
-            String role = role(seed, project, "Customer");
+            String term = term(seed, dataset, "Anmeldung", "The act of proving one's identity.");
+            String role = role(seed, dataset, "Customer");
 
-            String fr1 = requirement(seed, project, "Login", "The system shall authenticate a user.",
+            String fr1 = requirement(seed, dataset, "Login", "The system shall authenticate a user.",
                     "Login succeeds with valid credentials", "en", " ; arkreq:usesTerm <" + term + ">");
 
-            useCase(seed, project, "Log in", "Customer authenticates", role, "Customer enters credentials", fr1);
+            useCase(seed, dataset, "Log in", "Customer authenticates", role, "Customer enters credentials", fr1);
 
             String impact = tools.impactAnalysis(null, term, true, ANCHOR);
 
@@ -250,7 +250,7 @@ class TraceabilityMcpToolsTest {
     void impactAnalysisRejectsAnUnknownBareIdWithGuidance() {
         runner().run(context -> {
             assertThat(context).hasNotFailed();
-            ProjectId project = registerProject(context);
+            DatasetKey dataset = registerDataset(context);
             TraceabilityMcpTools tools = context.getBean(TraceabilityMcpTools.class);
 
             assertThatThrownBy(() -> tools.impactAnalysis(null, "FR-999", null, ANCHOR))
@@ -271,7 +271,7 @@ class TraceabilityMcpToolsTest {
     void impactAnalysisReportsNotFoundForAResolvableButUnknownCurie() {
         runner().run(context -> {
             assertThat(context).hasNotFailed();
-            ProjectId project = registerProject(context);
+            DatasetKey dataset = registerDataset(context);
             TraceabilityMcpTools tools = context.getBean(TraceabilityMcpTools.class);
 
             String impact = tools.impactAnalysis(null, "req:FR-999", null, ANCHOR);
@@ -285,7 +285,7 @@ class TraceabilityMcpToolsTest {
     void roleUseCaseMatrixReportsTheRoleAndItsUseCaseInBothDirections() {
         runner().run(context -> {
             assertThat(context).hasNotFailed();
-            ProjectId ws = registerProject(context);
+            DatasetKey ws = registerDataset(context);
             SubmitSeed seed = seed(context);
             TraceabilityMcpTools tools = context.getBean(TraceabilityMcpTools.class);
 
@@ -294,7 +294,7 @@ class TraceabilityMcpToolsTest {
 
             String matrix = tools.roleUseCaseMatrix(null, ANCHOR);
 
-            assertThat(matrix).contains("# Role/use-case matrix -- project " + ws.value());
+            assertThat(matrix).contains("# Role/use-case matrix -- dataset " + ws.value());
             String rolesSection = matrix.substring(matrix.indexOf("## Roles"), matrix.indexOf("## Use cases"));
             assertThat(rolesSection).contains(role).contains("use cases : UC1");
             String useCasesSection = matrix.substring(matrix.indexOf("## Use cases"));
@@ -306,7 +306,7 @@ class TraceabilityMcpToolsTest {
     void termCooccurrenceFindsTermsNamedTogetherInRequirementAndUseCaseText() {
         runner().run(context -> {
             assertThat(context).hasNotFailed();
-            ProjectId ws = registerProject(context);
+            DatasetKey ws = registerDataset(context);
             SubmitSeed seed = seed(context);
             TraceabilityMcpTools tools = context.getBean(TraceabilityMcpTools.class);
 
@@ -326,7 +326,7 @@ class TraceabilityMcpToolsTest {
 
             String report = tools.termCooccurrence(null, ANCHOR);
 
-            assertThat(report).contains("# Term co-occurrence -- project " + ws.value());
+            assertThat(report).contains("# Term co-occurrence -- dataset " + ws.value());
             assertThat(report).contains("## Term pairs named together in the same text (1)");
             assertThat(report).contains(kunde).contains(bestellung);
             assertThat(report).contains("2 text(s)");
@@ -334,14 +334,14 @@ class TraceabilityMcpToolsTest {
     }
 
     /**
-     * Regression test for issue #274: a project whose configured default language ({@code "de"})
+     * Regression test for issue #274: a dataset whose configured default language ({@code "de"})
      * differs from the daemon's process-wide {@code DisplayLocale} bean (english unless
      * configured) must still have its unlinked-mention scan match against <em>its own</em>
      * default-language label, not the daemon's. TERM-1 carries both an {@code @de} and an
      * {@code @en} {@code skos:prefLabel} - reproducing the real-world case (arknet's own glossary,
      * TERM-15 "Business-Code"/"Business Code") that let a genuine unlinked mention slip past
      * {@code orphan_check} before this fix: the requirement's german prose names the term under
-     * its german label, which only matches if the project's own default is honoured rather than
+     * its german label, which only matches if the dataset's own default is honoured rather than
      * the daemon's.
      *
      * <p>The {@code @en} variant is seeded store-first, straight into the graph, rather than
@@ -352,19 +352,19 @@ class TraceabilityMcpToolsTest {
      * rule held can still legally carry.</p>
      */
     @Test
-    void orphanCheckMatchesUnlinkedMentionsAgainstTheProjectsOwnDefaultLanguageNotTheDaemons() {
+    void orphanCheckMatchesUnlinkedMentionsAgainstTheDatasetsOwnDefaultLanguageNotTheDaemons() {
         runner().run(context -> {
             assertThat(context).hasNotFailed();
-            ProjectId project = registerProject(context, "de");
+            DatasetKey dataset = registerDataset(context, "de");
             SubmitSeed seed = seed(context);
             TraceabilityMcpTools tools = context.getBean(TraceabilityMcpTools.class);
 
-            String termIri = SeededResources.create(seed, project, "a skos:Concept ;"
+            String termIri = SeededResources.create(seed, dataset, "a skos:Concept ;"
                     + " skos:prefLabel \"Business-Code\"@de ;"
                     + " skos:definition \"Ein Business-Code ist eine kurze Kennung.\"@de");
             try (io.kogn.rdf.dataset.hosting.DatasetHandle handle = context
                     .getBean(io.kogn.rdf.dataset.hosting.DatasetLifecycle.class)
-                    .acquire(new io.kogn.rdf.dataset.hosting.DatasetId(project.value()))) {
+                    .acquire(new io.kogn.rdf.dataset.hosting.DatasetId(dataset.value()))) {
                 handle.transactor().inTransaction(tx -> {
                     tx.update("INSERT DATA { GRAPH <https://w3id.org/arknet/model/content> { <"
                             + termIri + "> "
@@ -373,7 +373,7 @@ class TraceabilityMcpToolsTest {
                 });
             }
 
-            requirement(seed, project, "Requirement anlegen",
+            requirement(seed, dataset, "Requirement anlegen",
                     "Nach dem Anlegen liefert das System einen eindeutigen Business-Code fuer das Requirement.",
                     "Ein Anlageversuch ohne Titel wird abgelehnt.", "de", "");
 

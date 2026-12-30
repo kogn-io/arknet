@@ -38,7 +38,7 @@ public final class ReactorModules {
 
     /** The two resource store starters (ADR-73). */
     public static final List<String> STARTERS =
-            List.of(BASE_STARTER, CORE + "-project-starter");
+            List.of(BASE_STARTER, CORE + "-dataset-starter");
 
     /** What the name of every storage backend module starts with (ADR-75). */
     public static final String STORAGE_BACKEND_PREFIX = CORE + "-backend-";

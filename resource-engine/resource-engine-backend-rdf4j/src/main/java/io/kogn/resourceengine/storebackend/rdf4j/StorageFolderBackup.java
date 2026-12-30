@@ -33,7 +33,7 @@ import io.kogn.resourceengine.persistence.MigrationBackup;
 import io.kogn.resourceengine.persistence.MigrationBackupException;
 
 /**
- * Backs a project dataset up as a byte-exact copy of its directory under the storage root.
+ * Backs a dataset up as a byte-exact copy of its directory under the storage root.
  *
  * <p><strong>Where.</strong> Every backup lies in {@value #BACKUP_DIRECTORY} inside the storage
  * root, the one place that is certain to exist, to be writable and to outlive a container, because
@@ -41,7 +41,7 @@ import io.kogn.resourceengine.persistence.MigrationBackupException;
  * names a dataset directory in, so the library skips it when it lists the datasets. Below it each
  * dataset has a directory under its own directory name, and each backup a directory named after
  * the time it was taken ({@code 20261127T101500Z}), holding the copy under the dataset's directory
- * name and the text file {@value #NOTE_FILE}: project id and name, daemon version, the due steps,
+ * name and the text file {@value #NOTE_FILE}: dataset id and name, daemon version, the due steps,
  * the time and how to restore. Nothing is ever deleted automatically except the remains of an
  * interrupted backup.</p>
  *
@@ -82,7 +82,7 @@ public final class StorageFolderBackup implements MigrationBackup {
     /**
      * @param storageRoot   the storage root the datasets lie in
      * @param daemonVersion the version of the daemon taking the backup, recorded in the note
-     * @param names         tells the project name recorded in the note
+     * @param names         tells the dataset name recorded in the note
      * @param clock         the clock the backup time is read from
      */
     public StorageFolderBackup(Path storageRoot, String daemonVersion, DatasetNameLookup names, Clock clock) {
@@ -95,7 +95,7 @@ public final class StorageFolderBackup implements MigrationBackup {
     /**
      * @param storageRoot   the storage root the datasets lie in
      * @param daemonVersion the version of the daemon taking the backup, recorded in the note
-     * @param names         tells the project name recorded in the note
+     * @param names         tells the dataset name recorded in the note
      */
     public StorageFolderBackup(Path storageRoot, String daemonVersion, DatasetNameLookup names) {
         this(storageRoot, daemonVersion, names, Clock.systemUTC());
@@ -125,13 +125,13 @@ public final class StorageFolderBackup implements MigrationBackup {
         String name = directoryName(id);
         Path source = storageRoot.resolve(name);
         if (!Files.isDirectory(source)) {
-            throw new MigrationBackupException("Cannot back up project '" + id.value() + "': its directory "
+            throw new MigrationBackupException("Cannot back up dataset '" + id.value() + "': its directory "
                     + source + " does not exist.", null);
         }
-        String projectName = projectName(lifecycle, id);
+        String datasetName = datasetName(lifecycle, id);
         DatasetShutdownOutcome outcome = lifecycle.shutDown(id);
         if (outcome == DatasetShutdownOutcome.STILL_LEASED) {
-            throw new MigrationBackupException("Cannot back up project '" + id.value()
+            throw new MigrationBackupException("Cannot back up dataset '" + id.value()
                     + "': it is still open, its store files cannot be copied consistently.", null);
         }
         Instant taken = clock.instant().truncatedTo(ChronoUnit.SECONDS);
@@ -141,13 +141,13 @@ public final class StorageFolderBackup implements MigrationBackup {
         try {
             Files.createDirectories(incomplete);
             long bytes = copyTree(source, incomplete.resolve(name));
-            Files.writeString(incomplete.resolve(NOTE_FILE), note(id, projectName, name, dueSteps, taken),
+            Files.writeString(incomplete.resolve(NOTE_FILE), note(id, datasetName, name, dueSteps, taken),
                     StandardCharsets.UTF_8);
             Files.move(incomplete, target, StandardCopyOption.ATOMIC_MOVE);
             return new Copy(target, bytes);
         } catch (IOException | UncheckedIOException | SecurityException e) {
             deleteQuietly(incomplete);
-            throw new MigrationBackupException("Cannot back up project '" + id.value() + "' to " + target + ": "
+            throw new MigrationBackupException("Cannot back up dataset '" + id.value() + "' to " + target + ": "
                     + e.getClass().getSimpleName() + ": " + e.getMessage(), e);
         }
     }
@@ -200,24 +200,24 @@ public final class StorageFolderBackup implements MigrationBackup {
         return bytes.get();
     }
 
-    private String note(DatasetId id, String projectName, String name, List<String> dueSteps, Instant taken) {
+    private String note(DatasetId id, String datasetName, String name, List<String> dueSteps, Instant taken) {
         return "arknet migration backup\n"
-                + "project id: " + id.value() + "\n"
-                + "project name: " + projectName + "\n"
+                + "dataset id: " + id.value() + "\n"
+                + "dataset name: " + datasetName + "\n"
                 + "directory: " + name + "\n"
                 + "daemon version: " + daemonVersion + "\n"
                 + "due steps: " + String.join(", ", dueSteps) + "\n"
                 + "taken at: " + taken + "\n"
                 + "\n"
-                + "The directory '" + name + "' next to this file is a copy of the project's store directory,\n"
+                + "The directory '" + name + "' next to this file is a copy of the dataset's store directory,\n"
                 + "taken before the migration changed anything. To restore it: stop the daemon, replace\n"
                 + "<storage root>/" + name + " with this copy, then start a daemon. A daemon that still\n"
                 + "carries the migration migrates the restored copy again on its next start.\n"
                 + "arknet never deletes this backup; delete it by hand once it is no longer needed.\n";
     }
 
-    /** The project's name, looked up before the dataset is shut down. */
-    private String projectName(DatasetLifecycle lifecycle, DatasetId id) {
+    /** The dataset's name, looked up before the dataset is shut down. */
+    private String datasetName(DatasetLifecycle lifecycle, DatasetId id) {
         try {
             return names.name(lifecycle, id).orElse(UNNAMED);
         } catch (RuntimeException e) {

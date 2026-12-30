@@ -30,7 +30,7 @@ import de.hauschel.arknet.mcp.version.OntologyVersions;
  * Turtle parser a storage backend provides, so it scans. The failure mode that buys is
  * silent: reformat an ontology header -
  * put {@code a owl:Ontology} on the subject line, wrap the version literal - and the scan finds
- * nothing, {@code project_export}'s envelope quietly loses the module, and no other test notices,
+ * nothing, {@code dataset_export}'s envelope quietly loses the module, and no other test notices,
  * because every other test of that envelope supplies its own versions.</p>
  *
  * <p>This module is where such a seam belongs, and it is the only one that can hold it: it may
@@ -56,7 +56,7 @@ class OntologyVersionsMatchOntologyTest {
     void theScanFindsEveryShippedOntologyModule() {
         assertEquals(DECLARED.keySet(), SCANNED.keySet(),
                 "OntologyVersions must read every live ontology module the ontology modules ship - "
-                        + "a module it misses silently disappears from every project_export envelope");
+                        + "a module it misses silently disappears from every dataset_export envelope");
     }
 
     @Test

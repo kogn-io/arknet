@@ -26,13 +26,13 @@ import de.hauschel.arknet.report.adapter.resourceaccess.ResourceAccessModelSecti
 import de.hauschel.arknet.report.adapter.web.StoreReportController;
 import de.hauschel.arknet.report.application.StoreReportService;
 import de.hauschel.arknet.report.application.port.in.RenderStoreReport;
-import de.hauschel.arknet.report.application.port.out.ProjectLabels.ProjectLabel;
+import de.hauschel.arknet.report.application.port.out.DatasetLabels.DatasetLabel;
+import io.kogn.resourceengine.dataset.application.DatasetService;
 import io.kogn.resourceengine.kernel.DisplayLocale;
-import io.kogn.resourceengine.mcpsupport.ProjectResolver;
+import io.kogn.resourceengine.mcpsupport.DatasetResolver;
 import io.kogn.resourceengine.persistence.HandleResolver;
 import io.kogn.resourceengine.persistence.Prefixes;
 import io.kogn.resourceengine.persistence.StoreReader;
-import io.kogn.resourceengine.project.application.ProjectService;
 import io.kogn.resourceengine.resource.application.port.in.ListResources;
 
 /**
@@ -43,9 +43,9 @@ import io.kogn.resourceengine.resource.application.port.in.ListResources;
  * <p>Kept apart from the resource store so that the resource store starters boot without any
  * module of model analysis. It stays in the composition root because it wires across contexts:
  * the store report reads its model sections through generic resource access
- * ({@link ResourceAccessModelSections}) and the registered label of a project through the project
- * registry ({@link ProjectService}), and only the composition root may name both. Every bean it
- * builds on - {@link StoreReader}, {@link Prefixes}, {@link ProjectResolver}, {@link DisplayLocale},
+ * ({@link ResourceAccessModelSections}) and the registered label of a dataset through the dataset
+ * registry ({@link DatasetService}), and only the composition root may name both. Every bean it
+ * builds on - {@link StoreReader}, {@link Prefixes}, {@link DatasetResolver}, {@link DisplayLocale},
  * {@link ListResources} - comes from the resource store starters or, where the daemon replaces a
  * default, from {@link ArknetMcpConfiguration}.</p>
  */
@@ -54,25 +54,25 @@ public class ModelAnalysisConfiguration {
 
     /**
      * The store report (BC-6, the second component of model analysis): the digest, the HTML report
-     * and the specification of a project. Its model sections come from generic resource access -
+     * and the specification of a dataset. Its model sections come from generic resource access -
      * {@link ResourceAccessModelSections} reads every model resource type through
      * {@link ListResources} and maps it onto the cards; the snapshot behind the digest and the raw
      * view is the generic {@code SELECT ?s ?p ?o} of {@link StoreReader}.
      *
-     * <p>The registered label of the project is read through {@code projectService} as
-     * {@link io.kogn.resourceengine.project.application.port.in.FindProject}: the project registry is a
+     * <p>The registered label of the dataset is read through {@code datasetService} as
+     * {@link io.kogn.resourceengine.dataset.application.port.in.FindDataset}: the dataset registry is a
      * neighbour context the report names no module of, so the lookup is wired here, as the
-     * report's {@code ProjectLabels} out-port.</p>
+     * report's {@code DatasetLabels} out-port.</p>
      */
     @Bean
     RenderStoreReport storeReport(
-            final StoreReader storeReader, final ListResources resourceLister, final ProjectService projectService,
+            final StoreReader storeReader, final ListResources resourceLister, final DatasetService datasetService,
             final Prefixes prefixes, final DisplayLocale displayLocale) {
         return new StoreReportService(
                 new KognioRdfStoreSnapshots(storeReader),
                 new ResourceAccessModelSections(resourceLister),
-                projectId -> projectService.findById(projectId)
-                        .map(project -> new ProjectLabel(project.label(), project.description())),
+                datasetKey -> datasetService.findById(datasetKey)
+                        .map(dataset -> new DatasetLabel(dataset.label(), dataset.description())),
                 prefixes, displayLocale);
     }
 
@@ -86,22 +86,22 @@ public class ModelAnalysisConfiguration {
      */
     @Bean
     StoreReportTools storeReportTools(
-            final RenderStoreReport storeReport, final ProjectResolver projectResolver,
+            final RenderStoreReport storeReport, final DatasetResolver datasetResolver,
             @Value("${arknet.report.dir:${user.dir}}") final Path fallbackReportDir,
             @Value("${arknet.report.host-dir:#{null}}") final Path reportHostDir) {
-        return new StoreReportTools(storeReport, projectResolver, fallbackReportDir, reportHostDir);
+        return new StoreReportTools(storeReport, datasetResolver, fallbackReportDir, reportHostDir);
     }
 
     /**
-     * The browser-reachable pages of the same report: {@code GET /report?projectAnchor=...} and
-     * {@code GET /specification?projectAnchor=...} return them directly as the HTTP response
+     * The browser-reachable pages of the same report: {@code GET /report?datasetAnchor=...} and
+     * {@code GET /specification?datasetAnchor=...} return them directly as the HTTP response
      * (issue #391), guarded by the same loopback allowlist as the MCP transport
      * ({@link LoopbackHostSecurity}).
      */
     @Bean
     StoreReportController storeReportController(final RenderStoreReport storeReport,
-            final ProjectResolver projectResolver) {
-        return new StoreReportController(storeReport, projectResolver, LoopbackHostSecurity.hostValidator());
+            final DatasetResolver datasetResolver) {
+        return new StoreReportController(storeReport, datasetResolver, LoopbackHostSecurity.hostValidator());
     }
 
     /**
@@ -135,13 +135,13 @@ public class ModelAnalysisConfiguration {
      * LANGUAGE, ROLE_TERM_DUPLICATE and STEP_ACCEPTANCE stay on the raw snapshot, since a language
      * check that resolved each field to one display language would only ever see the language it
      * resolved to, which is precisely the language it must not assume - but ORPHAN's text-mention
-     * matching needs the very same project-language merge {@code trace_matrix} already applies.
+     * matching needs the very same dataset-language merge {@code trace_matrix} already applies.
      */
     @Bean
     StoreCheckMcpTools storeCheckMcpTools(
             final ModelAnalysisService modelAnalysisService, final Prefixes prefixes,
-            final ProjectResolver projectResolver, final DisplayLocale displayLocale) {
-        return new StoreCheckMcpTools(modelAnalysisService, modelAnalysisService, prefixes, projectResolver,
+            final DatasetResolver datasetResolver, final DisplayLocale displayLocale) {
+        return new StoreCheckMcpTools(modelAnalysisService, modelAnalysisService, prefixes, datasetResolver,
                 displayLocale);
     }
 
@@ -163,14 +163,14 @@ public class ModelAnalysisConfiguration {
 
     /**
      * The check of the decision corpus ({@code adr_check}), driving adapter of the model-analysis
-     * hexagon. It reads one language variant per field: the caller's, else the project's default,
+     * hexagon. It reads one language variant per field: the caller's, else the dataset's default,
      * else the daemon's {@link DisplayLocale}.
      */
     @Bean
     AdrCheckMcpTools adrCheckMcpTools(
-            final DecisionRecordCheckService decisionRecordCheckService, final ProjectResolver projectResolver,
+            final DecisionRecordCheckService decisionRecordCheckService, final DatasetResolver datasetResolver,
             final DisplayLocale displayLocale) {
-        return new AdrCheckMcpTools(decisionRecordCheckService, projectResolver, displayLocale);
+        return new AdrCheckMcpTools(decisionRecordCheckService, datasetResolver, displayLocale);
     }
 
     /**
@@ -182,8 +182,8 @@ public class ModelAnalysisConfiguration {
     @Bean
     TraceabilityMcpTools traceabilityMcpTools(
             final ModelAnalysisService modelAnalysisService, final Prefixes prefixes,
-            final ProjectResolver projectResolver, final DisplayLocale displayLocale) {
+            final DatasetResolver datasetResolver, final DisplayLocale displayLocale) {
         return new TraceabilityMcpTools(modelAnalysisService, modelAnalysisService, prefixes,
-                projectResolver, displayLocale);
+                datasetResolver, displayLocale);
     }
 }

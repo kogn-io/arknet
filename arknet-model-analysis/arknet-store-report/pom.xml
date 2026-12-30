@@ -12,7 +12,7 @@
 
     <artifactId>arknet-store-report</artifactId>
     <packaging>pom</packaging>
-    <description>Store Report component (hexagonal): the read-only component that presents the model of a project as the HTML report, the specification page and the store digest. Owns no resource; reads every context over its published language.</description>
+    <description>Store Report component (hexagonal): the read-only component that presents the model of a dataset as the HTML report, the specification page and the store digest. Owns no resource; reads every context over its published language.</description>
 
     <modules>
         <module>arknet-store-report-core</module>

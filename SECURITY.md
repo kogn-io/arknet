@@ -23,7 +23,7 @@ allow a reasonable window for a fix before any public disclosure.
 ## Scope
 
 arknet runs as a local, single-user MCP daemon bound to loopback
-(`127.0.0.1`); the project-anchor header (`X-Arknet-Project-Anchor`) is routing, not
+(`127.0.0.1`); the dataset-anchor header (`X-Arknet-Dataset-Anchor`) is routing, not
 authentication. The daemon enforces a loopback-only Host allowlist against DNS rebinding on
 every HTTP entry point, and an unknown or missing anchor is rejected outright rather than
 falling back to a default. Reports about that trust boundary are in scope; reports that assume

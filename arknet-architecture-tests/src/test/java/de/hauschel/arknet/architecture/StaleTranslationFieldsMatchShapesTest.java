@@ -28,14 +28,14 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
-import io.kogn.resourceengine.project.adapter.kogniordf.ArkprjVocabulary;
-import io.kogn.resourceengine.project.adapter.mcp.ProjectMcpTools;
+import io.kogn.resourceengine.dataset.adapter.kogniordf.ArkprjVocabulary;
+import io.kogn.resourceengine.dataset.adapter.mcp.DatasetMcpTools;
 
 /**
  * Nails down that the stale-translation signal (kogn-io/arknet#474) names its fields the way the
  * store does.
  *
- * <p>{@code project_update}, the one remaining {@code *_update} tool, reports the multilingual
+ * <p>{@code dataset_update}, the one remaining {@code *_update} tool, reports the multilingual
  * fields it writes to {@code StaleTranslationHint} under a hand-written key - the local name of the predicate behind the
  * field, or of the edge owning a child resource's text - and the composition root's {@code
  * StoreFieldLanguageLookup} answers under the local names it finds in the store. Nothing else
@@ -70,9 +70,9 @@ class StaleTranslationFieldsMatchShapesTest {
     private final Model ontologies = parseShippedOntologies();
 
     static Stream<Arguments> updateTools() {
-        // project_update is the one type-specific update tool left: the model is written through
+        // dataset_update is the one type-specific update tool left: the model is written through
         // submit, which reports no stale translation.
-        return Stream.of(Arguments.of(ProjectMcpTools.class, ArkprjVocabulary.PROJECT_TYPE, Set.of()));
+        return Stream.of(Arguments.of(DatasetMcpTools.class, ArkprjVocabulary.PROJECT_TYPE, Set.of()));
     }
 
     @ParameterizedTest(name = "{0}")

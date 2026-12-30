@@ -120,7 +120,7 @@ public final class KognioRdfResourceRepositoryFactory {
     /**
      * The store side of generic resource access over a dataset lifecycle the caller owns.
      *
-     * @param lifecycle     the dataset lifecycle every project dataset is acquired from
+     * @param lifecycle     the dataset lifecycle every dataset is acquired from
      * @param displayLocale the language a rejected write is reported in
      * @return the repository
      */
@@ -134,7 +134,7 @@ public final class KognioRdfResourceRepositoryFactory {
      * The store side over explicit shapes and ontologies instead of the indexed files - for a test
      * that brings rule data of its own.
      *
-     * @param lifecycle     the dataset lifecycle every project dataset is acquired from
+     * @param lifecycle     the dataset lifecycle every dataset is acquired from
      * @param displayLocale the language a rejected write is reported in
      * @param shapes        the shapes with their rule data
      * @param ontology      the model ontologies the gate reasons over
@@ -176,7 +176,7 @@ public final class KognioRdfResourceRepositoryFactory {
      * The handle lookup over the same dataset lifecycle: a bare code resolves the way
      * {@code resource_get} resolves it.
      *
-     * @param lifecycle the dataset lifecycle every project dataset is acquired from
+     * @param lifecycle the dataset lifecycle every dataset is acquired from
      * @param iris      names the graphs the lookup reads
      * @return the lookup
      */
@@ -198,7 +198,7 @@ public final class KognioRdfResourceRepositoryFactory {
      * calls this once and hands the one instance to all of them, so the schema is built once per
      * daemon start, not once per port.</p>
      *
-     * @param lifecycle     the dataset lifecycle every project dataset is acquired from
+     * @param lifecycle     the dataset lifecycle every dataset is acquired from
      * @param displayLocale the display language when a call names none
      * @return the read service, which is {@link ReadResources}, {@link ResourceHistory},
      *         {@link ListResources} and {@link FindText} at once

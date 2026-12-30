@@ -16,8 +16,8 @@ import io.kogn.rdf.dataset.GraphImport;
 import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
 import io.kogn.rdf.shacl.ShaclValidation;
 
+import io.kogn.resourceengine.kernel.DatasetKey;
 import io.kogn.resourceengine.kernel.DisplayLocale;
-import io.kogn.resourceengine.kernel.ProjectId;
 import io.kogn.resourceengine.kernel.ResourceIdFactory;
 import io.kogn.resourceengine.kernel.UuidResourceIdFactory;
 import io.kogn.resourceengine.persistence.IriSettings;
@@ -44,9 +44,9 @@ import io.kogn.resourceengine.resource.domain.ResourceIriBase;
  * reading, history, listing and text search. Which resource types exist is decided by the ontologies
  * and shapes on the classpath, not here.</p>
  *
- * <p><strong>What it leaves out</strong> (ADR-73). No project registry, no MCP and no model analysis:
- * the module {@code resource-engine-project-starter} adds the first two on top. Whoever uses
- * this one alone chooses the {@link ProjectId} of every call; an identifier
+ * <p><strong>What it leaves out</strong> (ADR-73). No dataset registry, no MCP and no model analysis:
+ * the module {@code resource-engine-dataset-starter} adds the first two on top. Whoever uses
+ * this one alone chooses the {@link DatasetKey} of every call; an identifier
  * nobody used before is not rejected but leads to a new, empty dataset.</p>
  *
  * <p><strong>Outside every bounded context.</strong> It wires a component without a bounded context,
@@ -143,7 +143,7 @@ public class ResourceStoreAutoConfiguration {
 
     /**
      * The display language this process reads labels in - a consumer-supplied context, injected once
-     * per process as this single bean (unlike the {@link ProjectId}, which every call names). A
+     * per process as this single bean (unlike the {@link DatasetKey}, which every call names). A
      * multilingual field may carry several languages; {@link DisplayLocale#select} then chooses which
      * one the read paths surface, degrading through a fixed fallback chain (requested language,
      * {@code arknet.locale.requested} -> system default, {@code arknet.locale.default} -> untagged

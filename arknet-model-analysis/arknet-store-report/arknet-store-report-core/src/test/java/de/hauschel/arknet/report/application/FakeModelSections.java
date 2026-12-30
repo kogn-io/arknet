@@ -13,7 +13,7 @@ import de.hauschel.arknet.report.application.port.out.ModelSections;
 import de.hauschel.arknet.report.domain.Glossary;
 import de.hauschel.arknet.report.domain.ModelCard;
 import de.hauschel.arknet.report.domain.ModelSection;
-import io.kogn.resourceengine.kernel.ProjectId;
+import io.kogn.resourceengine.kernel.DatasetKey;
 
 /**
  * A {@link ModelSections} of fixed answers: one card per filled section, an exception for a
@@ -54,43 +54,43 @@ final class FakeModelSections implements ModelSections {
     }
 
     @Override
-    public List<Glossary.Entry> terms(final ProjectId projectId, final String displayLocale) {
+    public List<Glossary.Entry> terms(final DatasetKey datasetKey, final String displayLocale) {
         requestedLanguages.add(String.valueOf(displayLocale));
         return terms.get();
     }
 
     @Override
-    public ModelSection boundedContexts(final ProjectId projectId, final String displayLocale, final Glossary glossary) {
+    public ModelSection boundedContexts(final DatasetKey datasetKey, final String displayLocale, final Glossary glossary) {
         return answer("contexts", displayLocale, glossary);
     }
 
     @Override
-    public ModelSection requirements(final ProjectId projectId, final String displayLocale, final Glossary glossary) {
+    public ModelSection requirements(final DatasetKey datasetKey, final String displayLocale, final Glossary glossary) {
         return answer("requirements", displayLocale, glossary);
     }
 
     @Override
-    public ModelSection constraints(final ProjectId projectId, final String displayLocale, final Glossary glossary) {
+    public ModelSection constraints(final DatasetKey datasetKey, final String displayLocale, final Glossary glossary) {
         return answer("constraints", displayLocale, glossary);
     }
 
     @Override
-    public ModelSection useCases(final ProjectId projectId, final String displayLocale, final Glossary glossary) {
+    public ModelSection useCases(final DatasetKey datasetKey, final String displayLocale, final Glossary glossary) {
         return answer("use-cases", displayLocale, glossary);
     }
 
     @Override
-    public ModelSection decisions(final ProjectId projectId, final String displayLocale, final Glossary glossary) {
+    public ModelSection decisions(final DatasetKey datasetKey, final String displayLocale, final Glossary glossary) {
         return answer("decisions", displayLocale, glossary);
     }
 
     @Override
-    public ModelSection actors(final ProjectId projectId, final String displayLocale, final Glossary glossary) {
+    public ModelSection actors(final DatasetKey datasetKey, final String displayLocale, final Glossary glossary) {
         return answer("actors", displayLocale, glossary);
     }
 
     @Override
-    public ModelSection roles(final ProjectId projectId, final String displayLocale, final Glossary glossary) {
+    public ModelSection roles(final DatasetKey datasetKey, final String displayLocale, final Glossary glossary) {
         return answer("roles", displayLocale, glossary);
     }
 

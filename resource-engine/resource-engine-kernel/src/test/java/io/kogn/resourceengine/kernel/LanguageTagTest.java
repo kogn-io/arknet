@@ -70,7 +70,7 @@ class LanguageTagTest {
     }
 
     @Test
-    void writtenLanguageFallsBackToTheProjectDefault() {
+    void writtenLanguageFallsBackToTheDatasetDefault() {
         assertEquals("en", LanguageTag.writtenLanguage(null, "en"));
     }
 

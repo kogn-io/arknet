@@ -6,7 +6,7 @@ package de.hauschel.arknet.analysis.domain;
 import java.util.List;
 
 /**
- * Every decision of one project that could be read, and every recorded one that could not.
+ * Every decision of one dataset that could be read, and every recorded one that could not.
  *
  * <p>A record lands in {@link #skipped()} when it carries data no reader can make sense of - an
  * unrecognised status, no title in the language variant read, a supersession edge on a decision

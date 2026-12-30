@@ -18,19 +18,19 @@ import io.kogn.rdf.dataset.hosting.DatasetHandle;
 import io.kogn.rdf.dataset.hosting.DatasetId;
 import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
 
-import io.kogn.resourceengine.kernel.ProjectId;
+import io.kogn.resourceengine.dataset.adapter.kogniordf.RegistryIris;
+import io.kogn.resourceengine.dataset.application.DatasetService;
+import io.kogn.resourceengine.dataset.application.port.out.DatasetContents;
+import io.kogn.resourceengine.dataset.domain.Anchor;
+import io.kogn.resourceengine.dataset.domain.AnchorType;
+import io.kogn.resourceengine.kernel.DatasetKey;
 import io.kogn.resourceengine.persistence.ExportIris;
 import io.kogn.resourceengine.persistence.StoreIris;
-import io.kogn.resourceengine.project.adapter.kogniordf.RegistryIris;
-import io.kogn.resourceengine.project.application.ProjectService;
-import io.kogn.resourceengine.project.application.port.out.ProjectDatasets;
-import io.kogn.resourceengine.project.domain.Anchor;
-import io.kogn.resourceengine.project.domain.AnchorType;
 import io.kogn.resourceengine.resource.application.port.in.SubmitDocument;
 
 /**
  * Pins every IRI the daemon writes under the settings of its {@code application.properties} against
- * the value existing stores hold. A changed one would hide stored data: projects would no longer be
+ * the value existing stores hold. A changed one would hide stored data: datasets would no longer be
  * found, model graphs no longer read.
  *
  * <p>Every expected value is spelled out on purpose. Deriving one from a setting or a constant of the
@@ -79,31 +79,31 @@ class ArknetIrisStayTheSameTest {
         ComposedDaemon.contextRunner().withPropertyValues("arknet.rdf.storage=" + storageDir).run(context -> {
             // given
             assertThat(context).hasNotFailed();
-            ProjectId project = context.getBean(ProjectService.class).register("pinned",
+            DatasetKey dataset = context.getBean(DatasetService.class).register("pinned",
                     new Anchor("/home/test/project", AnchorType.PATH), null, null, "en", null).id();
             SubmitDocument submit = context.getBean(SubmitDocument.class);
-            String iri = submit.submit(project, TERM).changes().getFirst().iri();
+            String iri = submit.submit(dataset, TERM).changes().getFirst().iri();
             assertThat(iri).matches("https://w3id\\.org/arknet/id/[0-9a-f-]{36}");
 
             // when
-            submit.submit(project, PREFIXES + "[] a arkres:Delete ; arkres:object <" + iri + "> .\n");
-            submit.submit(project, TERM);
+            submit.submit(dataset, PREFIXES + "[] a arkres:Delete ; arkres:object <" + iri + "> .\n");
+            submit.submit(dataset, TERM);
 
             // then
-            String projectIri = "<https://w3id.org/arknet/project/" + project.value() + ">";
+            String datasetIri = "<https://w3id.org/arknet/project/" + dataset.value() + ">";
             String anchorIri =
                     "<https://w3id.org/arknet/anchor/aaf5a165cf1a324660a2eadef9c6d95138459b8bf70cfcc6109129c89bf96433>";
-            assertThat(ask(context, ProjectId.RESERVED_SYSTEM_DATASET,
-                    "GRAPH <https://w3id.org/arknet/model/project-registry> { " + projectIri
+            assertThat(ask(context, DatasetKey.RESERVED_REGISTRY_DATASET,
+                    "GRAPH <https://w3id.org/arknet/model/project-registry> { " + datasetIri
                             + " <https://w3id.org/arknet/project#anchor> " + anchorIri + " }")).isTrue();
-            assertThat(ask(context, project.value(),
-                    "GRAPH <https://w3id.org/arknet/model/project-identity> { " + projectIri
+            assertThat(ask(context, dataset.value(),
+                    "GRAPH <https://w3id.org/arknet/model/project-identity> { " + datasetIri
                             + " <https://w3id.org/arknet/project#anchor> " + anchorIri + " }")).isTrue();
             for (String graph : List.of("content", "schema", "retained-codes")) {
-                assertThat(ask(context, project.value(),
+                assertThat(ask(context, dataset.value(),
                         "GRAPH <https://w3id.org/arknet/model/" + graph + "> { ?s ?p ?o }")).as(graph).isTrue();
             }
-            assertThat(export(context, project)).contains(
+            assertThat(export(context, dataset)).contains(
                     "<https://w3id.org/arknet/model/export-metadata> {",
                     "<https://w3id.org/arknet/export/",
                     "<https://w3id.org/arknet/agent/arknet>");
@@ -117,9 +117,9 @@ class ArknetIrisStayTheSameTest {
         }
     }
 
-    private static String export(final AssertableApplicationContext context, final ProjectId project) {
+    private static String export(final AssertableApplicationContext context, final DatasetKey dataset) {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
-        context.getBean(ProjectDatasets.class).export(project, out);
+        context.getBean(DatasetContents.class).export(dataset, out);
         return out.toString(StandardCharsets.UTF_8);
     }
 }

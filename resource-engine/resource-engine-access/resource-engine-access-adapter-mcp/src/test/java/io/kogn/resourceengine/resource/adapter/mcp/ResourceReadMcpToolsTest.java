@@ -20,9 +20,9 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import io.kogn.resourceengine.kernel.ProjectId;
-import io.kogn.resourceengine.mcpsupport.ProjectResolver;
-import io.kogn.resourceengine.mcpsupport.ResolvedProject;
+import io.kogn.resourceengine.kernel.DatasetKey;
+import io.kogn.resourceengine.mcpsupport.DatasetResolver;
+import io.kogn.resourceengine.mcpsupport.ResolvedDataset;
 import io.kogn.resourceengine.resource.application.port.in.HistoryReading;
 import io.kogn.resourceengine.resource.application.port.in.ReadResources;
 import io.kogn.resourceengine.resource.application.port.in.RenderedField;
@@ -33,7 +33,7 @@ import io.kogn.resourceengine.resource.application.port.in.ResourceReading;
 
 class ResourceReadMcpToolsTest {
 
-    private static final ProjectId PROJECT = new ProjectId("p");
+    private static final DatasetKey DATASET = new DatasetKey("p");
     private static final String IRI = "https://example.org/id/1";
     private static final RenderedValue.Reference THING = new RenderedValue.Reference("https://example.org/m#Thing",
             "m:Thing", "Thing");
@@ -65,25 +65,25 @@ class ResourceReadMcpToolsTest {
     private final List<ResourceReading> answers = new ArrayList<>();
     private HistoryReading history;
 
-    private final ProjectResolver projects = anchor -> {
+    private final DatasetResolver datasets = anchor -> {
         resolvedAnchors.add(anchor);
-        return new ResolvedProject(PROJECT, "de");
+        return new ResolvedDataset(DATASET, "de");
     };
 
-    private final ReadResources reader = (projectId, handles, displayLocale, allLanguages) -> {
-        requests.add(projectId.value() + " " + handles + " " + displayLocale + " " + allLanguages);
+    private final ReadResources reader = (datasetKey, handles, displayLocale, allLanguages) -> {
+        requests.add(datasetKey.value() + " " + handles + " " + displayLocale + " " + allLanguages);
         return List.copyOf(answers);
     };
 
-    private final ResourceHistory histories = (projectId, handle, displayLocale) -> {
-        requests.add(projectId.value() + " " + handle + " " + displayLocale);
+    private final ResourceHistory histories = (datasetKey, handle, displayLocale) -> {
+        requests.add(datasetKey.value() + " " + handle + " " + displayLocale);
         return history;
     };
 
-    private final ResourceReadMcpTools tools = new ResourceReadMcpTools(reader, histories, projects);
+    private final ResourceReadMcpTools tools = new ResourceReadMcpTools(reader, histories, datasets);
 
     @Test
-    void handlesAreSplitAtCommasAndWhiteSpaceAndReadInTheProjectLanguage() {
+    void handlesAreSplitAtCommasAndWhiteSpaceAndReadInTheDatasetLanguage() {
         // given
         answers.add(new ResourceReading.Unresolved("T-1", "no resource carries the code T-1"));
 

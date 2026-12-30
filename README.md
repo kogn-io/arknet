@@ -14,7 +14,7 @@ validate and write to.
 - [MCP Server](#mcp-server)
   - [Prerequisite: start the MCP server daemon](#prerequisite-start-the-mcp-server-daemon)
   - [Which build is running?](#which-build-is-running)
-  - [Register your project](#register-your-project)
+  - [Register your dataset](#register-your-dataset)
   - [Name who writes (optional)](#name-who-writes-optional)
   - [MCP tools](#mcp-tools)
   - [Storage model (store-first)](#storage-model-store-first)
@@ -76,7 +76,7 @@ its own. To actually use it:
    working with a model day to day, on top of the raw MCP tools this repo
    provides.
 2. [Start the MCP server daemon](#prerequisite-start-the-mcp-server-daemon)
-   once and [register your project](#register-your-project).
+   once and [register your dataset](#register-your-dataset).
 3. Follow the plugin's own
    ["Getting started" walkthrough](https://github.com/kogn-io/arknet-plugin#getting-started)
    for the actual workflow -- running `/arknet:req-interview`, then reading
@@ -99,8 +99,8 @@ put it to use.
 
 ### Prerequisite: start the MCP server daemon
 
-The arknet MCP server is a single, long-lived process that serves **all** arknet
-projects on the machine over Streamable HTTP at `127.0.0.1:47331` -- it is
+The arknet MCP server is a single, long-lived process that serves **all** datasets
+on the machine over Streamable HTTP at `127.0.0.1:47331` -- it is
 **not** a subprocess that Claude Code starts. An HTTP entry in `.mcp.json` is
 purely passive in Claude Code: it only connects to the URL, it does not start or
 manage anything. So you start the daemon yourself once before first use. There
@@ -174,9 +174,9 @@ HTML report -- without it, the report has nowhere to go and its write fails.
 host-side path on its own, so without this the digest's `# HTML report: ...`
 line would name the container-internal `/data/report`, which the calling
 agent -- running outside the container -- cannot reach (issue #160). The third
-volume (`arknet.export.dir`) is where `project_export` writes its backups --
+volume (`arknet.export.dir`) is where `dataset_export` writes its backups --
 without it, the fallback export dir defaults to the container's root
-filesystem and every `project_export` call fails with an
+filesystem and every `dataset_export` call fails with an
 `AccessDeniedException`. `ARKNET_EXPORT_HOST_DIR` (`arknet.export.host-dir`)
 mirrors `ARKNET_REPORT_HOST_DIR` for the same reason.
 
@@ -247,9 +247,9 @@ running, Claude Code reports the MCP connection as failed.
 a second `docker compose up`, or a hand-rolled `stdio` MCP entry that launches
 the server as a local process all try to open the same storage root a second
 time. Each daemon takes an exclusive lock over the whole storage root at
-startup, before it migrates or opens any project's dataset, so a second instance fails
+startup, before it migrates or opens any dataset, so a second instance fails
 immediately on its own start -- not just once a call happens to reach a
-project the first daemon already opened. This applies to every client that
+dataset the first daemon already opened. This applies to every client that
 talks to arknet, including any custom subagent configuration you write
 yourself: point it at the one running daemon's HTTP endpoint
 (`http://127.0.0.1:47331/mcp`), never at an inline/stdio server definition of
@@ -257,14 +257,14 @@ its own.
 
 ### Which build is running?
 
-One daemon serves every project and nobody restarts it on a schedule, so a
+One daemon serves every dataset and nobody restarts it on a schedule, so a
 stale daemon looks exactly like a current one until it answers with a tool
 schema, a field or a status it should no longer have. The running build
 therefore says its own version in three places, from one source:
 
 - the MCP `initialize` handshake -- `serverInfo.version`, which every client
   sees on connect;
-- every `project_export` dump, in its own `export-metadata` graph (server
+- every `dataset_export` dump, in its own `export-metadata` graph (server
   version, build time, export time, and each shipped ontology module's
   `owl:versionInfo`);
 - every **failed** tool call, as a ` [arknet <version>]` suffix on the error
@@ -277,65 +277,65 @@ sets it to the full commit sha plus `-local` (and `-dirty` for an unclean workin
 A daemon that answers `unknown` was started with an empty `ARKNET_VERSION` or from a source tree that was never
 packaged.
 
-### Register your project
+### Register your dataset
 
-Which project a call hits is decided by an **anchor**: an opaque string your
+Which dataset a call hits is decided by an **anchor**: an opaque string your
 client presents and the server looks up. `.mcp.json` sends the directory the
 Claude Code session was started from, in the header
-`X-Arknet-Project-Anchor: ${PWD}`. So **start Claude Code from the project
+`X-Arknet-Dataset-Anchor: ${PWD}`. So **start Claude Code from the project
 directory** -- `${PWD}` carries environment-variable semantics, not a dynamic
 working directory.
 
 The server never interprets that value: it does not shorten it, parse it, or
 guess. An anchor nobody registered is an error, not a route to a default
-project. Register once per project, from its directory:
+dataset. Register once per dataset, from its directory:
 
 ```
-project_add(label: "my-project")
+dataset_add(label: "my-project")
 ```
 
 Working on the same project from a second directory -- a git worktree, another
 checkout -- start Claude Code there and attach it:
 
 ```
-project_attach_anchor(anchor: "/path/to/the/worktree")
+dataset_attach_anchor(anchor: "/path/to/the/worktree")
 ```
 
-If you used arknet before projects were registered, your data sits in a dataset
-named after the old derived id. `project_list` shows those under "unregistered
+If you used arknet before datasets were registered, your data sits in a dataset
+named after the old derived id. `dataset_list` shows those under "unregistered
 datasets"; claim one from the directory it belongs to, and it keeps its data:
 
 ```
-project_adopt(datasetId: "my-project", label: "my-project")
+dataset_adopt(datasetId: "my-project", label: "my-project")
 ```
 
 A client that cannot set headers can pass the anchor to any tool instead, via
-its optional `projectAnchor` parameter. The header stays the primary path: an
+its optional `datasetAnchor` parameter. The header stays the primary path: an
 anchor supplied as a tool argument comes from the language model, and a guessed
-one that happens to exist would silently hit the wrong project.
+one that happens to exist would silently hit the wrong dataset.
 
-The header is not authentication, only project routing at a loopback /
-single-user boundary. Because the project comes per call from the
-anchor, all projects share this one port without collision.
+The header is not authentication, only dataset routing at a loopback /
+single-user boundary. Because the dataset comes per call from the
+anchor, all datasets share this one port without collision.
 
 ### Name who writes (optional)
 
 A write through `submit` can name the actor it comes from: the business code of an actor
-in the project's own actor register, such as `ACTOR-3`, in the header
+in the dataset's own actor register, such as `ACTOR-3`, in the header
 `X-Arknet-Actor` next to the anchor header, or in the optional `actor`
 parameter of `submit`, which overrides the header for one call. The server
-looks the code up in the project the call targets and records that actor as
+looks the code up in the dataset the call targets and records that actor as
 the creator of every history entry the write adds; `resource_history` shows it
 per entry, or `actor not given`. The client software as it names itself in the
 MCP handshake (`clientInfo`: name and version) is recorded on the same entries,
 with or without an actor.
 
-- A code that names no actor of the project rejects the write with the reason;
+- A code that names no actor of the dataset rejects the write with the reason;
   `resource_list` on the actor type lists the codes that exist.
 - No header, an empty header and no parameter all mean no actor: the write is
   applied, its entries carry no creator.
-- A code counts only in the project that assigned it. Set the header per
-  project, never in a configuration that applies to several projects, such as
+- A code counts only in the dataset that assigned it. Set the header per
+  dataset, never in a configuration that applies to several datasets, such as
   a shared plugin `.mcp.json`.
 - Both values are self-reported and verified by nobody, like the anchor. They
   tell which actor and which software a client says a write came from, not who
@@ -400,46 +400,46 @@ are described with the store report below.
 
 | Tool | Description |
 |------|-------------|
-| `adr_check` | Check the whole decision corpus and report what is mechanically decidable about it (kogn-io/arknet#387), in two separated classes and without changing anything. Facts: a `decisionDate` on a decision that has not been taken, no consequence or no considered option recorded, an option space with nothing CHOSEN on a decision that was taken (from ACCEPTED on -- PROPOSED means precisely that nothing has been chosen yet), a decision that addresses no requirement and affects no bounded context, and an `ADR-n` named in the prose that the project does not hold or that no `supersedes`/`supersededBy`/`relatedTo` edge backs. Suspicions, each a hint a reader rules on: tracker references (`#123`), address and port literals, status prose ("today", "currently", "not yet") in the decision or a consequence, and two decisions with near-identical titles. What it cannot decide travels in its own output and stays with the reviewer: whether a record carries more than one decision, whether two records contradict one another, whether a consequence says anything, and whether the other language variant carries the same pattern -- this run read one |
+| `adr_check` | Check the whole decision corpus and report what is mechanically decidable about it (kogn-io/arknet#387), in two separated classes and without changing anything. Facts: a `decisionDate` on a decision that has not been taken, no consequence or no considered option recorded, an option space with nothing CHOSEN on a decision that was taken (from ACCEPTED on -- PROPOSED means precisely that nothing has been chosen yet), a decision that addresses no requirement and affects no bounded context, and an `ADR-n` named in the prose that the dataset does not hold or that no `supersedes`/`supersededBy`/`relatedTo` edge backs. Suspicions, each a hint a reader rules on: tracker references (`#123`), address and port literals, status prose ("today", "currently", "not yet") in the decision or a consequence, and two decisions with near-identical titles. What it cannot decide travels in its own output and stays with the reviewer: whether a record carries more than one decision, whether two records contradict one another, whether a consequence says anything, and whether the other language variant carries the same pattern -- this run read one |
 
-Project (`resource-engine-project`, Component of the Bounded Context "Project Registry") -- the project registry: which anchor a call arrives with belongs to which project. An anchor is an opaque, typed string (`path`, `url`, `uuid`) the client sends and the server only ever looks up -- never parses, never derives an identity from. One project holds several anchors (a git worktree, a second checkout); one anchor belongs to exactly one project. Unlike every other bounded context, these tools are not scoped to one project -- their registry is what answers the routing question:
+Dataset (`resource-engine-dataset`, Component of the Bounded Context "Dataset Registry") -- the dataset registry: which anchor a call arrives with belongs to which dataset. An anchor is an opaque, typed string (`path`, `url`, `uuid`) the client sends and the server only ever looks up -- never parses, never derives an identity from. One dataset holds several anchors (a git worktree, a second checkout); one anchor belongs to exactly one dataset. Unlike every other bounded context, these tools are not scoped to one dataset -- their registry is what answers the routing question:
 
 | Tool | Description |
 |------|-------------|
-| `project_add` | Register a project; the calling client's origin directory becomes its first anchor (or pass `anchor`/`anchorType` explicitly for clients that cannot supply one). Optional `description` (multilingual, tagged via `language`), `defaultLanguage` (a single BCP-47 tag: the fallback a call naming no language is written and read under) and `languages` (the set of BCP-47 tags the project undertakes to maintain its model in) can be set at creation. The two language fields say different things -- a fallback and a commitment -- and cannot contradict each other: if the set is non-empty, the default language has to be one of its members |
-| `project_adopt` | Claim an existing dataset as the project the call comes from -- for data written before projects were registered, or a dataset restored from a backup; the dataset keeps its identity and all its data |
-| `project_attach_anchor` | Attach a further anchor to the project the call comes from -- for the same project worked on from a second directory (`callerAnchor` names the calling project explicitly when the transport carries no origin directory) |
-| `project_rename` | Rename the project the call comes from; identity and anchors are unaffected (same optional `callerAnchor`) |
-| `project_update` | Change a project's description, default display language and/or maintained language set (each optional, unchanged if omitted); `language` scopes a description write to that one language's literal, other language variants untouched -- the same rule a tagged literal follows in `submit`. `languages` is the one argument whose EMPTY list is a change rather than an omission: a list replaces the set wholesale, an empty list removes it, omitting it leaves it alone. Refused if the resulting default language would not be a member of a resulting non-empty set, whichever of the two the call moves. A project that maintains several languages gets a closing signal: the fields this call wrote that still carry another maintained language, put there by an earlier write and possibly out of date. A field that did not carry the written language yet is being translated, not corrected, and is never reported. It never blocks -- the remedy is to repeat the call under that language. |
-| `project_delete` | Delete a registered project completely -- its registry entry, all its anchors and its dataset with the whole model and its version history. The project is named explicitly by id or label (as `project_list` shows them), never taken from the calling anchor, and the project the call itself comes from cannot be deleted. The id of an unregistered dataset from `project_list` is accepted too and removes just that dataset, e.g. one left behind by a failed deletion. A project or dataset that still holds model resources or version history (published versions and deletion records) is only deleted with `confirm=true`; without it the call is refused and names how many resources of which type and how many history entries would be lost |
-| `project_list` | List all registered projects with their anchors, identities, description, default language and maintained language set, plus any datasets no project claims yet (adoptable with `project_adopt`, removable by passing the id to `project_delete`) |
+| `dataset_add` | Register a dataset; the calling client's origin directory becomes its first anchor (or pass `anchor`/`anchorType` explicitly for clients that cannot supply one). Optional `description` (multilingual, tagged via `language`), `defaultLanguage` (a single BCP-47 tag: the fallback a call naming no language is written and read under) and `languages` (the set of BCP-47 tags the dataset undertakes to maintain its model in) can be set at creation. The two language fields say different things -- a fallback and a commitment -- and cannot contradict each other: if the set is non-empty, the default language has to be one of its members |
+| `dataset_adopt` | Register an existing, unregistered dataset under the anchor the call comes from -- for data written before datasets were registered, or a dataset restored from a backup; the dataset keeps its identity and all its data |
+| `dataset_attach_anchor` | Attach a further anchor to the dataset the call comes from -- for the same project worked on from a second directory (`callerAnchor` names the calling dataset explicitly when the transport carries no origin directory) |
+| `dataset_rename` | Rename the dataset the call comes from; identity and anchors are unaffected (same optional `callerAnchor`) |
+| `dataset_update` | Change a dataset's description, default display language and/or maintained language set (each optional, unchanged if omitted); `language` scopes a description write to that one language's literal, other language variants untouched -- the same rule a tagged literal follows in `submit`. `languages` is the one argument whose EMPTY list is a change rather than an omission: a list replaces the set wholesale, an empty list removes it, omitting it leaves it alone. Refused if the resulting default language would not be a member of a resulting non-empty set, whichever of the two the call moves. A dataset that maintains several languages gets a closing signal: the fields this call wrote that still carry another maintained language, put there by an earlier write and possibly out of date. A field that did not carry the written language yet is being translated, not corrected, and is never reported. It never blocks -- the remedy is to repeat the call under that language. |
+| `dataset_delete` | Delete a registered dataset completely -- its registry entry, all its anchors and the whole model with its version history. The dataset is named explicitly by id or label (as `dataset_list` shows them), never taken from the calling anchor, and the dataset the call itself comes from cannot be deleted. The id of an unregistered dataset from `dataset_list` is accepted too and removes just that dataset, e.g. one left behind by a failed deletion. A dataset that still holds model resources or version history (published versions and deletion records) is only deleted with `confirm=true`; without it the call is refused and names how many resources of which type and how many history entries would be lost |
+| `dataset_list` | List all registered datasets with their anchors, identities, description, default language and maintained language set, plus any unregistered datasets (adoptable with `dataset_adopt`, removable by passing the id to `dataset_delete`) |
 
 Store report -- generic, cross-BC read path (readOnly; works for any BC without type mapping):
 
 | Tool | Description |
 |------|-------------|
-| `store_overview` | Compact text digest of the project store (prefix legend, type counts, entity rows with `resource_get` drill-down, integrity hint). Its drill-down handle is the business code if exactly one resource carries it, else the full IRI, never a prefixed name; a named child (an IRI with a `#`, such as a considered option of a decision) is no handle of its own, its line points to the resource holding it; `text_search` names a resource by the same code (the IRI if the code is ambiguous) and, for a resource without a code, falls back to a prefixed name before the IRI. `resource_get` reads every one of these forms + writes a self-contained HTML report and returns its path. A resource with neither a label nor a business id (e.g. a use case's flow steps) is summed into one trailing count per type in the text digest instead of listed one row at a time -- drill into its owning resource via `resource_get` to see it (kogn-io/arknet#605). The report reads as the model rather than as triples -- use cases with their numbered flow, requirements with their acceptance criteria, glossary, bounded contexts -- and keeps a raw section for everything no bounded context claims, so nothing in the store can hide from it. References show the term itself rather than its running number, and requirement and bounded-context prose is marked up against the glossary: a mention the model links to becomes a link, a mention of a glossary term with no such link is flagged as a gap -- the link is only ever created by an explicit edge in a `submit` document, so text and model drift apart by default. A card's title, its description-like fields and its positioned items (flow steps, extensions, acceptance criteria) carry a client-side language switch when the store holds more than one language for them, toggled from the report's own toolbar -- no server round-trip needed. Every card also carries a "Referenced by" detail listing every incoming edge that points at it, with predicate and link to the referencing card, so a term's card shows who uses it without a separate `impact_analysis` call. It also writes a second self-contained file, `store-specification.html`, next to the report and returns its path too: the same model as a requirements document for business readers (participants, processes, requirements, constraints, glossary) -- only the chapters are numbered, every resource heading below them starts with its business code (`FR-3`, `UC2`), rationale, acceptance criteria and use-case deviations are folded -- without decisions, bounded contexts or internal IRIs, in the project's default language |
+| `store_overview` | Compact text digest of the dataset (prefix legend, type counts, entity rows with `resource_get` drill-down, integrity hint). Its drill-down handle is the business code if exactly one resource carries it, else the full IRI, never a prefixed name; a named child (an IRI with a `#`, such as a considered option of a decision) is no handle of its own, its line points to the resource holding it; `text_search` names a resource by the same code (the IRI if the code is ambiguous) and, for a resource without a code, falls back to a prefixed name before the IRI. `resource_get` reads every one of these forms + writes a self-contained HTML report and returns its path. A resource with neither a label nor a business id (e.g. a use case's flow steps) is summed into one trailing count per type in the text digest instead of listed one row at a time -- drill into its owning resource via `resource_get` to see it (kogn-io/arknet#605). The report reads as the model rather than as triples -- use cases with their numbered flow, requirements with their acceptance criteria, glossary, bounded contexts -- and keeps a raw section for everything no bounded context claims, so nothing in the store can hide from it. References show the term itself rather than its running number, and requirement and bounded-context prose is marked up against the glossary: a mention the model links to becomes a link, a mention of a glossary term with no such link is flagged as a gap -- the link is only ever created by an explicit edge in a `submit` document, so text and model drift apart by default. A card's title, its description-like fields and its positioned items (flow steps, extensions, acceptance criteria) carry a client-side language switch when the store holds more than one language for them, toggled from the report's own toolbar -- no server round-trip needed. Every card also carries a "Referenced by" detail listing every incoming edge that points at it, with predicate and link to the referencing card, so a term's card shows who uses it without a separate `impact_analysis` call. It also writes a second self-contained file, `store-specification.html`, next to the report and returns its path too: the same model as a requirements document for business readers (participants, processes, requirements, constraints, glossary) -- only the chapters are numbered, every resource heading below them starts with its business code (`FR-3`, `UC2`), rationale, acceptance criteria and use-case deviations are folded -- without decisions, bounded contexts or internal IRIs, in the dataset's default language |
 | `resource_get` | One or more resources of any type in one call (up to 50 handles, separated by commas or spaces; an IRI may contain commas: angle brackets around it always delimit it exactly, a space after it is enough unless it ends in a comma or contains `,https://`), rendered from their shapes: business code, type and label, status, created and last changed, the fields in `describe` order, owned children in their order with their own fields, every edge as the target's code and label, statements outside the shapes, and the incoming edges grouped by property; an incoming edge whose property carries an inverse label (`arkres:inverseLabel`) is a field of its own, named `^` and the property, right after that property's own field -- a decision shows the decisions it supersedes this way, under `^arkarch:supersededBy` -- and other inverse and symmetric edges the ontology declares are merged into one field. A multilingual field shows one value in the display language (`displayLocale`), marked `[fallback: tag]` when it is not in that language; `allLanguages=true` shows every language. A handle is a business code (`FR-1`), a full IRI, or a prefixed name over the prefixes of the shipped ontologies (`describe` lists them too); one that names nothing answers `NOT FOUND` with the reason without failing the others, and a blank node is never a handle. A deleted resource, addressed by IRI or by its retained business code, answers with when it was deleted and the fields of its last published version; a code the startup migration retained for a resource deleted before versioning answers that it was deleted, the code stays taken, deletion time and content not recorded. Part of the generic resource-access component, offered by every daemon |
-| `store_check` | Checks the stored model against what the project declares about itself and reports what is decidable -- read-only, changing nothing and refusing nothing. Pick rules with `checks`, or omit it to run all of them; four exist today. `LANGUAGE` lists every field that carries at least one language-tagged value but not one for each language the project maintains (`project_update languages`), as a table of resource, type, field and missing tags -- a positioned child resource with no code of its own is named by its owner's code plus its position (`FR-1 acceptanceCriterion#2`). A project that declares no maintained language set gets an explicit "not checked" instead of a clean result: with no declared set there is no target state to be incomplete against. What it does not see travels in its own output: a field carrying no language-tagged value at all is indistinguishable from one that is simply not multilingual, and it judges presence per language only, never whether one language's text is still a current translation of another's. `ROLE_TERM_DUPLICATE` lists every role (`arkact:Role`) and glossary term (`skos:Concept`) that carry the same name, compared case-insensitively and trimmed across every language variant of the role's name against the term's `skos:prefLabel` -- a report only, roles and terms stay independent of each other; synonyms, near-matches and two roles or two terms sharing a name are not seen. `STEP_ACCEPTANCE` lists every main-flow use-case step (`arkreq:mainStep`) that no acceptance criterion stands behind, along the two-hop backwards path step -> `arkreq:realises` -> requirement -> `arkreq:acceptanceCriterion` -- the criterion hangs off the requirement, not off the step. Its two cases stay in two tables: a step realising no requirement at all is a missing edge, a step whose realised requirements carry no criterion is an incomplete requirement, and one criterion on one realised requirement is enough for the step to count as covered. Extension steps are out of scope rather than reported -- they carry no `realises` edge at tool level (kogn-io/arknet#317) -- and that limit, like the rest of what the check cannot see, travels in its own output. Every `store_check` section ends with the same two lines: what the rule checks and what it does not see. `ORPHAN` (kogn-io/arknet#473, folded in from the former standalone `orphan_check` tool) lists orphaned artefacts: requirements no use case satisfies (`oslc_rm:satisfies`) or realises (`arkreq:realises`), glossary terms never referenced (neither used by a requirement, a use case or an architecture decision (`arkarch:usesTerm`, kogn-io/arknet#393), nor a bounded context's ubiquitous language or delimited term, nor another term's broader term or related peer), text mentions of a term missing its `usesTerm`/`ubiquitousLanguageTerm`/`broader`/`related` edge (for a bounded context, a `delimitsTerm` edge to the term covers its mention too) (scanning a requirement's/use case's/bounded context's/architecture decision's own text, kogn-io/arknet#406, and a term's own definition), and constraints no requirement or use case is bound by via `constrainedBy` -- each list shown only when non-empty. The two mention lists (counted mentions and the hints below) read one line per term -- code, label, number of sources, most mentioned first -- with the sources grouped by the field(s) they name the term in (e.g. `description+criterionText: FR-3, FR-5; stepText: UC2`); the missing edge follows from the source's type and is named once in a legend. `withMentions=false` drops both mention lists and keeps every count; without it they are shown, also for `checks=[ORPHAN]`. Two kinds of mention are downgraded to a separate hint list that is shown but not counted as a finding (kogn-io/arknet#697): a term named only in an acceptance criterion, and a term whose every normative hit sits in the same sentence as a reference to another resource (its business code, e.g. `FR-12`) that already carries the edge to that term (sentence = text between `.` `!` `?` `;` `:` or a line break; the dot of a common abbreviation (`lt.`, `vgl.`, `z. B.`, `e.g.`, ...) does not end it, so `lt. FR-12` covers; every other `.` counts; a term's own definition is exempt from this rule). The text-mention match is literal and whole-word, not stem-based, so it also flags everyday words used in their ordinary sense (e.g. "role", "term", "project") -- a hit there is a reading hint for a human, not a finding that demands an edge (kogn-io/arknet#582). Two rules narrow the matches (kogn-io/arknet#696): a hyphen is part of a term's word (`Kontoauszug-Import` does not name `Kontoauszug`), and in text tagged with a noun-capitalising language (German) a capitalised single-word term matches only at a capitalised occurrence. Business codes are the exception: a hyphen after a code separates, so `FR-3-Regel` still references `FR-3` |
-| `resource_list` | The resources of the project, one compact line each (code, type, label, status) in the order of their business codes, for one type (`type`: a resource class as prefixed name or label, subclasses included) or, without `type`, for all of them. `status` filters, and needs a type whose resources have a status field. A compact listing shows at most 200 lines, `full=true` renders each resource as `resource_get` does, at most 50 per call; what is not shown is counted with the offset that continues the listing, never cut silently. A label not in the display language (`displayLocale`) is marked `[fallback: tag]`; a resource without a label shows its type and code. Types are listed by `describe`. Part of the generic resource-access component, offered by every daemon |
+| `store_check` | Checks the stored model against what the dataset declares about itself and reports what is decidable -- read-only, changing nothing and refusing nothing. Pick rules with `checks`, or omit it to run all of them; four exist today. `LANGUAGE` lists every field that carries at least one language-tagged value but not one for each language the dataset maintains (`dataset_update languages`), as a table of resource, type, field and missing tags -- a positioned child resource with no code of its own is named by its owner's code plus its position (`FR-1 acceptanceCriterion#2`). A dataset that declares no maintained language set gets an explicit "not checked" instead of a clean result: with no declared set there is no target state to be incomplete against. What it does not see travels in its own output: a field carrying no language-tagged value at all is indistinguishable from one that is simply not multilingual, and it judges presence per language only, never whether one language's text is still a current translation of another's. `ROLE_TERM_DUPLICATE` lists every role (`arkact:Role`) and glossary term (`skos:Concept`) that carry the same name, compared case-insensitively and trimmed across every language variant of the role's name against the term's `skos:prefLabel` -- a report only, roles and terms stay independent of each other; synonyms, near-matches and two roles or two terms sharing a name are not seen. `STEP_ACCEPTANCE` lists every main-flow use-case step (`arkreq:mainStep`) that no acceptance criterion stands behind, along the two-hop backwards path step -> `arkreq:realises` -> requirement -> `arkreq:acceptanceCriterion` -- the criterion hangs off the requirement, not off the step. Its two cases stay in two tables: a step realising no requirement at all is a missing edge, a step whose realised requirements carry no criterion is an incomplete requirement, and one criterion on one realised requirement is enough for the step to count as covered. Extension steps are out of scope rather than reported -- they carry no `realises` edge at tool level (kogn-io/arknet#317) -- and that limit, like the rest of what the check cannot see, travels in its own output. Every `store_check` section ends with the same two lines: what the rule checks and what it does not see. `ORPHAN` (kogn-io/arknet#473, folded in from the former standalone `orphan_check` tool) lists orphaned artefacts: requirements no use case satisfies (`oslc_rm:satisfies`) or realises (`arkreq:realises`), glossary terms never referenced (neither used by a requirement, a use case or an architecture decision (`arkarch:usesTerm`, kogn-io/arknet#393), nor a bounded context's ubiquitous language or delimited term, nor another term's broader term or related peer), text mentions of a term missing its `usesTerm`/`ubiquitousLanguageTerm`/`broader`/`related` edge (for a bounded context, a `delimitsTerm` edge to the term covers its mention too) (scanning a requirement's/use case's/bounded context's/architecture decision's own text, kogn-io/arknet#406, and a term's own definition), and constraints no requirement or use case is bound by via `constrainedBy` -- each list shown only when non-empty. The two mention lists (counted mentions and the hints below) read one line per term -- code, label, number of sources, most mentioned first -- with the sources grouped by the field(s) they name the term in (e.g. `description+criterionText: FR-3, FR-5; stepText: UC2`); the missing edge follows from the source's type and is named once in a legend. `withMentions=false` drops both mention lists and keeps every count; without it they are shown, also for `checks=[ORPHAN]`. Two kinds of mention are downgraded to a separate hint list that is shown but not counted as a finding (kogn-io/arknet#697): a term named only in an acceptance criterion, and a term whose every normative hit sits in the same sentence as a reference to another resource (its business code, e.g. `FR-12`) that already carries the edge to that term (sentence = text between `.` `!` `?` `;` `:` or a line break; the dot of a common abbreviation (`lt.`, `vgl.`, `z. B.`, `e.g.`, ...) does not end it, so `lt. FR-12` covers; every other `.` counts; a term's own definition is exempt from this rule). The text-mention match is literal and whole-word, not stem-based, so it also flags everyday words used in their ordinary sense (e.g. "role", "term", "dataset") -- a hit there is a reading hint for a human, not a finding that demands an edge (kogn-io/arknet#582). Two rules narrow the matches (kogn-io/arknet#696): a hyphen is part of a term's word (`Kontoauszug-Import` does not name `Kontoauszug`), and in text tagged with a noun-capitalising language (German) a capitalised single-word term matches only at a capitalised occurrence. Business codes are the exception: a hyphen after a code separates, so `FR-3-Regel` still references `FR-3` |
+| `resource_list` | The resources of the dataset, one compact line each (code, type, label, status) in the order of their business codes, for one type (`type`: a resource class as prefixed name or label, subclasses included) or, without `type`, for all of them. `status` filters, and needs a type whose resources have a status field. A compact listing shows at most 200 lines, `full=true` renders each resource as `resource_get` does, at most 50 per call; what is not shown is counted with the offset that continues the listing, never cut silently. A label not in the display language (`displayLocale`) is marked `[fallback: tag]`; a resource without a label shows its type and code. Types are listed by `describe`. Part of the generic resource-access component, offered by every daemon |
 | `resource_history` | The versions the model view leaves out: the publish state of a resource, when it was created and last changed, and every entry the versioning recorded for it, oldest first -- a publish naming a content-addressed version, or the tombstone of a delete. Same handles as `resource_get`, one per call; for a deleted resource the history also carries the deletion record (when it was deleted and the fields of its last version; for a deletion from before versioning only that it was deleted, with no entries). Every write publishes a version at once; there is no separate publish step. A resource written past the tools has an empty history (not an error). Each entry names the actor its write named as creator, or `actor not given`, and its comment, where a write through `submit` records the client software (see "Name who writes"). Part of the generic resource-access component, offered by every daemon |
-| `text_search` | Free-text search over every literal of the project -- substring match, case-insensitive, across every field and every language tag. Finds text `impact_analysis` cannot see: that tool only follows a fixed set of edges, so a mention with no backing edge is invisible to it. Each hit names the resource it was found under as a handle `resource_get` reads (its business code; the full IRI if more than one resource carries that code; a prefixed name or the IRI if it has none), the matched field, the language tag and a short snippet; a hit on a step or acceptance criterion -- neither carries a business id of its own -- is reported under its owning use case or requirement instead, with the edge it was reached through. A node no resource owns, such as an orphaned blank node, shows as stored (`_:...`), which is no handle `resource_get` accepts. The optional `type` keeps only matches in resources of that class (prefixed name or label; `describe` lists them). Hits are grouped by resource; at most 200 matches are shown, and a trailing `NOT SHOWN: n more of m matching statements` line says how many were left out -- narrow the query or pass a `type`. An empty query is rejected. Part of the generic resource-access component, offered by every daemon |
+| `text_search` | Free-text search over every literal of the dataset -- substring match, case-insensitive, across every field and every language tag. Finds text `impact_analysis` cannot see: that tool only follows a fixed set of edges, so a mention with no backing edge is invisible to it. Each hit names the resource it was found under as a handle `resource_get` reads (its business code; the full IRI if more than one resource carries that code; a prefixed name or the IRI if it has none), the matched field, the language tag and a short snippet; a hit on a step or acceptance criterion -- neither carries a business id of its own -- is reported under its owning use case or requirement instead, with the edge it was reached through. A node no resource owns, such as an orphaned blank node, shows as stored (`_:...`), which is no handle `resource_get` accepts. The optional `type` keeps only matches in resources of that class (prefixed name or label; `describe` lists them). Hits are grouped by resource; at most 200 matches are shown, and a trailing `NOT SHOWN: n more of m matching statements` line says how many were left out -- narrow the query or pass a `type`. An empty query is rejected. Part of the generic resource-access component, offered by every daemon |
 
 `store_overview`'s HTML report is also reachable directly in a browser at
-`http://127.0.0.1:47331/report?projectAnchor=<your-registered-anchor>` -- a
+`http://127.0.0.1:47331/report?datasetAnchor=<your-registered-anchor>` -- a
 second, additive way to view the same rendering `store_overview` already
 writes to disk, for opening it without going through an agent first. It shares
 the daemon's loopback-only trust boundary: a request with a `Host`
 header naming anything other than `127.0.0.1`/`localhost` is rejected, the
 same DNS-rebinding defense the MCP endpoint itself enforces.
 The business-reader specification is served the same way at
-`http://127.0.0.1:47331/specification?projectAnchor=<your-registered-anchor>`.
+`http://127.0.0.1:47331/specification?datasetAnchor=<your-registered-anchor>`.
 
 Traceability -- readOnly graph traversal over the same store snapshot (no second SPARQL path):
 
 | Tool | Description |
 |------|-------------|
-| `trace_matrix` | Per requirement (FR/NFR, headed by business code and title): the glossary terms used (`arkreq:usesTerm`) and the realizing use case(s) (via the step flow). Reports edges only, not whether a listed term or use case covers the requirement's content; the output says so. An optional `withTerms` flag (default `true`) set to `false` leaves out the term lists -- about half of the answer on a large project -- and keeps the realizing use cases |
+| `trace_matrix` | Per requirement (FR/NFR, headed by business code and title): the glossary terms used (`arkreq:usesTerm`) and the realizing use case(s) (via the step flow). Reports edges only, not whether a listed term or use case covers the requirement's content; the output says so. An optional `withTerms` flag (default `true`) set to `false` leaves out the term lists -- about half of the answer on a large dataset -- and keeps the realizing use cases |
 | `orphan_check` | Deprecated (kogn-io/arknet#473): alias for `store_check` with `checks=[ORPHAN]` (see below), returning the very same rendered section plus a trailing deprecation notice. Kept for now because kogn-io/arknet-plugin still calls it from its skills; removal is a later step |
 | `impact_analysis` | Transitive "who references this" closure for a resource handle -- what is affected if X changes, following the requirement/use-case/glossary/bounded-context edges plus a role's `filledBy` and an ADR's `addressesRequirement`/`affectsContext`/`usesTerm` backwards and its `supersededBy` forwards (see sample below). An optional `directOnly` flag (default `false`) reports only the direct (one-hop) dependents instead of the full transitive closure (kogn-io/arknet#608) |
 | `role_usecase_matrix` | Raw bipartite view of role/use-case involvement (`arkreq:primaryRole`/`supportingRole`), in both directions -- no clustering, no bounded-context judgement |
@@ -457,21 +457,21 @@ Traceability -- readOnly graph traversal over the same store snapshot (no second
 - UC1  [UseCase] "Place an order"
 ```
 
-Backup -- every registered project in one call, or only the one this call addresses:
+Backup -- every registered dataset in one call, or only the one this call addresses:
 
 | Tool | Description |
 |------|-------------|
-| `project_export` | Export a complete RDF store (every named graph, including the versioning graphs and project self-description -- unlike `store_overview`, this hides nothing) as a `.trig` file into a timestamped subdirectory of a configurable export directory. Each dump ends with an `export-metadata` graph of its own naming the server version, its build time, the export time and the `owl:versionInfo` of every shipped ontology module -- output only, never written into the store, so dropping that one graph leaves exactly the dataset. Exports every registered project by default; pass `projectOnly=true` to export only the project the call addresses through its anchor. There is no matching import/restore tool yet -- a dataset restored by hand is claimed back into the registry with `project_adopt` |
+| `dataset_export` | Export a complete RDF store (every named graph, including the versioning graphs and dataset self-description -- unlike `store_overview`, this hides nothing) as a `.trig` file into a timestamped subdirectory of a configurable export directory. Each dump ends with an `export-metadata` graph of its own naming the server version, its build time, the export time and the `owl:versionInfo` of every shipped ontology module -- output only, never written into the store, so dropping that one graph leaves exactly the dataset. Exports every registered dataset by default; pass `datasetOnly=true` to export only the dataset the call addresses through its anchor. There is no matching import/restore tool yet -- a dataset restored by hand is claimed back into the registry with `dataset_adopt` |
 
 ### Storage model (store-first)
 
 The model lives primarily in the local RDF store (kognio-rdf), **persistent
-across sessions** -- not in-memory and not in a Turtle file. One dataset holds
-the data of exactly one registered project, so the project boundary is the data
-boundary: two projects share no requirement, no use case, not one glossary term.
+across sessions** -- not in-memory and not in a Turtle file. A registered dataset
+holds exactly one model, so the dataset boundary is the data
+boundary: two datasets share no requirement, no use case, not one glossary term.
 Default location `~/.arknet/rdf`, configurable via `arknet.rdf.storage`.
 The `arknet.iri.*` settings in `application.properties` name the stored data and are not
-meant to be overridden: under another value the daemon no longer finds existing projects
+meant to be overridden: under another value the daemon no longer finds existing datasets
 and resources.
 
 **Managing the model:** through the generic `submit` tool -- a Turtle document of
@@ -479,17 +479,22 @@ activities, applied whole or not at all; `describe` explains each resource type 
 runnable example -- not by text-editing a `.ttl`. SHACL validation applies uniformly at
 the store's write gate: an invalid write is rejected and nothing is persisted.
 
-**Upgrading:** this version opens a project only if its dataset ran all
+**Upgrading a client:** a dataset was called a project up to v0.15.2. Every `.mcp.json` that
+sends `X-Arknet-Project-Anchor` has to send `X-Arknet-Dataset-Anchor` instead, the tools
+`project_*` are `dataset_*`, and the parameter `projectAnchor` is `datasetAnchor`. The old names
+are not accepted any more; the stored data stays as it is.
+
+**Upgrading a store:** this version opens a dataset only if it ran all
 schema migration steps up to v0.15.0; it carries no step of its own that runs at start.
-A project from an earlier version, or a restored `project_export` dump of one, is left
-untouched and refused while the other projects of the store keep working: its tools
-answer that the dataset lacks retired migration steps, and the daemon log names them
+A dataset from an earlier version, or a restored `dataset_export` dump of one, is left
+untouched and refused while the other datasets of the store keep working: tool calls
+on it answer that it lacks retired migration steps, and the daemon log names them
 under `schema migration`. To upgrade a store last run on v0.13.0 or v0.14.0, start the
-v0.15.0 image once on the same storage directory, which migrates every project, then
+v0.15.0 image once on the same storage directory, which migrates every dataset, then
 start this version. A store last run on an earlier version goes through the v0.13.0
-image first, then v0.15.0; in that v0.13.0 run, a project a later version already
+image first, then v0.15.0; in that v0.13.0 run, a dataset a later version already
 migrated shows up as an error in the log, because it records a step v0.13.0 does not
-know, and the other projects migrate.
+know, and the other datasets migrate.
 
 In the v0.15.0 run, step `0910-adr-legacy-supersedes-removed` turns each legacy
 `arkarch:supersedes` edge into the `arkarch:supersededBy` edge on the superseded
@@ -512,20 +517,20 @@ decision's status:
 
 Once a store ran on 0.13.0 or later, do not start 0.12.0 or an earlier image on it
 again: it does not know the renamed vocabulary IRIs and would read the data wrongly.
-Once v0.14.0 or later migrated a project, v0.13.0 refuses it as well, for the unknown
+Once v0.14.0 or later migrated a dataset, v0.13.0 refuses it as well, for the unknown
 step `0910-adr-legacy-supersedes-removed`. The way back to an older image is the backup
-a daemon takes before it migrates a project, described below.
+a daemon takes before it migrates a dataset, described below.
 
-Before it changes a project, the daemon backs it up: a byte-exact copy of the
-project's directory in `.arknet-backups/` inside the storage directory
+Before it changes a dataset, the daemon backs it up: a byte-exact copy of the
+dataset's directory in `.arknet-backups/` inside the storage directory
 (`~/.arknet/rdf/.arknet-backups/` with the documented mount, `/data/rdf/.arknet-backups/`
-inside the container), one directory per project and backup time, with a
-`backup.txt` next to the copy naming the project id, the daemon version and the
-due steps. The log names the path and size of each backup. A project whose
+inside the container), one directory per dataset and backup time, with a
+`backup.txt` next to the copy naming the dataset id, the daemon version and the
+due steps. The log names the path and size of each backup. A dataset whose
 backup fails (disk full, no write permission) is not migrated and is refused
 until a later start backs it up and migrates it; the log says why. Only a
-project with a migration due is backed up. To restore one, stop the daemon,
-replace the project's directory in the storage directory with the copy, and
+dataset with a migration due is backed up. To restore one, stop the daemon,
+replace the dataset's directory in the storage directory with the copy, and
 start the previous image or wait for a corrected one - a daemon that still
 carries the migration migrates the restored copy again. arknet never deletes a
 backup; delete old ones by hand.
@@ -547,22 +552,22 @@ truth anymore.
 | `arknet-architecture-decisions-ontology` | Ontology module of the Bounded Context "Architecture & Decisions" (.ttl resources only, no Java): `arknet-architecture.ttl` and `architecture-shapes.ttl`, listed in `META-INF/resource-engine/ontology.index` |
 | `arknet-actor` | Context parent of the Bounded Context "Actor" (`packaging=pom`, aggregation only): holds the ontology module `arknet-actor-ontology`; no vocabulary module (ADR-57); actors and roles are resources written through `submit` |
 | `arknet-actor-ontology` | Ontology module of the Bounded Context "Actor" (.ttl resources only, no Java): `arknet-actor.ttl` and `actor-shapes.ttl`, listed in `META-INF/resource-engine/ontology.index` |
-| `resource-engine-project-ontology` | Ontology module of the Bounded Context "Project Registry" (.ttl resources only, no Java): `arknet-project.ttl` and `project-shapes.ttl`, listed in `META-INF/resource-engine/ontology.index` |
-| `resource-engine-project` | The Bounded Context "Project Registry" and its one component (core + kognio-rdf out-adapter + MCP/Spring AI in-adapter, beside the ontology module `resource-engine-project-ontology`; no vocabulary module, ADR-57): the project registry, mapping a client's opaque anchor to the project whose dataset holds its data, and the operations on a project's dataset as a whole (`project_delete`, `project_adopt`, the backup `project_export`); unlike the other contexts it is not itself project-scoped |
+| `resource-engine-dataset-ontology` | Ontology module of the Bounded Context "Dataset Registry" (.ttl resources only, no Java): `arknet-project.ttl` and `project-shapes.ttl`, listed in `META-INF/resource-engine/ontology.index` |
+| `resource-engine-dataset` | The Bounded Context "Dataset Registry" and its one component (core + kognio-rdf out-adapter + MCP/Spring AI in-adapter, beside the ontology module `resource-engine-dataset-ontology`; no vocabulary module, ADR-57): the dataset registry, mapping a client's opaque anchor to the dataset that holds its data, and the operations on a dataset as a whole (`dataset_delete`, `dataset_adopt`, the backup `dataset_export`); unlike the other contexts it is not itself dataset-scoped |
 | `arknet-model-analysis` | Context parent of the Bounded Context "Model Analysis" (`packaging=pom`, aggregation only): holds the vocabulary module `arknet-model-analysis-shared` (the IRI constants of the published language of the model contexts, read by both components) and the two components `arknet-model-evaluation` and `arknet-store-report` below |
 | `arknet-model-evaluation` | Component of the Bounded Context "Model Analysis" (core + kognio-rdf out-adapter + MCP/Spring AI in-adapter): a read-only evaluation of the model across every other context -- traceability matrix, impact analysis, role/use-case matrix, term co-occurrence, and the `store_check` checks (language gaps, role/term name duplicates, step-acceptance coverage, orphans) and `adr_check` over the decision records. Owns no resource of its own and never writes |
 | `arknet-store-report` | Second component of the Bounded Context "Model Analysis" (core + resource-access and kognio-rdf out-adapters + MCP and web in-adapters): `store_overview` (text digest plus the HTML report and the specification as files) and `GET /report`, `GET /specification`; reads its cards through the in-ports of generic resource access and the digest from a store snapshot. Owns no resource and never writes |
 | `resource-engine-access` | Component outside every Bounded Context (ADR-69; core + kognio-rdf out-adapter + MCP in-adapter, Maven parent directly under `resource-engine`): generic access to the resources of every context. It reads each resource type at runtime from the ontology and the shapes and names no namespace of a context in its code; its own vocabulary is `arkres:` |
-| `resource-engine-starter` | Spring Boot auto-configuration outside every Bounded Context (ADR-73): wires generic resource access for an application that writes and reads resources from Java, without project registry, MCP or model analysis. `arknet.rdf.storage`, `arknet.iri.resource-base` (the base of the IRIs of new resources, ADR-76) and `arknet.iri.graph-base` (the base of the internal graph names) are mandatory; the store opening, the identifier factory and the display language are replaceable beans. It brings no storage backend: the application includes exactly one itself at runtime scope, for example `resource-engine-backend-rdf4j`, and does not start without one or with two (ADR-75) |
-| `resource-engine-project-starter` | Second auto-configuration on top of it (ADR-73): adds the project registry and the MCP tools, without model analysis. `arknet.export.dir`, `arknet.iri.registry-base` (the base of the IRIs of projects, anchors and exports) and `arknet.iri.server-agent` (the IRI an export names the exporting software by) are mandatory; the storage backend is the application's to include here as well |
-| `arknet-app` | MCP server (Streamable HTTP, local daemon) + composition root: wires the generic resource-access component (`describe` and `submit` as the one write path, `resource_get`/`resource_history`/`resource_list`/`text_search` as the read path), the project and model-analysis hexagons (the latter including `adr_check`) via a shared DatasetLifecycle on the RDF4J storage backend it includes, and the store report of model analysis (`store_overview`, `/report`, `/specification`). The traceability read path (`trace_matrix`, the deprecated `orphan_check` alias, `impact_analysis`, `role_usecase_matrix`, `term_cooccurrence`) and the generic check path (`store_check`) are `arknet-model-evaluation`'s tools, wired here like every other component's |
-| `resource-engine-kernel` | DDD shared kernel: domain building blocks shared by several BCs (`ProjectId`, opaque `ResourceId`/`ResourceIdFactory`, `DisplayLocale`/`LocalizedLiteral`) |
+| `resource-engine-starter` | Spring Boot auto-configuration outside every Bounded Context (ADR-73): wires generic resource access for an application that writes and reads resources from Java, without dataset registry, MCP or model analysis. `arknet.rdf.storage`, `arknet.iri.resource-base` (the base of the IRIs of new resources, ADR-76) and `arknet.iri.graph-base` (the base of the internal graph names) are mandatory; the store opening, the identifier factory and the display language are replaceable beans. It brings no storage backend: the application includes exactly one itself at runtime scope, for example `resource-engine-backend-rdf4j`, and does not start without one or with two (ADR-75) |
+| `resource-engine-dataset-starter` | Second auto-configuration on top of it (ADR-73): adds the dataset registry and the MCP tools, without model analysis. `arknet.export.dir`, `arknet.iri.registry-base` (the base of the IRIs of datasets, anchors and exports) and `arknet.iri.server-agent` (the IRI an export names the exporting software by) are mandatory; the storage backend is the application's to include here as well |
+| `arknet-app` | MCP server (Streamable HTTP, local daemon) + composition root: wires the generic resource-access component (`describe` and `submit` as the one write path, `resource_get`/`resource_history`/`resource_list`/`text_search` as the read path), the dataset and model-analysis hexagons (the latter including `adr_check`) via a shared DatasetLifecycle on the RDF4J storage backend it includes, and the store report of model analysis (`store_overview`, `/report`, `/specification`). The traceability read path (`trace_matrix`, the deprecated `orphan_check` alias, `impact_analysis`, `role_usecase_matrix`, `term_cooccurrence`) and the generic check path (`store_check`) are `arknet-model-evaluation`'s tools, wired here like every other component's |
+| `resource-engine-kernel` | DDD shared kernel: domain building blocks shared by several BCs (`DatasetKey`, opaque `ResourceId`/`ResourceIdFactory`, `DisplayLocale`/`LocalizedLiteral`) |
 | `resource-engine-ontology` | The vocabulary of generic resource access, `arkres:` (.ttl resource only, no Java): `arknet-resource.ttl`, listed in `META-INF/resource-engine/ontology.index` |
 | `arknet-ontology` | arknet's OWL ontologies and SHACL shapes outside every bounded context (.ttl resources only, no Java): the core vocabulary, provenance, listed in `META-INF/resource-engine/ontology.index` |
 | `resource-engine` | Maven parent of the generic core (`packaging=pom`, no code): every `resource-engine-*` module lies below it, with the group id and package root `io.kogn.resourceengine`. None of them depends on an `arknet-*` module, at any scope; arknet is an application built on it |
-| `resource-engine-persistence` | Technical support for the kognio-rdf adapters, write and read alike: the shared SHACL write gate (validate-before-commit), the shared write funnel, `ExportMetadata` (the envelope appended to every `project_export` dump), and the type-independent read path (`StoreReader` and its read model) that `arknet-app`'s generic tools and `arknet-model-evaluation`'s evaluations both read; also the ports of a storage backend the RDF library has none for (`StorageBackend`, `TurtlePrefixes`) |
+| `resource-engine-persistence` | Technical support for the kognio-rdf adapters, write and read alike: the shared SHACL write gate (validate-before-commit), the shared write funnel, `ExportMetadata` (the envelope appended to every `dataset_export` dump), and the type-independent read path (`StoreReader` and its read model) that `arknet-app`'s generic tools and `arknet-model-evaluation`'s evaluations both read; also the ports of a storage backend the RDF library has none for (`StorageBackend`, `TurtlePrefixes`) |
 | `resource-engine-backend-rdf4j` | Storage backend on RDF4J, part of no component (ADR-74): opens the store, backs a dataset up before a migration, validates shapes and reads Turtle behind technology-neutral ports. The only production code that names RDF4J |
-| `resource-engine-mcp-support` | Technical support for the driving MCP adapters and the composition root: project-anchor resolution (`ProjectResolver`/`ResolvedProject`), the stale-translation hint and field-language lookup behind `project_update`, the shared MCP parameter descriptions, and `FileNameSanitizer` for the file names `project_export` and `store_overview` write -- consumed by every `*-adapter-mcp` module and `arknet-app` |
+| `resource-engine-mcp-support` | Technical support for the driving MCP adapters and the composition root: dataset-anchor resolution (`DatasetResolver`/`ResolvedDataset`), the stale-translation hint and field-language lookup behind `dataset_update`, the shared MCP parameter descriptions, and `FileNameSanitizer` for the file names `dataset_export` and `store_overview` write -- consumed by every `*-adapter-mcp` module and `arknet-app` |
 | `resource-engine-persistence-test` | Test-side counterpart to `resource-engine-persistence`: shared `DatasetLifecycle`/`DatasetHandle`/`DatasetTx` decorators that pin a deterministic write interleaving for real-store concurrency tests, and an example vocabulary (a library) that generic resource access is tested with; consumed at test scope only |
 | `arknet-model-rules-tests` | Tests of the rules in the shipped ontologies and shapes, run through generic resource access against a real store (only `src/test`, no production code) |
 | `arknet-architecture-tests` | ArchUnit rules for the dependency invariants the module cut cannot enforce (only `src/test`, no production code) |
@@ -580,7 +585,7 @@ Active modules (consumed by a bounded context or a component). Each Maven module
 | `arknet-actor.ttl` | `arknet-actor-ontology` | `arkact:` | Actor (a `prov:Agent` subclass), HumanActor, SystemActor, LegalActor, GroupActor -- split out of `parked/arknet-process.ttl`; the only slice of that module a BC touches -- plus Role and its occupancy edge `filledBy` (Role -> Actor, multi-valued, optional; ADR-37). Both the Actor taxonomy and Role are written through `submit`; a use case resolves its `primaryRole`/`supportingRole` by `ROLE-N` code. Namespace `https://w3id.org/arknet/actor#` |
 | `arknet-requirements.ttl` | `arknet-product-requirements-ontology` | `arkreq:` | Requirement (FR/NFR), UseCase, Constraint, Priority (MoSCoW), Status; property names without a class prefix (`goal`, `precondition`, `postcondition`, `statement`, `realises`), steps and acceptance criteria ordered by `arknet:position` |
 | `arknet-provenance.ttl` | `arknet-ontology` | `arkprov:` | Revision, head -- the PROV-O-based revision trail of earlier versions; no write path uses it since versioning moved to the library |
-| `arknet-project.ttl` | `resource-engine-project-ontology` | `arkprj:` | Project, Anchor, AnchorType -- the registered store identity -- plus its two language fields: `defaultLanguage` (single-valued fallback) and `maintainedLanguage` (multi-valued commitment) |
+| `arknet-project.ttl` | `resource-engine-dataset-ontology` | `arkprj:` | Dataset, Anchor, AnchorType -- the registered store identity -- plus its two language fields: `defaultLanguage` (single-valued fallback) and `maintainedLanguage` (multi-valued commitment) |
 | `arknet-architecture.ttl` | `arknet-architecture-decisions-ontology` | `arkarch:` | ADR, its text properties (`context`, `decision`, `status`), consequences (`statement`) and considered options (`rationale`, `outcome`), the supersededBy/relatedTo/addressesRequirement/affectsContext/usesTerm relations and the five ADRStatus individuals -- the ISO-42010 slice the generic `submit` path actually writes. Namespace shared with the parked `arknet-architecture_parked.ttl` below |
 | `arknet-resource.ttl` | `resource-engine-ontology` | `arkres:` | Activity and its kinds Create, Update, AddTo, RemoveFrom, UpdateIn, Delete with their properties, and the rule data the shape files carry for generic access (ResourceType, codePrefix, childKind, orderedBy, and the status rules initialStatus, Transition/transition with fromStatus, toStatus and condition, deletableIn, and the before/after rules FieldGroup/fieldGroup with groupField and editableIn, immutable, and Default/default with defaultField, defaultValue and today, the uniqueness rule UniqueKey/uniqueKey with keyField and UnorderedPair/unorderedPair with pairField, whenField and whenValue, and the reading hints labelField and inverseLabel) -- the vocabulary of `resource-engine-access`, not the namespace of a Bounded Context; no resource of the model is typed with one of its classes |
 

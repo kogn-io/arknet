@@ -27,9 +27,9 @@ import org.springframework.test.context.DynamicPropertySource;
 
 import de.hauschel.arknet.mcp.version.ServerVersion;
 import de.hauschel.arknet.mcp.version.ToolErrorVersionStamp;
-import io.kogn.resourceengine.project.application.ProjectService;
-import io.kogn.resourceengine.project.domain.Anchor;
-import io.kogn.resourceengine.project.domain.AnchorType;
+import io.kogn.resourceengine.dataset.application.DatasetService;
+import io.kogn.resourceengine.dataset.domain.Anchor;
+import io.kogn.resourceengine.dataset.domain.AnchorType;
 import io.kogn.resourceengine.resource.adapter.mcp.ResourceAccessMcpTools;
 
 /**
@@ -80,7 +80,7 @@ class ActorHeaderEndToEndTest {
     int port;
 
     @Autowired
-    ProjectService projects;
+    DatasetService datasets;
 
     @Autowired
     ServerVersion serverVersion;
@@ -96,10 +96,10 @@ class ActorHeaderEndToEndTest {
     }
 
     @BeforeEach
-    void registerProject() throws IOException {
+    void registerDataset() throws IOException {
         Path checkout = Files.createDirectories(workspace.resolve("checkout"));
         anchor = checkout.toString();
-        projects.register("e2e-" + checkout.getFileName() + System.nanoTime(),
+        datasets.register("e2e-" + checkout.getFileName() + System.nanoTime(),
                 new Anchor(anchor, AnchorType.PATH), null, null, "en", null);
     }
 
@@ -124,7 +124,7 @@ class ActorHeaderEndToEndTest {
     }
 
     @Test
-    void aCodeNamingNoActorOfTheProjectRefusesTheWrite() throws Exception {
+    void aCodeNamingNoActorOfTheDatasetRefusesTheWrite() throws Exception {
         // given
         McpSession unknownActor = open("ACTOR-99");
 
@@ -176,7 +176,7 @@ class ActorHeaderEndToEndTest {
         HttpRequest.Builder request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/mcp"))
                 .header("Content-Type", "application/json")
                 .header("Accept", "application/json, text/event-stream")
-                .header("X-Arknet-Project-Anchor", anchor)
+                .header("X-Arknet-Dataset-Anchor", anchor)
                 .timeout(REQUEST_TIMEOUT)
                 .POST(HttpRequest.BodyPublishers.ofString(body));
         if (session != null) {

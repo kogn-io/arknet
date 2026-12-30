@@ -22,8 +22,8 @@
 Arknets eigene Architekturentscheidungen sind Records im arknet-Store (Ressourcentyp `arkarch:ADR` aus arknet-architecture-decisions-ontology, geschrieben ueber `describe`/`submit`, gelesen ueber `resource_list`/`resource_get`, geprueft ueber `adr_check`); `docs/adr-export/` ist ihr erzeugtes Abbild und nie Ausgangspunkt einer Aenderung. Die Regeln dazu stehen in `CONTRIBUTING.md`.
 - CLI: **nicht implementiert**. Produktvision haelt an einem CLI als CI/CD-Convenience-Layer fest -- ein store-first-Neuschnitt, wenn der CI-Bedarf konkret wird.
 - Keine Datei-Pipeline: `arknet-core`, `arknet-projection` und die datei-basierten `arknet_*`-MCP-Tools existieren nicht mehr. Store-first (`describe`/`submit` und die Lese-Tools) ist der einzige Modell-Lebenszyklus. Generierende Ausgabepfade: die beiden self-contained Seiten von `store_overview` -- `store-report.html` fuer Entwickler und `store-specification.html` als Fachleser-Report im Stil eines Pflichtenhefts -- sowie, seit issue #415, `docs/adr-export/` -- ein reproduzierbarer, ins Repository committeter Store-Export (`.trig`-Volldump + Report), manuell erzeugt via `scripts/export-store-docs.sh`; siehe `docs/adr-export/README.md`.
-- MCP-Betriebsmodell: EIN geteilter, langlebiger Daemon fuer alle Projekte der Maschine (Streamable HTTP, `127.0.0.1:47331`), kein Claude-Code-Subprozess pro Session -- Grund: mehrere Sessions/Worktrees desselben Projekts teilen einen Store und kollidierten als eigene Subprozesse am NativeStore-Verzeichnis-Lock.
-Welches Projekt ein Aufruf trifft, entscheidet der Anker, den der Client pro Aufruf mitschickt (`.mcp.json`-Header `X-Arknet-Project-Anchor: ${PWD}`, alternativ der optionale `projectAnchor`-Parameter jedes Tools) und den der Server ausschliesslich nachschlaegt -- darum genuegt ein Port fuer alle Projekte.
+- MCP-Betriebsmodell: EIN geteilter, langlebiger Daemon fuer alle Datasets der Maschine (Streamable HTTP, `127.0.0.1:47331`), kein Claude-Code-Subprozess pro Session -- Grund: mehrere Sessions/Worktrees desselben Datasets teilen einen Store und kollidierten als eigene Subprozesse am NativeStore-Verzeichnis-Lock.
+Welches Dataset ein Aufruf trifft, entscheidet der Anker, den der Client pro Aufruf mitschickt (`.mcp.json`-Header `X-Arknet-Dataset-Anchor: ${PWD}`, alternativ der optionale `datasetAnchor`-Parameter jedes Tools) und den der Server ausschliesslich nachschlaegt -- darum genuegt ein Port fuer alle Datasets.
 Details/Start: `arknet-app/CLAUDE.md`, `README.md`.
 - Repo-Schnitt: `kogn-io/arknet` (dieses Repo, der Service) und `kogn-io/arknet-plugin` (das Claude Code Plugin) sind getrennte Repositories mit unabhaengigen Release-Zyklen/Versionsachsen.
 
@@ -73,9 +73,9 @@ gehoeren (Bausteinsicht), steht in `docs/building-block-view.md`.
 
 - `resource-engine`: Parent des generischen Kerns, eigene GroupId und Package-Wurzel `io.kogn.resourceengine`; keines seiner Module haengt an einem `arknet-*`-Modul
   - `resource-engine-access`: generischer Ressourcenzugriff ausserhalb jedes BC (ADR-69) -- `describe`/`submit` als einziger Schreibweg, `resource_get`/`resource_list`/`resource_history`/`text_search` als Lesepfad
-  - `resource-engine-project` (BC-5): Projekt-Registry (`project_*`), Anker, System-Dataset (`arkprj:`), mit Ontologiemodul `resource-engine-project-ontology`
+  - `resource-engine-dataset` (BC-5): Dataset-Registry (`dataset_*`), Anker, Registry-Dataset (`arkprj:`), mit Ontologiemodul `resource-engine-dataset-ontology`
   - `resource-engine-starter`: Auto-Configuration ausserhalb jedes BC (ADR-73), verdrahtet allein den generischen Ressourcenzugriff und oeffnet den Speicher ueber das Backend, das die Anwendung einbindet (ADR-75); nicht deploybar
-  - `resource-engine-project-starter`: setzt darauf auf und ergaenzt Projekt-Registry und MCP-Tools, ohne Modellanalyse; nicht deploybar
+  - `resource-engine-dataset-starter`: setzt darauf auf und ergaenzt Dataset-Registry und MCP-Tools, ohne Modellanalyse; nicht deploybar
   - `resource-engine-kernel`: Shared Kernel (ADR-56), zugelassene Liste als ArchUnit-Regel
   - `resource-engine-ontology`: das Vokabular `arkres:`
   - technische Bibliotheken `resource-engine-persistence`, `resource-engine-mcp-support`, `resource-engine-persistence-test` und das Speicher-Backend `resource-engine-backend-rdf4j`, der einzige Produktivcode mit RDF4J (ADR-74)
@@ -101,7 +101,7 @@ steht in seinen `.ttl`-Dateien im zustaendigen Ontologiemodul -- hier nur, wo si
 - `arkddd:` (`ddd#`) -- `arknet-domain-modelling-ontology`
 - `arkarch:` (`architecture#`) -- `arknet-architecture-decisions-ontology`
 - `arkact:` (`actor#`) und das nur geparkte `arkproc:` (`process#`) -- `arknet-actor-ontology`
-- `arkprj:` (`project#`; bewusst nicht `arkproj`, wegen der Verwechslung mit `arkproc:`) -- `resource-engine-project-ontology`
+- `arkprj:` (`project#`; bewusst nicht `arkproj`, wegen der Verwechslung mit `arkproc:`) -- `resource-engine-dataset-ontology`
 - Veroeffentlichung: die zuletzt veroeffentlichte Release-Fassung aller `.ttl` unter `*/src/main/resources/` aller Module (auch `parked/`) liegt flach unter `https://kogn-io.github.io/arknet/ontology/<datei>.ttl` (GitHub Pages, Workflow `publish-ontology.yml`); Dateinamen muessen repoweit eindeutig sein, sonst bricht der Workflow ab
 - Namensgebungskonvention und wann eine Namespace-IRI geaendert werden darf: `arknet-ontology/CLAUDE.md`
 

@@ -8,7 +8,7 @@ import java.util.Locale;
 
 /**
  * Canonicalizes and validates a caller-supplied BCP-47 language tag - the one place every write
- * path that accepts a {@code language} argument (requirement/term/use-case/project) routes it
+ * path that accepts a {@code language} argument (requirement/term/use-case/dataset) routes it
  * through, so a not-well-formed tag is rejected once, consistently, rather than silently
  * mistagged differently by each out-adapter.
  *
@@ -77,7 +77,7 @@ public final class LanguageTag {
     /**
      * The tag a write actually landed under, decided the same way {@link #resolveWriteLanguage}
      * decides it but never rejecting: {@code explicit} if the caller named one, otherwise {@code
-     * projectDefaultLanguage}, otherwise {@code null}.
+     * datasetDefaultLanguage}, otherwise {@code null}.
      *
      * <p>The non-throwing sibling exists for a reader that only wants to <em>name</em> the language
      * a write uses - kogn-io/arknet#474's stale-translation signal, which asks before the write
@@ -87,25 +87,25 @@ public final class LanguageTag {
      * about.</p>
      *
      * @param explicit               the caller-supplied {@code language} argument, or {@code null}
-     * @param projectDefaultLanguage the resolved project's configured default language, or
+     * @param datasetDefaultLanguage the resolved dataset's configured default language, or
      *                               {@code null}
      * @return the canonicalized tag the write used, or {@code null} if it used none
      * @throws InvalidLanguageTagException if the winning tag is not a well-formed BCP-47 tag
      */
-    public static String writtenLanguage(String explicit, String projectDefaultLanguage) {
-        return canonicalize(explicit != null ? explicit : projectDefaultLanguage);
+    public static String writtenLanguage(String explicit, String datasetDefaultLanguage) {
+        return canonicalize(explicit != null ? explicit : datasetDefaultLanguage);
     }
 
     /**
      * Resolves the tag a write call actually writes a language-tagged field under: {@code
-     * explicit}, canonicalized, if the caller named one; otherwise {@code projectDefaultLanguage}
-     * (the resolved project's {@code ResolvedProject#defaultLanguage()}), canonicalized, if the
-     * project has one configured; otherwise rejects the call (issue #258).
+     * explicit}, canonicalized, if the caller named one; otherwise {@code datasetDefaultLanguage}
+     * (the resolved dataset's {@code ResolvedDataset#defaultLanguage()}), canonicalized, if the
+     * dataset has one configured; otherwise rejects the call (issue #258).
      *
      * <p>Before this method existed, an omitted {@code language} argument always wrote a plain,
-     * untagged literal, regardless of whether the project had a configured default - a design this
+     * untagged literal, regardless of whether the dataset had a configured default - a design this
      * project deliberately reversed: an untagged write is no longer a caller's default outcome, it
-     * is now unreachable unless the project genuinely has no default configured
+     * is now unreachable unless the dataset genuinely has no default configured
      * <em>and</em> the caller did not name one either, in which case the call is rejected rather
      * than silently degrading to untagged. This closes the gap that let a single field end up
      * carrying both a language-tagged and an untagged variant at once (e.g. a requirement titled
@@ -117,22 +117,22 @@ public final class LanguageTag {
      *
      * @param explicit               the caller-supplied {@code language} argument, or {@code null}
      *                               if the caller did not name one
-     * @param projectDefaultLanguage the resolved project's configured default language, or {@code
+     * @param datasetDefaultLanguage the resolved dataset's configured default language, or {@code
      *                               null} if it has none
      * @return the canonicalized tag this write is to use
      * @throws InvalidLanguageTagException     if the winning tag ({@code explicit} or {@code
-     *                                          projectDefaultLanguage}) is not a well-formed
+     *                                          datasetDefaultLanguage}) is not a well-formed
      *                                          BCP-47 tag
      * @throws MissingDefaultLanguageException if {@code explicit} is {@code null} and {@code
-     *                                          projectDefaultLanguage} is {@code null} too
+     *                                          datasetDefaultLanguage} is {@code null} too
      */
-    public static String resolveWriteLanguage(String explicit, String projectDefaultLanguage) {
+    public static String resolveWriteLanguage(String explicit, String datasetDefaultLanguage) {
         if (explicit != null) {
             return canonicalize(explicit);
         }
-        if (projectDefaultLanguage == null) {
+        if (datasetDefaultLanguage == null) {
             throw new MissingDefaultLanguageException();
         }
-        return canonicalize(projectDefaultLanguage);
+        return canonicalize(datasetDefaultLanguage);
     }
 }

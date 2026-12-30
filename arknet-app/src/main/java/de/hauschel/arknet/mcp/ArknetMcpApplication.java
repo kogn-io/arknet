@@ -10,12 +10,12 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
  * Composition root of the arknet MCP server.
  *
  * <p>Bootstraps a Spring Boot application that runs as a single, long-running MCP server
- * shared by every project on the machine over <strong>Streamable HTTP, bound to loopback
+ * shared by every dataset on the machine over <strong>Streamable HTTP, bound to loopback
  * only</strong> (see
  * {@code application.properties}) - a daemon an admin starts once and leaves running,
  * rather than a process Claude Code spawns per session (the latter had every
  * session open its own {@code NativeStore}, colliding on the directory lock as soon as two
- * processes shared a project). The Spring AI MCP server auto-configuration discovers every
+ * processes shared a dataset). The Spring AI MCP server auto-configuration discovers every
  * Spring bean that carries {@link org.springframework.ai.mcp.annotation.McpTool}-annotated
  * methods and registers those as MCP tools, e.g. {@code describe} and {@code submit} of
  * {@code io.kogn.resourceengine.resource.adapter.mcp.ResourceAccessMcpTools}. The bean wiring lives

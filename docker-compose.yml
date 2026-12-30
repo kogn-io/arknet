@@ -33,7 +33,7 @@
 #     keeps the host path defined in exactly one place -- the volume mount and
 #     the env var both reference it, so they cannot drift out of sync.
 #
-#   * project_export's backup dir (~/.arknet/export) is mounted and named to the
+#   * dataset_export's backup dir (~/.arknet/export) is mounted and named to the
 #     daemon the same way, for the same reason: without the mount the write
 #     fails outright (the container-internal default falls back to the image's
 #     root filesystem, not a writable path); without ARKNET_EXPORT_HOST_DIR the

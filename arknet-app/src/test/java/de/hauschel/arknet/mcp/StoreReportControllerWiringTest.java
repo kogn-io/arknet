@@ -18,9 +18,9 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockHttpServletRequest;
 
 import de.hauschel.arknet.report.adapter.web.StoreReportController;
-import io.kogn.resourceengine.project.application.ProjectService;
-import io.kogn.resourceengine.project.domain.Anchor;
-import io.kogn.resourceengine.project.domain.AnchorType;
+import io.kogn.resourceengine.dataset.application.DatasetService;
+import io.kogn.resourceengine.dataset.domain.Anchor;
+import io.kogn.resourceengine.dataset.domain.AnchorType;
 
 /**
  * {@code GET /report} and {@code GET /specification} through the {@link StoreReportController} bean of
@@ -79,13 +79,13 @@ class StoreReportControllerWiringTest {
                 .run(context -> {
                     assertThat(context).hasNotFailed();
                     body.accept(context.getBean(StoreReportController.class),
-                            registered(context.getBean(ProjectService.class)));
+                            registered(context.getBean(DatasetService.class)));
                 });
     }
 
-    private String registered(final ProjectService projects) throws IOException {
+    private String registered(final DatasetService datasets) throws IOException {
         Path checkout = Files.createDirectories(workspace.resolve("report-wiring"));
-        projects.register("report-wiring", new Anchor(checkout.toString(), AnchorType.PATH), null, null, "en", null);
+        datasets.register("report-wiring", new Anchor(checkout.toString(), AnchorType.PATH), null, null, "en", null);
         return checkout.toString();
     }
 

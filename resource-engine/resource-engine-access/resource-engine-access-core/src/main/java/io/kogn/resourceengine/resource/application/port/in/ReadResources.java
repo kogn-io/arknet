@@ -5,7 +5,7 @@ package io.kogn.resourceengine.resource.application.port.in;
 
 import java.util.List;
 
-import io.kogn.resourceengine.kernel.ProjectId;
+import io.kogn.resourceengine.kernel.DatasetKey;
 
 /**
  * Reads resources of any type by handle and renders each from its shapes and the ontology alone
@@ -21,9 +21,9 @@ public interface ReadResources {
 
     /**
      * Reads the resources the handles name, in the order of the handles, all in one consistent
-     * state of the project.
+     * state of the dataset.
      *
-     * @param projectId     the project to read
+     * @param datasetKey    the dataset to read
      * @param handles       the handles; one that names no resource yields a
      *                      {@link ResourceReading.Unresolved} instead of failing the others
      * @param displayLocale the display language, {@code null} or blank for the default; a
@@ -31,6 +31,6 @@ public interface ReadResources {
      * @param allLanguages  whether a multilingual field shows its value in every language instead
      * @return one reading per handle
      */
-    List<ResourceReading> read(ProjectId projectId, List<String> handles, String displayLocale,
+    List<ResourceReading> read(DatasetKey datasetKey, List<String> handles, String displayLocale,
             boolean allLanguages);
 }

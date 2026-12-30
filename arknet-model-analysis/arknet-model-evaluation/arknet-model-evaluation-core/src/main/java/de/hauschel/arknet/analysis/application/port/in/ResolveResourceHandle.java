@@ -3,7 +3,7 @@
 
 package de.hauschel.arknet.analysis.application.port.in;
 
-import io.kogn.resourceengine.kernel.ProjectId;
+import io.kogn.resourceengine.kernel.DatasetKey;
 
 /**
  * Resolves the handle a caller names a resource by - a CURIE, a full IRI or a bare business code
@@ -13,10 +13,10 @@ import io.kogn.resourceengine.kernel.ProjectId;
 public interface ResolveResourceHandle {
 
     /**
-     * @param projectId the project the handle is resolved in
+     * @param datasetKey the dataset the handle is resolved in
      * @param handle    CURIE ({@code req:FR-1}), full IRI, or bare business code ({@code FR-1})
      * @return the resolved IRI; an unresolvable handle comes back unchanged rather than as an
      *         error, so the caller can report it as an unknown resource in its own words
      */
-    String resolve(ProjectId projectId, String handle);
+    String resolve(DatasetKey datasetKey, String handle);
 }

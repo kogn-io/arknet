@@ -18,7 +18,7 @@ import de.hauschel.arknet.analysis.domain.LabelMentions;
 import io.kogn.resourceengine.kernel.ResourceId;
 
 /**
- * The project's glossary, read once per report and used for two jobs: turning an opaque term
+ * The dataset's glossary, read once per report and used for two jobs: turning an opaque term
  * identity into the word a human agreed on, and finding those words inside other contexts'
  * prose.
  *
@@ -61,7 +61,7 @@ public final class Glossary {
     /**
      * The glossary of terms given by what the report shows of them.
      *
-     * @param entries      every term of the project, in any order; a duplicate identity keeps its
+     * @param entries      every term of the dataset, in any order; a duplicate identity keeps its
      *                     first occurrence, so a malformed store degrades the report rather than
      *                     failing it
      * @param textLanguage the language the report's prose is shown in (BCP-47 tag), or {@code null}
@@ -96,7 +96,7 @@ public final class Glossary {
     }
 
     /**
-     * The glossary of a project whose terms could not be read. Chips then fall back to their
+     * The glossary of a dataset whose terms could not be read. Chips then fall back to their
      * identity and no text is marked up - the report says less, but nothing false.
      *
      * @return an empty glossary
@@ -106,7 +106,7 @@ public final class Glossary {
     }
 
     /**
-     * @return every term of the project, in the order the glossary was read; the glossary
+     * @return every term of the dataset, in the order the glossary was read; the glossary
      *         section renders from this rather than reading the store a second time
      */
     public List<Entry> terms() {
@@ -120,7 +120,7 @@ public final class Glossary {
      *
      * @param id the opaque term identity, e.g. from an {@code arkreq:usesTerm} edge, or
      *           {@code null}
-     * @return the term it names, or {@code null} if {@code id} is {@code null} or this project
+     * @return the term it names, or {@code null} if {@code id} is {@code null} or this dataset
      *         has no such term - a dangling edge, which the caller renders as a dead reference
      *         rather than dropping
      */
@@ -133,11 +133,11 @@ public final class Glossary {
      *
      * <p>Unlike {@link #term(ResourceId)}, {@code id} must not be {@code null} here: a
      * {@link Ref} always needs an IRI to point at, so there is no honest fallback for "no
-     * identity at all" the way there is for "an identity this project does not know". A caller
+     * identity at all" the way there is for "an identity this dataset does not know". A caller
      * that may have no identity to resolve should not call this method with one.</p>
      *
      * @param id the opaque term identity an edge points at; never {@code null}
-     * @return the term's label with its code as the tooltip; for an identity this project
+     * @return the term's label with its code as the tooltip; for an identity this dataset
      *         does not know, the bare IRI as its own label - a dangling edge stays visible
      *         instead of being styled away
      * @throws NullPointerException if {@code id} is {@code null}

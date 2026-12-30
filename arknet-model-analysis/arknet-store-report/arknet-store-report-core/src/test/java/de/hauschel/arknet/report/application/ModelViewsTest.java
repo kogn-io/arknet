@@ -13,12 +13,12 @@ import de.hauschel.arknet.report.domain.Glossary;
 import de.hauschel.arknet.report.domain.ModelCard;
 import de.hauschel.arknet.report.domain.ModelSection;
 import de.hauschel.arknet.report.domain.ReportSections;
-import io.kogn.resourceengine.kernel.ProjectId;
+import io.kogn.resourceengine.kernel.DatasetKey;
 import io.kogn.resourceengine.kernel.ResourceId;
 
 class ModelViewsTest {
 
-    private static final ProjectId PROJECT = new ProjectId("model-views-test");
+    private static final DatasetKey DATASET = new DatasetKey("model-views-test");
 
     @Test
     void ordersTheSectionsFromStrategicToDetailedAndLeavesOutTheEmptyOnes() {
@@ -27,7 +27,7 @@ class ModelViewsTest {
                 .with("requirements", "FR-1").with("use-cases", "UC-1").with("actors", "ACTOR-1")
                 .terms(List.of(entry("TERM-1", "Order")));
 
-        final ReportSections views = new ModelViews(sections).of(PROJECT, "en");
+        final ReportSections views = new ModelViews(sections).of(DATASET, "en");
 
         assertThat(views.failures()).isEmpty();
         assertThat(views.sections()).extracting(ModelSection::id)
@@ -35,10 +35,10 @@ class ModelViewsTest {
     }
 
     @Test
-    void readsTheGlossaryOnceAndHandsItToEverySectionInTheProjectsLanguage() {
+    void readsTheGlossaryOnceAndHandsItToEverySectionInTheDatasetsLanguage() {
         final FakeModelSections sections = new FakeModelSections().terms(List.of(entry("TERM-1", "Order")));
 
-        new ModelViews(sections).of(PROJECT, "de");
+        new ModelViews(sections).of(DATASET, "de");
 
         assertThat(sections.requestedLanguages).hasSize(8).containsOnly("de");
         assertThat(sections.glossaries).hasSize(7)
@@ -51,7 +51,7 @@ class ModelViewsTest {
         final FakeModelSections sections = new FakeModelSections()
                 .terms(List.of(entry("TERM-2", "Zebra"), entry("TERM-1", "apple")));
 
-        final ModelSection glossary = new ModelViews(sections).of(PROJECT, "en").sections().getFirst();
+        final ModelSection glossary = new ModelViews(sections).of(DATASET, "en").sections().getFirst();
 
         assertThat(glossary.title()).isEqualTo("Glossary");
         assertThat(glossary.cards()).extracting(ModelCard::title).containsExactly("apple", "Zebra");
@@ -63,7 +63,7 @@ class ModelViewsTest {
         final FakeModelSections sections = new FakeModelSections()
                 .with("requirements", "FR-1").failing("use-cases").with("actors", "ACTOR-1");
 
-        final ReportSections views = new ModelViews(sections).of(PROJECT, "en");
+        final ReportSections views = new ModelViews(sections).of(DATASET, "en");
 
         assertThat(views.sections()).extracting(ModelSection::id).containsExactly("requirements", "actors");
         assertThat(views.failures()).containsExactly("Use Cases: could not be read (IllegalStateException:"
@@ -74,7 +74,7 @@ class ModelViewsTest {
     void survivesAnUnreadableGlossaryAndSaysSo() {
         final FakeModelSections sections = new FakeModelSections().unreadableTerms().with("requirements", "FR-1");
 
-        final ReportSections views = new ModelViews(sections).of(PROJECT, "en");
+        final ReportSections views = new ModelViews(sections).of(DATASET, "en");
 
         assertThat(views.sections()).extracting(ModelSection::id).containsExactly("requirements");
         assertThat(views.failures()).singleElement().asString()

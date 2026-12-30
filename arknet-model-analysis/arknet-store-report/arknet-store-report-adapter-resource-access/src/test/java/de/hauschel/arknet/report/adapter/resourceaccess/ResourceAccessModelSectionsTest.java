@@ -21,7 +21,7 @@ import de.hauschel.arknet.report.application.ModelViews;
 import de.hauschel.arknet.report.domain.ModelCard;
 import de.hauschel.arknet.report.domain.ModelSection;
 import de.hauschel.arknet.report.domain.ReportSections;
-import io.kogn.resourceengine.kernel.ProjectId;
+import io.kogn.resourceengine.kernel.DatasetKey;
 import io.kogn.resourceengine.resource.application.port.in.ListResources;
 import io.kogn.resourceengine.resource.application.port.in.ListedResource;
 import io.kogn.resourceengine.resource.application.port.in.RenderedResource;
@@ -30,7 +30,7 @@ import io.kogn.resourceengine.resource.application.port.in.ResourceReading;
 
 class ResourceAccessModelSectionsTest {
 
-    private static final ProjectId PROJECT = new ProjectId("rendered-views-test");
+    private static final DatasetKey DATASET = new DatasetKey("rendered-views-test");
     private static final String TITLE = ModelFields.TITLE;
     private static final String DESCRIPTION = ModelFields.DESCRIPTION;
     private static final String NAME = ModelFields.NAME;
@@ -42,7 +42,7 @@ class ResourceAccessModelSectionsTest {
             listing.add("arkreq:Requirement", requirement("FR-" + number));
         }
 
-        final ReportSections views = views(listing).of(PROJECT, "en");
+        final ReportSections views = views(listing).of(DATASET, "en");
 
         assertThat(views.failures()).isEmpty();
         assertThat(views.sections()).hasSize(1);
@@ -60,7 +60,7 @@ class ResourceAccessModelSectionsTest {
         listing.add("skos:Concept", Rendered.resource("TERM-1", ArkreqVocabulary.CONCEPT_TYPE,
                 Rendered.text(ModelFields.PREF_LABEL, "Order"), Rendered.text(ModelFields.DEFINITION, "A request.")));
 
-        final ReportSections views = views(listing).of(PROJECT, "en");
+        final ReportSections views = views(listing).of(DATASET, "en");
 
         assertThat(views.sections()).extracting(ModelSection::title)
                 .containsExactly("Requirements", "Actors", "Glossary");
@@ -73,7 +73,7 @@ class ResourceAccessModelSectionsTest {
         listing.add("arkreq:Requirement", Rendered.resource("FR-2", ArkreqVocabulary.FUNCTIONAL_REQUIREMENT_TYPE,
                 Rendered.text(TITLE, "no description")));
 
-        final ReportSections views = views(listing).of(PROJECT, "en");
+        final ReportSections views = views(listing).of(DATASET, "en");
 
         assertThat(views.failures()).isEmpty();
         assertThat(views.sections()).singleElement()
@@ -86,7 +86,7 @@ class ResourceAccessModelSectionsTest {
         listing.add("arkreq:Requirement", requirement("FR-1"));
         listing.failing.add("arkreq:Constraint");
 
-        final ReportSections views = views(listing).of(PROJECT, "en");
+        final ReportSections views = views(listing).of(DATASET, "en");
 
         assertThat(views.sections()).extracting(ModelSection::title).containsExactly("Requirements");
         assertThat(views.failures()).singleElement().asString().startsWith("Constraints: could not be read");
@@ -98,7 +98,7 @@ class ResourceAccessModelSectionsTest {
         listing.add("arkreq:Requirement", requirement("FR-1"));
         listing.failing.add("skos:Concept");
 
-        final ReportSections views = views(listing).of(PROJECT, "en");
+        final ReportSections views = views(listing).of(DATASET, "en");
 
         assertThat(views.sections()).extracting(ModelSection::title).containsExactly("Requirements");
         assertThat(views.failures()).singleElement().asString().startsWith("Glossary: could not be read");
@@ -121,7 +121,7 @@ class ResourceAccessModelSectionsTest {
         }
 
         @Override
-        public ResourceListing list(final ProjectId projectId, final String type, final String status,
+        public ResourceListing list(final DatasetKey datasetKey, final String type, final String status,
                 final String displayLocale, final boolean full, final int offset) {
             if (failing.contains(type)) {
                 throw new IllegalStateException("the store cannot be read");

@@ -157,7 +157,7 @@ class SubmitLostUpdateRealStoreConcurrencyTest {
         assertTrue(failure.getCause().getMessage().contains(winner + " already holds the same"),
                 failure.getCause().getMessage());
         Set<String> transfers = new TreeSet<>();
-        for (Triple triple : StoreReads.incoming(race.reader(), SubmitRealStoreTest.PROJECT, from)) {
+        for (Triple triple : StoreReads.incoming(race.reader(), SubmitRealStoreTest.DATASET, from)) {
             if (triple.predicate().equals(LibraryVocabulary.FROM)) {
                 transfers.add(triple.subject());
             }
@@ -190,7 +190,7 @@ class SubmitLostUpdateRealStoreConcurrencyTest {
         assertTrue(failure.getCause().getMessage().contains(winner + " already holds the same"),
                 failure.getCause().getMessage());
         Set<String> transfers = new TreeSet<>();
-        for (Triple triple : StoreReads.incoming(race.reader(), SubmitRealStoreTest.PROJECT, from)) {
+        for (Triple triple : StoreReads.incoming(race.reader(), SubmitRealStoreTest.DATASET, from)) {
             if (triple.predicate().equals(LibraryVocabulary.FROM)
                     || triple.predicate().equals(LibraryVocabulary.TO)) {
                 transfers.add(triple.subject());

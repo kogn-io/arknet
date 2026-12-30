@@ -16,7 +16,7 @@ import java.util.regex.Pattern;
 import io.kogn.resourceengine.kernel.CodeCounter;
 
 /**
- * The mechanical check of a project's decision corpus behind {@code adr_check}: reports what is
+ * The mechanical check of a dataset's decision corpus behind {@code adr_check}: reports what is
  * decidable about the recorded decisions without a reader (kogn-io/arknet#387).
  *
  * <p><strong>Reading only, never a gate.</strong> Nothing here writes, rejects or advances a status.
@@ -27,7 +27,7 @@ import io.kogn.resourceengine.kernel.CodeCounter;
  *
  * <p><strong>Two classes, never merged.</strong> A {@link Severity#FACT} is decidable without
  * judgement - a date on a decision that has not been taken, a missing consequence, a code in the
- * prose the project does not hold. A {@link Severity#SUSPICION} is a pattern worth a look whose
+ * prose the dataset does not hold. A {@link Severity#SUSPICION} is a pattern worth a look whose
  * verdict needs a reader - a tracker number may be the subject of the decision, an address literal
  * may be the thing decided about. Presenting the second as the first is what makes a check tool
  * distrusted after its first false positive, which is why {@link Report} keeps them apart rather
@@ -180,11 +180,11 @@ public final class DecisionRecordCheck {
         NO_OUTWARD_EDGE(Severity.FACT, "neither addressesRequirement nor affectsContext"),
 
         /**
-         * The prose names an {@code ADR-n} the project does not hold - a reference to a deleted
+         * The prose names an {@code ADR-n} the dataset does not hold - a reference to a deleted
          * record, to another numbering space (such as zero-padded file records) or a typo (skill rule
          * R6).
          */
-        UNRESOLVED_DECISION_REFERENCE(Severity.FACT, "names a decision this project does not hold"),
+        UNRESOLVED_DECISION_REFERENCE(Severity.FACT, "names a decision this dataset does not hold"),
 
         /**
          * The prose names a peer decision the graph does not connect to. Prose and graph disagree,
@@ -321,7 +321,7 @@ public final class DecisionRecordCheck {
      * Checks every readable decision of the corpus and returns the findings, grouped by severity
      * but never filtered.
      *
-     * @param corpus the decisions of one project, read in one language variant per field
+     * @param corpus the decisions of one dataset, read in one language variant per field
      * @return the report, never {@code null}; empty of findings for a corpus with nothing to say
      */
     public static Report run(final DecisionCorpus corpus) {

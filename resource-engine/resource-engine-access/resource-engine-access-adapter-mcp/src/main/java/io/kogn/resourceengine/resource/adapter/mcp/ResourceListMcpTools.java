@@ -9,14 +9,14 @@ import org.springframework.ai.mcp.annotation.McpTool;
 import org.springframework.ai.mcp.annotation.McpToolParam;
 import org.springframework.ai.mcp.annotation.context.McpSyncRequestContext;
 
-import io.kogn.resourceengine.mcpsupport.ProjectResolver;
-import io.kogn.resourceengine.mcpsupport.ResolvedProject;
+import io.kogn.resourceengine.mcpsupport.DatasetResolver;
+import io.kogn.resourceengine.mcpsupport.ResolvedDataset;
 import io.kogn.resourceengine.mcpsupport.ToolParameterDescriptions;
 import io.kogn.resourceengine.resource.application.port.in.ListResources;
 
 /**
  * The MCP list tool of generic resource access: {@code resource_list} lists the resources of a
- * project, of one type or of all, compact or in full (ADR-60).
+ * dataset, of one type or of all, compact or in full (ADR-60).
  *
  * <p>It renders what {@link ListResources} returns and names no resource type: which types exist,
  * how they are labelled and which carry a status come from the shapes and the ontology.</p>
@@ -26,17 +26,17 @@ import io.kogn.resourceengine.resource.application.port.in.ListResources;
 public final class ResourceListMcpTools {
 
     private final ListResources lister;
-    private final ProjectResolver projects;
+    private final DatasetResolver datasets;
 
     /**
      * Creates the tool.
      *
      * @param lister   the listing in-port
-     * @param projects resolves each call's target project from its anchor
+     * @param datasets resolves each call's target dataset from its anchor
      */
-    public ResourceListMcpTools(final ListResources lister, final ProjectResolver projects) {
+    public ResourceListMcpTools(final ListResources lister, final DatasetResolver datasets) {
         this.lister = Objects.requireNonNull(lister, "lister");
-        this.projects = Objects.requireNonNull(projects, "projects");
+        this.datasets = Objects.requireNonNull(datasets, "datasets");
     }
 
     /**
@@ -47,12 +47,12 @@ public final class ResourceListMcpTools {
      * @param status        a status by prefixed name or label, blank for any
      * @param full          whether each resource is rendered as {@code resource_get} renders it
      * @param offset        how many matching resources to skip
-     * @param displayLocale the display language, blank for the project's default
-     * @param projectAnchor an explicit anchor overriding the context's
+     * @param displayLocale the display language, blank for the dataset's default
+     * @param datasetAnchor an explicit anchor overriding the context's
      * @return the listing
      */
     @McpTool(name = "resource_list",
-            description = "List the resources of the project in the order of their business codes: one line"
+            description = "List the resources of the dataset in the order of their business codes: one line"
                     + " each with code, type, label and status, for one type or - without a type - for all"
                     + " of them. A type is a resource class by prefixed name or by label (describe lists"
                     + " them); a class above several types lists all of them. A status filter needs a type"
@@ -79,12 +79,12 @@ public final class ResourceListMcpTools {
             final Integer offset,
             @McpToolParam(description = ToolParameterDescriptions.DISPLAY_LOCALE_DESCRIPTION, required = false)
             final String displayLocale,
-            @McpToolParam(description = ToolParameterDescriptions.PROJECT_ANCHOR_DESCRIPTION, required = false)
-            final String projectAnchor) {
-        ResolvedProject project = ProjectAnchors.resolve(projects, context, projectAnchor);
+            @McpToolParam(description = ToolParameterDescriptions.DATASET_ANCHOR_DESCRIPTION, required = false)
+            final String datasetAnchor) {
+        ResolvedDataset dataset = DatasetAnchors.resolve(datasets, context, datasetAnchor);
         boolean wantFull = Boolean.TRUE.equals(full);
-        return ListingRenderer.listing(lister.list(project.id(), type, status,
-                ResourceReadMcpTools.locale(displayLocale, project), wantFull, offset == null ? 0 : offset),
+        return ListingRenderer.listing(lister.list(dataset.id(), type, status,
+                ResourceReadMcpTools.locale(displayLocale, dataset), wantFull, offset == null ? 0 : offset),
                 wantFull);
     }
 }

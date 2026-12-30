@@ -25,11 +25,11 @@ import de.hauschel.arknet.analysis.domain.DecisionRecordCheck.Finding;
 import de.hauschel.arknet.analysis.domain.DecisionRecordCheck.Report;
 import de.hauschel.arknet.analysis.domain.DecisionRecordCheck.Rule;
 import de.hauschel.arknet.analysis.domain.SkippedDecision;
+import io.kogn.resourceengine.kernel.DatasetKey;
 import io.kogn.resourceengine.kernel.DisplayLocale;
-import io.kogn.resourceengine.kernel.ProjectId;
-import io.kogn.resourceengine.mcpsupport.ProjectResolver;
-import io.kogn.resourceengine.mcpsupport.ResolvedProject;
-import io.kogn.resourceengine.mcpsupport.UnresolvedProjectAnchorException;
+import io.kogn.resourceengine.mcpsupport.DatasetResolver;
+import io.kogn.resourceengine.mcpsupport.ResolvedDataset;
+import io.kogn.resourceengine.mcpsupport.UnresolvedDatasetAnchorException;
 
 /**
  * Scaffold- and presentation-level tests for {@link AdrCheckMcpTools} and {@link AdrCheckRenderer}
@@ -41,19 +41,19 @@ import io.kogn.resourceengine.mcpsupport.UnresolvedProjectAnchorException;
  */
 class AdrCheckMcpToolsTest {
 
-    private static final ProjectId PROJECT = new ProjectId("test-project");
+    private static final DatasetKey DATASET = new DatasetKey("test-project");
     private static final String ANCHOR = "/home/dev/projects/test-project";
     private static final DisplayLocale DAEMON_LOCALE = new DisplayLocale(Locale.ENGLISH, Locale.ENGLISH);
 
-    private static final ProjectResolver PROJECTS = anchor -> {
+    private static final DatasetResolver DATASETS = anchor -> {
         if (ANCHOR.equals(anchor)) {
-            return new ResolvedProject(PROJECT, "en");
+            return new ResolvedDataset(DATASET, "en");
         }
-        throw new UnresolvedProjectAnchorException(anchor, "no project registered for '" + anchor + "'");
+        throw new UnresolvedDatasetAnchorException(anchor, "no dataset registered for '" + anchor + "'");
     };
 
     private final Stub stub = new Stub();
-    private final AdrCheckMcpTools adapter = new AdrCheckMcpTools(stub, PROJECTS, DAEMON_LOCALE);
+    private final AdrCheckMcpTools adapter = new AdrCheckMcpTools(stub, DATASETS, DAEMON_LOCALE);
 
     @Test
     void declaresTheOneCheckTool() {
@@ -85,11 +85,11 @@ class AdrCheckMcpToolsTest {
                 String.class);
 
         assertEquals("Check every recorded architecture decision of this "
-                + "project for what a machine can decide, and report it in two separated classes. Facts: "
+                + "dataset for what a machine can decide, and report it in two separated classes. Facts: "
                 + "a decision date on a decision that has not been taken, no consequence or no considered "
                 + "option recorded, an option space with nothing CHOSEN on a decision that was taken, a "
                 + "decision that addresses no requirement and affects no bounded context, and an ADR-n "
-                + "named in the prose that this project does not hold or that no "
+                + "named in the prose that this dataset does not hold or that no "
                 + "supersedes/supersededBy/relatedTo edge backs. Suspicions, each a hint and not a "
                 + "defect: tracker references (#123), address and port literals, status prose ('today', "
                 + "'currently', 'not yet') in the decision or a consequence, and two decisions with "
@@ -100,38 +100,38 @@ class AdrCheckMcpToolsTest {
         Parameter[] parameters = check.getParameters();
         assertEquals("displayLocale", parameters[1].getName());
         assertEquals("BCP-47 language tag choosing which candidate of a "
-                + "multilingual field is checked; falls back to the project's configured default "
+                + "multilingual field is checked; falls back to the dataset's configured default "
                 + "language. A pattern present only in a variant this run did not read is not "
                 + "found - check the other language separately.",
                 parameters[1].getAnnotation(McpToolParam.class).description());
         assertFalse(parameters[1].getAnnotation(McpToolParam.class).required());
-        assertEquals("projectAnchor", parameters[2].getName());
-        assertEquals("Optional: project anchor override. Omit unless your client cannot send the request header.",
+        assertEquals("datasetAnchor", parameters[2].getName());
+        assertEquals("Optional: dataset anchor override. Omit unless your client cannot send the request header.",
                 parameters[2].getAnnotation(McpToolParam.class).description());
         assertFalse(parameters[2].getAnnotation(McpToolParam.class).required());
     }
 
     @Test
     void rejectsNullCollaborators() {
-        assertThrows(NullPointerException.class, () -> new AdrCheckMcpTools(null, PROJECTS, DAEMON_LOCALE));
+        assertThrows(NullPointerException.class, () -> new AdrCheckMcpTools(null, DATASETS, DAEMON_LOCALE));
         assertThrows(NullPointerException.class, () -> new AdrCheckMcpTools(stub, null, DAEMON_LOCALE));
-        assertThrows(NullPointerException.class, () -> new AdrCheckMcpTools(stub, PROJECTS, null));
+        assertThrows(NullPointerException.class, () -> new AdrCheckMcpTools(stub, DATASETS, null));
     }
 
     @Test
     void routesByTheExplicitAnchorParameterWhenTheTransportCarriesNone() {
         adapter.check(null, null, ANCHOR);
 
-        assertEquals(PROJECT, stub.lastProjectId);
+        assertEquals(DATASET, stub.lastDatasetKey);
     }
 
     @Test
     void rejectsACallThatCarriesNoAnchorAtAll() {
-        assertThrows(UnresolvedProjectAnchorException.class, () -> adapter.check(null, null, null));
+        assertThrows(UnresolvedDatasetAnchorException.class, () -> adapter.check(null, null, null));
     }
 
     @Test
-    void passesTheCallersDisplayLocaleThroughAndFallsBackToTheProjectDefault() {
+    void passesTheCallersDisplayLocaleThroughAndFallsBackToTheDatasetDefault() {
         adapter.check(null, "de", ANCHOR);
         assertEquals(Locale.forLanguageTag("de"), stub.lastDisplayLocale.requested());
         assertEquals(Locale.ENGLISH, stub.lastDisplayLocale.systemDefault());
@@ -141,9 +141,9 @@ class AdrCheckMcpToolsTest {
     }
 
     @Test
-    void keepsTheDaemonPreferenceWhenNeitherCallerNorProjectNamesALanguage() {
+    void keepsTheDaemonPreferenceWhenNeitherCallerNorDatasetNamesALanguage() {
         AdrCheckMcpTools withoutDefault = new AdrCheckMcpTools(stub,
-                anchor -> new ResolvedProject(PROJECT, null), DAEMON_LOCALE);
+                anchor -> new ResolvedDataset(DATASET, null), DAEMON_LOCALE);
 
         withoutDefault.check(null, null, ANCHOR);
 
@@ -199,7 +199,7 @@ class AdrCheckMcpToolsTest {
 
                 Facts (decidable as stated):
                 - ADR-1: no consequence recorded
-                - ADR-2: names a decision this project does not hold (context: ADR-99)
+                - ADR-2: names a decision this dataset does not hold (context: ADR-99)
 
                 Suspicions (worth a look, a reader decides):
                 - ADR-1: near-identical title to another decision (ADR-0)
@@ -243,12 +243,12 @@ class AdrCheckMcpToolsTest {
     private static final class Stub implements CheckDecisionRecords {
 
         private Report report = new Report(0, List.of(), List.of());
-        private ProjectId lastProjectId;
+        private DatasetKey lastDatasetKey;
         private DisplayLocale lastDisplayLocale;
 
         @Override
-        public Report check(final ProjectId projectId, final DisplayLocale displayLocale) {
-            lastProjectId = projectId;
+        public Report check(final DatasetKey datasetKey, final DisplayLocale displayLocale) {
+            lastDatasetKey = datasetKey;
             lastDisplayLocale = displayLocale;
             return report;
         }

@@ -29,8 +29,8 @@ import io.kogn.rdf.dataset.hosting.DatasetStoreConfig;
 import io.kogn.rdf.rdf4j.dataset.hosting.DatasetLifecycleRdf4j;
 import io.kogn.rdf.terms.Graph;
 
+import io.kogn.resourceengine.kernel.DatasetKey;
 import io.kogn.resourceengine.kernel.DisplayLocale;
-import io.kogn.resourceengine.kernel.ProjectId;
 import io.kogn.resourceengine.kernel.UuidResourceIdFactory;
 import io.kogn.resourceengine.persistence.RdfNode;
 import io.kogn.resourceengine.persistence.StoreReader;
@@ -53,7 +53,7 @@ import io.kogn.resourceengine.resource.domain.SubmitRejectedException;
  */
 class StatusTransitionsRealStoreTest {
 
-    static final ProjectId PROJECT = new ProjectId("test-project");
+    static final DatasetKey DATASET = new DatasetKey("test-project");
     static final String FX = "https://example.org/tickets#";
     private static final String FXS = "https://example.org/tickets/shapes#";
     static final String PREFIXES = "@prefix arkres: <https://w3id.org/arknet/resource#> .\n"
@@ -151,7 +151,7 @@ class StatusTransitionsRealStoreTest {
 
         // then
         assertTrue(rejected.getMessage().contains(FX + "Open"), rejected.getMessage());
-        assertTrue(reader.findByIdentifier(PROJECT, "TK-1").isEmpty());
+        assertTrue(reader.findByIdentifier(DATASET, "TK-1").isEmpty());
     }
 
     @Test
@@ -176,7 +176,7 @@ class StatusTransitionsRealStoreTest {
         SubmitRejectedException english = assertThrows(SubmitRejectedException.class, () -> submit(
                 "[] a arkres:Update ; arkres:object <" + ticket + "> ; arkres:set [ fx:state fx:Done ] .\n"));
         SubmitRejectedException german = assertThrows(SubmitRejectedException.class, () -> service(
-                new DisplayLocale(Locale.GERMAN, Locale.ENGLISH)).submit(PROJECT, PREFIXES
+                new DisplayLocale(Locale.GERMAN, Locale.ENGLISH)).submit(DATASET, PREFIXES
                         + "[] a arkres:Update ; arkres:object <" + ticket + "> ; arkres:set [ fx:state fx:Done ] .\n"));
 
         // then
@@ -272,7 +272,7 @@ class StatusTransitionsRealStoreTest {
 
         // then
         assertTrue(rejected.getMessage().contains(FX + "Closed"), rejected.getMessage());
-        assertEquals(1, reader.findByIdentifier(PROJECT, "TK-1").size());
+        assertEquals(1, reader.findByIdentifier(DATASET, "TK-1").size());
         assertEquals(SubmittedChange.Kind.DELETED, accepted.changes().get(0).kind());
     }
 
@@ -287,7 +287,7 @@ class StatusTransitionsRealStoreTest {
         submit("[] a arkres:Delete ; arkres:object <" + memo + "> .\n");
 
         // then
-        assertTrue(reader.findByIdentifier(PROJECT, "MM-1").isEmpty());
+        assertTrue(reader.findByIdentifier(DATASET, "MM-1").isEmpty());
     }
 
     @Test
@@ -303,7 +303,7 @@ class StatusTransitionsRealStoreTest {
 
         // then
         assertTrue(example.contains("fx:state fx:Open"), example);
-        String ticket = created(service(DisplayLocale.DEFAULT).submit(PROJECT, example));
+        String ticket = created(service(DisplayLocale.DEFAULT).submit(DATASET, example));
         assertEquals(Set.of(FX + "Open"), field(ticket, FX + "state"));
     }
 
@@ -320,7 +320,7 @@ class StatusTransitionsRealStoreTest {
     }
 
     private SubmitResult submit(final String document) {
-        return service(DisplayLocale.DEFAULT).submit(PROJECT, PREFIXES + document);
+        return service(DisplayLocale.DEFAULT).submit(DATASET, PREFIXES + document);
     }
 
     private SubmitService service(final DisplayLocale displayLocale) {
@@ -348,7 +348,7 @@ class StatusTransitionsRealStoreTest {
     }
 
     private Set<String> field(final String iri, final String property) {
-        return StoreReads.outgoing(reader, PROJECT, iri).stream()
+        return StoreReads.outgoing(reader, DATASET, iri).stream()
                 .filter(triple -> triple.predicate().equals(property))
                 .map(triple -> switch (triple.object()) {
                     case RdfNode.Resource resource -> resource.iri();

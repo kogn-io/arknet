@@ -10,7 +10,7 @@ import java.util.Objects;
 import io.kogn.resourceengine.persistence.StoreResource;
 
 /**
- * Finds every orphaned artifact of a project (kogn-io/arknet#473, folding {@code orphan_check}
+ * Finds every orphaned artifact of a dataset (kogn-io/arknet#473, folding {@code orphan_check}
  * into {@code store_check ORPHAN}): a requirement no use case satisfies or realises, a glossary term never
  * referenced, a requirement's/use case's/bounded context's/architecture decision's prose naming a
  * term without the matching edge, and a constraint no requirement or use case is bound by.

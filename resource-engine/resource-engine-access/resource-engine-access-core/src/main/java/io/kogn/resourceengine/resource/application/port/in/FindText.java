@@ -3,10 +3,10 @@
 
 package io.kogn.resourceengine.resource.application.port.in;
 
-import io.kogn.resourceengine.kernel.ProjectId;
+import io.kogn.resourceengine.kernel.DatasetKey;
 
 /**
- * Finds a text in every literal of a project, in any field, language and datatype, and names the
+ * Finds a text in every literal of a dataset, in any field, language and datatype, and names the
  * resource each match belongs to. It sees what a reference-following analysis cannot: a mention
  * with no edge to back it.
  *
@@ -19,14 +19,14 @@ public interface FindText {
     int LIMIT = 200;
 
     /**
-     * Searches a project.
+     * Searches a dataset.
      *
-     * @param projectId the project to read
+     * @param datasetKey the dataset to read
      * @param query     the substring to find, matched case-insensitively; must not be blank
      * @param type      a prefixed name or the label of a resource class to keep the matches of,
      *                  {@code null} or blank for every resource
      * @return the matches, at most {@link #LIMIT}
      * @throws IllegalArgumentException if the query is blank or the type names no resource class
      */
-    TextSearchResult find(ProjectId projectId, String query, String type);
+    TextSearchResult find(DatasetKey datasetKey, String query, String type);
 }

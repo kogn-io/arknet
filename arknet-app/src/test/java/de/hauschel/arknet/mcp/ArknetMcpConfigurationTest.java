@@ -20,23 +20,23 @@ import io.kogn.rdf.dataset.hosting.DatasetId;
 import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
 
 import io.kogn.resourceengine.kernel.DisplayLocale;
-import io.kogn.resourceengine.kernel.ProjectId;
-import io.kogn.resourceengine.mcpsupport.ProjectResolver;
-import io.kogn.resourceengine.mcpsupport.UnresolvedProjectAnchorException;
+import io.kogn.resourceengine.kernel.DatasetKey;
+import io.kogn.resourceengine.mcpsupport.DatasetResolver;
+import io.kogn.resourceengine.mcpsupport.UnresolvedDatasetAnchorException;
 import io.kogn.resourceengine.persistence.StorageBackend;
 import io.kogn.resourceengine.persistence.StoreReader;
 import io.kogn.resourceengine.resource.adapter.mcp.ResourceReadMcpTools;
-import io.kogn.resourceengine.project.adapter.mcp.ProjectMcpTools;
-import io.kogn.resourceengine.project.application.ProjectService;
-import io.kogn.resourceengine.project.domain.Anchor;
-import io.kogn.resourceengine.project.domain.AnchorType;
-import io.kogn.resourceengine.project.domain.OwnProjectDeletionException;
-import io.kogn.resourceengine.project.domain.Project;
-import io.kogn.resourceengine.project.domain.UnconfirmedProjectDeletionException;
+import io.kogn.resourceengine.dataset.adapter.mcp.DatasetMcpTools;
+import io.kogn.resourceengine.dataset.application.DatasetService;
+import io.kogn.resourceengine.dataset.domain.Anchor;
+import io.kogn.resourceengine.dataset.domain.AnchorType;
+import io.kogn.resourceengine.dataset.domain.OwnDatasetDeletionException;
+import io.kogn.resourceengine.dataset.domain.Dataset;
+import io.kogn.resourceengine.dataset.domain.UnconfirmedDatasetDeletionException;
 
 /**
  * Verifies the composition root wiring in isolation: {@link ComposedDaemon the daemon wiring}
- * must assemble the project registry, the resolver and the tool beans from just the
+ * must assemble the dataset registry, the resolver and the tool beans from just the
  * {@code arknet.rdf.storage} property.
  *
  * <p>Uses {@link ApplicationContextRunner} to load only this configuration - the full
@@ -104,103 +104,103 @@ class ArknetMcpConfigurationTest {
     }
 
     /**
-     * The project hexagon round-trips through the composition root: a registered
-     * project is listed back by the service.
+     * The dataset hexagon round-trips through the composition root: a registered
+     * dataset is listed back by the service.
      *
      * <p>Split from a formerly bundled test (issue #118) that also re-asserted "the registered
-     * anchor resolves back to its own project" - dropped here as redundant, since {@link
-     * #resolvesProjectIdByLookingUpARegisteredAnchor()} already covers exactly that behaviour,
-     * through the {@link ProjectResolver} bean every tool call actually routes on.</p>
+     * anchor resolves back to its own dataset" - dropped here as redundant, since {@link
+     * #resolvesDatasetIdByLookingUpARegisteredAnchor()} already covers exactly that behaviour,
+     * through the {@link DatasetResolver} bean every tool call actually routes on.</p>
      */
     @Test
-    void wiresProjectHexagonAndListsARegisteredProject() {
+    void wiresDatasetHexagonAndListsARegisteredDataset() {
         contextRunner
                 .withPropertyValues(
                         "arknet.rdf.storage=" + storageDir)
                 .run(context -> {
                     assertThat(context).hasNotFailed();
-                    assertThat(context).hasSingleBean(ProjectMcpTools.class);
+                    assertThat(context).hasSingleBean(DatasetMcpTools.class);
 
-                    ProjectService service = context.getBean(ProjectService.class);
+                    DatasetService service = context.getBean(DatasetService.class);
                     Anchor anchor = new Anchor("/home/somebody/DEV/arknet", AnchorType.PATH);
-                    Project registered = service.register("arknet", anchor, null, null, null, null);
+                    Dataset registered = service.register("arknet", anchor, null, null, null, null);
 
                     assertThat(service.list()).containsExactly(registered);
                 });
     }
 
     /**
-     * The registry write target of the project hexagon: a registered project's entry
-     * lands in the reserved system dataset, not in a project dataset.
+     * The registry write target of the dataset hexagon: a registered dataset's entry
+     * lands in the reserved registry dataset, not in the dataset itself.
      */
     @Test
-    void wiresProjectHexagonAndWritesTheRegistryToTheReservedSystemDataset() {
+    void wiresDatasetHexagonAndWritesTheRegistryToTheReservedRegistryDataset() {
         contextRunner
                 .withPropertyValues(
                         "arknet.rdf.storage=" + storageDir)
                 .run(context -> {
                     assertThat(context).hasNotFailed();
-                    assertThat(context).hasSingleBean(ProjectMcpTools.class);
+                    assertThat(context).hasSingleBean(DatasetMcpTools.class);
 
-                    ProjectService service = context.getBean(ProjectService.class);
+                    DatasetService service = context.getBean(DatasetService.class);
                     Anchor anchor = new Anchor("/home/somebody/DEV/arknet", AnchorType.PATH);
                     service.register("arknet", anchor, null, null, null, null);
 
                     DatasetLifecycle lifecycle = context.getBean(DatasetLifecycle.class);
-                    assertThat(graphSize(lifecycle, ProjectId.RESERVED_SYSTEM_DATASET,
+                    assertThat(graphSize(lifecycle, DatasetKey.RESERVED_REGISTRY_DATASET,
                             ArknetIris.REGISTRY.registryGraph()))
-                            .as("the registry belongs in the reserved system dataset")
+                            .as("the registry belongs in the reserved registry dataset")
                             .isPositive();
                 });
     }
 
     /**
-     * The self-description write target of the project hexagon: it lands in the
-     * project's <em>own</em> dataset, going through the same shared {@link
+     * The self-description write target of the dataset hexagon: it lands in the
+     * dataset <em>itself</em>, going through the same shared {@link
      * io.kogn.rdf.dataset.hosting.DatasetLifecycle} bean as every other hexagon - so this also
-     * pins that the reserved dataset coexists with the project datasets in one store rather than
+     * pins that the reserved dataset coexists with the datasets in one store rather than
      * needing a second one.
      */
     @Test
-    void wiresProjectHexagonAndWritesTheSelfDescriptionToTheProjectsOwnDataset() {
+    void wiresDatasetHexagonAndWritesTheSelfDescriptionToTheDatasetsOwnDataset() {
         contextRunner
                 .withPropertyValues(
                         "arknet.rdf.storage=" + storageDir)
                 .run(context -> {
                     assertThat(context).hasNotFailed();
-                    assertThat(context).hasSingleBean(ProjectMcpTools.class);
+                    assertThat(context).hasSingleBean(DatasetMcpTools.class);
 
-                    ProjectService service = context.getBean(ProjectService.class);
+                    DatasetService service = context.getBean(DatasetService.class);
                     Anchor anchor = new Anchor("/home/somebody/DEV/arknet", AnchorType.PATH);
-                    Project registered = service.register("arknet", anchor, null, null, null, null);
+                    Dataset registered = service.register("arknet", anchor, null, null, null, null);
 
                     DatasetLifecycle lifecycle = context.getBean(DatasetLifecycle.class);
                     assertThat(graphSize(lifecycle, registered.id().value(),
                             ArknetIris.REGISTRY.identityGraph()))
-                            .as("the self-description belongs in the project's own dataset, "
+                            .as("the self-description belongs in the dataset itself, "
                                     + "so a restored backup carries its identity with it")
                             .isPositive();
                 });
     }
 
-    /** The registry must not be duplicated into the project's own dataset alongside the self-description. */
+    /** The registry must not be duplicated into the dataset itself alongside the self-description. */
     @Test
-    void wiresProjectHexagonAndDoesNotDuplicateTheRegistryIntoTheProjectsDataset() {
+    void wiresDatasetHexagonAndDoesNotDuplicateTheRegistryIntoTheDatasetsDataset() {
         contextRunner
                 .withPropertyValues(
                         "arknet.rdf.storage=" + storageDir)
                 .run(context -> {
                     assertThat(context).hasNotFailed();
-                    assertThat(context).hasSingleBean(ProjectMcpTools.class);
+                    assertThat(context).hasSingleBean(DatasetMcpTools.class);
 
-                    ProjectService service = context.getBean(ProjectService.class);
+                    DatasetService service = context.getBean(DatasetService.class);
                     Anchor anchor = new Anchor("/home/somebody/DEV/arknet", AnchorType.PATH);
-                    Project registered = service.register("arknet", anchor, null, null, null, null);
+                    Dataset registered = service.register("arknet", anchor, null, null, null, null);
 
                     DatasetLifecycle lifecycle = context.getBean(DatasetLifecycle.class);
                     assertThat(graphSize(lifecycle, registered.id().value(),
                             ArknetIris.REGISTRY.registryGraph()))
-                            .as("the registry must not be duplicated into the project's dataset")
+                            .as("the registry must not be duplicated into the dataset")
                             .isZero();
                 });
     }
@@ -212,11 +212,11 @@ class ArknetMcpConfigurationTest {
                 .withPropertyValues(
                         "arknet.rdf.storage=" + storageDir)
                 .run(context -> {
-                    ProjectId project = new ProjectId("label-test");
+                    DatasetKey dataset = new DatasetKey("label-test");
                     new SubmitSeed(context.getBean(DatasetLifecycle.class))
-                            .create(project, "a arkact:HumanActor ; arknet:name \"Fred\"@en");
+                            .create(dataset, "a arkact:HumanActor ; arknet:name \"Fred\"@en");
 
-                    assertThat(context.getBean(StoreReader.class).readSnapshot(project).resources())
+                    assertThat(context.getBean(StoreReader.class).readSnapshot(dataset).resources())
                             .singleElement()
                             .satisfies(actor -> assertThat(actor.label(DisplayLocale.DEFAULT)).contains("Fred"));
                 });
@@ -227,7 +227,7 @@ class ArknetMcpConfigurationTest {
      * tool rather than a startup routine.
      *
      * <p>The setup is the real situation: a dataset already sits under the id {@code arknet}, the
-     * slug the old resolver derived from a directory basename, and holds this project's whole model.
+     * slug the old resolver derived from a directory basename, and holds a whole model.
      * Nothing points at it. The server cannot repair that by itself - the slug is not invertible, so
      * it cannot know which of possibly several {@code .../arknet} directories once produced it, and
      * guessing is precisely what registered anchors remove. The person at the keyboard supplies the missing
@@ -244,7 +244,7 @@ class ArknetMcpConfigurationTest {
                 .withPropertyValues("arknet.rdf.storage=" + storageDir)
                 .run(context -> {
                     assertThat(context).hasNotFailed();
-                    ProjectId legacy = new ProjectId("arknet");
+                    DatasetKey legacy = new DatasetKey("arknet");
                     String before = new SubmitSeed(context.getBean(DatasetLifecycle.class)).create(legacy,
                             "a arkreq:FunctionalRequirement ;"
                                     + " dcterms:title \"Written before the registered-anchor model\"@en ;"
@@ -253,21 +253,21 @@ class ArknetMcpConfigurationTest {
                                     + " arkreq:acceptanceCriterion [ arknet:position 1 ;"
                                     + " arkreq:criterionText \"The requirement survives adoption\"@en ]");
 
-                    ProjectService projects = context.getBean(ProjectService.class);
-                    ProjectResolver resolver = context.getBean(ProjectResolver.class);
+                    DatasetService datasets = context.getBean(DatasetService.class);
+                    DatasetResolver resolver = context.getBean(DatasetResolver.class);
 
-                    assertThat(projects.adoptable())
+                    assertThat(datasets.adoptable())
                             .as("a dataset nothing points at is offered for adoption")
                             .contains(legacy);
                     assertThatThrownBy(() -> resolver.resolve("/home/a/DEV/arknet"))
                             .as("and is unreachable until somebody claims it")
-                            .isInstanceOf(UnresolvedProjectAnchorException.class);
+                            .isInstanceOf(UnresolvedDatasetAnchorException.class);
 
-                    Project adopted = projects.adopt(
+                    Dataset adopted = datasets.adopt(
                             legacy, "arknet", new Anchor("/home/a/DEV/arknet", AnchorType.PATH));
 
                     assertThat(adopted.id()).as("the dataset keeps its identity").isEqualTo(legacy);
-                    assertThat(projects.adoptable()).doesNotContain(legacy);
+                    assertThat(datasets.adoptable()).doesNotContain(legacy);
 
                     assertThat(context.getBean(ResourceReadMcpTools.class)
                             .resourceGet(null, before, null, null, "/home/a/DEV/arknet"))
@@ -277,56 +277,56 @@ class ArknetMcpConfigurationTest {
     }
 
     /**
-     * {@code project_delete} end to end over the real store (kogn-io/arknet#576): a project whose
+     * {@code dataset_delete} end to end over the real store (kogn-io/arknet#576): a dataset whose
      * anchor directory no longer exists on disk, holding one requirement, is refused without
-     * confirmation and deleted with it from a session working in another project, which itself is
-     * refused as a target - afterwards {@code project_list} shows neither the project
-     * nor its dataset as unregistered, and a call with its anchor fails as not registered.
+     * confirmation and deleted with it from a session working in another dataset, which itself is
+     * refused as a target - afterwards {@code dataset_list} shows it neither as
+     * registered nor as unregistered, and a call with its anchor fails as not registered.
      */
     @Test
-    void projectDeleteRemovesAProjectWhoseAnchorIsGoneFromDiskTogetherWithItsDataset() {
+    void datasetDeleteRemovesADatasetWhoseAnchorIsGoneFromDiskTogetherWithItsDataset() {
         contextRunner
                 .withPropertyValues("arknet.rdf.storage=" + storageDir)
                 .run(context -> {
                     assertThat(context).hasNotFailed();
-                    ProjectService projects = context.getBean(ProjectService.class);
-                    ProjectMcpTools tools = context.getBean(ProjectMcpTools.class);
-                    ProjectResolver resolver = context.getBean(ProjectResolver.class);
+                    DatasetService datasets = context.getBean(DatasetService.class);
+                    DatasetMcpTools tools = context.getBean(DatasetMcpTools.class);
+                    DatasetResolver resolver = context.getBean(DatasetResolver.class);
                     DatasetLifecycle lifecycle = context.getBean(DatasetLifecycle.class);
                     Path checkout = Files.createDirectories(workspace.resolve("arknet-plugin"));
-                    Project doomed = projects.register("arknet-plugin",
+                    Dataset doomed = datasets.register("arknet-plugin",
                             new Anchor(checkout.toString(), AnchorType.PATH), null, null, null, null);
-                    Project kept = projects.register("arknet",
+                    Dataset kept = datasets.register("arknet",
                             new Anchor("/home/a/DEV/arknet", AnchorType.PATH), null, null, null, null);
                     new SubmitSeed(lifecycle).create(doomed.id(), "a arkreq:FunctionalRequirement ;"
                             + " dcterms:title \"Doomed\"@en ;"
-                            + " dcterms:description \"This requirement goes with its project.\"@en ;"
+                            + " dcterms:description \"This requirement goes with its dataset.\"@en ;"
                             + " arkreq:acceptanceCriterion [ arknet:position 1 ;"
                             + " arkreq:criterionText \"It is gone afterwards\"@en ]");
                     Files.delete(checkout);
 
                     assertThatThrownBy(() -> tools.delete(null, "arknet-plugin", null, null))
-                            .as("a project holding model resources needs an explicit confirmation")
-                            .isInstanceOf(UnconfirmedProjectDeletionException.class)
+                            .as("a dataset holding model resources needs an explicit confirmation")
+                            .isInstanceOf(UnconfirmedDatasetDeletionException.class)
                             .hasMessageContaining("1 arkreq:");
-                    assertThat(projects.findById(doomed.id())).isPresent();
+                    assertThat(datasets.findById(doomed.id())).isPresent();
 
                     assertThatThrownBy(() -> tools.delete(null, "arknet", true, "/home/a/DEV/arknet"))
-                            .as("the project the call itself works in is never deleted, confirmed or not")
-                            .isInstanceOf(OwnProjectDeletionException.class);
-                    assertThat(projects.findById(kept.id())).isPresent();
+                            .as("the dataset the call itself works in is never deleted, confirmed or not")
+                            .isInstanceOf(OwnDatasetDeletionException.class);
+                    assertThat(datasets.findById(kept.id())).isPresent();
 
                     String answer = tools.delete(null, "arknet-plugin", true, "/home/a/DEV/arknet");
 
-                    assertThat(answer).contains("Deleted project arknet-plugin", doomed.id().value());
-                    assertThat(projects.list()).containsExactly(kept);
+                    assertThat(answer).contains("Deleted dataset arknet-plugin", doomed.id().value());
+                    assertThat(datasets.list()).containsExactly(kept);
                     assertThat(tools.list())
                             .doesNotContain("arknet-plugin")
                             .doesNotContain(doomed.id().value());
                     assertThat(lifecycle.list()).doesNotContain(new DatasetId(doomed.id().value()));
                     assertThatThrownBy(() -> resolver.resolve(checkout.toString()))
-                            .as("the deleted project's anchor is no longer registered")
-                            .isInstanceOf(UnresolvedProjectAnchorException.class);
+                            .as("the deleted dataset's anchor is no longer registered")
+                            .isInstanceOf(UnresolvedDatasetAnchorException.class);
                 });
     }
 
@@ -340,11 +340,11 @@ class ArknetMcpConfigurationTest {
     }
 
     /**
-     * The switch-over itself, wired end to end: the {@link ProjectResolver} bean every model
+     * The switch-over itself, wired end to end: the {@link DatasetResolver} bean every model
      * hexagon routes on answers by looking the anchor up in the registry.
      *
      * <p>Three assertions, one per property the anchor model turns on. A registered anchor resolves to
-     * <em>its own</em> project, so a call lands where its data is. An unregistered anchor fails
+     * <em>its own</em> dataset, so a call lands where its data is. An unregistered anchor fails
      * instead of resolving, so a typo or a copied client config cannot silently open a second
      * store. And no anchor at all fails too, rather than falling back to the daemon's working
      * directory - which is what the deleted property used to configure.</p>
@@ -355,28 +355,28 @@ class ArknetMcpConfigurationTest {
      * at all.</p>
      */
     @Test
-    void resolvesProjectIdByLookingUpARegisteredAnchor() {
+    void resolvesDatasetIdByLookingUpARegisteredAnchor() {
         contextRunner
                 .withPropertyValues("arknet.rdf.storage=" + storageDir)
                 .run(context -> {
                     assertThat(context).hasNotFailed();
-                    ProjectService projects = context.getBean(ProjectService.class);
-                    Project registered = projects.register(
+                    DatasetService datasets = context.getBean(DatasetService.class);
+                    Dataset registered = datasets.register(
                             "arknet", new Anchor("/home/a/DEV/arknet", AnchorType.PATH), null, null, null, null);
 
-                    ProjectResolver resolver = context.getBean(ProjectResolver.class);
+                    DatasetResolver resolver = context.getBean(DatasetResolver.class);
 
                     assertThat(resolver.resolve("/home/a/DEV/arknet").id())
-                            .as("a registered anchor resolves to its own project")
+                            .as("a registered anchor resolves to its own dataset")
                             .isEqualTo(registered.id());
                     assertThatThrownBy(() -> resolver.resolve("/home/b/other/arknet"))
                             .as("an identically named directory elsewhere is unknown, not the same "
-                                    + "project - the same-basename collision this design closes")
-                            .isInstanceOf(UnresolvedProjectAnchorException.class)
+                                    + "dataset - the same-basename collision this design closes")
+                            .isInstanceOf(UnresolvedDatasetAnchorException.class)
                             .hasMessageContaining("/home/b/other/arknet");
                     assertThatThrownBy(() -> resolver.resolve(null))
                             .as("no anchor is an error, never the server's own working directory")
-                            .isInstanceOf(UnresolvedProjectAnchorException.class);
+                            .isInstanceOf(UnresolvedDatasetAnchorException.class);
                 });
     }
 }
