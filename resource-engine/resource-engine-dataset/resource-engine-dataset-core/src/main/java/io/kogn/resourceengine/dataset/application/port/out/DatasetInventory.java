@@ -29,9 +29,9 @@ public interface DatasetInventory {
      * Returns the identity of every dataset present in the store.
      *
      * <p>Implementations exclude the reserved registry dataset (see
-     * {@link DatasetKey#RESERVED_REGISTRY_DATASET}); it holds the registry itself, is not a dataset,
-     * and {@link DatasetKey} rejects its value outright, so it could not be represented here even
-     * if a caller wanted to adopt it.</p>
+     * {@link DatasetKey#RESERVED_REGISTRY_DATASET}); it holds the registry itself, is not a
+     * registered dataset, and {@link DatasetKey} rejects its value outright, so it could not be
+     * represented here even if a caller wanted to adopt it.</p>
      *
      * @return every present dataset's identity, never {@code null}
      */

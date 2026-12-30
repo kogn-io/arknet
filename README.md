@@ -481,8 +481,11 @@ the store's write gate: an invalid write is rejected and nothing is persisted.
 
 **Upgrading a client:** a dataset was called a project up to v0.15.2. Every `.mcp.json` that
 sends `X-Arknet-Project-Anchor` has to send `X-Arknet-Dataset-Anchor` instead, the tools
-`project_*` are `dataset_*`, and the parameter `projectAnchor` is `datasetAnchor`. The old names
-are not accepted any more; the stored data stays as it is.
+`project_*` are `dataset_*`, and the parameter `projectAnchor` is `datasetAnchor`, on the tools
+as well as in the URLs of `/report` and `/specification`. The parameter `project` of
+`project_delete` is `dataset` of `dataset_delete`, and `projectOnly` of `project_export` is
+`datasetOnly` of `dataset_export`. The old names are not accepted any more; the stored data
+stays as it is.
 
 **Upgrading a store:** this version opens a dataset only if it ran all
 schema migration steps up to v0.15.0; it carries no step of its own that runs at start.

@@ -47,7 +47,7 @@ public interface AdoptDataset {
      * @param anchor    the first anchor the adopted dataset becomes reachable by
      * @return the newly registered dataset, holding {@code datasetKey} as its identity
      * @throws UnknownDatasetException          if no such dataset exists in the store
-     * @throws DatasetAlreadyAdoptedException   if a dataset is already registered for it
+     * @throws DatasetAlreadyAdoptedException   if the dataset is already registered
      * @throws AnchorAlreadyRegisteredException if {@code anchor} already belongs to a dataset
      * @throws DuplicateDatasetLabelException   if {@code label} is already taken
      * @throws ResourceAlreadyExistsException   if a registry entry for {@code datasetKey} appeared

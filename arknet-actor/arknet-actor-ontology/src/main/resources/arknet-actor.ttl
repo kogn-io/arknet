@@ -67,7 +67,7 @@
 # carries the check; taking it out would reject every named creator. The
 # creator is self-reported, not verified, and naming none is allowed.
 # (DE: Actor haengt unter prov:Agent, und der schreibende Agent ist ein Actor:
-# ein Schreibaufruf ueber submit darf den Code eines Actors desselben Projekts
+# ein Schreibaufruf ueber submit darf den Code eines Actors desselben Datasets
 # als Creator nennen, der Server traegt ihn als Creator der Historieneintraege
 # ein und nimmt nur einen Code an, dessen Ressource ueber diese Ontologie ein
 # prov:Agent ist. Selbstauskunft, nicht verifiziert; ohne Angabe erlaubt.)
