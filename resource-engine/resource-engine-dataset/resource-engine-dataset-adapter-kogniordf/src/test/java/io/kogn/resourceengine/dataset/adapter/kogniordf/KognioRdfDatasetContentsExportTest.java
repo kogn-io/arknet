@@ -11,6 +11,7 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.regex.Pattern;
 
 import org.eclipse.rdf4j.model.Model;
@@ -30,6 +31,7 @@ import io.kogn.rdf.dataset.hosting.DatasetStoreConfig;
 import io.kogn.rdf.rdf4j.dataset.hosting.DatasetLifecycleRdf4j;
 import io.kogn.rdf.terms.BlankNode;
 import io.kogn.rdf.terms.Graph;
+import io.kogn.rdf.terms.Literal;
 import io.kogn.rdf.terms.RDF;
 import io.kogn.rdf.terms.SimpleRdf;
 import io.kogn.rdf.versioning.EntryDetails;
@@ -63,6 +65,7 @@ class KognioRdfDatasetContentsExportTest {
     private static final String RDF_TYPE = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type";
     private static final String DCTERMS_IDENTIFIER = "http://purl.org/dc/terms/identifier";
     private static final String FUNCTIONAL_REQUIREMENT = "https://w3id.org/arknet/requirements#FunctionalRequirement";
+    private static final String XSD = "http://www.w3.org/2001/XMLSchema#";
     private static final String DCTERMS_TITLE = "http://purl.org/dc/terms/title";
 
     @TempDir
@@ -80,7 +83,7 @@ class KognioRdfDatasetContentsExportTest {
 
     @AfterEach
     void tearDown() {
-        lifecycle.shutDown(new DatasetId(DATASET.value()));
+        lifecycle.shutDownAll();
     }
 
     /**
@@ -180,6 +183,43 @@ class KognioRdfDatasetContentsExportTest {
     }
 
     /**
+     * {@code "042"} and {@code "42"} are two literals of the same number. A dump that shortens both
+     * to {@code 42} merges their triples into one, so the backup loses a statement without an error.
+     * The dump is loaded into a second dataset and compared there, because a backup is only as good
+     * as what comes back out of a store.
+     */
+    @Test
+    void exportTrigKeepsTheLexicalFormOfNumbersAndBooleansThroughAReload() throws Exception {
+        String graph = "https://example.org/id/store-exporter-test-lexical-forms-graph";
+        String subject = "https://example.org/id/store-exporter-test-lexical-forms";
+        String predicate = "https://example.org/id/position";
+        RDF rdf = new SimpleRdf();
+        Graph seeded = rdf.createGraph();
+        List.of(rdf.createLiteral("042", rdf.createIRI(XSD + "integer")),
+                rdf.createLiteral("42", rdf.createIRI(XSD + "integer")),
+                rdf.createLiteral("1", rdf.createIRI(XSD + "boolean")),
+                rdf.createLiteral("true", rdf.createIRI(XSD + "boolean")))
+                .forEach(value -> seeded.add(rdf.createIRI(subject), rdf.createIRI(predicate), value));
+        addGraph(DATASET, graph, seeded);
+
+        Model dump = Rio.parse(new ByteArrayInputStream(exportTrig().getBytes(StandardCharsets.UTF_8)),
+                RDFFormat.TRIG);
+        Graph reloaded = rdf.createGraph();
+        dump.filter(null, null, null, Values.iri(graph)).forEach(statement -> {
+            org.eclipse.rdf4j.model.Literal value = (org.eclipse.rdf4j.model.Literal) statement.getObject();
+            reloaded.add(rdf.createIRI(statement.getSubject().stringValue()),
+                    rdf.createIRI(statement.getPredicate().stringValue()),
+                    rdf.createLiteral(value.getLabel(), rdf.createIRI(value.getDatatype().stringValue())));
+        });
+        DatasetKey restored = new DatasetKey("store-exporter-test-restored");
+        addGraph(restored, graph, reloaded);
+
+        assertThat(literalsIn(restored, graph)).containsExactlyInAnyOrder(
+                "042^^" + XSD + "integer", "42^^" + XSD + "integer",
+                "1^^" + XSD + "boolean", "true^^" + XSD + "boolean");
+    }
+
+    /**
      * Regression test: {@code arkreq:usesTerm} carries no {@code sh:nodeKind} constraint, so its
      * target is RDF-legally allowed to be a blank node, and a store-first edge can and does
      * point at one. Seeded directly through the raw dataset API - the requirement domain path
@@ -226,11 +266,25 @@ class KognioRdfDatasetContentsExportTest {
         Graph graph = rdf.createGraph();
         BlankNode subject = rdf.createBlankNode();
         graph.add(subject, rdf.createIRI(predicate), rdf.createLiteral("blank node target"));
-        try (DatasetHandle handle = lifecycle.acquire(new DatasetId(DATASET.value()))) {
+        addGraph(DATASET, testGraph, graph);
+    }
+
+    private void addGraph(DatasetKey dataset, String graphIri, Graph graph) {
+        try (DatasetHandle handle = lifecycle.acquire(new DatasetId(dataset.value()))) {
             handle.transactor().inTransaction(tx -> {
-                tx.add(rdf.createIRI(testGraph), graph);
+                tx.add(new SimpleRdf().createIRI(graphIri), graph);
                 return null;
             });
+        }
+    }
+
+    /** The literals of a graph, each as {@code lexical form^^datatype IRI}. */
+    private List<String> literalsIn(DatasetKey dataset, String graphIri) {
+        try (DatasetHandle handle = lifecycle.acquire(new DatasetId(dataset.value()))) {
+            return handle.sparqlQuery().select("SELECT ?o WHERE { GRAPH <" + graphIri + "> { ?s ?p ?o } }")
+                    .map(row -> (Literal) row.getValue("o").orElseThrow())
+                    .map(literal -> literal.getLexicalForm() + "^^" + literal.getDatatype().getIRIString())
+                    .toList();
         }
     }
 }

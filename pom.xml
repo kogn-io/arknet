@@ -44,7 +44,7 @@
         <!-- 6.0.0 (nicht 5.2.2): Voraussetzung fuer io.kogn.rdf:rdf-shacl-rdf4j, das
              gegen RDF4J 6.0.0 gebaut ist (ShaclValidator.builder() existiert erst dort).
              Der Bump ist bewusst als eigener Schritt getrennt vom SHACL-Write-Gate (#38).
-             6.2.0-M4: kognio-rdf 0.4.0-M3 ist dagegen gebaut; 0.4.0 final zieht auf 6.2.0 final. -->
+             6.2.0-M4: kognio-rdf 0.4.0-M4 ist dagegen gebaut; 0.4.0 final zieht auf 6.2.0 final. -->
         <rdf4j.version>6.2.0-M4</rdf4j.version>
         <asciidoctorj.version>3.0.0</asciidoctorj.version>
         <asciidoctorj-diagram.version>3.1.0</asciidoctorj-diagram.version>
@@ -78,8 +78,10 @@
              ersetzen die letzten direkten RDF4J-Importe in src/main.
              0.4.0-M3 (Milestone, Maven Central): Faelle, die die Bibliothek bisher still falsch
              beantwortete, sind benannte Fehler; ein nicht konformer ShaclReport ohne Verstoss ist
-             nicht mehr konstruierbar. -->
-        <kognio-rdf.version>0.4.0-M3</kognio-rdf.version>
+             nicht mehr konstruierbar.
+             0.4.0-M4 (Milestone, Maven Central): Turtle- und TriG-Export behalten die Schreibweise
+             von Zahlen und Wahrheitswerten ("042"^^xsd:integer bleibt "042"). -->
+        <kognio-rdf.version>0.4.0-M4</kognio-rdf.version>
         <spotless-maven-plugin.version>3.12.0</spotless-maven-plugin.version>
     </properties>
 
