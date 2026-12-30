@@ -133,7 +133,7 @@ import io.kogn.resourceengine.dataset.domain.UnattributedRegistrationConflictExc
  * <p><strong>Timeout.</strong> {@link CyclicBarrier#await()}/{@link CountDownLatch#await()} block
  * indefinitely by default; a future regression that stops one caller from ever reaching its
  * barrier/latch would hang {@code join()} forever, so neither {@code @AfterEach} nor
- * {@code shutDownAll()} would ever run - the build would hang instead of failing. The dataset sets
+ * {@code shutDownAll()} would ever run - the build would hang instead of failing. The project sets
  * no class-level timeouts: the backstop is project-wide,
  * {@code junit.jupiter.execution.timeout.default} in the root POM's Surefire
  * {@code configurationParameters}, sized to catch a hang rather than to police runtime

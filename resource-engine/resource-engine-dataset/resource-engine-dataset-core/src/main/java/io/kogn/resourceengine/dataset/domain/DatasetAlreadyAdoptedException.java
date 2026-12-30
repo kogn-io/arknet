@@ -11,8 +11,8 @@ import io.kogn.resourceengine.kernel.DatasetKey;
  * Thrown when adoption names a dataset that is already registered.
  *
  * <p>Adoption is a one-time claim, not a way to take over. Letting a second caller adopt the same
- * dataset would silently give it a second label and a second set of anchors - two datasets, one
- * body of data, which is the very state adoption exists to make impossible. A caller that legitimately
+ * dataset would silently give it a second label and a second set of anchors - two registrations,
+ * one body of data, which is the very state adoption exists to make impossible. A caller that legitimately
  * works on this dataset from another place wants {@code dataset_attach_anchor} instead, which adds
  * an anchor to the existing registration rather than creating a rival one.</p>
  */
@@ -25,8 +25,8 @@ public class DatasetAlreadyAdoptedException extends RuntimeException {
     /**
      * Creates the exception.
      *
-     * @param datasetKey the dataset that is already registered to a dataset
-     * @param label     the label of the dataset already holding it
+     * @param datasetKey the dataset that is already registered
+     * @param label      the label it is registered under
      */
     public DatasetAlreadyAdoptedException(DatasetKey datasetKey, String label) {
         super("Dataset '" + Objects.requireNonNull(datasetKey, "datasetKey").value()
@@ -36,7 +36,7 @@ public class DatasetAlreadyAdoptedException extends RuntimeException {
         this.datasetKey = datasetKey;
     }
 
-    /** @return the dataset that is already registered to a dataset */
+    /** @return the dataset that is already registered */
     public DatasetKey datasetKey() {
         return datasetKey;
     }

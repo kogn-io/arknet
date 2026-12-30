@@ -16,7 +16,7 @@ package io.kogn.resourceengine.dataset.domain;
  */
 public enum AnchorType {
 
-    /** A filesystem path a client works from, e.g. a git worktree or IDE dataset directory. */
+    /** A filesystem path a client works from, e.g. a git worktree or IDE project directory. */
     PATH,
 
     /** A URL, e.g. a remote workspace or a browser-hosted client's origin. */

@@ -12,7 +12,7 @@ import java.util.Objects;
 
 /**
  * A registered dataset: the store object that replaces the old, derived "workspace" notion.
- * Exactly one dataset holds the data of exactly one dataset.
+ * A dataset holds exactly one model.
  *
  * <p>Value object of the dataset component. All invariants are enforced in the compact
  * constructor; instances are immutable and their collection is defensively copied.</p>

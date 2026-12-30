@@ -479,7 +479,12 @@ activities, applied whole or not at all; `describe` explains each resource type 
 runnable example -- not by text-editing a `.ttl`. SHACL validation applies uniformly at
 the store's write gate: an invalid write is rejected and nothing is persisted.
 
-**Upgrading:** this version opens a dataset only if it ran all
+**Upgrading a client:** a dataset was called a project up to v0.15.2. Every `.mcp.json` that
+sends `X-Arknet-Project-Anchor` has to send `X-Arknet-Dataset-Anchor` instead, the tools
+`project_*` are `dataset_*`, and the parameter `projectAnchor` is `datasetAnchor`. The old names
+are not accepted any more; the stored data stays as it is.
+
+**Upgrading a store:** this version opens a dataset only if it ran all
 schema migration steps up to v0.15.0; it carries no step of its own that runs at start.
 A dataset from an earlier version, or a restored `dataset_export` dump of one, is left
 untouched and refused while the other datasets of the store keep working: tool calls

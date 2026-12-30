@@ -50,7 +50,7 @@ import io.kogn.resourceengine.dataset.domain.UnattributedRegistrationConflictExc
  *
  * <p><strong>Every method addresses the one reserved registry dataset - always.</strong> Unlike
  * every other bounded context's out-adapter in this codebase, no method here takes a
- * {@code DatasetKey}/{@code DatasetKey} routing parameter: {@link DatasetRegistry}'s own javadoc
+ * {@code DatasetKey} routing parameter: {@link DatasetRegistry}'s own javadoc
  * explains why - there is exactly one registry, and it lives permanently in
  * {@link DatasetKey#RESERVED_REGISTRY_DATASET}. This class hard-codes that one
  * dataset id ({@link #REGISTRY_DATASET}) rather than accepting it as a parameter, so a caller

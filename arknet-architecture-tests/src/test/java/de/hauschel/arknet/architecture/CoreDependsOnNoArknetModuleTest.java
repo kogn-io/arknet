@@ -62,15 +62,15 @@ class CoreDependsOnNoArknetModuleTest {
     @ParameterizedTest
     @MethodSource("coreModules")
     void aModuleOfTheCoreCarriesTheNameAndTheGroupOfTheCore(final String module) {
-        final Element dataset = pomOf(module).getDocumentElement();
-        final Element parent = child(dataset, "parent");
+        final Element project = pomOf(module).getDocumentElement();
+        final Element parent = child(project, "parent");
 
-        assertEquals(module, text(dataset, "artifactId"));
+        assertEquals(module, text(project, "artifactId"));
         assertTrue(module.startsWith(ReactorModules.CORE), module + " lies below " + ReactorModules.CORE);
         if (module.equals(ReactorModules.CORE)) {
-            assertEquals(ProductionCode.CORE, text(dataset, "groupId"));
+            assertEquals(ProductionCode.CORE, text(project, "groupId"));
         } else {
-            assertEquals("", text(dataset, "groupId"), module + " inherits its group");
+            assertEquals("", text(project, "groupId"), module + " inherits its group");
             assertEquals(ProductionCode.CORE, text(parent, "groupId"), "the parent of " + module);
         }
     }

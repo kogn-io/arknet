@@ -94,7 +94,7 @@ arkprj:anchor a owl:ObjectProperty ;
     rdfs:domain  arkprj:Project ;
     rdfs:range   arkprj:Anchor ;
     rdfs:label   "anchor"@en , "Anker"@de ;
-    rdfs:comment "An anchor a client can anchor itself to in order to reach this dataset. A dataset carries one or more anchors (git worktrees, several IDE directories of the same project, a copy elsewhere); an anchor belongs to exactly one dataset, and uniqueness of the anchor across all datasets is the central invariant of this model."@en , "Ein Anker, an dem sich ein Client festmachen kann, um dieses Dataset zu erreichen. Ein Dataset traegt einen oder mehrere Anker (git-Worktrees, mehrere IDE-Verzeichnisse desselben Datasets, eine Kopie an anderem Ort); ein Anker gehoert zu genau einem Dataset, und die Eindeutigkeit des Ankers ueber alle Datasets hinweg ist die zentrale Invariante dieses Modells."@de .
+    rdfs:comment "An anchor a client can anchor itself to in order to reach this dataset. A dataset carries one or more anchors (git worktrees, several IDE directories of the same project, a copy elsewhere); an anchor belongs to exactly one dataset, and uniqueness of the anchor across all datasets is the central invariant of this model."@en , "Ein Anker, an dem sich ein Client festmachen kann, um dieses Dataset zu erreichen. Ein Dataset traegt einen oder mehrere Anker (git-Worktrees, mehrere IDE-Verzeichnisse desselben Projekts, eine Kopie an anderem Ort); ein Anker gehoert zu genau einem Dataset, und die Eindeutigkeit des Ankers ueber alle Datasets hinweg ist die zentrale Invariante dieses Modells."@de .
 
 arkprj:defaultLanguage a owl:DatatypeProperty ;
     rdfs:domain  arkprj:Project ;

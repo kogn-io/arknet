@@ -29,7 +29,7 @@ final class DatasetFacts {
     }
 
     /**
-     * The dataset's default language as the dataset registry records it. The registry in the system
+     * The dataset's default language as the dataset registry records it. The registry in the registry
      * dataset is the only place it is kept: the self-description in the dataset itself names the
      * dataset but never carries its languages. The dataset is found by the subject of that
      * self-description; a dataset without one, or a storage root without a registry dataset, has none,
