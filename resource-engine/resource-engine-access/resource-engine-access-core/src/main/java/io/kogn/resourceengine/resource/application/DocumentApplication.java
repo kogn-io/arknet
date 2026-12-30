@@ -39,6 +39,7 @@ import io.kogn.rdf.terms.vocab.VocabXsd;
 
 import io.kogn.resourceengine.kernel.ResourceIdFactory;
 import io.kogn.resourceengine.resource.application.port.in.SubmittedChange;
+import io.kogn.resourceengine.resource.application.port.in.SubmittedChange.WrittenText;
 import io.kogn.resourceengine.resource.application.port.out.ChildNames;
 import io.kogn.resourceengine.resource.application.port.out.ResourceBatch;
 import io.kogn.resourceengine.resource.domain.ArkresVocabulary;
@@ -133,6 +134,10 @@ import io.kogn.resourceengine.resource.domain.SubmittedDocument.Update;
  * code, any difference rejects the document. A deleted resource holds no slice, so its IRI is free
  * again and the new resource gets a new code.</p>
  *
+ * <p><strong>Written texts.</strong> An updated resource's change names the languages the document wrote
+ * in each multilingual field and those the field carried before ({@link WrittenTexts}), read from the
+ * slices of this attempt; a second run against a new state starts from none of it.</p>
+ *
  * <p><strong>Codes and children.</strong> A created resource of a type with a code prefix gets the
  * next free code of that prefix, counted over living resources and codes kept by deleted ones. An
  * owned child is the fragment {@code <resource>#<kind>-<id>} of its resource and keeps that name
@@ -163,6 +168,7 @@ final class DocumentApplication {
     private final Map<String, Integer> nextNumber = new HashMap<>();
     private final Map<IRI, Transition> transitions = new LinkedHashMap<>();
     private final Map<IRI, Graph> before = new HashMap<>();
+    private final Map<IRI, List<WrittenText>> texts = new HashMap<>();
     private final List<String> problems = new ArrayList<>();
 
     DocumentApplication(final SubmittedDocument document, final ResourceSchema schema, final ResourceBatch batch,
@@ -219,6 +225,8 @@ final class DocumentApplication {
             Graph stored = copy(current);
             before.put(object, stored);
             Graph changed = changedSlice(object, current, activities);
+            texts.put(object, new WrittenTexts(source, schema).of(object, stored, changed,
+                    batch.childNames(object, stored), activities));
             Optional<Transition> taken = status.flatMap(field -> checkTransition(object, field, statusBefore,
                     values(changed, object, field.property())));
             rejectChangedImmutableFields(stored, changed);
@@ -245,7 +253,8 @@ final class DocumentApplication {
         }
         for (IRI subject : updated) {
             batch.update(subject, after.get(subject), context(subject));
-            changes.add(new SubmittedChange(SubmittedChange.Kind.UPDATED, subject.getIRIString(), codes.get(subject)));
+            changes.add(new SubmittedChange(SubmittedChange.Kind.UPDATED, subject.getIRIString(), codes.get(subject),
+                    texts.get(subject)));
         }
         for (IRI subject : deleted) {
             batch.delete(subject, codes.get(subject));

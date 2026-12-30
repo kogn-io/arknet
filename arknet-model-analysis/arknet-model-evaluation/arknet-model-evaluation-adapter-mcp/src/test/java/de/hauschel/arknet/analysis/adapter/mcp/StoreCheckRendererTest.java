@@ -312,10 +312,11 @@ class StoreCheckRendererTest {
         String rendered = renderer.orphanSection(new OrphanCheck.Result(
                 List.of(), List.of(),
                 List.of(new MentionFinding(ID + "bc-x", null, ID + "term-9", "TERM-9", "Kunde",
-                        "ubiquitousLanguageTerm", List.of("domainVision"))),
+                        "ubiquitousLanguageTerm or delimitsTerm", List.of("domainVision"))),
                 List.of(), List.of()));
 
-        assertThat(rendered).contains("- TERM-9 Kunde (1): domainVision: " + ID + "bc-x (missing ubiquitousLanguageTerm)");
+        assertThat(rendered).contains("- TERM-9 Kunde (1): domainVision: " + ID
+                + "bc-x (missing ubiquitousLanguageTerm or delimitsTerm)");
     }
 
     /**

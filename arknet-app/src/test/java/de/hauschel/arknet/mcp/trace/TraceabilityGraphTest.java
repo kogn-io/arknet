@@ -589,7 +589,8 @@ class TraceabilityGraphTest {
             assertThat(freshGraph.unlinkedMentions())
                     .filteredOn(mention -> mention.sourceIri().equals(context))
                     .extracting(TraceabilityGraph.UnlinkedMention::termIri, TraceabilityGraph.UnlinkedMention::edgeLocalName)
-                    .containsExactly(org.assertj.core.api.Assertions.tuple(named, "ubiquitousLanguageTerm"));
+                    .containsExactly(org.assertj.core.api.Assertions.tuple(named,
+                            "ubiquitousLanguageTerm or delimitsTerm"));
         }
 
         /** Both ends of the one asserted edge see the peer - that is what "symmetric" has to mean here. */

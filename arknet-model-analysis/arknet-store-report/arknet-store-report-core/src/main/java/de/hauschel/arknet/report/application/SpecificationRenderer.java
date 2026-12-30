@@ -48,6 +48,10 @@ import io.kogn.resourceengine.kernel.DisplayLocale;
  * Glossary mentions and code references come from the {@link Span}s the card builders already
  * marked up; this class decides only how they look.</p>
  *
+ * <p><strong>What it takes from elsewhere.</strong> The closing coverage chapter lists the
+ * {@link CoverageGaps} read from the store snapshot, not from the cards; without a gap there is no
+ * such chapter.</p>
+ *
  * <p><strong>References.</strong> A reference whose target is not part of this document renders
  * as plain text - a link into nothing would be a defect, and a decision or context the document
  * deliberately omits is exactly that case. In running text a reference shows the target's title
@@ -83,6 +87,7 @@ final class SpecificationRenderer {
     private static final String CH_QUALITY = "k5";
     private static final String CH_CONSTRAINTS = "k6";
     private static final String CH_GLOSSARY = "k7";
+    private static final String CH_COVERAGE = "k8";
 
     /**
      * Renders the complete, self-contained HTML document.
@@ -91,6 +96,7 @@ final class SpecificationRenderer {
      * @param description   the dataset's description already selected for {@code displayLocale},
      *                      or empty
      * @param views         the assembled sections and failures
+     * @param coverage      the requirements without a use case and the use cases without a requirement
      * @param displayLocale the effective display language; German selects the German fixed texts,
      *                      anything else the English ones
      * @return the HTML document
@@ -99,14 +105,16 @@ final class SpecificationRenderer {
             final Optional<String> label,
             final Optional<String> description,
             final ReportSections views,
+            final CoverageGaps coverage,
             final DisplayLocale displayLocale) {
         Objects.requireNonNull(label, "label");
         Objects.requireNonNull(description, "description");
         Objects.requireNonNull(views, "views");
+        Objects.requireNonNull(coverage, "coverage");
         Objects.requireNonNull(displayLocale, "displayLocale");
         final boolean german = GERMAN.equals(displayLocale.requested().getLanguage());
         return new Page(german, label.filter(text -> !text.isBlank()), description.filter(text -> !text.isBlank()),
-                views).render();
+                views, coverage).render();
     }
 
     private static String resource(final String path) {
@@ -170,6 +178,7 @@ final class SpecificationRenderer {
         private final Optional<String> label;
         private final Optional<String> description;
         private final ReportSections views;
+        private final CoverageGaps coverage;
 
         private final List<ModelCard> actors;
         private final List<ModelCard> roles;
@@ -187,11 +196,12 @@ final class SpecificationRenderer {
         private final Set<String> linkedTerms = new HashSet<>();
 
         Page(final boolean german, final Optional<String> label, final Optional<String> description,
-                final ReportSections views) {
+                final ReportSections views, final CoverageGaps coverage) {
             this.german = german;
             this.label = label;
             this.description = description;
             this.views = views;
+            this.coverage = coverage;
             this.actors = cards(SectionTitles.ACTORS);
             this.roles = cards(SectionTitles.ROLES);
             this.useCases = cards(SectionTitles.USE_CASES);
@@ -316,6 +326,7 @@ final class SpecificationRenderer {
                     SpecificationTexts.NONE_QUALITY);
             appendConstraints();
             appendGlossary();
+            appendCoverage();
             out.append("</div></main>\n");
             appendDetailPane();
             out.append("</div>\n<div id=\"pop\" role=\"tooltip\" hidden></div>\n");
@@ -366,6 +377,13 @@ final class SpecificationRenderer {
             entries.add(chapterEntry(CH_QUALITY, "5", SpecificationTexts.CH_QUALITY, quality));
             entries.add(chapterEntry(CH_CONSTRAINTS, "6", SpecificationTexts.CH_CONSTRAINTS, constraints));
             entries.add(new TocEntry(CH_GLOSSARY, "7 " + text(SpecificationTexts.CH_GLOSSARY), List.of()));
+            if (!coverage.isEmpty()) {
+                entries.add(new TocEntry(CH_COVERAGE, "8 " + text(SpecificationTexts.CH_COVERAGE),
+                        coverageParts().stream()
+                                .map(part -> new TocEntry(part.anchor(), part.number() + " " + text(part.title()),
+                                        List.of()))
+                                .toList()));
+            }
             return entries;
         }
 
@@ -638,12 +656,13 @@ final class SpecificationRenderer {
             return card.badges().stream().filter(badge -> badge.kind() == kind).map(Badge::value).findFirst();
         }
 
+        /** The word for a priority, from a badge ("Must have") or the name of the individual ("MustHave"). */
         private String priorityText(final String value) {
-            return switch (value.toLowerCase(Locale.ROOT)) {
-                case "must have" -> text(SpecificationTexts.PRIORITY_MUST);
-                case "should have" -> text(SpecificationTexts.PRIORITY_SHOULD);
-                case "could have" -> text(SpecificationTexts.PRIORITY_COULD);
-                case "wont have", "won't have" -> text(SpecificationTexts.PRIORITY_WONT);
+            return switch (value.toLowerCase(Locale.ROOT).replace(" ", "")) {
+                case "musthave" -> text(SpecificationTexts.PRIORITY_MUST);
+                case "shouldhave" -> text(SpecificationTexts.PRIORITY_SHOULD);
+                case "couldhave" -> text(SpecificationTexts.PRIORITY_COULD);
+                case "wonthave", "won'thave" -> text(SpecificationTexts.PRIORITY_WONT);
                 default -> value;
             };
         }
@@ -689,6 +708,81 @@ final class SpecificationRenderer {
                 out.append("</dd>\n");
             }
             out.append("</dl>\n");
+        }
+
+        /** One table of the coverage chapter; a table without a row is left out, and the next one moves up. */
+        private record CoveragePart(String anchor, String number, SpecificationTexts title, boolean ofRequirements) {
+        }
+
+        private List<CoveragePart> coverageParts() {
+            final List<CoveragePart> parts = new ArrayList<>();
+            if (!coverage.requirements().isEmpty()) {
+                parts.add(coveragePart(1, SpecificationTexts.REQUIREMENTS_WITHOUT_FLOW, true));
+            }
+            if (!coverage.useCases().isEmpty()) {
+                parts.add(coveragePart(parts.size() + 1, SpecificationTexts.FLOWS_WITHOUT_REQUIREMENT, false));
+            }
+            return parts;
+        }
+
+        private static CoveragePart coveragePart(final int number, final SpecificationTexts title,
+                final boolean ofRequirements) {
+            return new CoveragePart(CH_COVERAGE + number, "8." + number, title, ofRequirements);
+        }
+
+        private void appendCoverage() {
+            if (coverage.isEmpty()) {
+                return;
+            }
+            heading(CH_COVERAGE, "8", SpecificationTexts.CH_COVERAGE, false);
+            out.append("<p>").append(esc(SpecificationTexts.COVERAGE_HINT)).append("</p>\n");
+            for (final CoveragePart part : coverageParts()) {
+                out.append("<h3 id=\"").append(part.anchor()).append("\"><span class=\"num\">")
+                        .append(part.number()).append("</span> ").append(esc(part.title())).append("</h3>\n");
+                if (part.ofRequirements()) {
+                    appendUncoveredRequirements();
+                } else {
+                    appendUncoveredUseCases();
+                }
+            }
+        }
+
+        private void appendUncoveredRequirements() {
+            openTable(SpecificationTexts.COLUMN_REQUIREMENT, SpecificationTexts.COLUMN_KIND,
+                    SpecificationTexts.PRIORITY);
+            for (final CoverageGaps.Requirement gap : coverage.requirements()) {
+                out.append("<tr><td>").append(gapReference(gap.iri(), gap.code(), gap.title())).append("</td><td>")
+                        .append(esc(gap.quality() ? SpecificationTexts.KIND_QUALITY
+                                : SpecificationTexts.KIND_FUNCTIONAL))
+                        .append("</td><td>")
+                        .append(escape(gap.priority().map(this::priorityText)
+                                .orElseGet(() -> text(SpecificationTexts.PRIORITY_MISSING))))
+                        .append("</td></tr>\n");
+            }
+            out.append("</tbody></table>\n");
+        }
+
+        private void appendUncoveredUseCases() {
+            openTable(SpecificationTexts.KIND_USE_CASE);
+            for (final CoverageGaps.UseCase gap : coverage.useCases()) {
+                out.append("<tr><td>").append(gapReference(gap.iri(), gap.code(), gap.title()))
+                        .append("</td></tr>\n");
+            }
+            out.append("</tbody></table>\n");
+        }
+
+        private void openTable(final SpecificationTexts... columns) {
+            out.append("<table class=\"coverage\"><thead><tr>");
+            for (final SpecificationTexts column : columns) {
+                out.append("<th scope=\"col\">").append(esc(column)).append("</th>");
+            }
+            out.append("</tr></thead><tbody>\n");
+        }
+
+        /** "CODE Title", linked when the document holds the resource; one no card could be built of has no place. */
+        private String gapReference(final String iri, final String code, final String title) {
+            final Target target = targets.get(iri);
+            return target != null ? link(target, target.listText()) : escape((code + " " + title).strip());
         }
 
         /** The definition as one line, cut at a word boundary - the pop-up is a preview. */

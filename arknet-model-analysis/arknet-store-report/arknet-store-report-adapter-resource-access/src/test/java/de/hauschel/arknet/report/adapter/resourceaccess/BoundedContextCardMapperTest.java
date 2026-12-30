@@ -15,7 +15,9 @@ import de.hauschel.arknet.modelanalysis.ArkdddVocabulary;
 import de.hauschel.arknet.report.domain.Badge;
 import de.hauschel.arknet.report.domain.Block;
 import de.hauschel.arknet.report.domain.ModelCard;
+import de.hauschel.arknet.report.domain.ProsePart;
 import de.hauschel.arknet.report.domain.Ref;
+import de.hauschel.arknet.report.domain.Span;
 import io.kogn.resourceengine.resource.application.port.in.RenderedResource;
 
 class BoundedContextCardMapperTest {
@@ -26,6 +28,7 @@ class BoundedContextCardMapperTest {
     private static final String OWNED_BY = ModelFields.OWNED_BY;
     private static final String SUBDOMAIN = ModelFields.SUBDOMAIN_TYPE;
     private static final String TERM = ModelFields.UBIQUITOUS_LANGUAGE_TERM;
+    private static final String DELIMITED = ModelFields.DELIMITS_TERM;
     private static final String UPSTREAM = ModelFields.UPSTREAM;
     private static final String DOWNSTREAM = ModelFields.DOWNSTREAM;
     private static final String TYPE = ModelFields.RELATIONSHIP_TYPE;
@@ -76,6 +79,30 @@ class BoundedContextCardMapperTest {
         final Block.Refs language = (Block.Refs) card.blocks().getLast();
         assertThat(language.label()).isEqualTo("Ubiquitous language (not named in the vision)");
         assertThat(language.refs()).extracting(Ref::code).containsExactly("TERM-2");
+    }
+
+    /** A term the context draws its boundary against is linked where the vision names it, never listed as its language. */
+    @Test
+    void linksADelimitedTermInTheVisionWithoutListingItAsLanguage() {
+        final Glossary glossary = Glossary.ofEntries(List.of(
+                new Glossary.Entry(ResourceId.of(Rendered.iri("TERM-1")), "TERM-1", "Order", "x"),
+                new Glossary.Entry(ResourceId.of(Rendered.iri("TERM-2")), "TERM-2", "Invoice", "x"),
+                new Glossary.Entry(ResourceId.of(Rendered.iri("TERM-3")), "TERM-3", "Parcel", "x"),
+                new Glossary.Entry(ResourceId.of(Rendered.iri("TERM-4")), "TERM-4", "Payment", "x")), "en");
+        final RenderedResource context = Rendered.resource("BC-1", BC, Rendered.text(NAME, "Sales"),
+                Rendered.text(VISION, "Takes an Order, but writes no Invoice and takes no Payment."),
+                Rendered.refs(TERM, Rendered.ref("TERM-1", "Order")),
+                Rendered.refs(DELIMITED, Rendered.ref("TERM-2", "Invoice"), Rendered.ref("TERM-3", "Parcel")));
+
+        final ModelCard card = BoundedContextCardMapper.card(context, List.of(), glossary);
+
+        final Block.Prose vision = (Block.Prose) card.blocks().getFirst();
+        final List<Span> spans = ((ProsePart.Paragraph) vision.parts().getFirst()).text().spans();
+        assertThat(spans).filteredOn(Span.TermLink.class::isInstance)
+                .extracting(span -> ((Span.TermLink) span).code()).containsExactly("TERM-1", "TERM-2");
+        assertThat(spans).filteredOn(Span.TermGap.class::isInstance)
+                .extracting(span -> ((Span.TermGap) span).code()).containsExactly("TERM-4");
+        assertThat(card.blocks()).extracting(Block::label).containsExactly("Domain vision");
     }
 
     @Test

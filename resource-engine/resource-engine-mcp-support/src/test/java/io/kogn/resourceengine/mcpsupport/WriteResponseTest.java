@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Fred Hauschel
 
-package io.kogn.resourceengine.dataset.adapter.mcp;
+package io.kogn.resourceengine.mcpsupport;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -12,10 +12,9 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import io.kogn.resourceengine.kernel.DatasetKey;
-import io.kogn.resourceengine.mcpsupport.ResolvedDataset;
 
 /**
- * Pins the two answer shapes the dataset registry's writing tools compose from: the closing
+ * Pins the two answer shapes the writing tools compose from: the closing
  * dataset line and the wholesale-list diff line. One test per shape, plus the two cases the shapes
  * exist for - a dataset without a registered label still gets named, and an unchanged list field
  * costs no line.
