@@ -867,12 +867,10 @@ public final class TraceabilityGraph {
      * bounded context's {@code arkddd:domainVision} checked against its {@code
      * arkddd:ubiquitousLanguageTerm} and {@code arkddd:delimitsTerm} edges (a context naming the
      * term it draws its boundary against has recorded that, under the second predicate; a
-     * finding still names {@code ubiquitousLanguageTerm} as the missing edge). Reuses the very
+     * finding names both edges, because either resolves it). Reuses the very
      * matching rules the HTML report already applies inline ({@code
      * de.hauschel.arknet.mcp.report.Glossary}), via the shared {@link LabelMentions} engine, so a
-     * text matches the same term in both places. Which edge covers a match differs in one case:
-     * the report links a context's vision only through {@code ubiquitousLanguageTerm} and still
-     * marks a delimited term as a gap.
+     * text matches the same term in both places, and the same edges cover a match.
      *
      * <p><strong>How far the role exemption actually reaches</strong> (kogn-io/arknet#524
      * review): {@link #rolesOf(String)} yields ROLE IRIs, and they are compared against the TERM
@@ -973,7 +971,7 @@ public final class TraceabilityGraph {
             Set<String> linked = new HashSet<>(linkedTerms(boundedContextIri));
             linked.addAll(delimitedTerms(boundedContextIri));
             found.addAll(scan.of(boundedContextIri, boundedContextFieldTexts(boundedContextIri), linked,
-                    "ubiquitousLanguageTerm", true));
+                    "ubiquitousLanguageTerm or delimitsTerm", true));
         }
         for (String termIri : termIris) {
             Set<String> linked = new HashSet<>(relatedTerms(termIri));
@@ -1086,9 +1084,9 @@ public final class TraceabilityGraph {
      * @param termIri       the mentioned term
      * @param termLabel     the term's {@code skos:prefLabel}, as named in the prose
      * @param edgeLocalName the missing edge's local name ({@code usesTerm},
-     *                      {@code ubiquitousLanguageTerm} or, for the term-to-term sweep,
-     *                      {@code broader/narrower/related}), for the "no ... edge" message; the
-     *                      term-to-term value names every glossary edge kind that would resolve the
+     *                      {@code ubiquitousLanguageTerm or delimitsTerm}, or, for the term-to-term
+     *                      sweep, {@code broader/narrower/related}), for the "no ... edge" message; a
+     *                      value naming several edges names every kind that would resolve the
      *                      finding rather than prescribing one (kogn-io/arknet#595)
      * @param fields        the local names of the predicates the term was found in (for example
      *                      {@code description}, {@code criterionText}, {@code stepText}), in order of

@@ -16,6 +16,7 @@ import de.hauschel.arknet.report.application.port.out.DatasetLabels;
 import de.hauschel.arknet.report.application.port.out.DatasetLabels.DatasetLabel;
 import de.hauschel.arknet.report.application.port.out.StoreSnapshots;
 import de.hauschel.arknet.report.domain.Glossary;
+import de.hauschel.arknet.modelanalysis.ArkreqVocabulary;
 import io.kogn.resourceengine.kernel.DatasetKey;
 import io.kogn.resourceengine.kernel.DisplayLocale;
 import io.kogn.resourceengine.kernel.ResourceId;
@@ -107,5 +108,29 @@ class StoreReportServiceTest {
         report.specification().get();
 
         assertThat(sections.requestedLanguages).hasSize(reads);
+    }
+
+    /**
+     * The coverage chapter is fed by the snapshot: a use case missing among the cards - the reading of
+     * its section failed, or no card could be built of it - does not make its requirement look uncovered.
+     */
+    @Test
+    void aUseCaseWithoutACardStillCoversItsRequirement() {
+        final String covered = "https://w3id.org/arknet/id/fr-1";
+        final String uncovered = "https://w3id.org/arknet/id/fr-2";
+        final String useCase = "https://w3id.org/arknet/id/uc-1";
+        final StoreSnapshot snapshot = StoreSnapshot.of("https://w3id.org/arknet/id/", List.of(
+                new Triple(covered, RDF_TYPE, new RdfNode.Resource(ArkreqVocabulary.FUNCTIONAL_REQUIREMENT_TYPE)),
+                new Triple(covered, ArkreqVocabulary.TITLE, new RdfNode.Literal("In a flow", LANG_STRING, "en")),
+                new Triple(uncovered, RDF_TYPE, new RdfNode.Resource(ArkreqVocabulary.FUNCTIONAL_REQUIREMENT_TYPE)),
+                new Triple(uncovered, ArkreqVocabulary.TITLE, new RdfNode.Literal("In no flow", LANG_STRING, "en")),
+                new Triple(useCase, RDF_TYPE, new RdfNode.Resource(ArkreqVocabulary.USE_CASE_TYPE)),
+                new Triple(useCase, ArkreqVocabulary.SATISFIES, new RdfNode.Resource(covered))));
+
+        final String specification = new StoreReportService(datasetKey -> snapshot, new FakeModelSections(),
+                NO_LABELS, TestPrefixes.domain(), DisplayLocale.DEFAULT).render(DATASET, "en").specification().get();
+
+        assertThat(specification).contains("<tr><td>In no flow</td>").doesNotContain("In a flow")
+                .doesNotContain("Processes without a requirement</h3>");
     }
 }
