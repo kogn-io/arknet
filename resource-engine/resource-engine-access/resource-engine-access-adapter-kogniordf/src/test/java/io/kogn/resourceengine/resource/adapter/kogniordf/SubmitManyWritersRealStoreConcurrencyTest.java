@@ -27,6 +27,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -70,7 +71,8 @@ import io.kogn.resourceengine.resource.domain.SubmitRejectedException;
  * opened again.
  *
  * <p>A document that loses its commit in every run it gets is rejected. That is no failure, but it
- * must leave nothing behind; the test counts it apart.</p>
+ * must leave nothing behind; the test counts it apart. A round in which no document is accepted is a
+ * failure: a run loses its commit only because another writer's landed.</p>
  *
  * <p>The write path runs with empty shapes. The gate looks only at the graphs the engine hands it,
  * never at the store, so it takes no part in a conflict; with the shapes in place it would take most
@@ -84,6 +86,9 @@ class SubmitManyWritersRealStoreConcurrencyTest {
     private static final String ROUNDS_PROPERTY = "resourceengine.manywriters.rounds";
     private static final int ROUNDS = Integer.getInteger(ROUNDS_PROPERTY, 5);
     private static final int WRITERS = 8;
+    /** How often {@code submit} runs a document before it rejects it for its conflicts. */
+    private static final int RUNS_BEFORE_REJECTION = 5;
+    private static final String LABEL_START = "Round ";
     private static final ResourceSchema SCHEMA = RESOURCES.schema();
     private static final PrefixBindings PREFIXES = RESOURCES.prefixes();
     private static final String CODE_PREFIX = "MEMBER-";
@@ -126,17 +131,18 @@ class SubmitManyWritersRealStoreConcurrencyTest {
         List<String> types = List.of(LibraryVocabulary.READER_TYPE, LibraryVocabulary.INSTITUTION_TYPE);
 
         // when
-        List<Submission> submissions = race((round, writer) -> {
+        Race race = race((round, writer) -> {
             String label = label(round, writer);
             return document().create(Node.typed(types.get(writer % types.size()))
                     .with(LibraryVocabulary.NAME, text(label, EN))
                     .with(LibraryVocabulary.DESCRIPTION, text("Describes " + label, EN)));
-        }, round -> {
-        });
+        }, (round, ofRound) -> List.of());
+        List<Submission> submissions = race.submissions();
 
         // then
         report("creates", submissions);
-        List<String> problems = unexpectedFailures(submissions);
+        List<String> problems = race.problems();
+        problems.addAll(unexpectedFailures(submissions));
         problems.addAll(codeProblems(submissions));
         problems.addAll(createProblems(submissions, types));
         assertNone(problems, submissions);
@@ -155,30 +161,31 @@ class SubmitManyWritersRealStoreConcurrencyTest {
                 .with(LibraryVocabulary.DESCRIPTION, text("Reads aloud.", EN))));
         Map<Slot, String> expected = new HashMap<>(
                 Map.of(SLOTS.get(0), "Reading circle", SLOTS.get(1), "Reads aloud."));
-        ConcurrentLinkedQueue<Submission> finished = new ConcurrentLinkedQueue<>();
-        List<String> problems = new ArrayList<>();
 
         // when every writer sets its own field and language, and every round is checked: a later round
         // writes the same fields again and would hide a change lost in an earlier one
-        List<Submission> submissions = race((round, writer) -> {
+        Race race = race((round, writer) -> {
             Slot slot = SLOTS.get(writer);
             return document().update(created.iri(),
                     Node.fields().with(slot.field(), text(label(round, writer), slot.language())));
-        }, finished, round -> {
-            List<Submission> ofRound = finished.stream().filter(done -> done.round() == round).toList();
+        }, (round, ofRound) -> {
             ofRound.stream().filter(Submission::accepted)
                     .forEach(done -> expected.put(SLOTS.get(done.writer()), label(round, done.writer())));
             Map<Slot, String> stored = slots(created.iri());
-            if (!stored.equals(expected)) {
-                problems.add("after round " + round + " the resource holds " + stored + " instead of "
-                        + expected + "\n    " + lines(ofRound));
-                expected.clear();
-                expected.putAll(stored);
+            if (stored.equals(expected)) {
+                return List.of();
             }
+            String problem = "after round " + round + " the resource holds " + stored + " instead of " + expected
+                    + "\n    " + lines(ofRound);
+            expected.clear();
+            expected.putAll(stored);
+            return List.of(problem);
         });
+        List<Submission> submissions = race.submissions();
 
         // then
         report("updates", submissions);
+        List<String> problems = race.problems();
         problems.addAll(unexpectedFailures(submissions));
         problems.addAll(updateProblems(created, submissions, expected));
         assertNone(problems, submissions);
@@ -241,7 +248,9 @@ class SubmitManyWritersRealStoreConcurrencyTest {
                 }
                 historyProblem(tx, done, 1).ifPresent(problems::add);
             }
-            problems.addAll(leftovers(tx, accepted));
+            problems.addAll(leftovers(tx, accepted.stream().map(Submission::iri).collect(Collectors.toSet()),
+                    accepted.stream().map(done -> label(done.round(), done.writer()))
+                            .flatMap(label -> Stream.of(label, "Describes " + label)).collect(Collectors.toSet())));
             return null;
         });
         return problems;
@@ -254,9 +263,12 @@ class SubmitManyWritersRealStoreConcurrencyTest {
         if (!stored.equals(expected)) {
             problems.add("the resource holds " + stored + " instead of " + expected);
         }
-        int accepted = (int) submissions.stream().filter(Submission::accepted).count();
-        reader.read(SubmitRealStoreTest.DATASET, tx -> historyProblem(tx, created, 1 + accepted))
+        Set<String> accepted = submissions.stream().filter(Submission::accepted)
+                .map(done -> label(done.round(), done.writer())).collect(Collectors.toSet());
+        reader.read(SubmitRealStoreTest.DATASET, tx -> historyProblem(tx, created, 1 + accepted.size()))
                 .ifPresent(problems::add);
+        problems.addAll(reader.read(SubmitRealStoreTest.DATASET,
+                tx -> leftovers(tx, Set.of(created.iri()), accepted)));
         return problems;
     }
 
@@ -276,12 +288,16 @@ class SubmitManyWritersRealStoreConcurrencyTest {
                 + " accepted writes\n    " + created);
     }
 
-    /** What the store holds, in any graph, of the IRIs the lost runs minted and of the names they carried. */
-    private List<String> leftovers(final DatasetTx tx, final List<Submission> accepted) {
+    /**
+     * What the store holds, in any graph, of runs that lost their commit and of rejected documents.
+     *
+     * @param tx    the transaction to read in
+     * @param iris  the resources the accepted documents created
+     * @param texts every text with a label that the accepted documents wrote
+     */
+    private List<String> leftovers(final DatasetTx tx, final Set<String> iris, final Set<String> texts) {
         Set<String> abandoned = new TreeSet<>(mintedIris);
-        accepted.forEach(done -> abandoned.remove(done.iri()));
-        Set<String> names = accepted.stream().map(done -> label(done.round(), done.writer()))
-                .collect(Collectors.toSet());
+        abandoned.removeAll(iris);
         List<String> problems = new ArrayList<>();
         tx.select("SELECT DISTINCT ?node WHERE { GRAPH ?g { { ?node ?p ?o } UNION { ?s ?p ?node } "
                 + "FILTER(isIRI(?node)) } }").forEach(row -> {
@@ -290,11 +306,11 @@ class SubmitManyWritersRealStoreConcurrencyTest {
                         problems.add("a run that lost its commit left its resource " + node);
                     }
                 });
-        tx.select("SELECT DISTINCT ?name WHERE { GRAPH ?g { ?s <" + LibraryVocabulary.NAME + "> ?name } }")
-                .forEach(row -> {
-                    String name = ((Literal) row.getValue("name").orElseThrow()).getLexicalForm();
-                    if (!names.contains(name)) {
-                        problems.add("a rejected document left its name " + name);
+        tx.select("SELECT DISTINCT ?text WHERE { GRAPH ?g { ?s ?p ?text "
+                + "FILTER(isLiteral(?text) && CONTAINS(STR(?text), \"" + LABEL_START + "\")) } }").forEach(row -> {
+                    String text = ((Literal) row.getValue("text").orElseThrow()).getLexicalForm();
+                    if (!texts.contains(text)) {
+                        problems.add("a rejected document left its text " + text);
                     }
                 });
         return problems;
@@ -333,22 +349,24 @@ class SubmitManyWritersRealStoreConcurrencyTest {
     }
 
     private static String label(final int round, final int writer) {
-        return "Round " + round + " writer " + writer;
-    }
-
-    private List<Submission> race(final Documents documents, final RoundCheck afterRound) throws Exception {
-        return race(documents, new ConcurrentLinkedQueue<>(), afterRound);
+        return LABEL_START + round + " writer " + writer;
     }
 
     /**
      * Runs all rounds: every writer submits one document per round, released by one barrier, and the
      * round is checked while no writer runs.
      */
-    private List<Submission> race(final Documents documents, final ConcurrentLinkedQueue<Submission> finished,
-            final RoundCheck afterRound) throws Exception {
-        CyclicBarrier released = new CyclicBarrier(WRITERS);
+    private Race race(final Documents documents, final RoundCheck afterRound) throws Exception {
+        Race race = new Race(new ArrayList<>(), new ArrayList<>());
+        ConcurrentLinkedQueue<Submission> finished = new ConcurrentLinkedQueue<>();
         int[] round = {0};
-        CyclicBarrier done = new CyclicBarrier(WRITERS, () -> afterRound.check(round[0]++));
+        CyclicBarrier released = new CyclicBarrier(WRITERS);
+        CyclicBarrier done = new CyclicBarrier(WRITERS, () -> {
+            List<Submission> ofRound = List.copyOf(finished);
+            finished.clear();
+            race.submissions().addAll(ofRound);
+            race.problems().addAll(roundProblems(round[0]++, ofRound, afterRound));
+        });
         ExecutorService executor = Executors.newFixedThreadPool(WRITERS);
         try {
             List<Future<Void>> writers = new ArrayList<>();
@@ -370,7 +388,22 @@ class SubmitManyWritersRealStoreConcurrencyTest {
         } finally {
             executor.shutdownNow();
         }
-        return List.copyOf(finished);
+        return race;
+    }
+
+    /** It never throws: an exception in the barrier's action would reach the writers as a broken barrier only. */
+    private static List<String> roundProblems(final int round, final List<Submission> ofRound,
+            final RoundCheck afterRound) {
+        List<String> problems = new ArrayList<>();
+        if (ofRound.stream().noneMatch(Submission::accepted)) {
+            problems.add("round " + round + " accepted no submission\n    " + lines(ofRound));
+        }
+        try {
+            problems.addAll(afterRound.check(round, ofRound));
+        } catch (RuntimeException | Error e) {
+            problems.add("the check after round " + round + " failed: " + chain(e) + "\n    " + lines(ofRound));
+        }
+        return problems;
     }
 
     /** Submits one document and records what the writer was told; it never throws, so no other writer waits for it. */
@@ -457,11 +490,15 @@ class SubmitManyWritersRealStoreConcurrencyTest {
         Document of(int round, int writer);
     }
 
-    /** What is checked after a round, while no writer runs. */
+    /** What is checked after a round, while no writer runs; it returns the problems it found. */
     @FunctionalInterface
     private interface RoundCheck {
 
-        void check(int round);
+        List<String> check(int round, List<Submission> ofRound);
+    }
+
+    /** All submissions of a race and the problems its rounds showed. */
+    private record Race(List<Submission> submissions, List<String> problems) {
     }
 
     /** A field and the language one writer keeps in it. */
@@ -488,7 +525,8 @@ class SubmitManyWritersRealStoreConcurrencyTest {
 
         /** Rejected because every run lost against another writer. */
         boolean outrun() {
-            return failure instanceof SubmitRejectedException && runs > 1 && conflicts.size() == runs;
+            return failure instanceof SubmitRejectedException && runs == RUNS_BEFORE_REJECTION
+                    && conflicts.size() == runs;
         }
 
         @Override
