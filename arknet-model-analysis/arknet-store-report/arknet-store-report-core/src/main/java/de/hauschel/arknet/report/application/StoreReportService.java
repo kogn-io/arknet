@@ -20,7 +20,7 @@ import io.kogn.resourceengine.persistence.StoreSnapshot;
 
 /**
  * Renders the store report of a dataset from one read pass: the snapshot of every statement for
- * the digest and the raw view, the model sections for the cards of the HTML report and the
+ * the digest, the raw view and the coverage chapter, the model sections for the cards of the HTML report and the
  * specification, and the registered label for the headers.
  *
  * <p><strong>Two audiences, two shapes.</strong> The digest - what an agent reads - is built from
@@ -76,6 +76,7 @@ public final class StoreReportService implements RenderStoreReport {
         final ReportSections views = modelViews.of(datasetKey, datasetLanguage);
         final String html = htmlRenderer.render(datasetKey, label, description, snapshot, digest, views, effective);
         return new StoreReport(datasetKey, digest, html,
-                () -> specificationRenderer.render(label, description, views, effective));
+                () -> specificationRenderer.render(label, description, views,
+                        CoverageGaps.of(snapshot, effective), effective));
     }
 }

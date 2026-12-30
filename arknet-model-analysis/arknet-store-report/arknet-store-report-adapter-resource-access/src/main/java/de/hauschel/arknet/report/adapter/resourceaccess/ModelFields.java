@@ -55,6 +55,7 @@ final class ModelFields {
     static final String OWNED_BY = ArkdddVocabulary.OWNED_BY_PROPERTY;
     static final String SUBDOMAIN_TYPE = ArkdddVocabulary.SUBDOMAIN_TYPE_PROPERTY;
     static final String UBIQUITOUS_LANGUAGE_TERM = ArkdddVocabulary.UBIQUITOUS_LANGUAGE_TERM;
+    static final String DELIMITS_TERM = ArkdddVocabulary.DELIMITS_TERM;
     static final String UPSTREAM = ArkdddVocabulary.UPSTREAM;
     static final String DOWNSTREAM = ArkdddVocabulary.DOWNSTREAM;
     static final String RELATIONSHIP_TYPE = ArkdddVocabulary.RELATIONSHIP_TYPE_PROPERTY;

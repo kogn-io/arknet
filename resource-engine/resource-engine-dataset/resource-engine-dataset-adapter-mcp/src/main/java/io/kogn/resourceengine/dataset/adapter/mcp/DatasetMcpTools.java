@@ -19,6 +19,7 @@ import io.kogn.resourceengine.mcpsupport.DatasetResolver;
 import io.kogn.resourceengine.kernel.DatasetKey;
 import io.kogn.resourceengine.mcpsupport.ResolvedDataset;
 import io.kogn.resourceengine.mcpsupport.StaleTranslationHint;
+import io.kogn.resourceengine.mcpsupport.WriteResponse;
 import io.kogn.resourceengine.mcpsupport.ToolParameterDescriptions;
 import io.kogn.resourceengine.dataset.application.port.in.AdoptDataset;
 import io.kogn.resourceengine.dataset.application.port.in.AttachAnchor;

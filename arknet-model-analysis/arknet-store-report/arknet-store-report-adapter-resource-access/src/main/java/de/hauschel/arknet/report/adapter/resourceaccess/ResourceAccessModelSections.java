@@ -67,13 +67,9 @@ public final class ResourceAccessModelSections implements ModelSections {
         return UseCaseCardMapper.section(all(datasetKey, ModelFields.USE_CASE_CLASS, displayLocale), glossary);
     }
 
-    /**
-     * The decisions are read in the dataset's default language whatever {@code displayLocale}
-     * says.
-     */
     @Override
     public ModelSection decisions(final DatasetKey datasetKey, final String displayLocale, final Glossary glossary) {
-        return AdrCardMapper.section(all(datasetKey, ModelFields.ADR_CLASS, null), glossary);
+        return AdrCardMapper.section(all(datasetKey, ModelFields.ADR_CLASS, displayLocale), glossary);
     }
 
     @Override

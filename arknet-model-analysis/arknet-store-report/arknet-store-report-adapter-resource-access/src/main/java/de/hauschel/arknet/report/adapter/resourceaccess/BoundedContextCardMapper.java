@@ -65,10 +65,11 @@ final class BoundedContextCardMapper {
         final List<Badge> badges = new ArrayList<>();
         Fields.reference(context.fields(), ModelFields.SUBDOMAIN_TYPE).ifPresent(subdomain -> badges.add(
                 new Badge(Badge.Kind.Known.SUBDOMAIN, Fields.humanise(subdomain))));
-        final Set<ResourceId> linked = Fields.referencesByIri(context.fields(), ModelFields.UBIQUITOUS_LANGUAGE_TERM)
-                .stream()
-                .map(term -> ResourceId.of(term.iri()))
-                .collect(Collectors.toCollection(LinkedHashSet::new));
+        final Set<ResourceId> language = terms(context, ModelFields.UBIQUITOUS_LANGUAGE_TERM);
+        // a term the context draws its boundary against is no unlinked mention in the vision, but it is
+        // no part of the context's language either
+        final Set<ResourceId> linked = new LinkedHashSet<>(language);
+        linked.addAll(terms(context, ModelFields.DELIMITS_TERM));
         final List<Block> blocks = new ArrayList<>();
         blocks.add(ProseMarkdown.prose("Domain vision", vision, text -> glossary.markUp(text, linked)));
         final String ownedBy = Fields.optionalText(context.fields(), ModelFields.OWNED_BY);
@@ -82,10 +83,16 @@ final class BoundedContextCardMapper {
                     .map(BoundedContextCardMapper::relationshipRef)
                     .toList()));
         }
-        UnmentionedTerms.addTo(blocks, linked, glossary, List.of(vision), "Ubiquitous language",
+        UnmentionedTerms.addTo(blocks, language, glossary, List.of(vision), "Ubiquitous language",
                 "not named in the vision");
         return new ModelCard(context.handle(), Fields.requiredText(context, ModelFields.NAME), context.iri(),
                 badges, blocks);
+    }
+
+    private static Set<ResourceId> terms(final RenderedResource context, final String edge) {
+        return Fields.referencesByIri(context.fields(), edge).stream()
+                .map(term -> ResourceId.of(term.iri()))
+                .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
     private static List<Neighbour> neighbours(final RenderedResource context,

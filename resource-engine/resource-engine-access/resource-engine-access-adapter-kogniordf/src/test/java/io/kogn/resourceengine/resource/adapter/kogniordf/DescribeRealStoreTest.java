@@ -150,7 +150,8 @@ class DescribeRealStoreTest {
                 activities.toString());
         results.subList(0, results.size() - 1).forEach(result -> assertEquals(
                 List.of(new SubmittedChange(SubmittedChange.Kind.UPDATED, created.iri(), created.code())),
-                result.changes().stream().filter(change -> change.iri().equals(created.iri())).toList()));
+                result.changes().stream().filter(change -> change.iri().equals(created.iri()))
+                        .map(change -> new SubmittedChange(change.kind(), change.iri(), change.code())).toList()));
         assertEquals(List.of(new SubmittedChange(SubmittedChange.Kind.DELETED, created.iri(), created.code())),
                 results.get(results.size() - 1).changes());
     }

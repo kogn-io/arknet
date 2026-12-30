@@ -5,24 +5,30 @@ package de.hauschel.arknet.mcp;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.lang.reflect.Proxy;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.ai.mcp.annotation.McpTool;
+import org.springframework.ai.mcp.annotation.context.McpSyncRequestContext;
 import org.springframework.ai.mcp.annotation.provider.tool.SyncMcpToolProvider;
 import org.springframework.boot.test.context.assertj.AssertableApplicationContext;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 
+import io.modelcontextprotocol.common.McpTransportContext;
+
 import io.kogn.resourceengine.dataset.application.DatasetService;
 import io.kogn.resourceengine.dataset.domain.Anchor;
 import io.kogn.resourceengine.dataset.domain.AnchorType;
+import io.kogn.resourceengine.mcpsupport.DatasetResolver;
 import io.kogn.resourceengine.resource.adapter.mcp.ResourceAccessMcpTools;
 import io.kogn.resourceengine.resource.adapter.mcp.ResourceListMcpTools;
 import io.kogn.resourceengine.resource.adapter.mcp.ResourceReadMcpTools;
@@ -157,6 +163,56 @@ class ResourceAccessWiringTest {
             assertThat(context.getBean(ResourceReadMcpTools.class).resourceGet(null, code, null, null, anchor))
                     .contains("# " + code + " [", EXAMPLE_TEXT);
         });
+    }
+
+    /**
+     * The write goes to the dataset of the explicit anchor, the answer names that dataset and not the
+     * header's, and the stale-translation hint follows that dataset's maintained languages.
+     */
+    @Test
+    void submitNamesTheDatasetOfTheExplicitAnchorAndItsPossiblyStaleTranslations() {
+        onEnabledStore((context, tools, headerAnchor) -> {
+            // given
+            Path other = Files.createDirectories(workspace.resolve("bilingual"));
+            context.getBean(DatasetService.class).register("bilingual", new Anchor(other.toString(), AnchorType.PATH),
+                    null, null, LANGUAGE, List.of(LANGUAGE, "de"));
+            McpSyncRequestContext header = headerContext(headerAnchor);
+            String created = tools.submit(header, "[] a arkres:Create ; arkres:object _:t .\n"
+                    + "_:t a skos:Concept ; skos:prefLabel \"Order\"@en ;"
+                    + " skos:definition \"A request.\"@en , \"Eine Anfrage.\"@de .\n", other.toString(), null);
+            String code = code(created, "TERM");
+
+            // when
+            String corrected = tools.submit(header, "[] a arkres:Update ; arkres:object <" + code + "> ;"
+                    + " arkres:set [ skos:definition \"A request to buy.\"@en ] .\n", other.toString(), null);
+            String chosen = resourceBase(tools.describe(header, null, null, null)) + "order-7";
+            String repeatable = "[] a arkres:Create ; arkres:object <" + chosen + "> .\n<" + chosen
+                    + "> a skos:Concept ; skos:prefLabel \"Order\"@en ; skos:definition \"A request.\"@en .\n";
+            tools.submit(header, repeatable, null, null);
+            String nothing = tools.submit(header, repeatable, null, null);
+
+            // then
+            assertThat(created).doesNotContain("Possibly stale").endsWith("\n\ndataset: bilingual");
+            assertThat(corrected).contains("\n\nPossibly stale translations", "\n- " + code + ": definition (de)\n")
+                    .endsWith("\n\ndataset: bilingual");
+            assertThat(nothing).startsWith("Applied 0 change(s)").endsWith("\n\ndataset: resource-access");
+        });
+    }
+
+    private static String resourceBase(final String catalog) {
+        Matcher matcher = Pattern.compile("It starts with (\\S+) and goes on").matcher(catalog);
+        assertThat(matcher.find()).as("describe names the base of a chosen IRI:\n%s", catalog).isTrue();
+        return matcher.group(1);
+    }
+
+    /** A dynamic proxy: the interface has some thirty methods, and the tool reads only these two. */
+    private static McpSyncRequestContext headerContext(final String anchor) {
+        return (McpSyncRequestContext) Proxy.newProxyInstance(McpSyncRequestContext.class.getClassLoader(),
+                new Class<?>[] {McpSyncRequestContext.class}, (proxy, method, args) -> switch (method.getName()) {
+                    case "transportContext" -> McpTransportContext.create(Map.of(DatasetResolver.ANCHOR_KEY, anchor));
+                    case "clientInfo" -> null;
+                    default -> throw new UnsupportedOperationException("submit must not call " + method.getName());
+                });
     }
 
     private void onEnabledStore(final EnabledStoreBody body) {
