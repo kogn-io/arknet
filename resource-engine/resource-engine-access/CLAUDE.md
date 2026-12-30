@@ -164,16 +164,20 @@ Dort stehen auch die festgehaltenen Ausnahmen aus Abschnitt 6 von `docs/rules-in
 Die Garantien der Engine, fuer die es keine Shape gibt (Code und IRI vergibt der Store, der Typ bleibt, keine Ressource inline, Positionen nummeriert die Engine), haelt `EngineGuaranteesRealStoreTest` fest, die Kanten- und Pflichtfeld-Shapes aller vier Kontexte `EdgeAndRequiredFieldRulesRealStoreTest`.
 
 Die Verschraenkungen zweier Schreiber haelt `submit` in eigenen Tests fest: ein Schreiber pausiert hinter einem gewaehlten Read in seiner Schreibtransaktion (`PausingBatch`), bis der andere committet hat (`SubmitRace`); geprueft wird die Invariante, kein Graphvergleich.
+`SubmitManyWritersRealStoreConcurrencyTest` laesst dagegen acht Schreiber ungesteuert gegeneinander laufen und vergleicht die Antworten mit dem Speicher, auch nach erneutem Oeffnen; das Gate laeuft dort mit leeren Shapes, weil es den Speicher nicht liest.
+Fuer eine lange Messung hebt `-Dresourceengine.manywriters.rounds=<n>` die Rundenzahl an, zusammen mit `-Djunit.jupiter.execution.timeout.mode=disabled`.
 
 Die Tests je Invariante:
 
 | Invariante | Test |
 |---|---|
 | verschiedene Codes | `SubmitCodeAssignmentRealStoreConcurrencyTest#twoCreatesRacingForTheNextCodeGetDistinctCodes` (je Code-Praefix ein Fall) |
+| verschiedene Codes ohne Luecke, keine Ressource verloren (ungesteuert) | `SubmitManyWritersRealStoreConcurrencyTest#createsOfOnePrefixGetDistinctCodesWithoutAGapAndLoseNoResource` |
 | gemeldete Sprachen aus dem Stand des zweiten Laufs | `SubmitLostUpdateRealStoreConcurrencyTest#aLanguageRemovedMeanwhileIsNotReportedByTheSecondRun`, `#aLanguageAddedMeanwhileIsReportedByTheSecondRun` |
 | keine Sprache verloren | `SubmitLostUpdateRealStoreConcurrencyTest#aGermanNameAndAnEnglishDescriptionWrittenByTwoRacersLoseNoLanguage` |
 | kein verlorenes Update | `SubmitLostUpdateRealStoreConcurrencyTest#aDeskNameAndDescriptionUpdatedByTwoRacersKeepBoth` |
 | kein verlorenes Update | `SubmitLostUpdateRealStoreConcurrencyTest#aReadingPlanTitleAndGoalUpdatedByTwoRacersKeepBoth` |
+| kein verlorenes Update (ungesteuert) | `SubmitManyWritersRealStoreConcurrencyTest#updatesOfDifferentFieldsOfOneResourceLoseNoChange` |
 | beide Kanten bleiben | `SubmitLostUpdateRealStoreConcurrencyTest#twoTopicsHeldByASectionAddedByTwoRacersKeepBothEdges` |
 | eine Ressource je Schluessel (`arkres:uniqueKey`) | `SubmitLostUpdateRealStoreConcurrencyTest#theSameTransferCreatedByTwoRacersLeavesOneAndRejectsTheRacer` |
 | eine Ressource je gespiegeltem Schluessel (`arkres:unorderedPair`) | `SubmitLostUpdateRealStoreConcurrencyTest#anExchangeMirroredByTwoRacersLeavesOneTransferAndRejectsTheRacer` |
