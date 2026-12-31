@@ -1,0 +1,133 @@
+==== text_search {query=zzzdirect}
+1 hit(s) for "zzzdirect" across 1 resource(s):
+
+## FR-8
+- https://vocab.example.org/notes#text (via https://vocab.example.org/notes#note) [en]: A zzzdirect note.
+
+
+==== text_search {query=zzznested}
+1 hit(s) for "zzznested" across 1 resource(s):
+
+## FR-8
+- https://vocab.example.org/notes#text: A zzznested note.
+
+
+==== text_search {query=zzzbelowchild}
+ERROR: proxy IRI must not contain a fragment: <https://w3id.org/arknet/id/fr-child-blank#AC-1>
+proxy IRI must not contain a fragment: <https://w3id.org/arknet/id/fr-child-blank#AC-1> [arknet under-test]
+==== text_search {query=zzzpart}
+1 hit(s) for "zzzpart" across 1 resource(s):
+
+## TERM-31
+- https://vocab.example.org/notes#text (via https://vocab.example.org/notes#part) [en]: A zzzpart.
+
+
+==== text_search {query=zzzbelowpart}
+ERROR: proxy IRI must not contain a fragment: <https://w3id.org/arknet/id/term-part#Part-1>
+proxy IRI must not contain a fragment: <https://w3id.org/arknet/id/term-part#Part-1> [arknet under-test]
+==== text_search {query=zzzblankstep}
+1 hit(s) for "zzzblankstep" across 1 resource(s):
+
+## UC30
+- arkreq:stepText (via arkreq:mainStep) [en]: A zzzblankstep.
+
+
+==== text_search {query=zzznodestep}
+1 hit(s) for "zzznodestep" across 1 resource(s):
+
+## UC31
+- arkreq:stepText (via arkreq:mainStep) [en]: The zzznodestep.
+
+
+==== text_search {query=zzzbelowstep}
+1 hit(s) for "zzzbelowstep" across 1 resource(s):
+
+## UC31
+- https://vocab.example.org/notes#text (via arkreq:mainStep) [en]: A zzzbelowstep note.
+
+
+==== text_search {query=zzzfragmentstep}
+1 hit(s) for "zzzfragmentstep" across 1 resource(s):
+
+## UC32
+- arkreq:stepText (via arkreq:mainStep) [en]: The zzzfragmentstep.
+
+
+==== text_search {query=zzzbelowowned}
+ERROR: proxy IRI must not contain a fragment: <https://w3id.org/arknet/id/fr-noted#AC-{uuid-3}>
+proxy IRI must not contain a fragment: <https://w3id.org/arknet/id/fr-noted#AC-{uuid-3}> [arknet under-test]
+==== text_search {query=zzzorphan}
+1 hit(s) for "zzzorphan" across 1 resource(s):
+
+## https://w3id.org/arknet/id/orphan
+- rdfs:comment [en]: A zzzorphan.
+
+
+==== text_search {query=zzzloose}
+1 hit(s) for "zzzloose" across 1 resource(s):
+
+## _:rdf4j-{uuid-2}-6
+- skos:prefLabel [en]: Loose zzzloose concept
+
+
+==== text_search {query=zzztwin}
+2 hit(s) for "zzztwin" across 2 resource(s):
+
+## https://w3id.org/arknet/id/twin-one
+- dcterms:title [en]: First twin zzztwin
+
+## https://w3id.org/arknet/id/twin-two
+- dcterms:title [en]: Second twin zzztwin
+
+
+==== text_search {query=zzztwostatus}
+1 hit(s) for "zzztwostatus" across 1 resource(s):
+
+## FR-11
+- arknet:name [en]: As a zzztwostatus decision
+
+
+==== text_search {query=zzztwolabels}
+1 hit(s) for "zzztwolabels" across 1 resource(s):
+
+## NFR-11
+- skos:prefLabel [en]: As a zzztwolabels term
+
+
+==== text_search {query=zzzmixed}
+1 hit(s) for "zzzmixed" across 1 resource(s):
+
+## TERM-30
+- skos:definition: Untagged zzzmixed definition.
+
+
+==== text_search {query=kept as it is}
+1 hit(s) for "kept as it is" across 1 resource(s):
+
+## FR-7
+- arkreq:refinesTerm: kept as it is
+
+
+==== text_search {query=zzzdirect, type=Requirement}
+1 hit(s) for "zzzdirect" across 1 resource(s):
+
+## FR-8
+- https://vocab.example.org/notes#text (via https://vocab.example.org/notes#note) [en]: A zzzdirect note.
+
+
+==== text_search {query=zzzbelowchild, type=Requirement}
+ERROR: proxy IRI must not contain a fragment: <https://w3id.org/arknet/id/fr-child-blank#AC-1>
+proxy IRI must not contain a fragment: <https://w3id.org/arknet/id/fr-child-blank#AC-1> [arknet under-test]
+==== text_search {query=zzzbelowchild, type=skos:Concept}
+ERROR: proxy IRI must not contain a fragment: <https://w3id.org/arknet/id/fr-child-blank#AC-1>
+proxy IRI must not contain a fragment: <https://w3id.org/arknet/id/fr-child-blank#AC-1> [arknet under-test]
+==== text_search {query=zzzblankstep, type=Use Case}
+1 hit(s) for "zzzblankstep" across 1 resource(s):
+
+## UC30
+- arkreq:stepText (via arkreq:mainStep) [en]: A zzzblankstep.
+
+
+==== text_search {query=zzzloose, type=skos:Concept}
+No hits for "zzzloose".
+

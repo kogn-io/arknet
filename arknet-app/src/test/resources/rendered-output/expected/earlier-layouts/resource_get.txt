@@ -1,0 +1,457 @@
+==== resource_get {id=FR-1}
+# FR-1 [Functional Requirement] "Written by submit"@en
+IRI: <https://w3id.org/arknet/id/fr-changed>
+Type: arkreq:FunctionalRequirement "Functional Requirement"
+Status: arkreq:Proposed "Proposed"
+Created: {time-1}
+Last changed: {time-1}
+## Fields
+- acceptance criterion (arkreq:acceptanceCriterion):
+  - [1] <https://w3id.org/arknet/id/fr-changed#AC-{uuid-1}>
+    - criterion text (arkreq:criterionText): "It is kept."@en
+- status (arkreq:status): arkreq:Proposed "Proposed"
+- description (dcterms:description): "The system shall keep what was written."@en
+- identifier (dcterms:identifier): "FR-1"
+- title (dcterms:title): "Written by submit"@en
+- rationale (arkreq:rationale): "Written past submit."@en
+## Incoming (what points here)
+- about (<https://vocab.example.org/notes#about>): FR-8 "Holds a blank node"
+- step realises (arkreq:realises): UC32 "Steps are fragments"
+
+==== resource_get {id=FR-7}
+# FR-7 [Functional Requirement] "Old login" [fallback: untagged]
+IRI: <https://w3id.org/arknet/model/requirement/FR-7>
+Type: arkreq:FunctionalRequirement "Functional Requirement"
+## Fields
+- identifier (dcterms:identifier): "FR-7"
+- title (dcterms:title): "Old login" [fallback: untagged]
+## Other statements (outside the shapes)
+- remark (<https://vocab.example.org/notes#remark>):
+  - "Eine Bemerkung"@de
+  - "A remark"@en
+- seenOn (<https://vocab.example.org/notes#seenOn>): "2020-05-01"^^xsd:date
+- source (<https://vocab.example.org/notes#source>): https://vocab.example.org/minutes/7
+- weight (<https://vocab.example.org/notes#weight>): "3"^^xsd:integer
+- refinesTerm (arkreq:refinesTerm): "kept as it is"
+
+==== resource_get {id=https://w3id.org/arknet/model/requirement/no-code}
+# https://w3id.org/arknet/model/requirement/no-code [Functional Requirement]
+IRI: <https://w3id.org/arknet/model/requirement/no-code>
+Type: arkreq:FunctionalRequirement "Functional Requirement"
+## Incoming (what points here)
+- uses term (arkreq:usesTerm): FR-12 "Both kinds"
+
+==== resource_get {id=XX-1}
+# XX-1 [Resource]
+IRI: <https://w3id.org/arknet/id/only-code>
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier): "XX-1"
+
+==== resource_get {id=TERM-1}
+# TERM-1 [Concept] "Stock"@en
+IRI: <https://w3id.org/arknet/id/term-stock>
+Type: skos:Concept
+Created: {time-3}
+Last changed: {time-3}
+## Fields
+- definition (skos:definition): "What is there."@en
+- prefLabel (skos:prefLabel): "Stock"@en
+- supersedes (^arkarch:supersededBy): ADR-21 "Right"
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier): "TERM-1"
+## Incoming (what points here)
+- about (<https://vocab.example.org/notes#about>):
+  - FR-2 "Its child holds a blank node"
+  - FR-8 "Holds a blank node"
+  - FR-9 "Holds a blank node below a child"
+  - dcterms:LooseRule "Prefixed"
+
+==== resource_get {id=TERM-30}
+# TERM-30 [Concept] "Untagged" [fallback: untagged]
+IRI: <https://w3id.org/arknet/id/term-mixed>
+Type: skos:Concept
+## Fields
+- definition (skos:definition): "Untagged zzzmixed definition." [fallback: untagged]
+- prefLabel (skos:prefLabel): "Untagged" [fallback: untagged]
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier): "TERM-30"
+## Incoming (what points here)
+- uses term (arkreq:usesTerm): FR-12 "Both kinds"
+
+==== resource_get {id=dcterms:LooseRule}
+# dcterms:LooseRule [Business Constraint] "Prefixed"@en
+IRI: <http://purl.org/dc/terms/LooseRule>
+Type: arkreq:BusinessConstraint "Business Constraint"
+## Fields
+- constraint statement (arkreq:statement): "Has a short name."@en
+- title (dcterms:title): "Prefixed"@en
+## Other statements (outside the shapes)
+- about (<https://vocab.example.org/notes#about>): TERM-1 "Stock"
+
+==== resource_get {id=FR-8}
+# FR-8 [Functional Requirement] "Holds a blank node"@en
+IRI: <https://w3id.org/arknet/id/fr-blank>
+Type: arkreq:FunctionalRequirement "Functional Requirement"
+## Fields
+- identifier (dcterms:identifier): "FR-8"
+- title (dcterms:title): "Holds a blank node"@en
+## Other statements (outside the shapes)
+- note (<https://vocab.example.org/notes#note>):
+  - <_:rdf4j-{uuid-2}-0>
+    - about (<https://vocab.example.org/notes#about>): TERM-1 "Stock"
+    - detail (<https://vocab.example.org/notes#detail>):
+      - <_:rdf4j-{uuid-2}-1>
+        - about (<https://vocab.example.org/notes#about>): FR-1 "Written by submit"
+        - text (<https://vocab.example.org/notes#text>): "A zzznested note."
+    - text (<https://vocab.example.org/notes#text>): "A zzzdirect note."@en
+
+==== resource_get {id=FR-9}
+# FR-9 [Functional Requirement] "Holds a blank node below a child"@en
+IRI: <https://w3id.org/arknet/id/fr-child-blank>
+Type: arkreq:FunctionalRequirement "Functional Requirement"
+## Fields
+- acceptance criterion (arkreq:acceptanceCriterion):
+  - <https://w3id.org/arknet/id/fr-child-blank#AC-1>
+- identifier (dcterms:identifier): "FR-9"
+- title (dcterms:title): "Holds a blank node below a child"@en
+
+==== resource_get {id=TERM-31}
+# TERM-31 [Concept] "Parts"@en
+IRI: <https://w3id.org/arknet/id/term-part>
+Type: skos:Concept
+## Fields
+- prefLabel (skos:prefLabel): "Parts"@en
+## Other statements (outside the shapes)
+- part (<https://vocab.example.org/notes#part>):
+  - <https://w3id.org/arknet/id/term-part#Part-1>
+    - note (<https://vocab.example.org/notes#note>):
+      - <_:rdf4j-{uuid-2}-3>
+        - text (<https://vocab.example.org/notes#text>): "A zzzbelowpart note."@en
+    - text (<https://vocab.example.org/notes#text>): "A zzzpart."@en
+    - whole (<https://vocab.example.org/notes#whole>): TERM-31 "Parts"
+- identifier (dcterms:identifier): "TERM-31"
+
+==== resource_get {id=UC30}
+# UC30 [Use Case] "Steps are blank nodes"@en
+IRI: <https://w3id.org/arknet/id/uc-blank>
+Type: arkreq:UseCase "Use Case"
+## Fields
+- use case goal (arkreq:goal): "Is read."@en
+- main step (arkreq:mainStep):
+  - [1] <_:rdf4j-{uuid-2}-4>
+    - step text (arkreq:stepText): "A zzzblankstep."@en
+- identifier (dcterms:identifier): "UC30"
+- title (dcterms:title): "Steps are blank nodes"@en
+
+==== resource_get {id=UC31}
+# UC31 [Use Case] "Steps are nodes"@en
+IRI: <https://w3id.org/arknet/id/uc-nodes>
+Type: arkreq:UseCase "Use Case"
+## Fields
+- use case goal (arkreq:goal): "Is read."@en
+- main step (arkreq:mainStep):
+  - <https://w3id.org/arknet/id/step-a>
+  - <https://w3id.org/arknet/id/step-b>
+  - <https://w3id.org/arknet/id/step-c>
+  - <https://w3id.org/arknet/id/step-d>
+- identifier (dcterms:identifier): "UC31"
+- title (dcterms:title): "Steps are nodes"@en
+
+==== resource_get {id=UC32}
+# UC32 [Use Case] "Steps are fragments"@en
+IRI: <https://w3id.org/arknet/id/uc-fragments>
+Type: arkreq:UseCase "Use Case"
+## Fields
+- use case goal (arkreq:goal): "Is read."@en
+- main step (arkreq:mainStep):
+  - [2] <https://w3id.org/arknet/id/uc-fragments#Step-2>
+    - step text (arkreq:stepText): "The zzzfragmentstep."@en
+    - remark (<https://vocab.example.org/notes#remark>): "Outside the shapes."
+  - [2] <https://w3id.org/arknet/id/uc-fragments#Step-3>
+    - step text (arkreq:stepText): "The same position."@en
+    - step realises (arkreq:realises): FR-1 "Written by submit"
+  - <https://w3id.org/arknet/id/uc-fragments#Step-1>
+    - step text (arkreq:stepText): "No position."@en
+  - <https://w3id.org/arknet/id/uc-fragments#Step-4>
+    - step text (arkreq:stepText): "No number, no type."@en
+- identifier (dcterms:identifier): "UC32"
+- title (dcterms:title): "Steps are fragments"@en
+## Other statements (outside the shapes)
+- starts (<https://vocab.example.org/notes#starts>): https://w3id.org/arknet/id/uc-fragments#Step-1
+
+==== resource_get {id=FR-2}
+# FR-2 [Functional Requirement] "Its child holds a blank node"@en
+IRI: <https://w3id.org/arknet/id/fr-noted>
+Type: arkreq:FunctionalRequirement "Functional Requirement"
+Status: arkreq:Proposed "Proposed"
+Created: {time-2}
+Last changed: {time-2}
+## Fields
+- acceptance criterion (arkreq:acceptanceCriterion):
+  - [1] <https://w3id.org/arknet/id/fr-noted#AC-{uuid-3}>
+    - criterion text (arkreq:criterionText): "The note is kept."@en
+    - note (<https://vocab.example.org/notes#note>):
+      - <_:rdf4j-{uuid-2}-8>
+        - about (<https://vocab.example.org/notes#about>): TERM-1 "Stock"
+        - text (<https://vocab.example.org/notes#text>): "A zzzbelowowned note."@en
+- status (arkreq:status): arkreq:Proposed "Proposed"
+- description (dcterms:description): "The system shall keep a note at a criterion."@en
+- identifier (dcterms:identifier): "FR-2"
+- title (dcterms:title): "Its child holds a blank node"@en
+
+==== resource_get {id=https://w3id.org/arknet/id/step-a}
+# https://w3id.org/arknet/id/step-a [Use Case Step]
+IRI: <https://w3id.org/arknet/id/step-a>
+Type: arkreq:Step "Use Case Step"
+## Fields
+- position (arknet:position): "2"^^xsd:integer
+- step text (arkreq:stepText): "The zzznodestep."@en
+## Incoming (what points here)
+- main step (arkreq:mainStep): UC31 "Steps are nodes"
+
+==== resource_get {id=https://w3id.org/arknet/id/orphan}
+# https://w3id.org/arknet/id/orphan [Resource]
+IRI: <https://w3id.org/arknet/id/orphan>
+## Other statements (outside the shapes)
+- comment (rdfs:comment): "A zzzorphan."@en
+
+==== resource_get {id=FR-10}
+# FR-10 NOT FOUND
+- the code FR-10 names several resources: [https://w3id.org/arknet/id/twin-one, https://w3id.org/arknet/id/twin-two]; pass the IRI of the one you mean
+
+==== resource_get {id=https://w3id.org/arknet/id/twin-one}
+# FR-10 [Functional Requirement] "First twin zzztwin"@en
+IRI: <https://w3id.org/arknet/id/twin-one>
+Type: arkreq:FunctionalRequirement "Functional Requirement"
+## Fields
+- identifier (dcterms:identifier): "FR-10"
+- title (dcterms:title): "First twin zzztwin"@en
+## Incoming (what points here)
+- relates (<https://vocab.example.org/notes#relates>): FR-12 "Both kinds"
+
+==== resource_get {id=TERM-32}
+# TERM-32 [Concept] "Two codes"@en
+IRI: <https://w3id.org/arknet/id/two-codes>
+Type: skos:Concept
+## Fields
+- prefLabel (skos:prefLabel): "Two codes"@en
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier):
+  - "TERM-32"
+  - "TERM-33"
+
+==== resource_get {id=TERM-33}
+# TERM-32 [Concept] "Two codes"@en
+IRI: <https://w3id.org/arknet/id/two-codes>
+Type: skos:Concept
+## Fields
+- prefLabel (skos:prefLabel): "Two codes"@en
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier):
+  - "TERM-32"
+  - "TERM-33"
+
+==== resource_get {id=FR-11}
+# FR-11 [Architecture Decision Record]
+IRI: <https://w3id.org/arknet/id/two-status>
+Type: arkarch:ADR "Architecture Decision Record", arkreq:FunctionalRequirement "Functional Requirement"
+## Fields
+- status (arkarch:status): arkarch:Accepted "Accepted"
+- name (arknet:name): "As a zzztwostatus decision"@en
+- status (arkreq:status): arkreq:Proposed "Proposed"
+- identifier (dcterms:identifier): "FR-11"
+- title (dcterms:title): "As a requirement"@en
+## Incoming (what points here)
+- relates (<https://vocab.example.org/notes#relates>): FR-12 "Both kinds"
+
+==== resource_get {id=NFR-11}
+# NFR-11 [Concept]
+IRI: <https://w3id.org/arknet/id/two-labels>
+Type: arkreq:NonFunctionalRequirement "Non-Functional Requirement", skos:Concept
+Status: arkreq:Accepted "Accepted"
+## Fields
+- status (arkreq:status): arkreq:Accepted "Accepted"
+- identifier (dcterms:identifier): "NFR-11"
+- title (dcterms:title): "As a requirement"@en
+- prefLabel (skos:prefLabel): "As a zzztwolabels term"@en
+## Incoming (what points here)
+- uses term (arkreq:usesTerm): FR-12 "Both kinds"
+
+==== resource_get {id=FR-12}
+# FR-12 [Functional Requirement] "Both kinds"@en
+IRI: <https://w3id.org/arknet/id/two-types>
+Type: arkreq:FunctionalRequirement "Functional Requirement", arkreq:NonFunctionalRequirement "Non-Functional Requirement", arkreq:Requirement "Requirement"
+Status: arkreq:Accepted "Accepted"
+## Fields
+- status (arkreq:status): arkreq:Accepted "Accepted"
+- identifier (dcterms:identifier): "FR-12"
+- title (dcterms:title): "Both kinds"@en
+- uses term (arkreq:usesTerm):
+  - NFR-11 "Concept NFR-11"
+  - TERM-30 "Untagged"
+  - https://w3id.org/arknet/id/missing
+  - https://w3id.org/arknet/model/requirement/no-code "Functional Requirement https://w3id.org/arknet/model/requirement/no-code"
+## Other statements (outside the shapes)
+- relates (<https://vocab.example.org/notes#relates>):
+  - FR-10 "First twin zzztwin"
+  - FR-11 "Architecture Decision Record FR-11"
+
+==== resource_get {id=THING-1}
+# THING-1 [Thing]
+IRI: <https://w3id.org/arknet/id/unknown-type>
+Type: https://vocab.example.org/notes#Thing
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier): "THING-1"
+- title (dcterms:title): "A thing"@en
+
+==== resource_get {id=FR-13}
+# FR-13 [Functional Requirement] "Two values"@en
+IRI: <https://w3id.org/arknet/id/two-values>
+Type: arkreq:FunctionalRequirement "Functional Requirement"
+Status: arkreq:Accepted "Accepted"
+## Fields
+- status (arkreq:status):
+  - arkreq:Accepted "Accepted"
+  - arkreq:Proposed "Proposed"
+- identifier (dcterms:identifier): "FR-13"
+- title (dcterms:title): "Two values"@en
+
+==== resource_get {id=ADR-20}
+# ADR-20 [Architecture Decision Record] "Left"@en
+IRI: <https://w3id.org/arknet/id/adr-left>
+Type: arkarch:ADR "Architecture Decision Record"
+## Fields
+- name (arknet:name): "Left"@en
+- identifier (dcterms:identifier): "ADR-20"
+- related to (arkarch:relatedTo): ADR-21 "Right"
+## Other statements (outside the shapes)
+- adrConsequences (arkarch:adrConsequences): "Flat consequence text."
+
+==== resource_get {id=ADR-21}
+# ADR-21 [Architecture Decision Record] "Right"@en
+IRI: <https://w3id.org/arknet/id/adr-right>
+Type: arkarch:ADR "Architecture Decision Record"
+## Fields
+- name (arknet:name): "Right"@en
+- identifier (dcterms:identifier): "ADR-21"
+- related to (arkarch:relatedTo): ADR-20 "Left"
+- superseded by (arkarch:supersededBy): TERM-1 "Stock"
+
+==== resource_get {id=ADR-22}
+# ADR-22 [Architecture Decision Record] "Weigh the options"@en
+IRI: <https://w3id.org/arknet/id/adr-options>
+Type: arkarch:ADR "Architecture Decision Record"
+Status: arkarch:Accepted "Accepted"
+## Fields
+- context (arkarch:context): "There were three."@en
+- decision (arkarch:decision): "The second one."@en
+- status (arkarch:status): arkarch:Accepted "Accepted"
+- name (arknet:name): "Weigh the options"@en
+- identifier (dcterms:identifier): "ADR-22"
+- consequence (arkarch:consequence):
+  - [1] <https://w3id.org/arknet/id/adr-options#Consequence-b>
+    - consequence type (arkarch:consequenceType): arkarch:Positive "Positive"
+    - consequence statement (arkarch:statement): "Searches are fast."@en
+  - [2] <https://w3id.org/arknet/id/adr-options#Consequence-a>
+    - consequence type (arkarch:consequenceType): arkarch:Negative "Negative"
+    - consequence statement (arkarch:statement): "One more process."@en
+- considered option (arkarch:consideredOption):
+  - [1] <https://w3id.org/arknet/id/adr-options#Option-b>
+    - option outcome (arkarch:outcome): arkarch:OptionRejected "Rejected"
+    - option rationale (arkarch:rationale): "Slow."@en
+    - name (arknet:name): "Files"@en
+  - [2] <https://w3id.org/arknet/id/adr-options#Option-c>
+    - option outcome (arkarch:outcome): arkarch:Chosen "Chosen"
+    - option rationale (arkarch:rationale): "Fast."@en
+    - name (arknet:name): "Database"@en
+  - [3] <https://w3id.org/arknet/id/adr-options#Option-a>
+    - option outcome (arkarch:outcome): arkarch:OptionRejected "Rejected"
+    - option rationale (arkarch:rationale): "Hard to search."@en
+    - name (arknet:name): "Paper"@en
+- decision date (arkarch:decisionDate): "2025-11-30"^^xsd:date
+
+==== resource_get {id=TERM-34}
+# TERM-34 DELETED
+IRI: <https://w3id.org/arknet/id/term-gone>
+- deleted at {time-4} ("client: comparison-client 1.0")
+- the content is not recorded: the resource was deleted without ever having been published
+
+==== resource_get {id=TERM-40}
+# TERM-40 DELETED
+IRI: <https://w3id.org/arknet/model/retained/TERM-40>
+- deleted before versioning: the deletion time is not recorded
+- code TERM-40 stays taken, it is never assigned to another resource
+- the content is not recorded: the storage layout of that time kept only the code, and the IRI above is the record of that code, not the resource itself
+
+==== resource_get {id=https://w3id.org/arknet/model/retained/TERM-40}
+# https://w3id.org/arknet/model/retained/TERM-40 DELETED
+IRI: <https://w3id.org/arknet/model/retained/TERM-40>
+- deleted before versioning: the deletion time is not recorded
+- code TERM-40 stays taken, it is never assigned to another resource
+- the content is not recorded: the storage layout of that time kept only the code, and the IRI above is the record of that code, not the resource itself
+
+==== resource_get {id=req:FR-7}
+# req:FR-7 NOT FOUND
+- the prefix of "req:FR-7" is not bound; the prefixes are [actshapes, arkact, arkarch, arkddd, arknet, arkreq, arkres, ashapes, dcterms, oslc_rm, owl, prov, rdf, rdfs, rshapes, sh, shapes, skos, ulshapes, vann, xsd]. Pass a full IRI or a business code instead
+
+==== resource_get {id=TERM-30 FR-7 FR-12, displayLocale=de}
+# TERM-30 [Concept] "Gemischt"@de
+IRI: <https://w3id.org/arknet/id/term-mixed>
+Type: skos:Concept
+## Fields
+- definition (skos:definition): "Untagged zzzmixed definition." [fallback: untagged]
+- prefLabel (skos:prefLabel): "Gemischt"@de
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier): "TERM-30"
+## Incoming (what points here)
+- uses term (arkreq:usesTerm): FR-12 "Both kinds"
+
+# FR-7 [Funktionale Anforderung] "Old login" [fallback: untagged]
+IRI: <https://w3id.org/arknet/model/requirement/FR-7>
+Type: arkreq:FunctionalRequirement "Funktionale Anforderung"
+## Fields
+- identifier (dcterms:identifier): "FR-7"
+- title (dcterms:title): "Old login" [fallback: untagged]
+## Other statements (outside the shapes)
+- remark (<https://vocab.example.org/notes#remark>):
+  - "Eine Bemerkung"@de
+  - "A remark"@en
+- seenOn (<https://vocab.example.org/notes#seenOn>): "2020-05-01"^^xsd:date
+- source (<https://vocab.example.org/notes#source>): https://vocab.example.org/minutes/7
+- weight (<https://vocab.example.org/notes#weight>): "3"^^xsd:integer
+- refinesTerm (arkreq:refinesTerm): "kept as it is"
+
+# FR-12 [Funktionale Anforderung] "Both kinds"@en [fallback: en]
+IRI: <https://w3id.org/arknet/id/two-types>
+Type: arkreq:FunctionalRequirement "Funktionale Anforderung", arkreq:NonFunctionalRequirement "Nicht-funktionale Anforderung", arkreq:Requirement "Anforderung"
+Status: arkreq:Accepted "Accepted"
+## Fields
+- status (arkreq:status): arkreq:Accepted "Accepted"
+- identifier (dcterms:identifier): "FR-12"
+- title (dcterms:title): "Both kinds"@en [fallback: en]
+- uses term (arkreq:usesTerm):
+  - NFR-11 "Concept NFR-11"
+  - TERM-30 "Gemischt"
+  - https://w3id.org/arknet/id/missing
+  - https://w3id.org/arknet/model/requirement/no-code "Funktionale Anforderung https://w3id.org/arknet/model/requirement/no-code"
+## Other statements (outside the shapes)
+- relates (<https://vocab.example.org/notes#relates>):
+  - FR-10 "First twin zzztwin"
+  - FR-11 "Architekturentscheidung FR-11"
+
+==== resource_get {id=FR-7, allLanguages=true}
+# FR-7 [Functional Requirement] "Old login"
+IRI: <https://w3id.org/arknet/model/requirement/FR-7>
+Type: arkreq:FunctionalRequirement "Functional Requirement"
+## Fields
+- identifier (dcterms:identifier): "FR-7"
+- title (dcterms:title): "Old login"
+## Other statements (outside the shapes)
+- remark (<https://vocab.example.org/notes#remark>):
+  - "Eine Bemerkung"@de
+  - "A remark"@en
+- seenOn (<https://vocab.example.org/notes#seenOn>): "2020-05-01"^^xsd:date
+- source (<https://vocab.example.org/notes#source>): https://vocab.example.org/minutes/7
+- weight (<https://vocab.example.org/notes#weight>): "3"^^xsd:integer
+- refinesTerm (arkreq:refinesTerm): "kept as it is"
+

@@ -1,0 +1,238 @@
+# The dataset of RenderedOutputStaysTheSameTest, one submit per "####" line; "by" names its actor.
+# Every resource but the children names its own IRI, so no order depends on a random one.
+# No decision has two options here: the report lists them by their IRI, whose end is random. The decision
+# with several is in earlier-layouts.ru, which names them itself.
+# One document changes one resource, so every history entry has a time of its own.
+
+#### the human actor, in both languages
+[] a arkres:Create ; arkres:object id:actor-clerk .
+id:actor-clerk a arkact:HumanActor ; arknet:name "Clerk"@en , "Sachbearbeiter"@de ;
+    arknet:description "Answers the phone."@en , "Nimmt Anrufe an."@de .
+
+#### the system actor, in German only
+[] a arkres:Create ; arkres:object id:actor-shop .
+id:actor-shop a arkact:SystemActor ; arknet:name "Ladensystem"@de ;
+    arknet:description "Nimmt Bestellungen im Netz an."@de .
+
+#### the legal actor, in English only, without a description
+[] a arkres:Create ; arkres:object id:actor-carrier .
+id:actor-carrier a arkact:LegalActor ; arknet:name "Carrier Ltd"@en .
+
+#### the group actor by ACTOR-1
+[] a arkres:Create ; arkres:object id:actor-team .
+id:actor-team a arkact:GroupActor ; arknet:name "Night shift"@en , "Nachtschicht"@de .
+
+#### a role two actors fill by ACTOR-1
+[] a arkres:Create ; arkres:object id:role-seller .
+id:role-seller a arkact:Role ; arknet:name "Seller"@en , "Verkauf"@de ;
+    arknet:description "Takes an order."@en ; arkact:filledBy id:actor-shop , id:actor-clerk .
+
+#### a role nobody fills, in German only
+[] a arkres:Create ; arkres:object id:role-shipper .
+id:role-shipper a arkact:Role ; arknet:name "Versand"@de .
+
+#### a term in both languages by ACTOR-1
+[] a arkres:Create ; arkres:object id:term-order .
+id:term-order a skos:Concept ; skos:prefLabel "Order"@en , "Order"@de ;
+    skos:definition "A request to buy, with a \"quoted\" word & a <tag>."@en , "Eine Anfrage zu kaufen."@de ;
+    skos:exactMatch <https://vocab.example.org/commerce#Order> .
+
+#### a narrower term, related to the first, in English only
+[] a arkres:Create ; arkres:object id:term-express .
+id:term-express a skos:Concept ; skos:prefLabel "Express order"@en ;
+    skos:definition "An order that leaves today."@en ;
+    skos:broader id:term-order ; skos:related id:term-order .
+
+#### a term in German only
+[] a arkres:Create ; arkres:object id:term-lager .
+id:term-lager a skos:Concept ; skos:prefLabel "Lager"@de ; skos:definition "Haelt die Ware bereit."@de ;
+    skos:broader id:term-order ; skos:closeMatch <https://vocab.example.org/stock/Warehouse> .
+
+#### a term whose label and definition are in different languages
+[] a arkres:Create ; arkres:object id:term-parcel .
+id:term-parcel a skos:Concept ; skos:prefLabel "Parcel"@en ; skos:definition "Was verschickt wird."@de .
+
+#### a term that is deleted later by ACTOR-1
+[] a arkres:Create ; arkres:object id:term-fax .
+id:term-fax a skos:Concept ; skos:prefLabel "Fax"@en ; skos:definition "A zzzdeleted machine."@en ;
+    skos:broader id:term-order .
+
+#### a technical constraint
+[] a arkres:Create ; arkres:object id:constraint-offline .
+id:constraint-offline a arkreq:TechnicalConstraint ; dcterms:title "Works offline"@en , "Laeuft ohne Netz"@de ;
+    arkreq:statement "The shop floor has no network."@en , "Im Laden gibt es kein Netz."@de .
+
+#### a business constraint
+[] a arkres:Create ; arkres:object id:constraint-budget .
+id:constraint-budget a arkreq:BusinessConstraint ; dcterms:title "Festes Budget"@de ;
+    arkreq:statement "Es gibt kein weiteres Geld."@de .
+
+#### a regulatory constraint
+[] a arkres:Create ; arkres:object id:constraint-privacy .
+id:constraint-privacy a arkreq:RegulatoryConstraint ; dcterms:title "Privacy law"@en ;
+    arkreq:statement "Personal data is deleted on request."@en .
+
+#### a requirement with every field, its criteria written out of order by ACTOR-1
+[] a arkres:Create ; arkres:object id:fr-order .
+id:fr-order a arkreq:FunctionalRequirement ;
+    dcterms:title "Customer can order"@en , "Kunde kann bestellen"@de ;
+    dcterms:description "The system shall let a customer place an Order.\n\n- by **phone**\n- by post, see FR-2"@en ,
+        "Das System laesst einen Kunden bestellen."@de ;
+    arkreq:rationale "Without a zzzown order there is no sale."@en ;
+    arkreq:priority arkreq:MustHave ;
+    arkreq:usesTerm id:term-order , id:term-lager ;
+    oslc_rm:constrainedBy id:constraint-offline , id:constraint-privacy ;
+    arkreq:acceptanceCriterion
+        [ arknet:position 2 ; arkreq:criterionText "The zzzchild number is shown."@en ] ,
+        [ arknet:position 1 ; arkreq:criterionText "An order is stored."@en , "Eine Bestellung ist gespeichert."@de ] .
+
+#### a requirement in German only
+[] a arkres:Create ; arkres:object id:fr-cancel .
+id:fr-cancel a arkreq:FunctionalRequirement ; dcterms:title "Kunde kann stornieren"@de ;
+    dcterms:description "Das System laesst einen Kunden eine Order stornieren."@de ;
+    arkreq:priority arkreq:CouldHave ;
+    arkreq:acceptanceCriterion [ arknet:position 1 ; arkreq:criterionText "Die Order ist storniert."@de ] .
+
+#### a requirement in English only that nothing links
+[] a arkres:Create ; arkres:object id:fr-print .
+id:fr-print a arkreq:FunctionalRequirement ; dcterms:title "Clerk can print"@en ;
+    dcterms:description "The system shall print an order."@en ;
+    arkreq:acceptanceCriterion [ arknet:position 1 ; arkreq:criterionText "A page is printed."@en ] .
+
+#### a requirement that is deleted later
+[] a arkres:Create ; arkres:object id:fr-fax .
+id:fr-fax a arkreq:FunctionalRequirement ; dcterms:title "Customer can fax"@en , "Kunde kann faxen"@de ;
+    dcterms:description "The system shall receive a fax."@en ;
+    arkreq:usesTerm id:term-order ;
+    arkreq:acceptanceCriterion
+        [ arknet:position 1 ; arkreq:criterionText "A fax arrives."@en ] ,
+        [ arknet:position 2 ; arkreq:criterionText "A fax is stored."@en ] .
+
+#### a non-functional requirement
+[] a arkres:Create ; arkres:object id:nfr-fast .
+id:nfr-fast a arkreq:NonFunctionalRequirement ; dcterms:title "Fast answer"@en , "Schnelle Antwort"@de ;
+    dcterms:description "The system shall answer within a second."@en ;
+    arkreq:qualityCategory "performance" ;
+    arkreq:acceptanceCriterion [ arknet:position 1 ; arkreq:criterionText "The answer takes a second."@en ] .
+
+#### the first requirement is accepted by ACTOR-1
+[] a arkres:Update ; arkres:object <FR-1> ; arkres:set [ arkreq:status arkreq:Accepted ] .
+
+#### a criterion of it changes in place by ACTOR-3
+[] a arkres:UpdateIn ; arkres:object <FR-1> ; arkres:field arkreq:acceptanceCriterion ; arkres:position 2 ;
+    arkres:set [ arkreq:criterionText "Die Nummer wird gezeigt."@de ] .
+
+#### it gets a third criterion
+[] a arkres:AddTo ; arkres:object <FR-1> ; arkres:field arkreq:acceptanceCriterion ;
+    arkres:value [ arknet:position 3 ; arkreq:criterionText "A receipt is sent."@en ] .
+
+#### a bounded context
+[] a arkres:Create ; arkres:object id:bc-sales .
+id:bc-sales a arkddd:BoundedContext ; arknet:name "Sales"@en , "Vertrieb"@de ;
+    arkddd:domainVision "Turns a request into an Order."@en , "Macht aus einer Anfrage eine Order."@de ;
+    arkddd:subdomainType arkddd:CoreDomain ; arkddd:ownedBy "Team Sales" ;
+    arkddd:ubiquitousLanguageTerm id:term-order , id:term-express ; arkddd:delimitsTerm id:term-parcel .
+
+#### a second bounded context, in German only
+[] a arkres:Create ; arkres:object id:bc-shipping .
+id:bc-shipping a arkddd:BoundedContext ; arknet:name "Versandwesen"@de ;
+    arkddd:domainVision "Bringt die Ware zum Kunden."@de ;
+    arkddd:subdomainType arkddd:SupportingDomain ; arkddd:ubiquitousLanguageTerm id:term-parcel , id:term-lager .
+
+#### a third bounded context
+[] a arkres:Create ; arkres:object id:bc-billing .
+id:bc-billing a arkddd:BoundedContext ; arknet:name "Billing"@en ;
+    arkddd:domainVision "Collects the money for an order."@en .
+
+#### a context relationship, which has neither code nor label
+[] a arkres:Create ; arkres:object id:relationship-sales-shipping .
+id:relationship-sales-shipping a arkddd:ContextRelationship ; arkddd:upstream id:bc-sales ;
+    arkddd:downstream id:bc-shipping ; arkddd:relationshipType arkddd:CustomerSupplier .
+
+#### a symmetric context relationship
+[] a arkres:Create ; arkres:object id:relationship-billing-sales .
+id:relationship-billing-sales a arkddd:ContextRelationship ; arkddd:upstream id:bc-billing ;
+    arkddd:downstream id:bc-sales ; arkddd:relationshipType arkddd:Partnership .
+
+#### a use case with every field by ACTOR-1
+[] a arkres:Create ; arkres:object id:uc-order .
+id:uc-order a arkreq:UseCase ; dcterms:title "Place an order"@en , "Bestellung aufgeben"@de ;
+    arkreq:goal "The order is stored."@en , "Die Bestellung ist gespeichert."@de ;
+    arkreq:designScope "Shop system"@en ; arkreq:trigger "A customer calls."@en , "Ein Kunde ruft an."@de ;
+    arkreq:precondition "The shop is open."@en ; arkreq:postcondition "The stock is reserved."@en ;
+    arkreq:primaryRole id:role-seller ; arkreq:supportingRole id:role-shipper ;
+    oslc_rm:satisfies id:fr-order , id:nfr-fast ; oslc_rm:constrainedBy id:constraint-offline ;
+    arkreq:usesTerm id:term-order ;
+    arkreq:mainStep
+        [ arknet:position 1 ; arkreq:stepText "The customer names the goods."@en , "Der Kunde nennt die Ware."@de ] ,
+        [ arknet:position 2 ; arkreq:stepText "The seller stores the zzzstep Order."@en ;
+          arkreq:realises id:fr-order , id:nfr-fast ] ;
+    arkreq:extensionStep [ arknet:position 1 ; arkreq:stepText "The goods are sold out."@en ] .
+
+#### a use case in German only that includes and extends the first
+[] a arkres:Create ; arkres:object id:uc-cancel .
+id:uc-cancel a arkreq:UseCase ; dcterms:title "Bestellung stornieren"@de ; arkreq:goal "Die Order ist weg."@de ;
+    arkreq:primaryRole id:role-seller ; oslc_rm:satisfies id:fr-cancel ;
+    arkreq:includesUseCase id:uc-order ; arkreq:extendsUseCase id:uc-order ;
+    arkreq:mainStep [ arknet:position 1 ; arkreq:stepText "Der Verkauf storniert."@de ; arkreq:realises id:fr-cancel ] .
+
+#### a decision with consequences and an option
+[] a arkres:Create ; arkres:object id:adr-files .
+id:adr-files a arkarch:ADR ; arknet:name "Store orders in files"@en , "Bestellungen in Dateien ablegen"@de ;
+    arkarch:context "An Order needs a place."@en , "Eine Order braucht einen Ort."@de ;
+    arkarch:decision "Every order is a file."@en , "Jede Bestellung ist eine Datei."@de ;
+    arkarch:addressesRequirement id:fr-order ; arkarch:affectsContext id:bc-sales ; arkarch:usesTerm id:term-order ;
+    arkarch:consequence
+        [ arknet:position 1 ; arkarch:statement "Easy to read."@en , "Leicht zu lesen."@de ;
+          arkarch:consequenceType arkarch:Positive ] ,
+        [ arknet:position 2 ; arkarch:statement "Hard to zzzconsequence search."@en ;
+          arkarch:consequenceType arkarch:Negative ] ;
+    arkarch:consideredOption
+        [ arknet:position 1 ; arknet:name "Files"@en ; arkarch:rationale "Nothing to install."@en ;
+          arkarch:outcome arkarch:Chosen ] .
+
+#### it is accepted by ACTOR-1
+[] a arkres:Update ; arkres:object <ADR-1> ;
+    arkres:set [ arkarch:status arkarch:Accepted ; arkarch:decisionDate "2026-01-15"^^xsd:date ] .
+
+#### its successor
+[] a arkres:Create ; arkres:object id:adr-database .
+id:adr-database a arkarch:ADR ; arknet:name "Store orders in a database"@en ;
+    arkarch:context "ADR-1 no longer carries the load."@en ; arkarch:decision "Every order is a row."@en ;
+    arkarch:consequence [ arknet:position 1 ; arkarch:statement "One more process."@en ;
+        arkarch:consequenceType arkarch:Neutral ] ;
+    arkarch:consideredOption [ arknet:position 1 ; arknet:name "Database"@en ;
+        arkarch:rationale "It searches."@en ; arkarch:outcome arkarch:Chosen ] .
+
+#### the successor is accepted
+[] a arkres:Update ; arkres:object <ADR-2> ;
+    arkres:set [ arkarch:status arkarch:Accepted ; arkarch:decisionDate "2026-02-20"^^xsd:date ] .
+
+#### the first decision is superseded
+[] a arkres:Update ; arkres:object <ADR-1> ;
+    arkres:set [ arkarch:status arkarch:Superseded ; arkarch:supersededBy <ADR-2> ] .
+
+#### a proposed decision in German only, related to the second
+[] a arkres:Create ; arkres:object id:adr-backup .
+id:adr-backup a arkarch:ADR ; arknet:name "Jede Nacht sichern"@de ;
+    arkarch:context "Eine Order darf nicht verloren gehen."@de ; arkarch:decision "Nachts wird gesichert."@de ;
+    arkarch:relatedTo id:adr-database ; arkarch:affectsContext id:bc-shipping , id:bc-sales ;
+    arkarch:addressesRequirement id:nfr-fast ;
+    arkarch:consideredOption [ arknet:position 1 ; arknet:name "Gar nicht sichern"@de ;
+        arkarch:rationale "Kostet nichts."@de ; arkarch:outcome arkarch:OptionRejected ] .
+
+#### a decision to reject
+[] a arkres:Create ; arkres:object id:adr-paper .
+id:adr-paper a arkarch:ADR ; arknet:name "Print every order"@en ;
+    arkarch:context "Paper lasts."@en ; arkarch:decision "Every order is printed."@en ;
+    arkarch:relatedTo id:adr-backup .
+
+#### it is rejected
+[] a arkres:Update ; arkres:object <ADR-4> ;
+    arkres:set [ arkarch:status arkarch:Rejected ; arkarch:decisionDate "2026-03-01"^^xsd:date ] .
+
+#### the requirement is deleted by ACTOR-1
+[] a arkres:Delete ; arkres:object <FR-4> .
+
+#### the term is deleted
+[] a arkres:Delete ; arkres:object <TERM-5> .

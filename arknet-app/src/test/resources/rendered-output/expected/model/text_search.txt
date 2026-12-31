@@ -1,0 +1,103 @@
+==== text_search {query=zzzown}
+1 hit(s) for "zzzown" across 1 resource(s):
+
+## FR-1
+- arkreq:rationale [en]: Without a zzzown order there is no sale.
+
+
+==== text_search {query=ZZZCHILD}
+1 hit(s) for "ZZZCHILD" across 1 resource(s):
+
+## FR-1
+- arkreq:criterionText (via arkreq:acceptanceCriterion) [en]: The zzzchild number is shown.
+
+
+==== text_search {query=zzzstep}
+1 hit(s) for "zzzstep" across 1 resource(s):
+
+## UC1
+- arkreq:stepText (via arkreq:mainStep) [en]: The seller stores the zzzstep Order.
+
+
+==== text_search {query=zzzconsequence}
+1 hit(s) for "zzzconsequence" across 1 resource(s):
+
+## ADR-1
+- arkarch:statement (via arkarch:consequence) [en]: Hard to zzzconsequence search.
+
+
+==== text_search {query=sales}
+2 hit(s) for "sales" across 1 resource(s):
+
+## BC-1
+- arknet:name [en]: Sales
+- arkddd:ownedBy: Team Sales
+
+
+==== text_search {query=anfrage}
+2 hit(s) for "anfrage" across 2 resource(s):
+
+## BC-1
+- arkddd:domainVision [de]: Macht aus einer Anfrage eine Order.
+
+## TERM-1
+- skos:definition [de]: Eine Anfrage zu kaufen.
+
+
+==== text_search {query=stored in files}
+No hits for "stored in files".
+
+==== text_search {query=lager}
+1 hit(s) for "lager" across 1 resource(s):
+
+## TERM-3
+- skos:prefLabel [de]: Lager
+
+
+==== text_search {query=zzzown, type=arkreq:Requirement}
+1 hit(s) for "zzzown" across 1 resource(s):
+
+## FR-1
+- arkreq:rationale [en]: Without a zzzown order there is no sale.
+
+
+==== text_search {query=zzzown, type=arkreq:UseCase}
+No hits for "zzzown".
+
+==== text_search {query=zzzstep, type=Use Case}
+1 hit(s) for "zzzstep" across 1 resource(s):
+
+## UC1
+- arkreq:stepText (via arkreq:mainStep) [en]: The seller stores the zzzstep Order.
+
+
+==== text_search {query=an order, type=skos:Concept}
+1 hit(s) for "an order" across 1 resource(s):
+
+## TERM-2
+- skos:definition [en]: An order that leaves today.
+
+
+==== text_search {query=performance}
+1 hit(s) for "performance" across 1 resource(s):
+
+## NFR-1
+- arkreq:qualityCategory: performance
+
+
+==== text_search {query=FR-2}
+2 hit(s) for "FR-2" across 2 resource(s):
+
+## FR-2
+- dcterms:identifier: FR-2
+
+## FR-1
+- dcterms:description [en]: ...n Order.  - by **phone** - by post, see FR-2
+
+
+==== text_search {query=zzzdeleted}
+No hits for "zzzdeleted".
+
+==== text_search {query=nothing matches this}
+No hits for "nothing matches this".
+

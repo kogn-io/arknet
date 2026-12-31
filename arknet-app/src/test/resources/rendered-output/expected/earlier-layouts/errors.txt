@@ -1,0 +1,7 @@
+==== resource_history {id=FR-10}
+ERROR: the code FR-10 names several resources: [https://w3id.org/arknet/id/twin-one, https://w3id.org/arknet/id/twin-two]; pass the IRI of the one you mean
+the code FR-10 names several resources: [https://w3id.org/arknet/id/twin-one, https://w3id.org/arknet/id/twin-two]; pass the IRI of the one you mean [arknet under-test]
+==== resource_get {id=https://w3id.org/arknet/id/fr-child-blank#AC-1}
+# https://w3id.org/arknet/id/fr-child-blank#AC-1 NOT FOUND
+- <https://w3id.org/arknet/id/fr-child-blank#AC-1> is part of <https://w3id.org/arknet/id/fr-child-blank>; read that resource, it renders the nodes of its slice in place
+

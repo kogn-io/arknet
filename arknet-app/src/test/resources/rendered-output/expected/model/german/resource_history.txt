@@ -1,0 +1,26 @@
+==== resource_history {id=FR-4}
+# FR-4
+IRI: <https://w3id.org/arknet/id/fr-fax>
+Publish state: DELETED
+Created: {time-18}
+Last changed: {time-38}
+
+## DELETED
+- deleted at {time-38} ("client: comparison-client 1.0")
+- code FR-4 stays taken, it is never assigned to another resource
+## Last version
+- acceptance criterion (arkreq:acceptanceCriterion):
+  - [1] <https://w3id.org/arknet/id/fr-fax#AC-{uuid-17}>
+    - criterion text (arkreq:criterionText): "A fax arrives."@en [fallback: en]
+  - [2] <https://w3id.org/arknet/id/fr-fax#AC-{uuid-18}>
+    - criterion text (arkreq:criterionText): "A fax is stored."@en [fallback: en]
+- status (arkreq:status): arkreq:Proposed "Proposed"
+- description (dcterms:description): "The system shall receive a fax."@en [fallback: en]
+- identifier (dcterms:identifier): "FR-4"
+- title (dcterms:title): "Kunde kann faxen"@de
+- uses term (arkreq:usesTerm): TERM-1 "Order"
+
+## History (2)
+1. {time-18}  publish  {version-9}  actor not given  "client: comparison-client 1.0"
+2. {time-38}  tombstone  {version-9}  by ACTOR-1 "Sachbearbeiter"  "client: comparison-client 1.0"
+

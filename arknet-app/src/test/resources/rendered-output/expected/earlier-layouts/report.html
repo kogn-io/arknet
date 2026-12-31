@@ -1,0 +1,1395 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>arknet Store Report</title>
+<style>
+:root {
+  --bg:#f4f5f7; --surface:#fff; --surface-2:#eceef1; --border:#d8dce2; --border-strong:#c2c8d1;
+  --ink:#1c2128; --ink-soft:#4a5560; --ink-faint:#8892a0; --accent:#4759c4; --accent-soft:#eaecf9;
+  --mono-key:#7a4ec0; --iri:#2f6fb0; --ok:#1f7a4d; --ok-bg:#e2f2e9; --warn:#9a6413; --warn-bg:#f6ecd6;
+  --info:#315e8a; --info-bg:#e0ebf5; --bad:#a04141; --bad-bg:#f7e6e6;
+  --mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#14171c; --surface:#1c2027; --surface-2:#232830; --border:#2e353f; --border-strong:#3c4552;
+  --ink:#e6e9ee; --ink-soft:#a9b2be; --ink-faint:#6d7783; --accent:#8b98e8; --accent-soft:#262b48;
+  --mono-key:#b79be8; --iri:#6faede; --ok:#6fd39c; --ok-bg:#17331f; --warn:#e0b45f; --warn-bg:#35290f;
+  --info:#7fb4e6; --info-bg:#142838; --bad:#e79a9a; --bad-bg:#3a1e1e;}}
+*{box-sizing:border-box;}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;
+  line-height:1.55;}
+.wrap{max-width:min(1600px,95vw);margin:0 auto;padding:28px 24px 80px;}
+header.top{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 16px;
+  border-bottom:2px solid var(--border-strong);padding-bottom:16px;margin-bottom:8px;}
+header.top h1{font-size:19px;margin:0;font-weight:650;}
+header.top .ws{font-family:var(--mono);font-size:12.5px;color:var(--iri);}
+header.top .meta{margin-left:auto;color:var(--ink-faint);font-size:12.5px;font-family:var(--mono);}
+header.top .meta b{color:var(--ink-soft);font-weight:600;}
+.dataset-desc{margin:0 0 8px;color:var(--ink-soft);font-size:13.5px;}
+.failures{background:var(--bad-bg);border:1px solid var(--bad);border-radius:8px;
+  padding:12px 16px;margin:18px 0 0;color:var(--ink);}
+.failures .lbl{margin:0 0 6px;font-size:11px;font-weight:700;letter-spacing:0.06em;
+  text-transform:uppercase;color:var(--bad);}
+.failures ul{margin:0;padding-left:18px;font-size:13px;}
+.agent-panel{background:var(--surface-2);border:1px solid var(--border);
+  border-left:3px solid var(--accent);border-radius:8px;margin:18px 0 24px;overflow:hidden;}
+.agent-panel summary{cursor:pointer;padding:11px 16px;font-size:12px;font-weight:600;
+  letter-spacing:0.06em;text-transform:uppercase;color:var(--ink-soft);}
+.agent-panel .hint{font-weight:400;text-transform:none;letter-spacing:0;color:var(--ink-faint);}
+.agent-panel pre{margin:0;padding:4px 18px 18px;font-family:var(--mono);font-size:12.5px;
+  line-height:1.65;color:var(--ink-soft);overflow-x:auto;white-space:pre;}
+.toolbar{display:flex;gap:12px;align-items:center;margin:4px 0 20px;}
+.toolbar input{flex:1;padding:9px 13px;border:1px solid var(--border-strong);border-radius:7px;
+  background:var(--surface);color:var(--ink);font-family:var(--mono);font-size:13px;}
+.toolbar input:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent);}
+.toolbar button{padding:8px 13px;border:1px solid var(--border-strong);border-radius:7px;
+  background:var(--surface);color:var(--ink-soft);font-family:var(--sans);font-size:12.5px;
+  cursor:pointer;white-space:nowrap;}
+.toolbar button:hover{border-color:var(--accent);color:var(--accent);}
+.toolbar select{padding:8px 13px;border:1px solid var(--border-strong);border-radius:7px;
+  background:var(--surface);color:var(--ink-soft);font-family:var(--sans);font-size:12.5px;
+  cursor:pointer;}
+.toolbar select:hover{border-color:var(--accent);color:var(--accent);}
+.lang-variant[hidden]{display:none;}
+.layout{display:grid;grid-template-columns:210px 1fr;gap:28px;align-items:start;}
+nav.index{position:sticky;top:20px;font-size:13px;}
+nav.index .lbl{text-transform:uppercase;letter-spacing:0.07em;font-size:10.5px;color:var(--ink-faint);
+  font-weight:700;margin:0 0 10px;}
+nav.index a{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 10px;
+  border-radius:6px;text-decoration:none;color:var(--ink-soft);font-size:13px;}
+nav.index a.muted{color:var(--ink-faint);font-family:var(--mono);font-size:12px;}
+nav.index a:hover{background:var(--surface-2);color:var(--ink);}
+nav.index a .cnt{background:var(--surface-2);color:var(--ink-faint);border-radius:20px;padding:1px 8px;
+  font-size:11px;font-variant-numeric:tabular-nums;min-width:24px;text-align:center;}
+section.group{margin-bottom:40px;scroll-margin-top:16px;}
+section.group>h2{font-size:15px;font-weight:650;color:var(--ink);margin:0;
+  display:flex;align-items:baseline;gap:10px;}
+section.group>h2 .of{color:var(--ink-faint);font-weight:400;font-size:12px;font-family:var(--mono);}
+section.group>.sub{margin:2px 0 14px;color:var(--ink-faint);font-size:12.5px;
+  padding-bottom:9px;border-bottom:1px solid var(--border);}
+.cards{display:grid;gap:14px;}
+article.card{background:var(--surface);border:1px solid var(--border);border-radius:9px;
+  padding:15px 17px;scroll-margin-top:16px;}
+article.card:target{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft);}
+article.card .head{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 10px;}
+article.card .head .code{font-family:var(--mono);font-size:12px;font-weight:650;color:var(--accent);
+  background:var(--accent-soft);border-radius:5px;padding:2px 7px;}
+article.card .head .code.mono{background:none;color:var(--ink-soft);padding:0;font-weight:600;}
+article.card .head h3{margin:0;font-size:15px;font-weight:600;color:var(--ink);}
+article.card .head .anchor{margin-left:auto;font-family:var(--mono);font-size:12px;
+  color:var(--ink-faint);text-decoration:none;}
+article.card .head .anchor:hover{color:var(--accent);}
+article.card>details.fold>summary.head{cursor:pointer;list-style:none;}
+article.card>details.fold>summary.head::-webkit-details-marker{display:none;}
+article.card>details.fold>summary.head::before{content:"";flex:0 0 auto;width:0;height:0;
+  border-left:5px solid var(--ink-faint);border-top:4px solid transparent;
+  border-bottom:4px solid transparent;transition:transform 120ms ease;}
+article.card>details.fold[open]>summary.head::before{transform:rotate(90deg);}
+article.card>details.fold>summary.head:hover::before{border-left-color:var(--accent);}
+article.card .body{margin-top:12px;display:grid;gap:11px;}
+.block .blabel{display:block;text-transform:uppercase;letter-spacing:0.07em;font-size:10px;
+  font-weight:700;color:var(--ink-faint);margin-bottom:3px;}
+.block .prose{margin:0;font-size:14px;color:var(--ink-soft);line-height:1.65;}
+.block .prose+.prose,.block .prose-bullets+.prose{margin-top:9px;}
+.block .prose-bullets{margin:7px 0 0;padding-left:18px;font-size:14px;color:var(--ink-soft);
+  line-height:1.65;}
+.block .prose-bullets li{margin:2px 0;}
+.block.b-decision .prose-body{color:var(--ink);border-left:2px solid var(--accent);padding-left:13px;}
+.block .prose-body strong,.block .bullets strong,.flow strong{color:var(--ink);}
+.md-code{font-family:var(--mono);font-size:0.92em;background:var(--surface-2);
+  border:1px solid var(--border);border-radius:4px;padding:0 4px;color:var(--mono-key);}
+.block .bullets{margin:0;padding-left:18px;font-size:14px;color:var(--ink-soft);line-height:1.65;}
+.block .bullets li{margin:2px 0;}
+.block .bullets li .pill{margin-right:6px;}
+.bullet-caption{color:var(--ink);}
+.term{color:var(--iri);text-decoration:none;border-bottom:1px solid var(--border-strong);}
+a.term:hover{color:var(--accent);border-bottom-color:var(--accent);}
+.term.gap{color:var(--warn);border-bottom:1px dashed var(--warn);cursor:help;}
+.chips{display:flex;flex-wrap:wrap;gap:5px;}
+.chip{font-family:var(--mono);font-size:11.5px;text-decoration:none;padding:2px 8px;border-radius:5px;
+  background:var(--surface-2);color:var(--iri);border:1px solid var(--border);}
+a.chip:hover{border-color:var(--accent);color:var(--accent);}
+.chip.dead{color:var(--bad);border-style:dashed;}
+ol.flow{list-style:none;margin:0;padding:0;}
+ol.flow>li{display:flex;gap:10px;padding:6px 0;border-top:1px solid var(--border);}
+ol.flow>li:first-child{border-top:none;padding-top:2px;}
+ol.flow .num{flex:0 0 22px;height:22px;border-radius:50%;background:var(--accent-soft);
+  color:var(--accent);font-family:var(--mono);font-size:11.5px;font-weight:700;
+  display:flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums;}
+ol.flow .step{flex:1;min-width:0;}
+ol.flow .step p{margin:1px 0 0;font-size:14px;color:var(--ink);}
+ol.flow .realises{display:inline-block;margin:5px 0 3px;text-transform:uppercase;
+  letter-spacing:0.06em;font-size:9.5px;font-weight:700;color:var(--ink-faint);}
+details.raw{margin-top:12px;border-top:1px solid var(--border);padding-top:8px;}
+details.raw>summary{cursor:pointer;font-family:var(--mono);font-size:11.5px;color:var(--ink-faint);}
+details.raw>summary:hover{color:var(--accent);}
+details.referenced-by{margin-top:12px;border-top:1px solid var(--border);padding-top:8px;}
+details.referenced-by>summary{cursor:pointer;font-family:var(--mono);font-size:11.5px;
+  font-weight:650;color:var(--ink-soft);}
+details.referenced-by>summary:hover{color:var(--accent);}
+details.raw-group>summary{cursor:pointer;font-family:var(--mono);font-size:12.5px;
+  color:var(--ink-faint);margin-bottom:12px;}
+section.group.other article.card{background:var(--surface-2);}
+.empty{color:var(--ink-faint);font-size:14px;}
+.empty code{font-family:var(--mono);font-size:12.5px;color:var(--accent);}
+table.props{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px;}
+table.props td{padding:4px 0;vertical-align:top;border-top:1px solid var(--border);}
+table.props tr:first-child td{border-top:none;}
+table.props td.pred{font-family:var(--mono);font-size:12px;color:var(--mono-key);width:210px;
+  padding-right:16px;white-space:nowrap;}
+table.props td.obj{font-family:var(--mono);font-size:12px;color:var(--ink);word-break:break-word;}
+table.props td.obj a{color:var(--iri);text-decoration:none;border-bottom:1px dotted currentColor;}
+table.props td.obj a:hover{color:var(--accent);}
+table.props td.obj .lit.str{color:var(--ok);}
+table.props td.obj .dt{color:var(--ink-faint);font-size:11px;}
+a.code-ref{font-family:var(--mono);font-size:0.92em;color:var(--accent);text-decoration:none;
+  border-bottom:1px dotted var(--accent);}
+a.code-ref:hover{border-bottom-style:solid;}
+.pill{display:inline-block;padding:1px 9px;border-radius:20px;font-size:11px;font-weight:600;
+  font-family:var(--sans);background:var(--surface-2);color:var(--ink-soft);}
+.pill.neutral{font-family:var(--mono);font-size:10.5px;color:var(--mono-key);}
+.pill.status{background:var(--info-bg);color:var(--info);}
+.pill.status.v-accepted{background:var(--ok-bg);color:var(--ok);}
+.pill.status.v-proposed{background:var(--warn-bg);color:var(--warn);}
+.pill.priority{background:var(--accent-soft);color:var(--accent);}
+.pill.type{background:var(--surface-2);color:var(--ink-soft);border:1px solid var(--border);}
+.pill.actor,.pill.subdomain{background:var(--info-bg);color:var(--info);}
+.pill.consequence{background:var(--surface-2);color:var(--ink-soft);border:1px solid var(--border);}
+.pill.consequence.v-positive{background:var(--ok-bg);color:var(--ok);}
+.pill.consequence.v-negative{background:var(--bad-bg);color:var(--bad);}
+.pill.outcome{background:var(--surface-2);color:var(--ink-soft);border:1px solid var(--border);}
+.pill.outcome.v-chosen{background:var(--ok-bg);color:var(--ok);}
+.pill.outcome.v-rejected{background:var(--warn-bg);color:var(--warn);}
+footer.foot{margin-top:40px;color:var(--ink-faint);font-size:12px;font-family:var(--mono);
+  border-top:1px solid var(--border);padding-top:14px;}
+@media (max-width:760px){.layout{grid-template-columns:1fr;}
+  nav.index{position:static;display:flex;flex-wrap:wrap;gap:6px;}
+  nav.index .lbl{width:100%;}table.props td.pred{width:150px;}}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>arknet Store Report</h1>
+    <span class="ws">dataset: earlier-layouts (id: {uuid-4})</span>
+    <span class="meta"><b>7</b> model elements &middot; <b>51</b> resources &middot; <b>216</b> triples</span>
+  </header>
+  <p class="dataset-desc">A fixed dataset.</p>
+  <details class="agent-panel">
+    <summary>What the agent gets back <span class="hint">- compact digest as the tool return value (text)</span></summary>
+<pre># Dataset earlier-layouts (id: {uuid-4}) -- 51 resources, 216 triples, 12 types
+# A fixed dataset.
+# Prefixes:
+#   rdf:     = http://www.w3.org/1999/02/22-rdf-syntax-ns#
+#   req:     = https://w3id.org/arknet/model/requirement/
+#   rdfs:    = http://www.w3.org/2000/01/rdf-schema#
+#   arkreq:  = https://w3id.org/arknet/requirements#
+#   arkarch: = https://w3id.org/arknet/architecture#
+#   skos:    = http://www.w3.org/2004/02/skos/core#
+#   arknet:  = https://w3id.org/arknet/core#
+#   dcterms: = http://purl.org/dc/terms/
+# Handle for resource_get: the bare business id, or the full IRI when it has none or shares it; a child names the resource holding it. NEVER the label.
+
+9 (untyped)
+6 skos:Concept
+1 https://vocab.example.org/notes#Part
+1 https://vocab.example.org/notes#Thing
+4 arkarch:ADR
+2 arkarch:Consequence
+3 arkarch:ConsideredOption
+3 arkreq:AcceptanceCriterion
+1 arkreq:BusinessConstraint
+10 arkreq:FunctionalRequirement
+8 arkreq:Step
+3 arkreq:UseCase
+
+## (untyped) (9)
+XX-1  -&gt; resource_get(&quot;XX-1&quot;)
+8 more without a label or business id (not listed individually - reachable via their owning resource's resource_get)
+
+## skos:Concept (6)
+_:rdf4j-{uuid-2}-6 [Concept] &quot;Loose zzzloose concept&quot;  (blank node written past the tools: no handle resource_get reads)
+TERM-30 [Concept] &quot;Untagged&quot;  -&gt; resource_get(&quot;TERM-30&quot;)
+TERM-31 [Concept] &quot;Parts&quot;  -&gt; resource_get(&quot;TERM-31&quot;)
+TERM-1 [Concept] &quot;Stock&quot;  -&gt; resource_get(&quot;TERM-1&quot;)
+TERM-33 [Concept] &quot;Two codes&quot;  -&gt; resource_get(&quot;TERM-33&quot;)
+NFR-11 [Concept,NonFunctionalRequirement] &quot;As a requirement&quot; Accepted  -&gt; resource_get(&quot;NFR-11&quot;)
+
+## https://vocab.example.org/notes#Part (1)
+1 more without a label or business id (not listed individually - reachable via their owning resource's resource_get)
+
+## https://vocab.example.org/notes#Thing (1)
+THING-1 [Thing] &quot;A thing&quot;  -&gt; resource_get(&quot;THING-1&quot;)
+
+## arkarch:ADR (4)
+ADR-20 [ADR] &quot;Left&quot;  -&gt; resource_get(&quot;ADR-20&quot;)
+ADR-22 [ADR] &quot;Weigh the options&quot;  -&gt; resource_get(&quot;ADR-22&quot;)
+ADR-21 [ADR] &quot;Right&quot;  -&gt; resource_get(&quot;ADR-21&quot;)
+FR-11 [ADR,FunctionalRequirement] &quot;As a requirement&quot; Proposed  -&gt; resource_get(&quot;FR-11&quot;)
+
+## arkarch:Consequence (2)
+2 more without a label or business id (not listed individually - reachable via their owning resource's resource_get)
+
+## arkarch:ConsideredOption (3)
+https://w3id.org/arknet/id/adr-options#Option-a [ConsideredOption] &quot;Paper&quot;  (part of ADR-22) -&gt; resource_get(&quot;ADR-22&quot;)
+https://w3id.org/arknet/id/adr-options#Option-b [ConsideredOption] &quot;Files&quot;  (part of ADR-22) -&gt; resource_get(&quot;ADR-22&quot;)
+https://w3id.org/arknet/id/adr-options#Option-c [ConsideredOption] &quot;Database&quot;  (part of ADR-22) -&gt; resource_get(&quot;ADR-22&quot;)
+
+## arkreq:AcceptanceCriterion (3)
+3 more without a label or business id (not listed individually - reachable via their owning resource's resource_get)
+
+## arkreq:BusinessConstraint (1)
+http://purl.org/dc/terms/LooseRule [BusinessConstraint] &quot;Prefixed&quot;  -&gt; resource_get(&quot;http://purl.org/dc/terms/LooseRule&quot;)
+
+## arkreq:FunctionalRequirement (10)
+FR-8 [FunctionalRequirement] &quot;Holds a blank node&quot;  -&gt; resource_get(&quot;FR-8&quot;)
+FR-1 [FunctionalRequirement] &quot;Written by submit&quot; Proposed  -&gt; resource_get(&quot;FR-1&quot;)
+FR-9 [FunctionalRequirement] &quot;Holds a blank node below a child&quot;  -&gt; resource_get(&quot;FR-9&quot;)
+FR-2 [FunctionalRequirement] &quot;Its child holds a blank node&quot; Proposed  -&gt; resource_get(&quot;FR-2&quot;)
+https://w3id.org/arknet/id/twin-one [FunctionalRequirement] &quot;First twin zzztwin&quot;  -&gt; resource_get(&quot;https://w3id.org/arknet/id/twin-one&quot;)
+https://w3id.org/arknet/id/twin-two [FunctionalRequirement] &quot;Second twin zzztwin&quot;  -&gt; resource_get(&quot;https://w3id.org/arknet/id/twin-two&quot;)
+FR-12 [FunctionalRequirement,NonFunctionalRequirement,Requirement] &quot;Both kinds&quot; Accepted  -&gt; resource_get(&quot;FR-12&quot;)
+FR-13 [FunctionalRequirement] &quot;Two values&quot; Proposed  -&gt; resource_get(&quot;FR-13&quot;)
+FR-7 [FunctionalRequirement] &quot;Old login&quot;  -&gt; resource_get(&quot;FR-7&quot;)
+1 more without a label or business id (not listed individually - reachable via their owning resource's resource_get)
+
+## arkreq:Step (8)
+8 more without a label or business id (not listed individually - reachable via their owning resource's resource_get)
+
+## arkreq:UseCase (3)
+UC30 [UseCase] &quot;Steps are blank nodes&quot;  -&gt; resource_get(&quot;UC30&quot;)
+UC32 [UseCase] &quot;Steps are fragments&quot;  -&gt; resource_get(&quot;UC32&quot;)
+UC31 [UseCase] &quot;Steps are nodes&quot;  -&gt; resource_get(&quot;UC31&quot;)
+
+# Next step (for the agent)
+- Details of resources  : resource_get(&quot;&lt;code-or-iri&gt;, ...&quot;) -&gt; fields, owned children, in/out links; several handles per call
+- Neighbours / what points here: resource_get(...) also lists incoming refs
+- Human view              : the written HTML report (path returned below)
+
+# Integrity
+- 1 dangling reference(s):
+  https://w3id.org/arknet/id/two-types arkreq:usesTerm -&gt; https://w3id.org/arknet/id/missing (missing)
+</pre>
+  </details>
+  <div class="toolbar">
+    <input id="filter" type="text" placeholder="Filter: type a code, title, actor or any word ..." aria-label="Filter" />
+    <button type="button" id="expand-all">Expand all</button>
+    <button type="button" id="collapse-all">Collapse all</button>
+    <select id="lang-switch" aria-label="Language">
+      <option value="">Original</option>
+    </select>
+  </div>
+  <div class="layout">
+    <nav class="index" aria-label="Section index">
+      <p class="lbl">Model</p>
+      <a href="#sec-requirements"><span>Requirements</span><span class="cnt">2</span></a>
+      <a href="#sec-constraints"><span>Constraints</span><span class="cnt">1</span></a>
+      <a href="#sec-use-cases"><span>Use Cases</span><span class="cnt">1</span></a>
+      <a href="#sec-architecture-decisions"><span>Architecture Decisions</span><span class="cnt">1</span></a>
+      <a href="#sec-glossary"><span>Glossary</span><span class="cnt">2</span></a>
+      <a class="muted" href="#sec-other"><span>Other resources</span><span class="cnt">36</span></a>
+    </nav>
+    <main>
+      <section class="group" id="sec-requirements">
+        <h2>Requirements <span class="of">2</span></h2>
+        <p class="sub">what the system shall do, and what counts as done</p>
+        <div class="cards">
+          <article class="card" id="r-https-w3id-org-arknet-id-fr-changed-ef4727bd365dcb44">
+            <details class="fold">
+              <summary class="head">
+                <span class="code">FR-1</span>
+                <h3>Written by submit</h3>
+                <span class="pill type v-fr">FR</span>
+                <span class="pill status v-proposed">Proposed</span>
+                <a class="anchor" href="#r-https-w3id-org-arknet-id-fr-changed-ef4727bd365dcb44">#</a>
+              </summary>
+              <div class="body">
+              <div class="block b-description">
+                <span class="blabel">Description</span>
+                <div class="prose-body"><p class="prose">The system shall keep what was written.</p></div>
+              </div>
+              <div class="block b-rationale">
+                <span class="blabel">Rationale</span>
+                <div class="prose-body"><p class="prose">Written past submit.</p></div>
+              </div>
+              <div class="block b-acceptance-criteria">
+                <span class="blabel">Acceptance criteria</span>
+                <ul class="bullets">
+                  <li>It is kept.</li>
+                </ul>
+              </div>
+              </div>
+            <details class="referenced-by">
+              <summary>Referenced by 2</summary>
+              <table class="props">
+                <tr><td class="pred">https://vocab.example.org/notes#about</td><td class="obj"><a href="#r-rdf4j-{uuid-2}-1-{hash}">_:rdf4j-{uuid-2}-1</a></td></tr>
+                <tr><td class="pred">arkreq:realises</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-uc-fragments-Step-3-91ce4dab9744040a">Step-3</a></td></tr>
+              </table>
+            </details>
+            <details class="raw">
+              <summary>7 raw triples &middot; FR-1</summary>
+              <table class="props">
+                <tr><td class="pred">rdf:type</td><td class="obj"><span class="lit">arkreq:FunctionalRequirement</span></td></tr>
+                <tr><td class="pred">dcterms:title</td><td class="obj"><span class="lit str">"Written by submit"</span><span class="dt">@en</span></td></tr>
+                <tr><td class="pred">dcterms:description</td><td class="obj"><span class="lit str">"The system shall keep what was written."</span><span class="dt">@en</span></td></tr>
+                <tr><td class="pred">arkreq:acceptanceCriterion</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-fr-changed-AC-{uuid-1}-{hash}">https://w3id.org/arknet/id/fr-changed#AC-{uuid-1}</a></td></tr>
+                <tr><td class="pred">arkreq:status</td><td class="obj"><span class="lit">arkreq:Proposed</span></td></tr>
+                <tr><td class="pred">dcterms:identifier</td><td class="obj"><span class="lit str">"FR-1"</span></td></tr>
+                <tr><td class="pred">arkreq:rationale</td><td class="obj"><span class="lit str">"Written past submit."</span><span class="dt">@en</span></td></tr>
+              </table>
+            </details>
+            </details>
+          </article>
+          <article class="card" id="r-https-w3id-org-arknet-id-fr-noted-d8fb0ab00461b574">
+            <details class="fold">
+              <summary class="head">
+                <span class="code">FR-2</span>
+                <h3>Its child holds a blank node</h3>
+                <span class="pill type v-fr">FR</span>
+                <span class="pill status v-proposed">Proposed</span>
+                <a class="anchor" href="#r-https-w3id-org-arknet-id-fr-noted-d8fb0ab00461b574">#</a>
+              </summary>
+              <div class="body">
+              <div class="block b-description">
+                <span class="blabel">Description</span>
+                <div class="prose-body"><p class="prose">The system shall keep a note at a criterion.</p></div>
+              </div>
+              <div class="block b-acceptance-criteria">
+                <span class="blabel">Acceptance criteria</span>
+                <ul class="bullets">
+                  <li>The note is kept.</li>
+                </ul>
+              </div>
+              </div>
+            <details class="raw">
+              <summary>6 raw triples &middot; FR-2</summary>
+              <table class="props">
+                <tr><td class="pred">rdf:type</td><td class="obj"><span class="lit">arkreq:FunctionalRequirement</span></td></tr>
+                <tr><td class="pred">arkreq:status</td><td class="obj"><span class="lit">arkreq:Proposed</span></td></tr>
+                <tr><td class="pred">dcterms:title</td><td class="obj"><span class="lit str">"Its child holds a blank node"</span><span class="dt">@en</span></td></tr>
+                <tr><td class="pred">dcterms:description</td><td class="obj"><span class="lit str">"The system shall keep a note at a criterion."</span><span class="dt">@en</span></td></tr>
+                <tr><td class="pred">arkreq:acceptanceCriterion</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-fr-noted-AC-{uuid-3}-{hash}">https://w3id.org/arknet/id/fr-noted#AC-{uuid-3}</a></td></tr>
+                <tr><td class="pred">dcterms:identifier</td><td class="obj"><span class="lit str">"FR-2"</span></td></tr>
+              </table>
+            </details>
+            </details>
+          </article>
+        </div>
+      </section>
+      <section class="group" id="sec-constraints">
+        <h2>Constraints <span class="of">1</span></h2>
+        <p class="sub">the non-negotiable boundaries the solution space must stay inside</p>
+        <div class="cards">
+          <article class="card" id="r-dcterms-LooseRule-263d20a74234b790">
+            <details class="fold">
+              <summary class="head">
+                <span class="code">dcterms:LooseRule</span>
+                <h3>Prefixed</h3>
+                <span class="pill type v-dcterms-looserule">dcterms:LooseRule</span>
+                <a class="anchor" href="#r-dcterms-LooseRule-263d20a74234b790">#</a>
+              </summary>
+              <div class="body">
+              <div class="block b-statement">
+                <span class="blabel">Statement</span>
+                <div class="prose-body"><p class="prose">Has a short name.</p></div>
+              </div>
+              </div>
+            <details class="raw">
+              <summary>4 raw triples &middot; dcterms:LooseRule</summary>
+              <table class="props">
+                <tr><td class="pred">https://vocab.example.org/notes#about</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-term-stock-56f913492bfaf1e0">https://w3id.org/arknet/id/term-stock</a></td></tr>
+                <tr><td class="pred">rdf:type</td><td class="obj"><span class="lit">arkreq:BusinessConstraint</span></td></tr>
+                <tr><td class="pred">dcterms:title</td><td class="obj"><span class="lit str">"Prefixed"</span><span class="dt">@en</span></td></tr>
+                <tr><td class="pred">arkreq:statement</td><td class="obj"><span class="lit str">"Has a short name."</span><span class="dt">@en</span></td></tr>
+              </table>
+            </details>
+            </details>
+          </article>
+        </div>
+      </section>
+      <section class="group" id="sec-use-cases">
+        <h2>Use Cases <span class="of">1</span></h2>
+        <p class="sub">goal, roles and the ordered main flow - as authored, not as triples</p>
+        <div class="cards">
+          <article class="card" id="r-https-w3id-org-arknet-id-uc-blank-eb0f306817cf8507">
+            <details class="fold">
+              <summary class="head">
+                <span class="code">UC30</span>
+                <h3>Steps are blank nodes</h3>
+                <a class="anchor" href="#r-https-w3id-org-arknet-id-uc-blank-eb0f306817cf8507">#</a>
+              </summary>
+              <div class="body">
+              <div class="block b-goal">
+                <span class="blabel">Goal</span>
+                <div class="prose-body"><p class="prose">Is read.</p></div>
+              </div>
+              <div class="block b-primary-role">
+                <span class="blabel">Primary role</span>
+                <div class="chips"><span class="chip dead" title="not in this dataset">https://w3id.org/arknet/legacy#no-primary-role</span></div>
+              </div>
+              <div class="block b-main-flow">
+                <span class="blabel">Main flow</span>
+                <ol class="flow">
+                  <li><span class="num">1</span><div class="step"><p>A zzzblankstep.</p>
+                  </div></li>
+                </ol>
+              </div>
+              </div>
+            <details class="raw">
+              <summary>5 raw triples &middot; UC30</summary>
+              <table class="props">
+                <tr><td class="pred">rdf:type</td><td class="obj"><span class="lit">arkreq:UseCase</span></td></tr>
+                <tr><td class="pred">dcterms:identifier</td><td class="obj"><span class="lit str">"UC30"</span></td></tr>
+                <tr><td class="pred">dcterms:title</td><td class="obj"><span class="lit str">"Steps are blank nodes"</span><span class="dt">@en</span></td></tr>
+                <tr><td class="pred">arkreq:goal</td><td class="obj"><span class="lit str">"Is read."</span><span class="dt">@en</span></td></tr>
+                <tr><td class="pred">arkreq:mainStep</td><td class="obj"><a href="#r-rdf4j-{uuid-2}-4-{hash}">_:rdf4j-{uuid-2}-4</a></td></tr>
+              </table>
+            </details>
+            </details>
+          </article>
+        </div>
+      </section>
+      <section class="group" id="sec-architecture-decisions">
+        <h2>Architecture Decisions <span class="of">1</span></h2>
+        <p class="sub">decisions made, their status, what they replace and what they relate to. (3 decisions skipped - ADR-20: unrecognised or missing arkarch:status; ADR-21: unrecognised or missing arkarch:status; FR-11: unrecognised or missing arkarch:status)</p>
+        <div class="cards">
+          <article class="card" id="r-https-w3id-org-arknet-id-adr-options-457775f348164288">
+            <details class="fold">
+              <summary class="head">
+                <span class="code">ADR-22</span>
+                <h3>Weigh the options</h3>
+                <span class="pill status v-accepted">Accepted</span>
+                <a class="anchor" href="#r-https-w3id-org-arknet-id-adr-options-457775f348164288">#</a>
+              </summary>
+              <div class="body">
+              <div class="block b-context">
+                <span class="blabel">Context</span>
+                <div class="prose-body"><p class="prose">There were three.</p></div>
+              </div>
+              <div class="block b-decision">
+                <span class="blabel">Decision</span>
+                <div class="prose-body"><p class="prose">The second one.</p></div>
+              </div>
+              <div class="block b-consequences">
+                <span class="blabel">Consequences</span>
+                <ul class="bullets">
+                  <li><span class="pill consequence v-positive">Positive</span> Searches are fast.</li>
+                  <li><span class="pill consequence v-negative">Negative</span> One more process.</li>
+                </ul>
+              </div>
+              <div class="block b-considered-options">
+                <span class="blabel">Considered options</span>
+                <ul class="bullets">
+                  <li><span class="pill outcome v-rejected">Rejected</span> <strong class="bullet-caption">Files</strong> Slow.</li>
+                  <li><span class="pill outcome v-chosen">Chosen</span> <strong class="bullet-caption">Database</strong> Fast.</li>
+                  <li><span class="pill outcome v-rejected">Rejected</span> <strong class="bullet-caption">Paper</strong> Hard to search.</li>
+                </ul>
+              </div>
+              <div class="block b-decision-date">
+                <span class="blabel">Decision date</span>
+                <div class="prose-body"><p class="prose">2025-11-30</p></div>
+              </div>
+              </div>
+            <details class="raw">
+              <summary>12 raw triples &middot; ADR-22</summary>
+              <table class="props">
+                <tr><td class="pred">rdf:type</td><td class="obj"><span class="lit">arkarch:ADR</span></td></tr>
+                <tr><td class="pred">arkarch:status</td><td class="obj"><span class="lit">arkarch:Accepted</span></td></tr>
+                <tr><td class="pred">dcterms:identifier</td><td class="obj"><span class="lit str">"ADR-22"</span></td></tr>
+                <tr><td class="pred">arknet:name</td><td class="obj"><span class="lit str">"Weigh the options"</span><span class="dt">@en</span></td></tr>
+                <tr><td class="pred">arkarch:decisionDate</td><td class="obj"><span class="lit str">"2025-11-30"</span><span class="dt">^^xsd:date</span></td></tr>
+                <tr><td class="pred">arkarch:context</td><td class="obj"><span class="lit str">"There were three."</span><span class="dt">@en</span></td></tr>
+                <tr><td class="pred">arkarch:decision</td><td class="obj"><span class="lit str">"The second one."</span><span class="dt">@en</span></td></tr>
+                <tr><td class="pred">arkarch:consequence</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-adr-options-Consequence-a-fc0cdee5a11b6f28">https://w3id.org/arknet/id/adr-options#Consequence-a</a></td></tr>
+                <tr><td class="pred">arkarch:consequence</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-adr-options-Consequence-b-420a658e76453305">https://w3id.org/arknet/id/adr-options#Consequence-b</a></td></tr>
+                <tr><td class="pred">arkarch:consideredOption</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-adr-options-Option-a-19147f26469381cd">https://w3id.org/arknet/id/adr-options#Option-a</a></td></tr>
+                <tr><td class="pred">arkarch:consideredOption</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-adr-options-Option-b-0b46eca03d3d86c6">https://w3id.org/arknet/id/adr-options#Option-b</a></td></tr>
+                <tr><td class="pred">arkarch:consideredOption</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-adr-options-Option-c-338625a8814ad7f7">https://w3id.org/arknet/id/adr-options#Option-c</a></td></tr>
+              </table>
+            </details>
+            </details>
+          </article>
+        </div>
+      </section>
+      <section class="group" id="sec-glossary">
+        <h2>Glossary <span class="of">2</span></h2>
+        <p class="sub">the ubiquitous language - one agreed meaning per term</p>
+        <div class="cards">
+          <article class="card" id="r-https-w3id-org-arknet-id-term-stock-56f913492bfaf1e0">
+            <details class="fold">
+              <summary class="head">
+                <span class="code">TERM-1</span>
+                <h3><span class="lang-group" data-default-lang="en"><span class="lang-variant" data-lang="en">Stock</span><span class="lang-variant" data-lang="de" hidden>Stock</span></span></h3>
+                <a class="anchor" href="#r-https-w3id-org-arknet-id-term-stock-56f913492bfaf1e0">#</a>
+              </summary>
+              <div class="body">
+              <div class="block b-definition">
+                <span class="blabel">Definition</span>
+                <div class="prose-body"><p class="prose">What is there.</p></div>
+              </div>
+              </div>
+            <details class="referenced-by">
+              <summary>Referenced by 5</summary>
+              <table class="props">
+                <tr><td class="pred">https://vocab.example.org/notes#about</td><td class="obj"><a href="#r-rdf4j-{uuid-2}-0-{hash}">_:rdf4j-{uuid-2}-0</a></td></tr>
+                <tr><td class="pred">https://vocab.example.org/notes#about</td><td class="obj"><a href="#r-rdf4j-{uuid-2}-2-{hash}">_:rdf4j-{uuid-2}-2</a></td></tr>
+                <tr><td class="pred">https://vocab.example.org/notes#about</td><td class="obj"><a href="#r-rdf4j-{uuid-2}-8-{hash}">_:rdf4j-{uuid-2}-8</a></td></tr>
+                <tr><td class="pred">arkarch:supersededBy</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-adr-right-0697f2ce89b694b4" title="Right">ADR-21</a></td></tr>
+                <tr><td class="pred">https://vocab.example.org/notes#about</td><td class="obj"><a href="#r-dcterms-LooseRule-263d20a74234b790" title="Prefixed">dcterms:LooseRule</a></td></tr>
+              </table>
+            </details>
+            <details class="raw">
+              <summary>5 raw triples &middot; TERM-1</summary>
+              <table class="props">
+                <tr><td class="pred">rdf:type</td><td class="obj"><span class="lit">skos:Concept</span></td></tr>
+                <tr><td class="pred">skos:prefLabel</td><td class="obj"><span class="lit str">"Stock"</span><span class="dt">@en</span></td></tr>
+                <tr><td class="pred">skos:prefLabel</td><td class="obj"><span class="lit str">"Stock"</span><span class="dt">@de</span></td></tr>
+                <tr><td class="pred">skos:definition</td><td class="obj"><span class="lit str">"What is there."</span><span class="dt">@en</span></td></tr>
+                <tr><td class="pred">dcterms:identifier</td><td class="obj"><span class="lit str">"TERM-1"</span></td></tr>
+              </table>
+            </details>
+            </details>
+          </article>
+          <article class="card" id="r-https-w3id-org-arknet-id-term-mixed-de017ee51c1a4990">
+            <details class="fold">
+              <summary class="head">
+                <span class="code">TERM-30</span>
+                <h3><span class="lang-group" data-default-lang="en"><span class="lang-variant" data-lang="de" hidden>Gemischt</span><span class="lang-variant" data-lang="en">Untagged</span></span></h3>
+                <a class="anchor" href="#r-https-w3id-org-arknet-id-term-mixed-de017ee51c1a4990">#</a>
+              </summary>
+              <div class="body">
+              <div class="block b-definition">
+                <span class="blabel">Definition</span>
+                <div class="prose-body"><p class="prose">Untagged zzzmixed definition.</p></div>
+              </div>
+              </div>
+            <details class="referenced-by">
+              <summary>Referenced by 1</summary>
+              <table class="props">
+                <tr><td class="pred">arkreq:usesTerm</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-two-types-5adf96e5dffd7ffc" title="Both kinds">FR-12</a></td></tr>
+              </table>
+            </details>
+            <details class="raw">
+              <summary>5 raw triples &middot; TERM-30</summary>
+              <table class="props">
+                <tr><td class="pred">rdf:type</td><td class="obj"><span class="lit">skos:Concept</span></td></tr>
+                <tr><td class="pred">dcterms:identifier</td><td class="obj"><span class="lit str">"TERM-30"</span></td></tr>
+                <tr><td class="pred">skos:prefLabel</td><td class="obj"><span class="lit str">"Untagged"</span></td></tr>
+                <tr><td class="pred">skos:prefLabel</td><td class="obj"><span class="lit str">"Gemischt"</span><span class="dt">@de</span></td></tr>
+                <tr><td class="pred">skos:definition</td><td class="obj"><span class="lit str">"Untagged zzzmixed definition."</span></td></tr>
+              </table>
+            </details>
+            </details>
+          </article>
+        </div>
+      </section>
+      <section class="group other" id="sec-other">
+        <h2>Other resources <span class="of">36</span></h2>
+        <p class="sub">everything in the store that no bounded context claims as a model element. Raw triples, so nothing can hide from this report.</p>
+        <details class="raw-group">
+          <summary>show raw resources</summary>
+          <div class="cards">
+            <article class="card raw-card" id="r-rdf4j-{uuid-2}-0-{hash}">
+              <details class="fold">
+                <summary class="head">
+                  <span class="code mono">_:rdf4j-{uuid-2}-0</span>
+                  <span class="pill neutral">(untyped)</span>
+                  <a class="anchor" href="#r-rdf4j-{uuid-2}-0-{hash}">#</a>
+                </summary>
+              <table class="props">
+                <tr><td class="pred">https://vocab.example.org/notes#about</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-term-stock-56f913492bfaf1e0">https://w3id.org/arknet/id/term-stock</a></td></tr>
+                <tr><td class="pred">https://vocab.example.org/notes#text</td><td class="obj"><span class="lit str">"A zzzdirect note."</span><span class="dt">@en</span></td></tr>
+                <tr><td class="pred">https://vocab.example.org/notes#detail</td><td class="obj"><a href="#r-rdf4j-{uuid-2}-1-{hash}">_:rdf4j-{uuid-2}-1</a></td></tr>
+              </table>
+            <details class="referenced-by">
+              <summary>Referenced by 1</summary>
+              <table class="props">
+                <tr><td class="pred">https://vocab.example.org/notes#note</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-fr-blank-02791c7ebc72be28" title="Holds a blank node">FR-8</a></td></tr>
+              </table>
+            </details>
+              </details>
+            </article>
+            <article class="card raw-card" id="r-rdf4j-{uuid-2}-1-{hash}">
+              <details class="fold">
+                <summary class="head">
+                  <span class="code mono">_:rdf4j-{uuid-2}-1</span>
+                  <span class="pill neutral">(untyped)</span>
+                  <a class="anchor" href="#r-rdf4j-{uuid-2}-1-{hash}">#</a>
+                </summary>
+              <table class="props">
+                <tr><td class="pred">https://vocab.example.org/notes#about</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-fr-changed-ef4727bd365dcb44">https://w3id.org/arknet/id/fr-changed</a></td></tr>
+                <tr><td class="pred">https://vocab.example.org/notes#text</td><td class="obj"><span class="lit str">"A zzznested note."</span></td></tr>
+              </table>
+            <details class="referenced-by">
+              <summary>Referenced by 1</summary>
+              <table class="props">
+                <tr><td class="pred">https://vocab.example.org/notes#detail</td><td class="obj"><a href="#r-rdf4j-{uuid-2}-0-{hash}">_:rdf4j-{uuid-2}-0</a></td></tr>
+              </table>
+            </details>
+              </details>
+            </article>
+            <article class="card raw-card" id="r-rdf4j-{uuid-2}-2-{hash}">
+              <details class="fold">
+                <summary class="head">
+                  <span class="code mono">_:rdf4j-{uuid-2}-2</span>
+                  <span class="pill neutral">(untyped)</span>
+                  <a class="anchor" href="#r-rdf4j-{uuid-2}-2-{hash}">#</a>
+                </summary>
+              <table class="props">
+                <tr><td class="pred">https://vocab.example.org/notes#about</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-term-stock-56f913492bfaf1e0">https://w3id.org/arknet/id/term-stock</a></td></tr>
+                <tr><td class="pred">https://vocab.example.org/notes#text</td><td class="obj"><span class="lit str">"A zzzbelowchild note."</span><span class="dt">@en</span></td></tr>
+              </table>
+            <details class="referenced-by">
+              <summary>Referenced by 1</summary>
+              <table class="props">
+                <tr><td class="pred">https://vocab.example.org/notes#note</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-fr-child-blank-AC-1-7d01b919f9a0b0a7">AC-1</a></td></tr>
+              </table>
+            </details>
+              </details>
+            </article>
+            <article class="card raw-card" id="r-rdf4j-{uuid-2}-3-{hash}">
+              <details class="fold">
+                <summary class="head">
+                  <span class="code mono">_:rdf4j-{uuid-2}-3</span>
+                  <span class="pill neutral">(untyped)</span>
+                  <a class="anchor" href="#r-rdf4j-{uuid-2}-3-{hash}">#</a>
+                </summary>
+              <table class="props">
+                <tr><td class="pred">https://vocab.example.org/notes#text</td><td class="obj"><span class="lit str">"A zzzbelowpart note."</span><span class="dt">@en</span></td></tr>
+              </table>
+            <details class="referenced-by">
+              <summary>Referenced by 1</summary>
+              <table class="props">
+                <tr><td class="pred">https://vocab.example.org/notes#note</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-term-part-Part-1-8d98373649ad2297">Part-1</a></td></tr>
+              </table>
+            </details>
+              </details>
+            </article>
+            <article class="card raw-card" id="r-rdf4j-{uuid-2}-5-{hash}">
+              <details class="fold">
+                <summary class="head">
+                  <span class="code mono">_:rdf4j-{uuid-2}-5</span>
+                  <span class="pill neutral">(untyped)</span>
+                  <a class="anchor" href="#r-rdf4j-{uuid-2}-5-{hash}">#</a>
+                </summary>
+              <table class="props">
+                <tr><td class="pred">https://vocab.example.org/notes#text</td><td class="obj"><span class="lit str">"A zzzbelowstep note."</span><span class="dt">@en</span></td></tr>
+              </table>
+            <details class="referenced-by">
+              <summary>Referenced by 1</summary>
+              <table class="props">
+                <tr><td class="pred">https://vocab.example.org/notes#note</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-step-b-9875d55c3f430dbe">step-b</a></td></tr>
+              </table>
+            </details>
+              </details>
+            </article>
+            <article class="card raw-card" id="r-rdf4j-{uuid-2}-8-{hash}">
+              <details class="fold">
+                <summary class="head">
+                  <span class="code mono">_:rdf4j-{uuid-2}-8</span>
+                  <span class="pill neutral">(untyped)</span>
+                  <a class="anchor" href="#r-rdf4j-{uuid-2}-8-{hash}">#</a>
+                </summary>
+              <table class="props">
+                <tr><td class="pred">https://vocab.example.org/notes#about</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-term-stock-56f913492bfaf1e0">https://w3id.org/arknet/id/term-stock</a></td></tr>
+                <tr><td class="pred">https://vocab.example.org/notes#text</td><td class="obj"><span class="lit str">"A zzzbelowowned note."</span><span class="dt">@en</span></td></tr>
+              </table>
+            <details class="referenced-by">
+              <summary>Referenced by 1</summary>
+              <table class="props">
+                <tr><td class="pred">https://vocab.example.org/notes#note</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-fr-noted-AC-{uuid-3}-{hash}">AC-{uuid-3}</a></td></tr>
+              </table>
+            </details>
+              </details>
+            </article>
+            <article class="card raw-card" id="r-https-w3id-org-arknet-id-only-code-4b175a5e9b334682">
+              <details class="fold">
+                <summary class="head">
+                  <span class="code mono">XX-1</span>
+                  <span class="pill neutral">(untyped)</span>
+                  <a class="anchor" href="#r-https-w3id-org-arknet-id-only-code-4b175a5e9b334682">#</a>
+                </summary>
+              <table class="props">
+                <tr><td class="pred">dcterms:identifier</td><td class="obj"><span class="lit str">"XX-1"</span></td></tr>
+              </table>
+              </details>
+            </article>
+            <article class="card raw-card" id="r-https-w3id-org-arknet-id-orphan-823a8032378fb906">
+              <details class="fold">
+                <summary class="head">
+                  <span class="code mono">orphan</span>
+                  <span class="pill neutral">(untyped)</span>
+                  <a class="anchor" href="#r-https-w3id-org-arknet-id-orphan-823a8032378fb906">#</a>
+                </summary>
+              <table class="props">
+                <tr><td class="pred">rdfs:comment</td><td class="obj"><span class="lit str">"A zzzorphan."</span><span class="dt">@en</span></td></tr>
+              </table>
+              </details>
+            </article>
+            <article class="card raw-card" id="r-https-w3id-org-arknet-id-uc-fragments-Step-4-e8602ca7f31f57be">
+              <details class="fold">
+                <summary class="head">
+                  <span class="code mono">Step-4</span>
+                  <span class="pill neutral">(untyped)</span>
+                  <a class="anchor" href="#r-https-w3id-org-arknet-id-uc-fragments-Step-4-e8602ca7f31f57be">#</a>
+                </summary>
+              <table class="props">
+                <tr><td class="pred">arknet:position</td><td class="obj"><span class="lit str">"first"</span></td></tr>
+                <tr><td class="pred">arkreq:stepText</td><td class="obj"><span class="lit str">"No number, no type."</span><span class="dt">@en</span></td></tr>
+              </table>
+            <details class="referenced-by">
+              <summary>Referenced by 1</summary>
+              <table class="props">
+                <tr><td class="pred">arkreq:mainStep</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-uc-fragments-69c7946fc850cd76" title="Steps are fragments">UC32</a></td></tr>
+              </table>
+            </details>
+              </details>
+            </article>
+            <article class="card raw-card" id="r-rdf4j-{uuid-2}-6-{hash}">
+              <details class="fold">
+                <summary class="head">
+                  <span class="code mono">_:rdf4j-{uuid-2}-6</span>
+                  <h3>Loose zzzloose concept</h3>
+                  <span class="pill neutral">skos:Concept</span>
+                  <a class="anchor" href="#r-rdf4j-{uuid-2}-6-{hash}">#</a>
+                </summary>
+              <table class="props">
+                <tr><td class="pred">rdf:type</td><td class="obj"><span class="lit">skos:Concept</span></td></tr>
+                <tr><td class="pred">skos:prefLabel</td><td class="obj"><span class="lit str">"Loose zzzloose concept"</span><span class="dt">@en</span></td></tr>
+              </table>
+              </details>
+            </article>
+            <article class="card raw-card" id="r-https-w3id-org-arknet-id-term-part-e326150c2c462d1e">
+              <details class="fold">
+                <summary class="head">
+                  <span class="code mono">TERM-31</span>
+                  <h3>Parts</h3>
+                  <span class="pill neutral">skos:Concept</span>
+                  <a class="anchor" href="#r-https-w3id-org-arknet-id-term-part-e326150c2c462d1e">#</a>
+                </summary>
+              <table class="props">
+                <tr><td class="pred">rdf:type</td><td class="obj"><span class="lit">skos:Concept</span></td></tr>
+                <tr><td class="pred">dcterms:identifier</td><td class="obj"><span class="lit str">"TERM-31"</span></td></tr>
+                <tr><td class="pred">skos:prefLabel</td><td class="obj"><span class="lit str">"Parts"</span><span class="dt">@en</span></td></tr>
+                <tr><td class="pred">https://vocab.example.org/notes#part</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-term-part-Part-1-8d98373649ad2297">https://w3id.org/arknet/id/term-part#Part-1</a></td></tr>
+              </table>
+            <details class="referenced-by">
+              <summary>Referenced by 1</summary>
+              <table class="props">
+                <tr><td class="pred">https://vocab.example.org/notes#whole</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-term-part-Part-1-8d98373649ad2297">Part-1</a></td></tr>
+              </table>
+            </details>
+              </details>
+            </article>
+            <article class="card raw-card" id="r-https-w3id-org-arknet-id-two-codes-15dd27c5c7887eb4">
+              <details class="fold">
+                <summary class="head">
+                  <span class="code mono">TERM-33</span>
+                  <h3>Two codes</h3>
+                  <span class="pill neutral">skos:Concept</span>
+                  <a class="anchor" href="#r-https-w3id-org-arknet-id-two-codes-15dd27c5c7887eb4">#</a>
+                </summary>
+              <table class="props">
+                <tr><td class="pred">rdf:type</td><td class="obj"><span class="lit">skos:Concept</span></td></tr>
+                <tr><td class="pred">dcterms:identifier</td><td class="obj"><span class="lit str">"TERM-33"</span></td></tr>
+                <tr><td class="pred">dcterms:identifier</td><td class="obj"><span class="lit str">"TERM-32"</span></td></tr>
+                <tr><td class="pred">skos:prefLabel</td><td class="obj"><span class="lit str">"Two codes"</span><span class="dt">@en</span></td></tr>
+              </table>
+              </details>
+            </article>
+            <article class="card raw-card" id="r-https-w3id-org-arknet-id-two-labels-60a9eb28fc0fb7b7">
+              <details class="fold">
+                <summary class="head">
+                  <span class="code mono">NFR-11</span>
+                  <h3>As a requirement</h3>
+                  <span class="pill neutral">skos:Concept</span>
+                  <a class="anchor" href="#r-https-w3id-org-arknet-id-two-labels-60a9eb28fc0fb7b7">#</a>
+                </summary>
+              <table class="props">
+                <tr><td class="pred">rdf:type</td><td class="obj"><span class="lit">skos:Concept</span></td></tr>
+                <tr><td class="pred">dcterms:title</td><td class="obj"><span class="lit str">"As a requirement"</span><span class="dt">@en</span></td></tr>
+                <tr><td class="pred">rdf:type</td><td class="obj"><span class="lit">arkreq:NonFunctionalRequirement</span></td></tr>
+                <tr><td class="pred">dcterms:identifier</td><td class="obj"><span class="lit str">"NFR-11"</span></td></tr>
+                <tr><td class="pred">skos:prefLabel</td><td class="obj"><span class="lit str">"As a zzztwolabels term"</span><span class="dt">@en</span></td></tr>
+                <tr><td class="pred">arkreq:status</td><td class="obj"><span class="lit">arkreq:Accepted</span></td></tr>
+              </table>
+            <details class="referenced-by">
+              <summary>Referenced by 1</summary>
+              <table class="props">
+                <tr><td class="pred">arkreq:usesTerm</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-two-types-5adf96e5dffd7ffc" title="Both kinds">FR-12</a></td></tr>
+              </table>
+            </details>
+              </details>
+            </article>
+            <article class="card raw-card" id="r-https-w3id-org-arknet-id-term-part-Part-1-8d98373649ad2297">
+              <details class="fold">
+                <summary class="head">
+                  <span class="code mono">Part-1</span>
+                  <span class="pill neutral">https://vocab.example.org/notes#Part</span>
+                  <a class="anchor" href="#r-https-w3id-org-arknet-id-term-part-Part-1-8d98373649ad2297">#</a>
+                </summary>
+              <table class="props">
+                <tr><td class="pred">https://vocab.example.org/notes#whole</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-term-part-e326150c2c462d1e">https://w3id.org/arknet/id/term-part</a></td></tr>
+                <tr><td class="pred">rdf:type</td><td class="obj"><span class="lit">https://vocab.example.org/notes#Part</span></td></tr>
+                <tr><td class="pred">https://vocab.example.org/notes#text</td><td class="obj"><span class="lit str">"A zzzpart."</span><span class="dt">@en</span></td></tr>
+                <tr><td class="pred">https://vocab.example.org/notes#note</td><td class="obj"><a href="#r-rdf4j-{uuid-2}-3-{hash}">_:rdf4j-{uuid-2}-3</a></td></tr>
+              </table>
+            <details class="referenced-by">
+              <summary>Referenced by 1</summary>
+              <table class="props">
+                <tr><td class="pred">https://vocab.example.org/notes#part</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-term-part-e326150c2c462d1e" title="Parts">TERM-31</a></td></tr>
+              </table>
+            </details>
+              </details>
+            </article>
+            <article class="card raw-card" id="r-https-w3id-org-arknet-id-unknown-type-deedea04792bdef6">
+              <details class="fold">
+                <summary class="head">
+                  <span class="code mono">THING-1</span>
+                  <h3>A thing</h3>
+                  <span class="pill neutral">https://vocab.example.org/notes#Thing</span>
+                  <a class="anchor" href="#r-https-w3id-org-arknet-id-unknown-type-deedea04792bdef6">#</a>
+                </summary>
+              <table class="props">
+                <tr><td class="pred">rdf:type</td><td class="obj"><span class="lit">https://vocab.example.org/notes#Thing</span></td></tr>
+                <tr><td class="pred">dcterms:identifier</td><td class="obj"><span class="lit str">"THING-1"</span></td></tr>
+                <tr><td class="pred">dcterms:title</td><td class="obj"><span class="lit str">"A thing"</span><span class="dt">@en</span></td></tr>
+              </table>
+              </details>
+            </article>
+            <article class="card raw-card" id="r-https-w3id-org-arknet-id-adr-left-93b6876a074fcc8e">
+              <details class="fold">
+                <summary class="head">
+                  <span class="code mono">ADR-20</span>
+                  <h3>Left</h3>
+                  <span class="pill neutral">arkarch:ADR</span>
+                  <a class="anchor" href="#r-https-w3id-org-arknet-id-adr-left-93b6876a074fcc8e">#</a>
+                </summary>
+              <table class="props">
+                <tr><td class="pred">rdf:type</td><td class="obj"><span class="lit">arkarch:ADR</span></td></tr>
+                <tr><td class="pred">dcterms:identifier</td><td class="obj"><span class="lit str">"ADR-20"</span></td></tr>
+                <tr><td class="pred">arknet:name</td><td class="obj"><span class="lit str">"Left"</span><span class="dt">@en</span></td></tr>
+                <tr><td class="pred">arkarch:relatedTo</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-adr-right-0697f2ce89b694b4">https://w3id.org/arknet/id/adr-right</a></td></tr>
+                <tr><td class="pred">arkarch:adrConsequences</td><td class="obj"><span class="lit str">"Flat consequence text."</span></td></tr>
+              </table>
+            <details class="referenced-by">
+              <summary>Referenced by 1</summary>
+              <table class="props">
+                <tr><td class="pred">arkarch:relatedTo</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-adr-right-0697f2ce89b694b4" title="Right">ADR-21</a></td></tr>
+              </table>
+            </details>
+              </details>
+            </article>
+            <article class="card raw-card" id="r-https-w3id-org-arknet-id-adr-right-0697f2ce89b694b4">
+              <details class="fold">
+                <summary class="head">
+                  <span class="code mono">ADR-21</span>
+                  <h3>Right</h3>
+                  <span class="pill neutral">arkarch:ADR</span>
+                  <a class="anchor" href="#r-https-w3id-org-arknet-id-adr-right-0697f2ce89b694b4">#</a>
+                </summary>
+              <table class="props">
+                <tr><td class="pred">arkarch:supersededBy</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-term-stock-56f913492bfaf1e0">https://w3id.org/arknet/id/term-stock</a></td></tr>
+                <tr><td class="pred">rdf:type</td><td class="obj"><span class="lit">arkarch:ADR</span></td></tr>
+                <tr><td class="pred">arkarch:relatedTo</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-adr-left-93b6876a074fcc8e">https://w3id.org/arknet/id/adr-left</a></td></tr>
+                <tr><td class="pred">dcterms:identifier</td><td class="obj"><span class="lit str">"ADR-21"</span></td></tr>
+                <tr><td class="pred">arknet:name</td><td class="obj"><span class="lit str">"Right"</span><span class="dt">@en</span></td></tr>
+              </table>
+            <details class="referenced-by">
+              <summary>Referenced by 1</summary>
+              <table class="props">
+                <tr><td class="pred">arkarch:relatedTo</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-adr-left-93b6876a074fcc8e" title="Left">ADR-20</a></td></tr>
+              </table>
+            </details>
+              </details>
+            </article>
+            <article class="card raw-card" id="r-https-w3id-org-arknet-id-two-status-7bda21252fd921c0">
+              <details class="fold">
+                <summary class="head">
+                  <span class="code mono">FR-11</span>
+                  <h3>As a requirement</h3>
+                  <span class="pill neutral">arkarch:ADR</span>
+                  <a class="anchor" href="#r-https-w3id-org-arknet-id-two-status-7bda21252fd921c0">#</a>
+                </summary>
+              <table class="props">
+                <tr><td class="pred">rdf:type</td><td class="obj"><span class="lit">arkreq:FunctionalRequirement</span></td></tr>
+                <tr><td class="pred">arkreq:status</td><td class="obj"><span class="lit">arkreq:Proposed</span></td></tr>
+                <tr><td class="pred">rdf:type</td><td class="obj"><span class="lit">arkarch:ADR</span></td></tr>
+                <tr><td class="pred">dcterms:identifier</td><td class="obj"><span class="lit str">"FR-11"</span></td></tr>
+                <tr><td class="pred">dcterms:title</td><td class="obj"><span class="lit str">"As a requirement"</span><span class="dt">@en</span></td></tr>
+                <tr><td class="pred">arknet:name</td><td class="obj"><span class="lit str">"As a zzztwostatus decision"</span><span class="dt">@en</span></td></tr>
+                <tr><td class="pred">arkarch:status</td><td class="obj"><span class="lit">arkarch:Accepted</span></td></tr>
+              </table>
+            <details class="referenced-by">
+              <summary>Referenced by 1</summary>
+              <table class="props">
+                <tr><td class="pred">https://vocab.example.org/notes#relates</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-two-types-5adf96e5dffd7ffc" title="Both kinds">FR-12</a></td></tr>
+              </table>
+            </details>
+              </details>
+            </article>
+            <article class="card raw-card" id="r-https-w3id-org-arknet-id-fr-child-blank-AC-1-7d01b919f9a0b0a7">
+              <details class="fold">
+                <summary class="head">
+                  <span class="code mono">AC-1</span>
+                  <span class="pill neutral">arkreq:AcceptanceCriterion</span>
+                  <a class="anchor" href="#r-https-w3id-org-arknet-id-fr-child-blank-AC-1-7d01b919f9a0b0a7">#</a>
+                </summary>
+              <table class="props">
+                <tr><td class="pred">rdf:type</td><td class="obj"><span class="lit">arkreq:AcceptanceCriterion</span></td></tr>
+                <tr><td class="pred">arknet:position</td><td class="obj"><span class="lit str">"1"</span><span class="dt">^^xsd:integer</span></td></tr>
+                <tr><td class="pred">arkreq:criterionText</td><td class="obj"><span class="lit str">"The criterion holds a note."</span><span class="dt">@en</span></td></tr>
+                <tr><td class="pred">https://vocab.example.org/notes#note</td><td class="obj"><a href="#r-rdf4j-{uuid-2}-2-{hash}">_:rdf4j-{uuid-2}-2</a></td></tr>
+              </table>
+            <details class="referenced-by">
+              <summary>Referenced by 1</summary>
+              <table class="props">
+                <tr><td class="pred">arkreq:acceptanceCriterion</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-fr-child-blank-f7efe364805f1572" title="Holds a blank node below a child">FR-9</a></td></tr>
+              </table>
+            </details>
+              </details>
+            </article>
+            <article class="card raw-card" id="r-https-w3id-org-arknet-id-fr-blank-02791c7ebc72be28">
+              <details class="fold">
+                <summary class="head">
+                  <span class="code mono">FR-8</span>
+                  <h3>Holds a blank node</h3>
+                  <span class="pill neutral">arkreq:FunctionalRequirement</span>
+                  <a class="anchor" href="#r-https-w3id-org-arknet-id-fr-blank-02791c7ebc72be28">#</a>
+                </summary>
+              <table class="props">
+                <tr><td class="pred">rdf:type</td><td class="obj"><span class="lit">arkreq:FunctionalRequirement</span></td></tr>
+                <tr><td class="pred">dcterms:identifier</td><td class="obj"><span class="lit str">"FR-8"</span></td></tr>
+                <tr><td class="pred">dcterms:title</td><td class="obj"><span class="lit str">"Holds a blank node"</span><span class="dt">@en</span></td></tr>
+                <tr><td class="pred">https://vocab.example.org/notes#note</td><td class="obj"><a href="#r-rdf4j-{uuid-2}-0-{hash}">_:rdf4j-{uuid-2}-0</a></td></tr>
+              </table>
+              </details>
+            </article>
+            <article class="card raw-card" id="r-https-w3id-org-arknet-id-fr-child-blank-f7efe364805f1572">
+              <details class="fold">
+                <summary class="head">
+                  <span class="code mono">FR-9</span>
+                  <h3>Holds a blank node below a child</h3>
+                  <span class="pill neutral">arkreq:FunctionalRequirement</span>
+                  <a class="anchor" href="#r-https-w3id-org-arknet-id-fr-child-blank-f7efe364805f1572">#</a>
+                </summary>
+              <table class="props">
+                <tr><td class="pred">rdf:type</td><td class="obj"><span class="lit">arkreq:FunctionalRequirement</span></td></tr>
+                <tr><td class="pred">dcterms:identifier</td><td class="obj"><span class="lit str">"FR-9"</span></td></tr>
+                <tr><td class="pred">dcterms:title</td><td class="obj"><span class="lit str">"Holds a blank node below a child"</span><span class="dt">@en</span></td></tr>
+                <tr><td class="pred">arkreq:acceptanceCriterion</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-fr-child-blank-AC-1-7d01b919f9a0b0a7">https://w3id.org/arknet/id/fr-child-blank#AC-1</a></td></tr>
+              </table>
+              </details>
+            </article>
+            <article class="card raw-card" id="r-https-w3id-org-arknet-id-twin-one-1d185fb5cdc6770e">
+              <details class="fold">
+                <summary class="head">
+                  <span class="code mono">FR-10</span>
+                  <h3>First twin zzztwin</h3>
+                  <span class="pill neutral">arkreq:FunctionalRequirement</span>
+                  <a class="anchor" href="#r-https-w3id-org-arknet-id-twin-one-1d185fb5cdc6770e">#</a>
+                </summary>
+              <table class="props">
+                <tr><td class="pred">rdf:type</td><td class="obj"><span class="lit">arkreq:FunctionalRequirement</span></td></tr>
+                <tr><td class="pred">dcterms:identifier</td><td class="obj"><span class="lit str">"FR-10"</span></td></tr>
+                <tr><td class="pred">dcterms:title</td><td class="obj"><span class="lit str">"First twin zzztwin"</span><span class="dt">@en</span></td></tr>
+              </table>
+            <details class="referenced-by">
+              <summary>Referenced by 1</summary>
+              <table class="props">
+                <tr><td class="pred">https://vocab.example.org/notes#relates</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-two-types-5adf96e5dffd7ffc" title="Both kinds">FR-12</a></td></tr>
+              </table>
+            </details>
+              </details>
+            </article>
+            <article class="card raw-card" id="r-https-w3id-org-arknet-id-twin-two-92acc0184b3880b4">
+              <details class="fold">
+                <summary class="head">
+                  <span class="code mono">FR-10</span>
+                  <h3>Second twin zzztwin</h3>
+                  <span class="pill neutral">arkreq:FunctionalRequirement</span>
+                  <a class="anchor" href="#r-https-w3id-org-arknet-id-twin-two-92acc0184b3880b4">#</a>
+                </summary>
+              <table class="props">
+                <tr><td class="pred">rdf:type</td><td class="obj"><span class="lit">arkreq:FunctionalRequirement</span></td></tr>
+                <tr><td class="pred">dcterms:identifier</td><td class="obj"><span class="lit str">"FR-10"</span></td></tr>
+                <tr><td class="pred">dcterms:title</td><td class="obj"><span class="lit str">"Second twin zzztwin"</span><span class="dt">@en</span></td></tr>
+              </table>
+              </details>
+            </article>
+            <article class="card raw-card" id="r-https-w3id-org-arknet-id-two-types-5adf96e5dffd7ffc">
+              <details class="fold">
+                <summary class="head">
+                  <span class="code mono">FR-12</span>
+                  <h3>Both kinds</h3>
+                  <span class="pill neutral">arkreq:FunctionalRequirement</span>
+                  <a class="anchor" href="#r-https-w3id-org-arknet-id-two-types-5adf96e5dffd7ffc">#</a>
+                </summary>
+              <table class="props">
+                <tr><td class="pred">rdf:type</td><td class="obj"><span class="lit">arkreq:FunctionalRequirement</span></td></tr>
+                <tr><td class="pred">arkreq:usesTerm</td><td class="obj"><a href="#r-req-no-code-661b4055cbd58c83">req:no-code</a></td></tr>
+                <tr><td class="pred">arkreq:usesTerm</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-term-mixed-de017ee51c1a4990">https://w3id.org/arknet/id/term-mixed</a></td></tr>
+                <tr><td class="pred">https://vocab.example.org/notes#relates</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-twin-one-1d185fb5cdc6770e">https://w3id.org/arknet/id/twin-one</a></td></tr>
+                <tr><td class="pred">https://vocab.example.org/notes#relates</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-two-status-7bda21252fd921c0">https://w3id.org/arknet/id/two-status</a></td></tr>
+                <tr><td class="pred">arkreq:usesTerm</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-two-labels-60a9eb28fc0fb7b7">https://w3id.org/arknet/id/two-labels</a></td></tr>
+                <tr><td class="pred">rdf:type</td><td class="obj"><span class="lit">arkreq:NonFunctionalRequirement</span></td></tr>
+                <tr><td class="pred">arkreq:status</td><td class="obj"><span class="lit">arkreq:Accepted</span></td></tr>
+                <tr><td class="pred">rdf:type</td><td class="obj"><span class="lit">arkreq:Requirement</span></td></tr>
+                <tr><td class="pred">dcterms:identifier</td><td class="obj"><span class="lit str">"FR-12"</span></td></tr>
+                <tr><td class="pred">dcterms:title</td><td class="obj"><span class="lit str">"Both kinds"</span><span class="dt">@en</span></td></tr>
+                <tr><td class="pred">arkreq:usesTerm</td><td class="obj"><span class="lit">https://w3id.org/arknet/id/missing</span></td></tr>
+              </table>
+              </details>
+            </article>
+            <article class="card raw-card" id="r-https-w3id-org-arknet-id-two-values-e3c899aeb98a2255">
+              <details class="fold">
+                <summary class="head">
+                  <span class="code mono">FR-13</span>
+                  <h3>Two values</h3>
+                  <span class="pill neutral">arkreq:FunctionalRequirement</span>
+                  <a class="anchor" href="#r-https-w3id-org-arknet-id-two-values-e3c899aeb98a2255">#</a>
+                </summary>
+              <table class="props">
+                <tr><td class="pred">rdf:type</td><td class="obj"><span class="lit">arkreq:FunctionalRequirement</span></td></tr>
+                <tr><td class="pred">arkreq:status</td><td class="obj"><span class="lit">arkreq:Proposed</span></td></tr>
+                <tr><td class="pred">arkreq:status</td><td class="obj"><span class="lit">arkreq:Accepted</span></td></tr>
+                <tr><td class="pred">dcterms:identifier</td><td class="obj"><span class="lit str">"FR-13"</span></td></tr>
+                <tr><td class="pred">dcterms:title</td><td class="obj"><span class="lit str">"Two values"</span><span class="dt">@en</span></td></tr>
+              </table>
+              </details>
+            </article>
+            <article class="card raw-card" id="r-req-FR-7-9f798376eb4ec5eb">
+              <details class="fold">
+                <summary class="head">
+                  <span class="code mono">req:FR-7</span>
+                  <h3>Old login</h3>
+                  <span class="pill neutral">arkreq:FunctionalRequirement</span>
+                  <a class="anchor" href="#r-req-FR-7-9f798376eb4ec5eb">#</a>
+                </summary>
+              <table class="props">
+                <tr><td class="pred">rdf:type</td><td class="obj"><span class="lit">arkreq:FunctionalRequirement</span></td></tr>
+                <tr><td class="pred">dcterms:identifier</td><td class="obj"><span class="lit str">"FR-7"</span></td></tr>
+                <tr><td class="pred">dcterms:title</td><td class="obj"><span class="lit str">"Old login"</span></td></tr>
+                <tr><td class="pred">arkreq:refinesTerm</td><td class="obj"><span class="lit str">"kept as it is"</span></td></tr>
+                <tr><td class="pred">https://vocab.example.org/notes#weight</td><td class="obj"><span class="lit str">"3"</span><span class="dt">^^xsd:integer</span></td></tr>
+                <tr><td class="pred">https://vocab.example.org/notes#seenOn</td><td class="obj"><span class="lit str">"2020-05-01"</span><span class="dt">^^xsd:date</span></td></tr>
+                <tr><td class="pred">https://vocab.example.org/notes#remark</td><td class="obj"><span class="lit str">"Eine Bemerkung"</span><span class="dt">@de</span></td></tr>
+                <tr><td class="pred">https://vocab.example.org/notes#remark</td><td class="obj"><span class="lit str">"A remark"</span><span class="dt">@en</span></td></tr>
+                <tr><td class="pred">https://vocab.example.org/notes#source</td><td class="obj"><span class="lit">https://vocab.example.org/minutes/7</span></td></tr>
+              </table>
+              </details>
+            </article>
+            <article class="card raw-card" id="r-req-no-code-661b4055cbd58c83">
+              <details class="fold">
+                <summary class="head">
+                  <span class="code mono">req:no-code</span>
+                  <span class="pill neutral">arkreq:FunctionalRequirement</span>
+                  <a class="anchor" href="#r-req-no-code-661b4055cbd58c83">#</a>
+                </summary>
+              <table class="props">
+                <tr><td class="pred">rdf:type</td><td class="obj"><span class="lit">arkreq:FunctionalRequirement</span></td></tr>
+              </table>
+            <details class="referenced-by">
+              <summary>Referenced by 1</summary>
+              <table class="props">
+                <tr><td class="pred">arkreq:usesTerm</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-two-types-5adf96e5dffd7ffc" title="Both kinds">FR-12</a></td></tr>
+              </table>
+            </details>
+              </details>
+            </article>
+            <article class="card raw-card" id="r-https-w3id-org-arknet-id-step-a-61769d0bd5e4ced4">
+              <details class="fold">
+                <summary class="head">
+                  <span class="code mono">step-a</span>
+                  <span class="pill neutral">arkreq:Step</span>
+                  <a class="anchor" href="#r-https-w3id-org-arknet-id-step-a-61769d0bd5e4ced4">#</a>
+                </summary>
+              <table class="props">
+                <tr><td class="pred">arknet:position</td><td class="obj"><span class="lit str">"2"</span><span class="dt">^^xsd:integer</span></td></tr>
+                <tr><td class="pred">rdf:type</td><td class="obj"><span class="lit">arkreq:Step</span></td></tr>
+                <tr><td class="pred">arkreq:stepText</td><td class="obj"><span class="lit str">"The zzznodestep."</span><span class="dt">@en</span></td></tr>
+              </table>
+            <details class="referenced-by">
+              <summary>Referenced by 1</summary>
+              <table class="props">
+                <tr><td class="pred">arkreq:mainStep</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-uc-nodes-2a95143a2d0ff825" title="Steps are nodes">UC31</a></td></tr>
+              </table>
+            </details>
+              </details>
+            </article>
+            <article class="card raw-card" id="r-https-w3id-org-arknet-id-step-b-9875d55c3f430dbe">
+              <details class="fold">
+                <summary class="head">
+                  <span class="code mono">step-b</span>
+                  <span class="pill neutral">arkreq:Step</span>
+                  <a class="anchor" href="#r-https-w3id-org-arknet-id-step-b-9875d55c3f430dbe">#</a>
+                </summary>
+              <table class="props">
+                <tr><td class="pred">arknet:position</td><td class="obj"><span class="lit str">"2"</span><span class="dt">^^xsd:integer</span></td></tr>
+                <tr><td class="pred">rdf:type</td><td class="obj"><span class="lit">arkreq:Step</span></td></tr>
+                <tr><td class="pred">arkreq:stepText</td><td class="obj"><span class="lit str">"The same position."</span><span class="dt">@en</span></td></tr>
+                <tr><td class="pred">https://vocab.example.org/notes#note</td><td class="obj"><a href="#r-rdf4j-{uuid-2}-5-{hash}">_:rdf4j-{uuid-2}-5</a></td></tr>
+              </table>
+            <details class="referenced-by">
+              <summary>Referenced by 1</summary>
+              <table class="props">
+                <tr><td class="pred">arkreq:mainStep</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-uc-nodes-2a95143a2d0ff825" title="Steps are nodes">UC31</a></td></tr>
+              </table>
+            </details>
+              </details>
+            </article>
+            <article class="card raw-card" id="r-https-w3id-org-arknet-id-step-c-30235e248070b934">
+              <details class="fold">
+                <summary class="head">
+                  <span class="code mono">step-c</span>
+                  <span class="pill neutral">arkreq:Step</span>
+                  <a class="anchor" href="#r-https-w3id-org-arknet-id-step-c-30235e248070b934">#</a>
+                </summary>
+              <table class="props">
+                <tr><td class="pred">rdf:type</td><td class="obj"><span class="lit">arkreq:Step</span></td></tr>
+                <tr><td class="pred">arkreq:stepText</td><td class="obj"><span class="lit str">"No position."</span><span class="dt">@en</span></td></tr>
+              </table>
+            <details class="referenced-by">
+              <summary>Referenced by 1</summary>
+              <table class="props">
+                <tr><td class="pred">arkreq:mainStep</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-uc-nodes-2a95143a2d0ff825" title="Steps are nodes">UC31</a></td></tr>
+              </table>
+            </details>
+              </details>
+            </article>
+            <article class="card raw-card" id="r-https-w3id-org-arknet-id-step-d-23b0926e8d867a49">
+              <details class="fold">
+                <summary class="head">
+                  <span class="code mono">step-d</span>
+                  <span class="pill neutral">arkreq:Step</span>
+                  <a class="anchor" href="#r-https-w3id-org-arknet-id-step-d-23b0926e8d867a49">#</a>
+                </summary>
+              <table class="props">
+                <tr><td class="pred">rdf:type</td><td class="obj"><span class="lit">arkreq:Step</span></td></tr>
+                <tr><td class="pred">arknet:position</td><td class="obj"><span class="lit str">"first"</span></td></tr>
+                <tr><td class="pred">arkreq:stepText</td><td class="obj"><span class="lit str">"No number."</span><span class="dt">@en</span></td></tr>
+              </table>
+            <details class="referenced-by">
+              <summary>Referenced by 1</summary>
+              <table class="props">
+                <tr><td class="pred">arkreq:mainStep</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-uc-nodes-2a95143a2d0ff825" title="Steps are nodes">UC31</a></td></tr>
+              </table>
+            </details>
+              </details>
+            </article>
+            <article class="card raw-card" id="r-https-w3id-org-arknet-id-uc-fragments-Step-1-23af3ea3af3f4509">
+              <details class="fold">
+                <summary class="head">
+                  <span class="code mono">Step-1</span>
+                  <span class="pill neutral">arkreq:Step</span>
+                  <a class="anchor" href="#r-https-w3id-org-arknet-id-uc-fragments-Step-1-23af3ea3af3f4509">#</a>
+                </summary>
+              <table class="props">
+                <tr><td class="pred">rdf:type</td><td class="obj"><span class="lit">arkreq:Step</span></td></tr>
+                <tr><td class="pred">arkreq:stepText</td><td class="obj"><span class="lit str">"No position."</span><span class="dt">@en</span></td></tr>
+              </table>
+            <details class="referenced-by">
+              <summary>Referenced by 2</summary>
+              <table class="props">
+                <tr><td class="pred">arkreq:mainStep</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-uc-fragments-69c7946fc850cd76" title="Steps are fragments">UC32</a></td></tr>
+                <tr><td class="pred">https://vocab.example.org/notes#starts</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-uc-fragments-69c7946fc850cd76" title="Steps are fragments">UC32</a></td></tr>
+              </table>
+            </details>
+              </details>
+            </article>
+            <article class="card raw-card" id="r-https-w3id-org-arknet-id-uc-fragments-Step-2-4316046249d8e933">
+              <details class="fold">
+                <summary class="head">
+                  <span class="code mono">Step-2</span>
+                  <span class="pill neutral">arkreq:Step</span>
+                  <a class="anchor" href="#r-https-w3id-org-arknet-id-uc-fragments-Step-2-4316046249d8e933">#</a>
+                </summary>
+              <table class="props">
+                <tr><td class="pred">arknet:position</td><td class="obj"><span class="lit str">"2"</span><span class="dt">^^xsd:integer</span></td></tr>
+                <tr><td class="pred">rdf:type</td><td class="obj"><span class="lit">arkreq:Step</span></td></tr>
+                <tr><td class="pred">arkreq:stepText</td><td class="obj"><span class="lit str">"The zzzfragmentstep."</span><span class="dt">@en</span></td></tr>
+                <tr><td class="pred">https://vocab.example.org/notes#remark</td><td class="obj"><span class="lit str">"Outside the shapes."</span></td></tr>
+              </table>
+            <details class="referenced-by">
+              <summary>Referenced by 1</summary>
+              <table class="props">
+                <tr><td class="pred">arkreq:mainStep</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-uc-fragments-69c7946fc850cd76" title="Steps are fragments">UC32</a></td></tr>
+              </table>
+            </details>
+              </details>
+            </article>
+            <article class="card raw-card" id="r-https-w3id-org-arknet-id-uc-fragments-Step-3-91ce4dab9744040a">
+              <details class="fold">
+                <summary class="head">
+                  <span class="code mono">Step-3</span>
+                  <span class="pill neutral">arkreq:Step</span>
+                  <a class="anchor" href="#r-https-w3id-org-arknet-id-uc-fragments-Step-3-91ce4dab9744040a">#</a>
+                </summary>
+              <table class="props">
+                <tr><td class="pred">arkreq:realises</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-fr-changed-ef4727bd365dcb44">https://w3id.org/arknet/id/fr-changed</a></td></tr>
+                <tr><td class="pred">arknet:position</td><td class="obj"><span class="lit str">"2"</span><span class="dt">^^xsd:integer</span></td></tr>
+                <tr><td class="pred">rdf:type</td><td class="obj"><span class="lit">arkreq:Step</span></td></tr>
+                <tr><td class="pred">arkreq:stepText</td><td class="obj"><span class="lit str">"The same position."</span><span class="dt">@en</span></td></tr>
+              </table>
+            <details class="referenced-by">
+              <summary>Referenced by 1</summary>
+              <table class="props">
+                <tr><td class="pred">arkreq:mainStep</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-uc-fragments-69c7946fc850cd76" title="Steps are fragments">UC32</a></td></tr>
+              </table>
+            </details>
+              </details>
+            </article>
+            <article class="card raw-card" id="r-https-w3id-org-arknet-id-uc-fragments-69c7946fc850cd76">
+              <details class="fold">
+                <summary class="head">
+                  <span class="code mono">UC32</span>
+                  <h3>Steps are fragments</h3>
+                  <span class="pill neutral">arkreq:UseCase</span>
+                  <a class="anchor" href="#r-https-w3id-org-arknet-id-uc-fragments-69c7946fc850cd76">#</a>
+                </summary>
+              <table class="props">
+                <tr><td class="pred">rdf:type</td><td class="obj"><span class="lit">arkreq:UseCase</span></td></tr>
+                <tr><td class="pred">arkreq:goal</td><td class="obj"><span class="lit str">"Is read."</span><span class="dt">@en</span></td></tr>
+                <tr><td class="pred">dcterms:identifier</td><td class="obj"><span class="lit str">"UC32"</span></td></tr>
+                <tr><td class="pred">dcterms:title</td><td class="obj"><span class="lit str">"Steps are fragments"</span><span class="dt">@en</span></td></tr>
+                <tr><td class="pred">arkreq:mainStep</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-uc-fragments-Step-1-23af3ea3af3f4509">https://w3id.org/arknet/id/uc-fragments#Step-1</a></td></tr>
+                <tr><td class="pred">https://vocab.example.org/notes#starts</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-uc-fragments-Step-1-23af3ea3af3f4509">https://w3id.org/arknet/id/uc-fragments#Step-1</a></td></tr>
+                <tr><td class="pred">arkreq:mainStep</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-uc-fragments-Step-2-4316046249d8e933">https://w3id.org/arknet/id/uc-fragments#Step-2</a></td></tr>
+                <tr><td class="pred">arkreq:mainStep</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-uc-fragments-Step-3-91ce4dab9744040a">https://w3id.org/arknet/id/uc-fragments#Step-3</a></td></tr>
+                <tr><td class="pred">arkreq:mainStep</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-uc-fragments-Step-4-e8602ca7f31f57be">https://w3id.org/arknet/id/uc-fragments#Step-4</a></td></tr>
+              </table>
+              </details>
+            </article>
+            <article class="card raw-card" id="r-https-w3id-org-arknet-id-uc-nodes-2a95143a2d0ff825">
+              <details class="fold">
+                <summary class="head">
+                  <span class="code mono">UC31</span>
+                  <h3>Steps are nodes</h3>
+                  <span class="pill neutral">arkreq:UseCase</span>
+                  <a class="anchor" href="#r-https-w3id-org-arknet-id-uc-nodes-2a95143a2d0ff825">#</a>
+                </summary>
+              <table class="props">
+                <tr><td class="pred">rdf:type</td><td class="obj"><span class="lit">arkreq:UseCase</span></td></tr>
+                <tr><td class="pred">arkreq:goal</td><td class="obj"><span class="lit str">"Is read."</span><span class="dt">@en</span></td></tr>
+                <tr><td class="pred">dcterms:identifier</td><td class="obj"><span class="lit str">"UC31"</span></td></tr>
+                <tr><td class="pred">dcterms:title</td><td class="obj"><span class="lit str">"Steps are nodes"</span><span class="dt">@en</span></td></tr>
+                <tr><td class="pred">arkreq:mainStep</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-step-a-61769d0bd5e4ced4">https://w3id.org/arknet/id/step-a</a></td></tr>
+                <tr><td class="pred">arkreq:mainStep</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-step-b-9875d55c3f430dbe">https://w3id.org/arknet/id/step-b</a></td></tr>
+                <tr><td class="pred">arkreq:mainStep</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-step-c-30235e248070b934">https://w3id.org/arknet/id/step-c</a></td></tr>
+                <tr><td class="pred">arkreq:mainStep</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-step-d-23b0926e8d867a49">https://w3id.org/arknet/id/step-d</a></td></tr>
+              </table>
+              </details>
+            </article>
+          </div>
+        </details>
+      </section>
+    </main>
+  </div>
+  <footer class="foot">
+    arknet store_overview &middot; model sections read through each bounded context's in-ports &middot; raw view from one SELECT ?s ?p ?o over the kognio-rdf dataset &middot; self-contained HTML, no external dependencies
+  </footer>
+</div>
+<script>
+(function(){
+  var folds = function(){return document.querySelectorAll('article.card>details.fold');};
+  var setAll = function(open){folds().forEach(function(f){f.open = open;});};
+
+  var expand = document.getElementById('expand-all');
+  var collapse = document.getElementById('collapse-all');
+  if(expand){expand.addEventListener('click', function(){setAll(true);});}
+  if(collapse){collapse.addEventListener('click', function(){setAll(false);});}
+
+  // The anchor link sits inside the summary; without this every attempt to copy a
+  // card's link would also toggle the card.
+  document.querySelectorAll('summary a').forEach(function(a){
+    a.addEventListener('click', function(e){e.stopPropagation();});
+  });
+
+  // Cards start collapsed, so following a reference has to open its target - and
+  // every details around it, or the target stays hidden inside the raw section.
+  var reveal = function(){
+    var id = decodeURIComponent(location.hash.replace('#',''));
+    if(!id){return;}
+    var target = document.getElementById(id);
+    if(!target){return;}
+    var node = target;
+    while(node){
+      if(node.tagName === 'DETAILS'){node.open = true;}
+      node = node.parentElement;
+    }
+    var fold = target.querySelector('details.fold');
+    if(fold){fold.open = true;}
+    target.scrollIntoView();
+  };
+  window.addEventListener('hashchange', reveal);
+  reveal();
+
+  // Language switch: every switchable field is a .lang-group of .lang-variant spans,
+  // one per language, only the active one visible. The languages on offer are
+  // whatever the document actually contains - discovered here, not hardcoded, since
+  // the report never knows in advance which datasets hold which languages.
+  var langSelect = document.getElementById('lang-switch');
+  if(langSelect){
+    var langs = [];
+    document.querySelectorAll('.lang-variant[data-lang]').forEach(function(v){
+      var lang = v.getAttribute('data-lang');
+      if(langs.indexOf(lang) === -1){langs.push(lang);}
+    });
+    if(langs.length === 0){
+      langSelect.style.display = 'none';
+    } else {
+      langs.sort().forEach(function(lang){
+        var opt = document.createElement('option');
+        opt.value = lang;
+        opt.textContent = lang;
+        langSelect.appendChild(opt);
+      });
+      langSelect.addEventListener('change', function(){
+        var chosen = langSelect.value;
+        document.querySelectorAll('.lang-group').forEach(function(group){
+          var fallback = group.getAttribute('data-default-lang');
+          var wanted = chosen === '' ? fallback : chosen;
+          var variants = group.querySelectorAll('.lang-variant');
+          var hasWanted = false;
+          variants.forEach(function(v){
+            if(v.getAttribute('data-lang') === wanted){hasWanted = true;}
+          });
+          // No variant in the chosen language for this field: leave its own default
+          // shown rather than hiding the field entirely.
+          var target = hasWanted ? wanted : fallback;
+          variants.forEach(function(v){v.hidden = v.getAttribute('data-lang') !== target;});
+        });
+      });
+    }
+  }
+
+  var input = document.getElementById('filter');
+  if(!input){return;}
+  input.addEventListener('input', function(){
+    var q = input.value.trim().toLowerCase();
+    document.querySelectorAll('section.group').forEach(function(sec){
+      var visible = 0;
+      sec.querySelectorAll('article.card').forEach(function(card){
+        var match = q === '' || card.textContent.toLowerCase().indexOf(q) !== -1;
+        card.style.display = match ? '' : 'none';
+        if(match){visible++;}
+        // A hit in a collapsed card would otherwise be a card that matches while
+        // showing nothing of why; clearing the filter folds them away again.
+        var fold = card.querySelector('details.fold');
+        if(fold){fold.open = q !== '' && match;}
+      });
+      sec.style.display = visible === 0 ? 'none' : '';
+      // A hit inside the collapsed raw section would otherwise stay invisible.
+      var raw = sec.querySelector('details.raw-group');
+      if(raw && q !== ''){raw.open = visible > 0;}
+    });
+  });
+})();
+
+</script>
+</body>
+</html>

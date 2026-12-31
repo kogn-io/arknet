@@ -1,0 +1,1556 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>arknet Store Report</title>
+<style>
+:root {
+  --bg:#f4f5f7; --surface:#fff; --surface-2:#eceef1; --border:#d8dce2; --border-strong:#c2c8d1;
+  --ink:#1c2128; --ink-soft:#4a5560; --ink-faint:#8892a0; --accent:#4759c4; --accent-soft:#eaecf9;
+  --mono-key:#7a4ec0; --iri:#2f6fb0; --ok:#1f7a4d; --ok-bg:#e2f2e9; --warn:#9a6413; --warn-bg:#f6ecd6;
+  --info:#315e8a; --info-bg:#e0ebf5; --bad:#a04141; --bad-bg:#f7e6e6;
+  --mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#14171c; --surface:#1c2027; --surface-2:#232830; --border:#2e353f; --border-strong:#3c4552;
+  --ink:#e6e9ee; --ink-soft:#a9b2be; --ink-faint:#6d7783; --accent:#8b98e8; --accent-soft:#262b48;
+  --mono-key:#b79be8; --iri:#6faede; --ok:#6fd39c; --ok-bg:#17331f; --warn:#e0b45f; --warn-bg:#35290f;
+  --info:#7fb4e6; --info-bg:#142838; --bad:#e79a9a; --bad-bg:#3a1e1e;}}
+*{box-sizing:border-box;}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;
+  line-height:1.55;}
+.wrap{max-width:min(1600px,95vw);margin:0 auto;padding:28px 24px 80px;}
+header.top{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 16px;
+  border-bottom:2px solid var(--border-strong);padding-bottom:16px;margin-bottom:8px;}
+header.top h1{font-size:19px;margin:0;font-weight:650;}
+header.top .ws{font-family:var(--mono);font-size:12.5px;color:var(--iri);}
+header.top .meta{margin-left:auto;color:var(--ink-faint);font-size:12.5px;font-family:var(--mono);}
+header.top .meta b{color:var(--ink-soft);font-weight:600;}
+.dataset-desc{margin:0 0 8px;color:var(--ink-soft);font-size:13.5px;}
+.failures{background:var(--bad-bg);border:1px solid var(--bad);border-radius:8px;
+  padding:12px 16px;margin:18px 0 0;color:var(--ink);}
+.failures .lbl{margin:0 0 6px;font-size:11px;font-weight:700;letter-spacing:0.06em;
+  text-transform:uppercase;color:var(--bad);}
+.failures ul{margin:0;padding-left:18px;font-size:13px;}
+.agent-panel{background:var(--surface-2);border:1px solid var(--border);
+  border-left:3px solid var(--accent);border-radius:8px;margin:18px 0 24px;overflow:hidden;}
+.agent-panel summary{cursor:pointer;padding:11px 16px;font-size:12px;font-weight:600;
+  letter-spacing:0.06em;text-transform:uppercase;color:var(--ink-soft);}
+.agent-panel .hint{font-weight:400;text-transform:none;letter-spacing:0;color:var(--ink-faint);}
+.agent-panel pre{margin:0;padding:4px 18px 18px;font-family:var(--mono);font-size:12.5px;
+  line-height:1.65;color:var(--ink-soft);overflow-x:auto;white-space:pre;}
+.toolbar{display:flex;gap:12px;align-items:center;margin:4px 0 20px;}
+.toolbar input{flex:1;padding:9px 13px;border:1px solid var(--border-strong);border-radius:7px;
+  background:var(--surface);color:var(--ink);font-family:var(--mono);font-size:13px;}
+.toolbar input:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent);}
+.toolbar button{padding:8px 13px;border:1px solid var(--border-strong);border-radius:7px;
+  background:var(--surface);color:var(--ink-soft);font-family:var(--sans);font-size:12.5px;
+  cursor:pointer;white-space:nowrap;}
+.toolbar button:hover{border-color:var(--accent);color:var(--accent);}
+.toolbar select{padding:8px 13px;border:1px solid var(--border-strong);border-radius:7px;
+  background:var(--surface);color:var(--ink-soft);font-family:var(--sans);font-size:12.5px;
+  cursor:pointer;}
+.toolbar select:hover{border-color:var(--accent);color:var(--accent);}
+.lang-variant[hidden]{display:none;}
+.layout{display:grid;grid-template-columns:210px 1fr;gap:28px;align-items:start;}
+nav.index{position:sticky;top:20px;font-size:13px;}
+nav.index .lbl{text-transform:uppercase;letter-spacing:0.07em;font-size:10.5px;color:var(--ink-faint);
+  font-weight:700;margin:0 0 10px;}
+nav.index a{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 10px;
+  border-radius:6px;text-decoration:none;color:var(--ink-soft);font-size:13px;}
+nav.index a.muted{color:var(--ink-faint);font-family:var(--mono);font-size:12px;}
+nav.index a:hover{background:var(--surface-2);color:var(--ink);}
+nav.index a .cnt{background:var(--surface-2);color:var(--ink-faint);border-radius:20px;padding:1px 8px;
+  font-size:11px;font-variant-numeric:tabular-nums;min-width:24px;text-align:center;}
+section.group{margin-bottom:40px;scroll-margin-top:16px;}
+section.group>h2{font-size:15px;font-weight:650;color:var(--ink);margin:0;
+  display:flex;align-items:baseline;gap:10px;}
+section.group>h2 .of{color:var(--ink-faint);font-weight:400;font-size:12px;font-family:var(--mono);}
+section.group>.sub{margin:2px 0 14px;color:var(--ink-faint);font-size:12.5px;
+  padding-bottom:9px;border-bottom:1px solid var(--border);}
+.cards{display:grid;gap:14px;}
+article.card{background:var(--surface);border:1px solid var(--border);border-radius:9px;
+  padding:15px 17px;scroll-margin-top:16px;}
+article.card:target{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft);}
+article.card .head{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 10px;}
+article.card .head .code{font-family:var(--mono);font-size:12px;font-weight:650;color:var(--accent);
+  background:var(--accent-soft);border-radius:5px;padding:2px 7px;}
+article.card .head .code.mono{background:none;color:var(--ink-soft);padding:0;font-weight:600;}
+article.card .head h3{margin:0;font-size:15px;font-weight:600;color:var(--ink);}
+article.card .head .anchor{margin-left:auto;font-family:var(--mono);font-size:12px;
+  color:var(--ink-faint);text-decoration:none;}
+article.card .head .anchor:hover{color:var(--accent);}
+article.card>details.fold>summary.head{cursor:pointer;list-style:none;}
+article.card>details.fold>summary.head::-webkit-details-marker{display:none;}
+article.card>details.fold>summary.head::before{content:"";flex:0 0 auto;width:0;height:0;
+  border-left:5px solid var(--ink-faint);border-top:4px solid transparent;
+  border-bottom:4px solid transparent;transition:transform 120ms ease;}
+article.card>details.fold[open]>summary.head::before{transform:rotate(90deg);}
+article.card>details.fold>summary.head:hover::before{border-left-color:var(--accent);}
+article.card .body{margin-top:12px;display:grid;gap:11px;}
+.block .blabel{display:block;text-transform:uppercase;letter-spacing:0.07em;font-size:10px;
+  font-weight:700;color:var(--ink-faint);margin-bottom:3px;}
+.block .prose{margin:0;font-size:14px;color:var(--ink-soft);line-height:1.65;}
+.block .prose+.prose,.block .prose-bullets+.prose{margin-top:9px;}
+.block .prose-bullets{margin:7px 0 0;padding-left:18px;font-size:14px;color:var(--ink-soft);
+  line-height:1.65;}
+.block .prose-bullets li{margin:2px 0;}
+.block.b-decision .prose-body{color:var(--ink);border-left:2px solid var(--accent);padding-left:13px;}
+.block .prose-body strong,.block .bullets strong,.flow strong{color:var(--ink);}
+.md-code{font-family:var(--mono);font-size:0.92em;background:var(--surface-2);
+  border:1px solid var(--border);border-radius:4px;padding:0 4px;color:var(--mono-key);}
+.block .bullets{margin:0;padding-left:18px;font-size:14px;color:var(--ink-soft);line-height:1.65;}
+.block .bullets li{margin:2px 0;}
+.block .bullets li .pill{margin-right:6px;}
+.bullet-caption{color:var(--ink);}
+.term{color:var(--iri);text-decoration:none;border-bottom:1px solid var(--border-strong);}
+a.term:hover{color:var(--accent);border-bottom-color:var(--accent);}
+.term.gap{color:var(--warn);border-bottom:1px dashed var(--warn);cursor:help;}
+.chips{display:flex;flex-wrap:wrap;gap:5px;}
+.chip{font-family:var(--mono);font-size:11.5px;text-decoration:none;padding:2px 8px;border-radius:5px;
+  background:var(--surface-2);color:var(--iri);border:1px solid var(--border);}
+a.chip:hover{border-color:var(--accent);color:var(--accent);}
+.chip.dead{color:var(--bad);border-style:dashed;}
+ol.flow{list-style:none;margin:0;padding:0;}
+ol.flow>li{display:flex;gap:10px;padding:6px 0;border-top:1px solid var(--border);}
+ol.flow>li:first-child{border-top:none;padding-top:2px;}
+ol.flow .num{flex:0 0 22px;height:22px;border-radius:50%;background:var(--accent-soft);
+  color:var(--accent);font-family:var(--mono);font-size:11.5px;font-weight:700;
+  display:flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums;}
+ol.flow .step{flex:1;min-width:0;}
+ol.flow .step p{margin:1px 0 0;font-size:14px;color:var(--ink);}
+ol.flow .realises{display:inline-block;margin:5px 0 3px;text-transform:uppercase;
+  letter-spacing:0.06em;font-size:9.5px;font-weight:700;color:var(--ink-faint);}
+details.raw{margin-top:12px;border-top:1px solid var(--border);padding-top:8px;}
+details.raw>summary{cursor:pointer;font-family:var(--mono);font-size:11.5px;color:var(--ink-faint);}
+details.raw>summary:hover{color:var(--accent);}
+details.referenced-by{margin-top:12px;border-top:1px solid var(--border);padding-top:8px;}
+details.referenced-by>summary{cursor:pointer;font-family:var(--mono);font-size:11.5px;
+  font-weight:650;color:var(--ink-soft);}
+details.referenced-by>summary:hover{color:var(--accent);}
+details.raw-group>summary{cursor:pointer;font-family:var(--mono);font-size:12.5px;
+  color:var(--ink-faint);margin-bottom:12px;}
+section.group.other article.card{background:var(--surface-2);}
+.empty{color:var(--ink-faint);font-size:14px;}
+.empty code{font-family:var(--mono);font-size:12.5px;color:var(--accent);}
+table.props{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px;}
+table.props td{padding:4px 0;vertical-align:top;border-top:1px solid var(--border);}
+table.props tr:first-child td{border-top:none;}
+table.props td.pred{font-family:var(--mono);font-size:12px;color:var(--mono-key);width:210px;
+  padding-right:16px;white-space:nowrap;}
+table.props td.obj{font-family:var(--mono);font-size:12px;color:var(--ink);word-break:break-word;}
+table.props td.obj a{color:var(--iri);text-decoration:none;border-bottom:1px dotted currentColor;}
+table.props td.obj a:hover{color:var(--accent);}
+table.props td.obj .lit.str{color:var(--ok);}
+table.props td.obj .dt{color:var(--ink-faint);font-size:11px;}
+a.code-ref{font-family:var(--mono);font-size:0.92em;color:var(--accent);text-decoration:none;
+  border-bottom:1px dotted var(--accent);}
+a.code-ref:hover{border-bottom-style:solid;}
+.pill{display:inline-block;padding:1px 9px;border-radius:20px;font-size:11px;font-weight:600;
+  font-family:var(--sans);background:var(--surface-2);color:var(--ink-soft);}
+.pill.neutral{font-family:var(--mono);font-size:10.5px;color:var(--mono-key);}
+.pill.status{background:var(--info-bg);color:var(--info);}
+.pill.status.v-accepted{background:var(--ok-bg);color:var(--ok);}
+.pill.status.v-proposed{background:var(--warn-bg);color:var(--warn);}
+.pill.priority{background:var(--accent-soft);color:var(--accent);}
+.pill.type{background:var(--surface-2);color:var(--ink-soft);border:1px solid var(--border);}
+.pill.actor,.pill.subdomain{background:var(--info-bg);color:var(--info);}
+.pill.consequence{background:var(--surface-2);color:var(--ink-soft);border:1px solid var(--border);}
+.pill.consequence.v-positive{background:var(--ok-bg);color:var(--ok);}
+.pill.consequence.v-negative{background:var(--bad-bg);color:var(--bad);}
+.pill.outcome{background:var(--surface-2);color:var(--ink-soft);border:1px solid var(--border);}
+.pill.outcome.v-chosen{background:var(--ok-bg);color:var(--ok);}
+.pill.outcome.v-rejected{background:var(--warn-bg);color:var(--warn);}
+footer.foot{margin-top:40px;color:var(--ink-faint);font-size:12px;font-family:var(--mono);
+  border-top:1px solid var(--border);padding-top:14px;}
+@media (max-width:760px){.layout{grid-template-columns:1fr;}
+  nav.index{position:static;display:flex;flex-wrap:wrap;gap:6px;}
+  nav.index .lbl{width:100%;}table.props td.pred{width:150px;}}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>arknet Store Report</h1>
+    <span class="ws">dataset: model (id: {uuid-19})</span>
+    <span class="meta"><b>26</b> model elements &middot; <b>44</b> resources &middot; <b>269</b> triples</span>
+  </header>
+  <p class="dataset-desc">A fixed dataset.</p>
+  <details class="agent-panel">
+    <summary>What the agent gets back <span class="hint">- compact digest as the tool return value (text)</span></summary>
+<pre># Dataset model (id: {uuid-19}) -- 44 resources, 269 triples, 19 types
+# A fixed dataset.
+# Prefixes:
+#   rdf:     = http://www.w3.org/1999/02/22-rdf-syntax-ns#
+#   arkreq:  = https://w3id.org/arknet/requirements#
+#   arkarch: = https://w3id.org/arknet/architecture#
+#   skos:    = http://www.w3.org/2004/02/skos/core#
+#   arkact:  = https://w3id.org/arknet/actor#
+#   arknet:  = https://w3id.org/arknet/core#
+#   arkddd:  = https://w3id.org/arknet/ddd#
+#   dcterms: = http://purl.org/dc/terms/
+# Handle for resource_get: the bare business id, or the full IRI when it has none or shares it; a child names the resource holding it. NEVER the label.
+
+4 skos:Concept
+1 arkact:GroupActor
+1 arkact:HumanActor
+1 arkact:LegalActor
+2 arkact:Role
+1 arkact:SystemActor
+4 arkarch:ADR
+3 arkarch:Consequence
+3 arkarch:ConsideredOption
+3 arkddd:BoundedContext
+2 arkddd:ContextRelationship
+6 arkreq:AcceptanceCriterion
+1 arkreq:BusinessConstraint
+3 arkreq:FunctionalRequirement
+1 arkreq:NonFunctionalRequirement
+1 arkreq:RegulatoryConstraint
+4 arkreq:Step
+1 arkreq:TechnicalConstraint
+2 arkreq:UseCase
+
+## skos:Concept (4)
+TERM-2 [Concept] &quot;Express order&quot;  -&gt; resource_get(&quot;TERM-2&quot;)
+TERM-3 [Concept] &quot;Lager&quot;  -&gt; resource_get(&quot;TERM-3&quot;)
+TERM-1 [Concept] &quot;Order&quot;  -&gt; resource_get(&quot;TERM-1&quot;)
+TERM-4 [Concept] &quot;Parcel&quot;  -&gt; resource_get(&quot;TERM-4&quot;)
+
+## arkact:GroupActor (1)
+ACTOR-4 [GroupActor] &quot;Night shift&quot;  -&gt; resource_get(&quot;ACTOR-4&quot;)
+
+## arkact:HumanActor (1)
+ACTOR-1 [HumanActor] &quot;Clerk&quot;  -&gt; resource_get(&quot;ACTOR-1&quot;)
+
+## arkact:LegalActor (1)
+ACTOR-3 [LegalActor] &quot;Carrier Ltd&quot;  -&gt; resource_get(&quot;ACTOR-3&quot;)
+
+## arkact:Role (2)
+ROLE-1 [Role] &quot;Seller&quot;  -&gt; resource_get(&quot;ROLE-1&quot;)
+ROLE-2 [Role] &quot;Versand&quot;  -&gt; resource_get(&quot;ROLE-2&quot;)
+
+## arkact:SystemActor (1)
+ACTOR-2 [SystemActor] &quot;Ladensystem&quot;  -&gt; resource_get(&quot;ACTOR-2&quot;)
+
+## arkarch:ADR (4)
+ADR-3 [ADR] &quot;Jede Nacht sichern&quot;  -&gt; resource_get(&quot;ADR-3&quot;)
+ADR-2 [ADR] &quot;Store orders in a database&quot;  -&gt; resource_get(&quot;ADR-2&quot;)
+ADR-1 [ADR] &quot;Store orders in files&quot;  -&gt; resource_get(&quot;ADR-1&quot;)
+ADR-4 [ADR] &quot;Print every order&quot;  -&gt; resource_get(&quot;ADR-4&quot;)
+
+## arkarch:Consequence (3)
+3 more without a label or business id (not listed individually - reachable via their owning resource's resource_get)
+
+## arkarch:ConsideredOption (3)
+https://w3id.org/arknet/id/adr-backup#Option-{uuid-16} [ConsideredOption] &quot;Gar nicht sichern&quot;  (part of ADR-3) -&gt; resource_get(&quot;ADR-3&quot;)
+https://w3id.org/arknet/id/adr-database#Option-{uuid-15} [ConsideredOption] &quot;Database&quot;  (part of ADR-2) -&gt; resource_get(&quot;ADR-2&quot;)
+https://w3id.org/arknet/id/adr-files#Option-{uuid-13} [ConsideredOption] &quot;Files&quot;  (part of ADR-1) -&gt; resource_get(&quot;ADR-1&quot;)
+
+## arkddd:BoundedContext (3)
+BC-3 [BoundedContext] &quot;Billing&quot;  -&gt; resource_get(&quot;BC-3&quot;)
+BC-1 [BoundedContext] &quot;Sales&quot;  -&gt; resource_get(&quot;BC-1&quot;)
+BC-2 [BoundedContext] &quot;Versandwesen&quot;  -&gt; resource_get(&quot;BC-2&quot;)
+
+## arkddd:ContextRelationship (2)
+2 more without a label or business id (not listed individually - reachable via their owning resource's resource_get)
+
+## arkreq:AcceptanceCriterion (6)
+6 more without a label or business id (not listed individually - reachable via their owning resource's resource_get)
+
+## arkreq:BusinessConstraint (1)
+BCON-1 [BusinessConstraint] &quot;Festes Budget&quot;  -&gt; resource_get(&quot;BCON-1&quot;)
+
+## arkreq:FunctionalRequirement (3)
+FR-2 [FunctionalRequirement] &quot;Kunde kann stornieren&quot; Proposed CouldHave  -&gt; resource_get(&quot;FR-2&quot;)
+FR-1 [FunctionalRequirement] &quot;Customer can order&quot; Accepted MustHave  -&gt; resource_get(&quot;FR-1&quot;)
+FR-3 [FunctionalRequirement] &quot;Clerk can print&quot; Proposed  -&gt; resource_get(&quot;FR-3&quot;)
+
+## arkreq:NonFunctionalRequirement (1)
+NFR-1 [NonFunctionalRequirement] &quot;Fast answer&quot; Proposed  -&gt; resource_get(&quot;NFR-1&quot;)
+
+## arkreq:RegulatoryConstraint (1)
+RCON-1 [RegulatoryConstraint] &quot;Privacy law&quot;  -&gt; resource_get(&quot;RCON-1&quot;)
+
+## arkreq:Step (4)
+4 more without a label or business id (not listed individually - reachable via their owning resource's resource_get)
+
+## arkreq:TechnicalConstraint (1)
+TCON-1 [TechnicalConstraint] &quot;Works offline&quot;  -&gt; resource_get(&quot;TCON-1&quot;)
+
+## arkreq:UseCase (2)
+UC2 [UseCase] &quot;Bestellung stornieren&quot;  -&gt; resource_get(&quot;UC2&quot;)
+UC1 [UseCase] &quot;Place an order&quot;  -&gt; resource_get(&quot;UC1&quot;)
+
+# Next step (for the agent)
+- Details of resources  : resource_get(&quot;&lt;code-or-iri&gt;, ...&quot;) -&gt; fields, owned children, in/out links; several handles per call
+- Neighbours / what points here: resource_get(...) also lists incoming refs
+- Human view              : the written HTML report (path returned below)
+
+# Integrity
+- no dangling references
+</pre>
+  </details>
+  <div class="toolbar">
+    <input id="filter" type="text" placeholder="Filter: type a code, title, actor or any word ..." aria-label="Filter" />
+    <button type="button" id="expand-all">Expand all</button>
+    <button type="button" id="collapse-all">Collapse all</button>
+    <select id="lang-switch" aria-label="Language">
+      <option value="">Original</option>
+    </select>
+  </div>
+  <div class="layout">
+    <nav class="index" aria-label="Section index">
+      <p class="lbl">Model</p>
+      <a href="#sec-bounded-contexts"><span>Bounded Contexts</span><span class="cnt">3</span></a>
+      <a href="#sec-requirements"><span>Requirements</span><span class="cnt">4</span></a>
+      <a href="#sec-constraints"><span>Constraints</span><span class="cnt">3</span></a>
+      <a href="#sec-use-cases"><span>Use Cases</span><span class="cnt">2</span></a>
+      <a href="#sec-architecture-decisions"><span>Architecture Decisions</span><span class="cnt">4</span></a>
+      <a href="#sec-actors"><span>Actors</span><span class="cnt">4</span></a>
+      <a href="#sec-roles"><span>Roles</span><span class="cnt">2</span></a>
+      <a href="#sec-glossary"><span>Glossary</span><span class="cnt">4</span></a>
+    </nav>
+    <main>
+      <section class="group" id="sec-bounded-contexts">
+        <h2>Bounded Contexts <span class="of">3</span></h2>
+        <p class="sub">the strategic model boundaries and the language inside each</p>
+        <div class="cards">
+          <article class="card" id="r-https-w3id-org-arknet-id-bc-sales-2a320962d74cafa1">
+            <details class="fold">
+              <summary class="head">
+                <span class="code">BC-1</span>
+                <h3><span class="lang-group" data-default-lang="en"><span class="lang-variant" data-lang="en">Sales</span><span class="lang-variant" data-lang="de" hidden>Vertrieb</span></span></h3>
+                <span class="pill subdomain v-core-domain">Core domain</span>
+                <a class="anchor" href="#r-https-w3id-org-arknet-id-bc-sales-2a320962d74cafa1">#</a>
+              </summary>
+              <div class="body">
+              <div class="block b-domain-vision">
+                <span class="blabel">Domain vision</span>
+                <div class="lang-group" data-default-lang="en"><div class="lang-variant" data-lang="en"><div class="prose-body"><p class="prose">Turns a request into an <a class="term" href="#r-https-w3id-org-arknet-id-term-order-683ce1f573c0343f" title="TERM-1">Order</a>.</p></div></div><div class="lang-variant" data-lang="de" hidden><div class="prose-body"><p class="prose">Macht aus einer Anfrage eine Order.</p></div></div></div>
+              </div>
+              <div class="block b-owned-by">
+                <span class="blabel">Owned by</span>
+                <div class="prose-body"><p class="prose">Team Sales</p></div>
+              </div>
+              <div class="block b-context-map">
+                <span class="blabel">Context map</span>
+                <div class="chips"><a class="chip" href="#r-https-w3id-org-arknet-id-bc-shipping-79759626487140c5">upstream of BC-2 (Customer supplier)</a><a class="chip" href="#r-https-w3id-org-arknet-id-bc-billing-286188528fdbad5d">downstream of BC-3 (Partnership)</a></div>
+              </div>
+              <div class="block b-ubiquitous-language-not-named-in-the-vision">
+                <span class="blabel">Ubiquitous language (not named in the vision)</span>
+                <div class="chips"><a class="chip" href="#r-https-w3id-org-arknet-id-term-express-83eff28a15523cc1" title="TERM-2">Express order</a></div>
+              </div>
+              </div>
+            <details class="referenced-by">
+              <summary>Referenced by 4</summary>
+              <table class="props">
+                <tr><td class="pred">arkarch:affectsContext</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-adr-backup-535223f72de6c9ee" title="Jede Nacht sichern">ADR-3</a></td></tr>
+                <tr><td class="pred">arkarch:affectsContext</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-adr-files-806f91f55e00e811" title="Store orders in files">ADR-1</a></td></tr>
+                <tr><td class="pred">arkddd:downstream</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-relationship-billing-sales-007aca0781a16ffa">relationship-billing-sales</a></td></tr>
+                <tr><td class="pred">arkddd:upstream</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-relationship-sales-shipping-98cb828ce5bd5291">relationship-sales-shipping</a></td></tr>
+              </table>
+            </details>
+            <details class="raw">
+              <summary>11 raw triples &middot; BC-1</summary>
+              <table class="props">
+                <tr><td class="pred">arkddd:ubiquitousLanguageTerm</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-term-order-683ce1f573c0343f">https://w3id.org/arknet/id/term-order</a></td></tr>
+                <tr><td class="pred">arkddd:ubiquitousLanguageTerm</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-term-express-83eff28a15523cc1">https://w3id.org/arknet/id/term-express</a></td></tr>
+                <tr><td class="pred">arkddd:delimitsTerm</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-term-parcel-3aacf311d0b886bd">https://w3id.org/arknet/id/term-parcel</a></td></tr>
+                <tr><td class="pred">rdf:type</td><td class="obj"><span class="lit">arkddd:BoundedContext</span></td></tr>
+                <tr><td class="pred">arknet:name</td><td class="obj"><span class="lit str">"Sales"</span><span class="dt">@en</span></td></tr>
+                <tr><td class="pred">arknet:name</td><td class="obj"><span class="lit str">"Vertrieb"</span><span class="dt">@de</span></td></tr>
+                <tr><td class="pred">arkddd:domainVision</td><td class="obj"><span class="lit str">"Turns a request into an Order."</span><span class="dt">@en</span></td></tr>
+                <tr><td class="pred">arkddd:domainVision</td><td class="obj"><span class="lit str">"Macht aus einer Anfrage eine Order."</span><span class="dt">@de</span></td></tr>
+                <tr><td class="pred">arkddd:subdomainType</td><td class="obj"><span class="lit">arkddd:CoreDomain</span></td></tr>
+                <tr><td class="pred">arkddd:ownedBy</td><td class="obj"><span class="lit str">"Team Sales"</span></td></tr>
+                <tr><td class="pred">dcterms:identifier</td><td class="obj"><span class="lit str">"BC-1"</span></td></tr>
+              </table>
+            </details>
+            </details>
+          </article>
+          <article class="card" id="r-https-w3id-org-arknet-id-bc-shipping-79759626487140c5">
+            <details class="fold">
+              <summary class="head">
+                <span class="code">BC-2</span>
+                <h3>Versandwesen</h3>
+                <span class="pill subdomain v-supporting-domain">Supporting domain</span>
+                <a class="anchor" href="#r-https-w3id-org-arknet-id-bc-shipping-79759626487140c5">#</a>
+              </summary>
+              <div class="body">
+              <div class="block b-domain-vision">
+                <span class="blabel">Domain vision</span>
+                <div class="prose-body"><p class="prose">Bringt die Ware zum Kunden.</p></div>
+              </div>
+              <div class="block b-context-map">
+                <span class="blabel">Context map</span>
+                <div class="chips"><a class="chip" href="#r-https-w3id-org-arknet-id-bc-sales-2a320962d74cafa1">downstream of BC-1 (Customer supplier)</a></div>
+              </div>
+              <div class="block b-ubiquitous-language">
+                <span class="blabel">Ubiquitous language</span>
+                <div class="chips"><a class="chip" href="#r-https-w3id-org-arknet-id-term-lager-966b742754746d1a" title="TERM-3">Lager</a><a class="chip" href="#r-https-w3id-org-arknet-id-term-parcel-3aacf311d0b886bd" title="TERM-4">Parcel</a></div>
+              </div>
+              </div>
+            <details class="referenced-by">
+              <summary>Referenced by 2</summary>
+              <table class="props">
+                <tr><td class="pred">arkarch:affectsContext</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-adr-backup-535223f72de6c9ee" title="Jede Nacht sichern">ADR-3</a></td></tr>
+                <tr><td class="pred">arkddd:downstream</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-relationship-sales-shipping-98cb828ce5bd5291">relationship-sales-shipping</a></td></tr>
+              </table>
+            </details>
+            <details class="raw">
+              <summary>7 raw triples &middot; BC-2</summary>
+              <table class="props">
+                <tr><td class="pred">arkddd:ubiquitousLanguageTerm</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-term-lager-966b742754746d1a">https://w3id.org/arknet/id/term-lager</a></td></tr>
+                <tr><td class="pred">arkddd:ubiquitousLanguageTerm</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-term-parcel-3aacf311d0b886bd">https://w3id.org/arknet/id/term-parcel</a></td></tr>
+                <tr><td class="pred">rdf:type</td><td class="obj"><span class="lit">arkddd:BoundedContext</span></td></tr>
+                <tr><td class="pred">arknet:name</td><td class="obj"><span class="lit str">"Versandwesen"</span><span class="dt">@de</span></td></tr>
+                <tr><td class="pred">arkddd:domainVision</td><td class="obj"><span class="lit str">"Bringt die Ware zum Kunden."</span><span class="dt">@de</span></td></tr>
+                <tr><td class="pred">arkddd:subdomainType</td><td class="obj"><span class="lit">arkddd:SupportingDomain</span></td></tr>
+                <tr><td class="pred">dcterms:identifier</td><td class="obj"><span class="lit str">"BC-2"</span></td></tr>
+              </table>
+            </details>
+            </details>
+          </article>
+          <article class="card" id="r-https-w3id-org-arknet-id-bc-billing-286188528fdbad5d">
+            <details class="fold">
+              <summary class="head">
+                <span class="code">BC-3</span>
+                <h3>Billing</h3>
+                <a class="anchor" href="#r-https-w3id-org-arknet-id-bc-billing-286188528fdbad5d">#</a>
+              </summary>
+              <div class="body">
+              <div class="block b-domain-vision">
+                <span class="blabel">Domain vision</span>
+                <div class="prose-body"><p class="prose">Collects the money for an <span class="term gap" title="TERM-1 - in the glossary, but this element does not link to it">order</span>.</p></div>
+              </div>
+              <div class="block b-context-map">
+                <span class="blabel">Context map</span>
+                <div class="chips"><a class="chip" href="#r-https-w3id-org-arknet-id-bc-sales-2a320962d74cafa1">upstream of BC-1 (Partnership)</a></div>
+              </div>
+              </div>
+            <details class="referenced-by">
+              <summary>Referenced by 1</summary>
+              <table class="props">
+                <tr><td class="pred">arkddd:upstream</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-relationship-billing-sales-007aca0781a16ffa">relationship-billing-sales</a></td></tr>
+              </table>
+            </details>
+            <details class="raw">
+              <summary>4 raw triples &middot; BC-3</summary>
+              <table class="props">
+                <tr><td class="pred">rdf:type</td><td class="obj"><span class="lit">arkddd:BoundedContext</span></td></tr>
+                <tr><td class="pred">arknet:name</td><td class="obj"><span class="lit str">"Billing"</span><span class="dt">@en</span></td></tr>
+                <tr><td class="pred">arkddd:domainVision</td><td class="obj"><span class="lit str">"Collects the money for an order."</span><span class="dt">@en</span></td></tr>
+                <tr><td class="pred">dcterms:identifier</td><td class="obj"><span class="lit str">"BC-3"</span></td></tr>
+              </table>
+            </details>
+            </details>
+          </article>
+        </div>
+      </section>
+      <section class="group" id="sec-requirements">
+        <h2>Requirements <span class="of">4</span></h2>
+        <p class="sub">what the system shall do, and what counts as done</p>
+        <div class="cards">
+          <article class="card" id="r-https-w3id-org-arknet-id-fr-order-f9ff2e111667f643">
+            <details class="fold">
+              <summary class="head">
+                <span class="code">FR-1</span>
+                <h3><span class="lang-group" data-default-lang="en"><span class="lang-variant" data-lang="en">Customer can order</span><span class="lang-variant" data-lang="de" hidden>Kunde kann bestellen</span></span></h3>
+                <span class="pill type v-fr">FR</span>
+                <span class="pill status v-accepted">Accepted</span>
+                <span class="pill priority v-must-have">Must have</span>
+                <a class="anchor" href="#r-https-w3id-org-arknet-id-fr-order-f9ff2e111667f643">#</a>
+              </summary>
+              <div class="body">
+              <div class="block b-description">
+                <span class="blabel">Description</span>
+                <div class="lang-group" data-default-lang="en"><div class="lang-variant" data-lang="en"><div class="prose-body"><p class="prose">The system shall let a customer place an <a class="term" href="#r-https-w3id-org-arknet-id-term-order-683ce1f573c0343f" title="TERM-1">Order</a>.</p><ul class="prose-bullets"><li>by <strong>phone</strong></li><li>by post, see <a class="code-ref" href="#r-https-w3id-org-arknet-id-fr-cancel-9f708b80a51aa12c" title="FR-2 - Kunde kann stornieren">FR-2</a></li></ul></div></div><div class="lang-variant" data-lang="de" hidden><div class="prose-body"><p class="prose">Das System laesst einen Kunden bestellen.</p></div></div></div>
+              </div>
+              <div class="block b-rationale">
+                <span class="blabel">Rationale</span>
+                <div class="prose-body"><p class="prose">Without a zzzown <a class="term" href="#r-https-w3id-org-arknet-id-term-order-683ce1f573c0343f" title="TERM-1">order</a> there is no sale.</p></div>
+              </div>
+              <div class="block b-acceptance-criteria">
+                <span class="blabel">Acceptance criteria</span>
+                <ul class="bullets">
+                  <li><span class="lang-group" data-default-lang="en"><span class="lang-variant" data-lang="en">An <a class="term" href="#r-https-w3id-org-arknet-id-term-order-683ce1f573c0343f" title="TERM-1">order</a> is stored.</span><span class="lang-variant" data-lang="de" hidden>Eine Bestellung ist gespeichert.</span></span></li>
+                  <li><span class="lang-group" data-default-lang="en"><span class="lang-variant" data-lang="en">The zzzchild number is shown.</span><span class="lang-variant" data-lang="de" hidden>Die Nummer wird gezeigt.</span></span></li>
+                  <li>A receipt is sent.</li>
+                </ul>
+              </div>
+              <div class="block b-uses-terms-not-named-in-the-text">
+                <span class="blabel">Uses terms (not named in the text)</span>
+                <div class="chips"><a class="chip" href="#r-https-w3id-org-arknet-id-term-lager-966b742754746d1a" title="TERM-3">Lager</a></div>
+              </div>
+              </div>
+            <details class="referenced-by">
+              <summary>Referenced by 3</summary>
+              <table class="props">
+                <tr><td class="pred">arkarch:addressesRequirement</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-adr-files-806f91f55e00e811" title="Store orders in files">ADR-1</a></td></tr>
+                <tr><td class="pred">arkreq:realises</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-uc-order-Step-{uuid-8}-{hash}">Step-{uuid-8}</a></td></tr>
+                <tr><td class="pred">http://open-services.net/ns/rm#satisfies</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-uc-order-ba388e1a2f6759e3" title="Place an order">UC1</a></td></tr>
+              </table>
+            </details>
+            <details class="raw">
+              <summary>16 raw triples &middot; FR-1</summary>
+              <table class="props">
+                <tr><td class="pred">arkreq:usesTerm</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-term-order-683ce1f573c0343f">https://w3id.org/arknet/id/term-order</a></td></tr>
+                <tr><td class="pred">arkreq:usesTerm</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-term-lager-966b742754746d1a">https://w3id.org/arknet/id/term-lager</a></td></tr>
+                <tr><td class="pred">http://open-services.net/ns/rm#constrainedBy</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-constraint-offline-e77444bd7a44e150">https://w3id.org/arknet/id/constraint-offline</a></td></tr>
+                <tr><td class="pred">http://open-services.net/ns/rm#constrainedBy</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-constraint-privacy-958c1ecea08271f7">https://w3id.org/arknet/id/constraint-privacy</a></td></tr>
+                <tr><td class="pred">rdf:type</td><td class="obj"><span class="lit">arkreq:FunctionalRequirement</span></td></tr>
+                <tr><td class="pred">dcterms:title</td><td class="obj"><span class="lit str">"Customer can order"</span><span class="dt">@en</span></td></tr>
+                <tr><td class="pred">dcterms:title</td><td class="obj"><span class="lit str">"Kunde kann bestellen"</span><span class="dt">@de</span></td></tr>
+                <tr><td class="pred">dcterms:description</td><td class="obj"><span class="lit str">"The system shall let a customer place an Order.
+
+- by **phone**
+- by post, see FR-2"</span><span class="dt">@en</span></td></tr>
+                <tr><td class="pred">dcterms:description</td><td class="obj"><span class="lit str">"Das System laesst einen Kunden bestellen."</span><span class="dt">@de</span></td></tr>
+                <tr><td class="pred">arkreq:rationale</td><td class="obj"><span class="lit str">"Without a zzzown order there is no sale."</span><span class="dt">@en</span></td></tr>
+                <tr><td class="pred">arkreq:priority</td><td class="obj"><span class="lit">arkreq:MustHave</span></td></tr>
+                <tr><td class="pred">arkreq:acceptanceCriterion</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-fr-order-AC-{uuid-1}-{hash}">https://w3id.org/arknet/id/fr-order#AC-{uuid-1}</a></td></tr>
+                <tr><td class="pred">arkreq:acceptanceCriterion</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-fr-order-AC-{uuid-2}-{hash}">https://w3id.org/arknet/id/fr-order#AC-{uuid-2}</a></td></tr>
+                <tr><td class="pred">dcterms:identifier</td><td class="obj"><span class="lit str">"FR-1"</span></td></tr>
+                <tr><td class="pred">arkreq:status</td><td class="obj"><span class="lit">arkreq:Accepted</span></td></tr>
+                <tr><td class="pred">arkreq:acceptanceCriterion</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-fr-order-AC-{uuid-3}-{hash}">https://w3id.org/arknet/id/fr-order#AC-{uuid-3}</a></td></tr>
+              </table>
+            </details>
+            </details>
+          </article>
+          <article class="card" id="r-https-w3id-org-arknet-id-fr-cancel-9f708b80a51aa12c">
+            <details class="fold">
+              <summary class="head">
+                <span class="code">FR-2</span>
+                <h3>Kunde kann stornieren</h3>
+                <span class="pill type v-fr">FR</span>
+                <span class="pill status v-proposed">Proposed</span>
+                <span class="pill priority v-could-have">Could have</span>
+                <a class="anchor" href="#r-https-w3id-org-arknet-id-fr-cancel-9f708b80a51aa12c">#</a>
+              </summary>
+              <div class="body">
+              <div class="block b-description">
+                <span class="blabel">Description</span>
+                <div class="prose-body"><p class="prose">Das System laesst einen Kunden eine <span class="term gap" title="TERM-1 - in the glossary, but this element does not link to it">Order</span> stornieren.</p></div>
+              </div>
+              <div class="block b-acceptance-criteria">
+                <span class="blabel">Acceptance criteria</span>
+                <ul class="bullets">
+                  <li>Die <span class="term gap" title="TERM-1 - in the glossary, but this element does not link to it">Order</span> ist storniert.</li>
+                </ul>
+              </div>
+              </div>
+            <details class="referenced-by">
+              <summary>Referenced by 2</summary>
+              <table class="props">
+                <tr><td class="pred">arkreq:realises</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-uc-cancel-Step-{uuid-10}-{hash}">Step-{uuid-10}</a></td></tr>
+                <tr><td class="pred">http://open-services.net/ns/rm#satisfies</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-uc-cancel-99c197901a416339" title="Bestellung stornieren">UC2</a></td></tr>
+              </table>
+            </details>
+            <details class="raw">
+              <summary>7 raw triples &middot; FR-2</summary>
+              <table class="props">
+                <tr><td class="pred">rdf:type</td><td class="obj"><span class="lit">arkreq:FunctionalRequirement</span></td></tr>
+                <tr><td class="pred">arkreq:status</td><td class="obj"><span class="lit">arkreq:Proposed</span></td></tr>
+                <tr><td class="pred">dcterms:title</td><td class="obj"><span class="lit str">"Kunde kann stornieren"</span><span class="dt">@de</span></td></tr>
+                <tr><td class="pred">dcterms:description</td><td class="obj"><span class="lit str">"Das System laesst einen Kunden eine Order stornieren."</span><span class="dt">@de</span></td></tr>
+                <tr><td class="pred">arkreq:priority</td><td class="obj"><span class="lit">arkreq:CouldHave</span></td></tr>
+                <tr><td class="pred">arkreq:acceptanceCriterion</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-fr-cancel-AC-{uuid-4}-{hash}">https://w3id.org/arknet/id/fr-cancel#AC-{uuid-4}</a></td></tr>
+                <tr><td class="pred">dcterms:identifier</td><td class="obj"><span class="lit str">"FR-2"</span></td></tr>
+              </table>
+            </details>
+            </details>
+          </article>
+          <article class="card" id="r-https-w3id-org-arknet-id-fr-print-1b1e86025094cd7f">
+            <details class="fold">
+              <summary class="head">
+                <span class="code">FR-3</span>
+                <h3>Clerk can print</h3>
+                <span class="pill type v-fr">FR</span>
+                <span class="pill status v-proposed">Proposed</span>
+                <a class="anchor" href="#r-https-w3id-org-arknet-id-fr-print-1b1e86025094cd7f">#</a>
+              </summary>
+              <div class="body">
+              <div class="block b-description">
+                <span class="blabel">Description</span>
+                <div class="prose-body"><p class="prose">The system shall print an <span class="term gap" title="TERM-1 - in the glossary, but this element does not link to it">order</span>.</p></div>
+              </div>
+              <div class="block b-acceptance-criteria">
+                <span class="blabel">Acceptance criteria</span>
+                <ul class="bullets">
+                  <li>A page is printed.</li>
+                </ul>
+              </div>
+              </div>
+            <details class="raw">
+              <summary>6 raw triples &middot; FR-3</summary>
+              <table class="props">
+                <tr><td class="pred">rdf:type</td><td class="obj"><span class="lit">arkreq:FunctionalRequirement</span></td></tr>
+                <tr><td class="pred">arkreq:status</td><td class="obj"><span class="lit">arkreq:Proposed</span></td></tr>
+                <tr><td class="pred">dcterms:title</td><td class="obj"><span class="lit str">"Clerk can print"</span><span class="dt">@en</span></td></tr>
+                <tr><td class="pred">dcterms:description</td><td class="obj"><span class="lit str">"The system shall print an order."</span><span class="dt">@en</span></td></tr>
+                <tr><td class="pred">arkreq:acceptanceCriterion</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-fr-print-AC-{uuid-5}-{hash}">https://w3id.org/arknet/id/fr-print#AC-{uuid-5}</a></td></tr>
+                <tr><td class="pred">dcterms:identifier</td><td class="obj"><span class="lit str">"FR-3"</span></td></tr>
+              </table>
+            </details>
+            </details>
+          </article>
+          <article class="card" id="r-https-w3id-org-arknet-id-nfr-fast-87e49d9b8838e799">
+            <details class="fold">
+              <summary class="head">
+                <span class="code">NFR-1</span>
+                <h3><span class="lang-group" data-default-lang="en"><span class="lang-variant" data-lang="en">Fast answer</span><span class="lang-variant" data-lang="de" hidden>Schnelle Antwort</span></span></h3>
+                <span class="pill type v-nfr">NFR</span>
+                <span class="pill status v-proposed">Proposed</span>
+                <a class="anchor" href="#r-https-w3id-org-arknet-id-nfr-fast-87e49d9b8838e799">#</a>
+              </summary>
+              <div class="body">
+              <div class="block b-description">
+                <span class="blabel">Description</span>
+                <div class="prose-body"><p class="prose">The system shall answer within a second.</p></div>
+              </div>
+              <div class="block b-acceptance-criteria">
+                <span class="blabel">Acceptance criteria</span>
+                <ul class="bullets">
+                  <li>The answer takes a second.</li>
+                </ul>
+              </div>
+              <div class="block b-quality-category">
+                <span class="blabel">Quality category</span>
+                <div class="prose-body"><p class="prose">performance</p></div>
+              </div>
+              </div>
+            <details class="referenced-by">
+              <summary>Referenced by 3</summary>
+              <table class="props">
+                <tr><td class="pred">arkarch:addressesRequirement</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-adr-backup-535223f72de6c9ee" title="Jede Nacht sichern">ADR-3</a></td></tr>
+                <tr><td class="pred">arkreq:realises</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-uc-order-Step-{uuid-8}-{hash}">Step-{uuid-8}</a></td></tr>
+                <tr><td class="pred">http://open-services.net/ns/rm#satisfies</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-uc-order-ba388e1a2f6759e3" title="Place an order">UC1</a></td></tr>
+              </table>
+            </details>
+            <details class="raw">
+              <summary>8 raw triples &middot; NFR-1</summary>
+              <table class="props">
+                <tr><td class="pred">arkreq:status</td><td class="obj"><span class="lit">arkreq:Proposed</span></td></tr>
+                <tr><td class="pred">rdf:type</td><td class="obj"><span class="lit">arkreq:NonFunctionalRequirement</span></td></tr>
+                <tr><td class="pred">dcterms:title</td><td class="obj"><span class="lit str">"Fast answer"</span><span class="dt">@en</span></td></tr>
+                <tr><td class="pred">dcterms:title</td><td class="obj"><span class="lit str">"Schnelle Antwort"</span><span class="dt">@de</span></td></tr>
+                <tr><td class="pred">dcterms:description</td><td class="obj"><span class="lit str">"The system shall answer within a second."</span><span class="dt">@en</span></td></tr>
+                <tr><td class="pred">arkreq:qualityCategory</td><td class="obj"><span class="lit str">"performance"</span></td></tr>
+                <tr><td class="pred">arkreq:acceptanceCriterion</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-nfr-fast-AC-{uuid-6}-{hash}">https://w3id.org/arknet/id/nfr-fast#AC-{uuid-6}</a></td></tr>
+                <tr><td class="pred">dcterms:identifier</td><td class="obj"><span class="lit str">"NFR-1"</span></td></tr>
+              </table>
+            </details>
+            </details>
+          </article>
+        </div>
+      </section>
+      <section class="group" id="sec-constraints">
+        <h2>Constraints <span class="of">3</span></h2>
+        <p class="sub">the non-negotiable boundaries the solution space must stay inside</p>
+        <div class="cards">
+          <article class="card" id="r-https-w3id-org-arknet-id-constraint-budget-a4e027621736e40d">
+            <details class="fold">
+              <summary class="head">
+                <span class="code">BCON-1</span>
+                <h3>Festes Budget</h3>
+                <span class="pill type v-bcon">BCON</span>
+                <a class="anchor" href="#r-https-w3id-org-arknet-id-constraint-budget-a4e027621736e40d">#</a>
+              </summary>
+              <div class="body">
+              <div class="block b-statement">
+                <span class="blabel">Statement</span>
+                <div class="prose-body"><p class="prose">Es gibt kein weiteres Geld.</p></div>
+              </div>
+              </div>
+            <details class="raw">
+              <summary>4 raw triples &middot; BCON-1</summary>
+              <table class="props">
+                <tr><td class="pred">rdf:type</td><td class="obj"><span class="lit">arkreq:BusinessConstraint</span></td></tr>
+                <tr><td class="pred">dcterms:title</td><td class="obj"><span class="lit str">"Festes Budget"</span><span class="dt">@de</span></td></tr>
+                <tr><td class="pred">arkreq:statement</td><td class="obj"><span class="lit str">"Es gibt kein weiteres Geld."</span><span class="dt">@de</span></td></tr>
+                <tr><td class="pred">dcterms:identifier</td><td class="obj"><span class="lit str">"BCON-1"</span></td></tr>
+              </table>
+            </details>
+            </details>
+          </article>
+          <article class="card" id="r-https-w3id-org-arknet-id-constraint-privacy-958c1ecea08271f7">
+            <details class="fold">
+              <summary class="head">
+                <span class="code">RCON-1</span>
+                <h3>Privacy law</h3>
+                <span class="pill type v-rcon">RCON</span>
+                <a class="anchor" href="#r-https-w3id-org-arknet-id-constraint-privacy-958c1ecea08271f7">#</a>
+              </summary>
+              <div class="body">
+              <div class="block b-statement">
+                <span class="blabel">Statement</span>
+                <div class="prose-body"><p class="prose">Personal data is deleted on request.</p></div>
+              </div>
+              </div>
+            <details class="referenced-by">
+              <summary>Referenced by 1</summary>
+              <table class="props">
+                <tr><td class="pred">http://open-services.net/ns/rm#constrainedBy</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-fr-order-f9ff2e111667f643" title="Customer can order">FR-1</a></td></tr>
+              </table>
+            </details>
+            <details class="raw">
+              <summary>4 raw triples &middot; RCON-1</summary>
+              <table class="props">
+                <tr><td class="pred">rdf:type</td><td class="obj"><span class="lit">arkreq:RegulatoryConstraint</span></td></tr>
+                <tr><td class="pred">dcterms:title</td><td class="obj"><span class="lit str">"Privacy law"</span><span class="dt">@en</span></td></tr>
+                <tr><td class="pred">arkreq:statement</td><td class="obj"><span class="lit str">"Personal data is deleted on request."</span><span class="dt">@en</span></td></tr>
+                <tr><td class="pred">dcterms:identifier</td><td class="obj"><span class="lit str">"RCON-1"</span></td></tr>
+              </table>
+            </details>
+            </details>
+          </article>
+          <article class="card" id="r-https-w3id-org-arknet-id-constraint-offline-e77444bd7a44e150">
+            <details class="fold">
+              <summary class="head">
+                <span class="code">TCON-1</span>
+                <h3><span class="lang-group" data-default-lang="en"><span class="lang-variant" data-lang="en">Works offline</span><span class="lang-variant" data-lang="de" hidden>Laeuft ohne Netz</span></span></h3>
+                <span class="pill type v-tcon">TCON</span>
+                <a class="anchor" href="#r-https-w3id-org-arknet-id-constraint-offline-e77444bd7a44e150">#</a>
+              </summary>
+              <div class="body">
+              <div class="block b-statement">
+                <span class="blabel">Statement</span>
+                <div class="lang-group" data-default-lang="en"><div class="lang-variant" data-lang="en"><div class="prose-body"><p class="prose">The shop floor has no network.</p></div></div><div class="lang-variant" data-lang="de" hidden><div class="prose-body"><p class="prose">Im Laden gibt es kein Netz.</p></div></div></div>
+              </div>
+              </div>
+            <details class="referenced-by">
+              <summary>Referenced by 2</summary>
+              <table class="props">
+                <tr><td class="pred">http://open-services.net/ns/rm#constrainedBy</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-fr-order-f9ff2e111667f643" title="Customer can order">FR-1</a></td></tr>
+                <tr><td class="pred">http://open-services.net/ns/rm#constrainedBy</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-uc-order-ba388e1a2f6759e3" title="Place an order">UC1</a></td></tr>
+              </table>
+            </details>
+            <details class="raw">
+              <summary>6 raw triples &middot; TCON-1</summary>
+              <table class="props">
+                <tr><td class="pred">rdf:type</td><td class="obj"><span class="lit">arkreq:TechnicalConstraint</span></td></tr>
+                <tr><td class="pred">dcterms:title</td><td class="obj"><span class="lit str">"Works offline"</span><span class="dt">@en</span></td></tr>
+                <tr><td class="pred">dcterms:title</td><td class="obj"><span class="lit str">"Laeuft ohne Netz"</span><span class="dt">@de</span></td></tr>
+                <tr><td class="pred">arkreq:statement</td><td class="obj"><span class="lit str">"The shop floor has no network."</span><span class="dt">@en</span></td></tr>
+                <tr><td class="pred">arkreq:statement</td><td class="obj"><span class="lit str">"Im Laden gibt es kein Netz."</span><span class="dt">@de</span></td></tr>
+                <tr><td class="pred">dcterms:identifier</td><td class="obj"><span class="lit str">"TCON-1"</span></td></tr>
+              </table>
+            </details>
+            </details>
+          </article>
+        </div>
+      </section>
+      <section class="group" id="sec-use-cases">
+        <h2>Use Cases <span class="of">2</span></h2>
+        <p class="sub">goal, roles and the ordered main flow - as authored, not as triples</p>
+        <div class="cards">
+          <article class="card" id="r-https-w3id-org-arknet-id-uc-order-ba388e1a2f6759e3">
+            <details class="fold">
+              <summary class="head">
+                <span class="code">UC1</span>
+                <h3><span class="lang-group" data-default-lang="en"><span class="lang-variant" data-lang="en">Place an order</span><span class="lang-variant" data-lang="de" hidden>Bestellung aufgeben</span></span></h3>
+                <a class="anchor" href="#r-https-w3id-org-arknet-id-uc-order-ba388e1a2f6759e3">#</a>
+              </summary>
+              <div class="body">
+              <div class="block b-goal">
+                <span class="blabel">Goal</span>
+                <div class="lang-group" data-default-lang="en"><div class="lang-variant" data-lang="en"><div class="prose-body"><p class="prose">The <a class="term" href="#r-https-w3id-org-arknet-id-term-order-683ce1f573c0343f" title="TERM-1">order</a> is stored.</p></div></div><div class="lang-variant" data-lang="de" hidden><div class="prose-body"><p class="prose">Die Bestellung ist gespeichert.</p></div></div></div>
+              </div>
+              <div class="block b-scope">
+                <span class="blabel">Scope</span>
+                <div class="prose-body"><p class="prose">Shop system</p></div>
+              </div>
+              <div class="block b-trigger">
+                <span class="blabel">Trigger</span>
+                <div class="lang-group" data-default-lang="en"><div class="lang-variant" data-lang="en"><div class="prose-body"><p class="prose">A customer calls.</p></div></div><div class="lang-variant" data-lang="de" hidden><div class="prose-body"><p class="prose">Ein Kunde ruft an.</p></div></div></div>
+              </div>
+              <div class="block b-primary-role">
+                <span class="blabel">Primary role</span>
+                <div class="chips"><a class="chip" href="#r-https-w3id-org-arknet-id-role-seller-8f723f0ef8be946a" title="ROLE-1">Seller</a></div>
+              </div>
+              <div class="block b-supporting-roles">
+                <span class="blabel">Supporting roles</span>
+                <div class="chips"><a class="chip" href="#r-https-w3id-org-arknet-id-role-shipper-8b15cd2f83f88329" title="ROLE-2">Versand</a></div>
+              </div>
+              <div class="block b-precondition">
+                <span class="blabel">Precondition</span>
+                <div class="prose-body"><p class="prose">The shop is open.</p></div>
+              </div>
+              <div class="block b-postcondition">
+                <span class="blabel">Postcondition</span>
+                <div class="prose-body"><p class="prose">The stock is reserved.</p></div>
+              </div>
+              <div class="block b-main-flow">
+                <span class="blabel">Main flow</span>
+                <ol class="flow">
+                  <li><span class="num">1</span><div class="step"><p><span class="lang-group" data-default-lang="en"><span class="lang-variant" data-lang="en">The customer names the goods.</span><span class="lang-variant" data-lang="de" hidden>Der Kunde nennt die Ware.</span></span></p>
+                  </div></li>
+                  <li><span class="num">2</span><div class="step"><p>The seller stores the zzzstep <a class="term" href="#r-https-w3id-org-arknet-id-term-order-683ce1f573c0343f" title="TERM-1">Order</a>.</p>
+                  <span class="realises">realises</span>
+                <div class="chips"><a class="chip" href="#r-https-w3id-org-arknet-id-fr-order-f9ff2e111667f643">FR-1</a><a class="chip" href="#r-https-w3id-org-arknet-id-nfr-fast-87e49d9b8838e799">NFR-1</a></div>
+                  </div></li>
+                </ol>
+              </div>
+              <div class="block b-extensions">
+                <span class="blabel">Extensions</span>
+                <ul class="bullets">
+                  <li>The goods are sold out.</li>
+                </ul>
+              </div>
+              </div>
+            <details class="referenced-by">
+              <summary>Referenced by 2</summary>
+              <table class="props">
+                <tr><td class="pred">arkreq:includesUseCase</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-uc-cancel-99c197901a416339" title="Bestellung stornieren">UC2</a></td></tr>
+                <tr><td class="pred">arkreq:extendsUseCase</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-uc-cancel-99c197901a416339" title="Bestellung stornieren">UC2</a></td></tr>
+              </table>
+            </details>
+            <details class="raw">
+              <summary>20 raw triples &middot; UC1</summary>
+              <table class="props">
+                <tr><td class="pred">arkreq:primaryRole</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-role-seller-8f723f0ef8be946a">https://w3id.org/arknet/id/role-seller</a></td></tr>
+                <tr><td class="pred">arkreq:supportingRole</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-role-shipper-8b15cd2f83f88329">https://w3id.org/arknet/id/role-shipper</a></td></tr>
+                <tr><td class="pred">arkreq:usesTerm</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-term-order-683ce1f573c0343f">https://w3id.org/arknet/id/term-order</a></td></tr>
+                <tr><td class="pred">http://open-services.net/ns/rm#constrainedBy</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-constraint-offline-e77444bd7a44e150">https://w3id.org/arknet/id/constraint-offline</a></td></tr>
+                <tr><td class="pred">http://open-services.net/ns/rm#satisfies</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-fr-order-f9ff2e111667f643">https://w3id.org/arknet/id/fr-order</a></td></tr>
+                <tr><td class="pred">http://open-services.net/ns/rm#satisfies</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-nfr-fast-87e49d9b8838e799">https://w3id.org/arknet/id/nfr-fast</a></td></tr>
+                <tr><td class="pred">rdf:type</td><td class="obj"><span class="lit">arkreq:UseCase</span></td></tr>
+                <tr><td class="pred">dcterms:title</td><td class="obj"><span class="lit str">"Place an order"</span><span class="dt">@en</span></td></tr>
+                <tr><td class="pred">dcterms:title</td><td class="obj"><span class="lit str">"Bestellung aufgeben"</span><span class="dt">@de</span></td></tr>
+                <tr><td class="pred">arkreq:goal</td><td class="obj"><span class="lit str">"The order is stored."</span><span class="dt">@en</span></td></tr>
+                <tr><td class="pred">arkreq:goal</td><td class="obj"><span class="lit str">"Die Bestellung ist gespeichert."</span><span class="dt">@de</span></td></tr>
+                <tr><td class="pred">arkreq:designScope</td><td class="obj"><span class="lit str">"Shop system"</span><span class="dt">@en</span></td></tr>
+                <tr><td class="pred">arkreq:trigger</td><td class="obj"><span class="lit str">"A customer calls."</span><span class="dt">@en</span></td></tr>
+                <tr><td class="pred">arkreq:trigger</td><td class="obj"><span class="lit str">"Ein Kunde ruft an."</span><span class="dt">@de</span></td></tr>
+                <tr><td class="pred">arkreq:precondition</td><td class="obj"><span class="lit str">"The shop is open."</span><span class="dt">@en</span></td></tr>
+                <tr><td class="pred">arkreq:postcondition</td><td class="obj"><span class="lit str">"The stock is reserved."</span><span class="dt">@en</span></td></tr>
+                <tr><td class="pred">arkreq:mainStep</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-uc-order-Step-{uuid-7}-{hash}">https://w3id.org/arknet/id/uc-order#Step-{uuid-7}</a></td></tr>
+                <tr><td class="pred">arkreq:mainStep</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-uc-order-Step-{uuid-8}-{hash}">https://w3id.org/arknet/id/uc-order#Step-{uuid-8}</a></td></tr>
+                <tr><td class="pred">arkreq:extensionStep</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-uc-order-Extension-{uuid-9}-{hash}">https://w3id.org/arknet/id/uc-order#Extension-{uuid-9}</a></td></tr>
+                <tr><td class="pred">dcterms:identifier</td><td class="obj"><span class="lit str">"UC1"</span></td></tr>
+              </table>
+            </details>
+            </details>
+          </article>
+          <article class="card" id="r-https-w3id-org-arknet-id-uc-cancel-99c197901a416339">
+            <details class="fold">
+              <summary class="head">
+                <span class="code">UC2</span>
+                <h3>Bestellung stornieren</h3>
+                <a class="anchor" href="#r-https-w3id-org-arknet-id-uc-cancel-99c197901a416339">#</a>
+              </summary>
+              <div class="body">
+              <div class="block b-goal">
+                <span class="blabel">Goal</span>
+                <div class="prose-body"><p class="prose">Die <span class="term gap" title="TERM-1 - in the glossary, but this element does not link to it">Order</span> ist weg.</p></div>
+              </div>
+              <div class="block b-primary-role">
+                <span class="blabel">Primary role</span>
+                <div class="chips"><a class="chip" href="#r-https-w3id-org-arknet-id-role-seller-8f723f0ef8be946a" title="ROLE-1">Seller</a></div>
+              </div>
+              <div class="block b-main-flow">
+                <span class="blabel">Main flow</span>
+                <ol class="flow">
+                  <li><span class="num">1</span><div class="step"><p>Der Verkauf storniert.</p>
+                  <span class="realises">realises</span>
+                <div class="chips"><a class="chip" href="#r-https-w3id-org-arknet-id-fr-cancel-9f708b80a51aa12c">FR-2</a></div>
+                  </div></li>
+                </ol>
+              </div>
+              </div>
+            <details class="raw">
+              <summary>9 raw triples &middot; UC2</summary>
+              <table class="props">
+                <tr><td class="pred">arkreq:primaryRole</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-role-seller-8f723f0ef8be946a">https://w3id.org/arknet/id/role-seller</a></td></tr>
+                <tr><td class="pred">http://open-services.net/ns/rm#satisfies</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-fr-cancel-9f708b80a51aa12c">https://w3id.org/arknet/id/fr-cancel</a></td></tr>
+                <tr><td class="pred">arkreq:includesUseCase</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-uc-order-ba388e1a2f6759e3">https://w3id.org/arknet/id/uc-order</a></td></tr>
+                <tr><td class="pred">arkreq:extendsUseCase</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-uc-order-ba388e1a2f6759e3">https://w3id.org/arknet/id/uc-order</a></td></tr>
+                <tr><td class="pred">rdf:type</td><td class="obj"><span class="lit">arkreq:UseCase</span></td></tr>
+                <tr><td class="pred">dcterms:title</td><td class="obj"><span class="lit str">"Bestellung stornieren"</span><span class="dt">@de</span></td></tr>
+                <tr><td class="pred">arkreq:goal</td><td class="obj"><span class="lit str">"Die Order ist weg."</span><span class="dt">@de</span></td></tr>
+                <tr><td class="pred">arkreq:mainStep</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-uc-cancel-Step-{uuid-10}-{hash}">https://w3id.org/arknet/id/uc-cancel#Step-{uuid-10}</a></td></tr>
+                <tr><td class="pred">dcterms:identifier</td><td class="obj"><span class="lit str">"UC2"</span></td></tr>
+              </table>
+            </details>
+            </details>
+          </article>
+        </div>
+      </section>
+      <section class="group" id="sec-architecture-decisions">
+        <h2>Architecture Decisions <span class="of">4</span></h2>
+        <p class="sub">decisions made, their status, what they replace and what they relate to</p>
+        <div class="cards">
+          <article class="card" id="r-https-w3id-org-arknet-id-adr-files-806f91f55e00e811">
+            <details class="fold">
+              <summary class="head">
+                <span class="code">ADR-1</span>
+                <h3><span class="lang-group" data-default-lang="en"><span class="lang-variant" data-lang="en">Store orders in files</span><span class="lang-variant" data-lang="de" hidden>Bestellungen in Dateien ablegen</span></span></h3>
+                <span class="pill status v-superseded">Superseded</span>
+                <a class="anchor" href="#r-https-w3id-org-arknet-id-adr-files-806f91f55e00e811">#</a>
+              </summary>
+              <div class="body">
+              <div class="block b-context">
+                <span class="blabel">Context</span>
+                <div class="lang-group" data-default-lang="en"><div class="lang-variant" data-lang="en"><div class="prose-body"><p class="prose">An <a class="term" href="#r-https-w3id-org-arknet-id-term-order-683ce1f573c0343f" title="TERM-1">Order</a> needs a place.</p></div></div><div class="lang-variant" data-lang="de" hidden><div class="prose-body"><p class="prose">Eine Order braucht einen Ort.</p></div></div></div>
+              </div>
+              <div class="block b-decision">
+                <span class="blabel">Decision</span>
+                <div class="lang-group" data-default-lang="en"><div class="lang-variant" data-lang="en"><div class="prose-body"><p class="prose">Every <a class="term" href="#r-https-w3id-org-arknet-id-term-order-683ce1f573c0343f" title="TERM-1">order</a> is a file.</p></div></div><div class="lang-variant" data-lang="de" hidden><div class="prose-body"><p class="prose">Jede Bestellung ist eine Datei.</p></div></div></div>
+              </div>
+              <div class="block b-consequences">
+                <span class="blabel">Consequences</span>
+                <ul class="bullets">
+                  <li><span class="pill consequence v-positive">Positive</span> <span class="lang-group" data-default-lang="en"><span class="lang-variant" data-lang="en">Easy to read.</span><span class="lang-variant" data-lang="de" hidden>Leicht zu lesen.</span></span></li>
+                  <li><span class="pill consequence v-negative">Negative</span> Hard to zzzconsequence search.</li>
+                </ul>
+              </div>
+              <div class="block b-considered-options">
+                <span class="blabel">Considered options</span>
+                <ul class="bullets">
+                  <li><span class="pill outcome v-chosen">Chosen</span> <strong class="bullet-caption">Files</strong> Nothing to install.</li>
+                </ul>
+              </div>
+              <div class="block b-decision-date">
+                <span class="blabel">Decision date</span>
+                <div class="prose-body"><p class="prose">2026-01-15</p></div>
+              </div>
+              <div class="block b-addresses-requirements">
+                <span class="blabel">Addresses requirements</span>
+                <div class="chips"><a class="chip" href="#r-https-w3id-org-arknet-id-fr-order-f9ff2e111667f643">FR-1</a></div>
+              </div>
+              <div class="block b-affects-contexts">
+                <span class="blabel">Affects contexts</span>
+                <div class="chips"><a class="chip" href="#r-https-w3id-org-arknet-id-bc-sales-2a320962d74cafa1">BC-1</a></div>
+              </div>
+              <div class="block b-superseded-by">
+                <span class="blabel">Superseded by</span>
+                <div class="chips"><a class="chip" href="#r-https-w3id-org-arknet-id-adr-database-01b5ac2025d07916">ADR-2</a></div>
+              </div>
+              </div>
+            <details class="raw">
+              <summary>17 raw triples &middot; ADR-1</summary>
+              <table class="props">
+                <tr><td class="pred">arkarch:usesTerm</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-term-order-683ce1f573c0343f">https://w3id.org/arknet/id/term-order</a></td></tr>
+                <tr><td class="pred">arkarch:addressesRequirement</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-fr-order-f9ff2e111667f643">https://w3id.org/arknet/id/fr-order</a></td></tr>
+                <tr><td class="pred">arkarch:affectsContext</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-bc-sales-2a320962d74cafa1">https://w3id.org/arknet/id/bc-sales</a></td></tr>
+                <tr><td class="pred">rdf:type</td><td class="obj"><span class="lit">arkarch:ADR</span></td></tr>
+                <tr><td class="pred">arknet:name</td><td class="obj"><span class="lit str">"Store orders in files"</span><span class="dt">@en</span></td></tr>
+                <tr><td class="pred">arknet:name</td><td class="obj"><span class="lit str">"Bestellungen in Dateien ablegen"</span><span class="dt">@de</span></td></tr>
+                <tr><td class="pred">arkarch:context</td><td class="obj"><span class="lit str">"An Order needs a place."</span><span class="dt">@en</span></td></tr>
+                <tr><td class="pred">arkarch:context</td><td class="obj"><span class="lit str">"Eine Order braucht einen Ort."</span><span class="dt">@de</span></td></tr>
+                <tr><td class="pred">arkarch:decision</td><td class="obj"><span class="lit str">"Every order is a file."</span><span class="dt">@en</span></td></tr>
+                <tr><td class="pred">arkarch:decision</td><td class="obj"><span class="lit str">"Jede Bestellung ist eine Datei."</span><span class="dt">@de</span></td></tr>
+                <tr><td class="pred">arkarch:consequence</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-adr-files-Consequence-{uuid-11}-{hash}">https://w3id.org/arknet/id/adr-files#Consequence-{uuid-11}</a></td></tr>
+                <tr><td class="pred">arkarch:consequence</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-adr-files-Consequence-{uuid-12}-{hash}">https://w3id.org/arknet/id/adr-files#Consequence-{uuid-12}</a></td></tr>
+                <tr><td class="pred">arkarch:consideredOption</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-adr-files-Option-{uuid-13}-{hash}">https://w3id.org/arknet/id/adr-files#Option-{uuid-13}</a></td></tr>
+                <tr><td class="pred">dcterms:identifier</td><td class="obj"><span class="lit str">"ADR-1"</span></td></tr>
+                <tr><td class="pred">arkarch:decisionDate</td><td class="obj"><span class="lit str">"2026-01-15"</span><span class="dt">^^xsd:date</span></td></tr>
+                <tr><td class="pred">arkarch:supersededBy</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-adr-database-01b5ac2025d07916">https://w3id.org/arknet/id/adr-database</a></td></tr>
+                <tr><td class="pred">arkarch:status</td><td class="obj"><span class="lit">arkarch:Superseded</span></td></tr>
+              </table>
+            </details>
+            </details>
+          </article>
+          <article class="card" id="r-https-w3id-org-arknet-id-adr-database-01b5ac2025d07916">
+            <details class="fold">
+              <summary class="head">
+                <span class="code">ADR-2</span>
+                <h3>Store orders in a database</h3>
+                <span class="pill status v-accepted">Accepted</span>
+                <a class="anchor" href="#r-https-w3id-org-arknet-id-adr-database-01b5ac2025d07916">#</a>
+              </summary>
+              <div class="body">
+              <div class="block b-context">
+                <span class="blabel">Context</span>
+                <div class="prose-body"><p class="prose"><a class="code-ref" href="#r-https-w3id-org-arknet-id-adr-files-806f91f55e00e811" title="ADR-1 - Store orders in files">ADR-1</a> no longer carries the load.</p></div>
+              </div>
+              <div class="block b-decision">
+                <span class="blabel">Decision</span>
+                <div class="prose-body"><p class="prose">Every <span class="term gap" title="TERM-1 - in the glossary, but this element does not link to it">order</span> is a row.</p></div>
+              </div>
+              <div class="block b-consequences">
+                <span class="blabel">Consequences</span>
+                <ul class="bullets">
+                  <li><span class="pill consequence v-neutral">Neutral</span> One more process.</li>
+                </ul>
+              </div>
+              <div class="block b-considered-options">
+                <span class="blabel">Considered options</span>
+                <ul class="bullets">
+                  <li><span class="pill outcome v-chosen">Chosen</span> <strong class="bullet-caption">Database</strong> It searches.</li>
+                </ul>
+              </div>
+              <div class="block b-decision-date">
+                <span class="blabel">Decision date</span>
+                <div class="prose-body"><p class="prose">2026-02-20</p></div>
+              </div>
+              <div class="block b-supersedes">
+                <span class="blabel">Supersedes</span>
+                <div class="chips"><a class="chip" href="#r-https-w3id-org-arknet-id-adr-files-806f91f55e00e811">ADR-1</a></div>
+              </div>
+              <div class="block b-related-to">
+                <span class="blabel">Related to</span>
+                <div class="chips"><a class="chip" href="#r-https-w3id-org-arknet-id-adr-backup-535223f72de6c9ee">ADR-3</a></div>
+              </div>
+              </div>
+            <details class="referenced-by">
+              <summary>Referenced by 2</summary>
+              <table class="props">
+                <tr><td class="pred">arkarch:relatedTo</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-adr-backup-535223f72de6c9ee" title="Jede Nacht sichern">ADR-3</a></td></tr>
+                <tr><td class="pred">arkarch:supersededBy</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-adr-files-806f91f55e00e811" title="Store orders in files">ADR-1</a></td></tr>
+              </table>
+            </details>
+            <details class="raw">
+              <summary>9 raw triples &middot; ADR-2</summary>
+              <table class="props">
+                <tr><td class="pred">rdf:type</td><td class="obj"><span class="lit">arkarch:ADR</span></td></tr>
+                <tr><td class="pred">arkarch:status</td><td class="obj"><span class="lit">arkarch:Accepted</span></td></tr>
+                <tr><td class="pred">arknet:name</td><td class="obj"><span class="lit str">"Store orders in a database"</span><span class="dt">@en</span></td></tr>
+                <tr><td class="pred">arkarch:context</td><td class="obj"><span class="lit str">"ADR-1 no longer carries the load."</span><span class="dt">@en</span></td></tr>
+                <tr><td class="pred">arkarch:decision</td><td class="obj"><span class="lit str">"Every order is a row."</span><span class="dt">@en</span></td></tr>
+                <tr><td class="pred">arkarch:consequence</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-adr-database-Consequence-{uuid-14}-{hash}">https://w3id.org/arknet/id/adr-database#Consequence-{uuid-14}</a></td></tr>
+                <tr><td class="pred">arkarch:consideredOption</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-adr-database-Option-{uuid-15}-{hash}">https://w3id.org/arknet/id/adr-database#Option-{uuid-15}</a></td></tr>
+                <tr><td class="pred">dcterms:identifier</td><td class="obj"><span class="lit str">"ADR-2"</span></td></tr>
+                <tr><td class="pred">arkarch:decisionDate</td><td class="obj"><span class="lit str">"2026-02-20"</span><span class="dt">^^xsd:date</span></td></tr>
+              </table>
+            </details>
+            </details>
+          </article>
+          <article class="card" id="r-https-w3id-org-arknet-id-adr-backup-535223f72de6c9ee">
+            <details class="fold">
+              <summary class="head">
+                <span class="code">ADR-3</span>
+                <h3>Jede Nacht sichern</h3>
+                <span class="pill status v-proposed">Proposed</span>
+                <a class="anchor" href="#r-https-w3id-org-arknet-id-adr-backup-535223f72de6c9ee">#</a>
+              </summary>
+              <div class="body">
+              <div class="block b-context">
+                <span class="blabel">Context</span>
+                <div class="prose-body"><p class="prose">Eine <span class="term gap" title="TERM-1 - in the glossary, but this element does not link to it">Order</span> darf nicht verloren gehen.</p></div>
+              </div>
+              <div class="block b-decision">
+                <span class="blabel">Decision</span>
+                <div class="prose-body"><p class="prose">Nachts wird gesichert.</p></div>
+              </div>
+              <div class="block b-considered-options">
+                <span class="blabel">Considered options</span>
+                <ul class="bullets">
+                  <li><span class="pill outcome v-rejected">Rejected</span> <strong class="bullet-caption">Gar nicht sichern</strong> Kostet nichts.</li>
+                </ul>
+              </div>
+              <div class="block b-addresses-requirements">
+                <span class="blabel">Addresses requirements</span>
+                <div class="chips"><a class="chip" href="#r-https-w3id-org-arknet-id-nfr-fast-87e49d9b8838e799">NFR-1</a></div>
+              </div>
+              <div class="block b-affects-contexts">
+                <span class="blabel">Affects contexts</span>
+                <div class="chips"><a class="chip" href="#r-https-w3id-org-arknet-id-bc-sales-2a320962d74cafa1">BC-1</a><a class="chip" href="#r-https-w3id-org-arknet-id-bc-shipping-79759626487140c5">BC-2</a></div>
+              </div>
+              <div class="block b-related-to">
+                <span class="blabel">Related to</span>
+                <div class="chips"><a class="chip" href="#r-https-w3id-org-arknet-id-adr-database-01b5ac2025d07916">ADR-2</a><a class="chip" href="#r-https-w3id-org-arknet-id-adr-paper-c55fe018e2946a6a">ADR-4</a></div>
+              </div>
+              </div>
+            <details class="referenced-by">
+              <summary>Referenced by 1</summary>
+              <table class="props">
+                <tr><td class="pred">arkarch:relatedTo</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-adr-paper-c55fe018e2946a6a" title="Print every order">ADR-4</a></td></tr>
+              </table>
+            </details>
+            <details class="raw">
+              <summary>11 raw triples &middot; ADR-3</summary>
+              <table class="props">
+                <tr><td class="pred">arkarch:addressesRequirement</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-nfr-fast-87e49d9b8838e799">https://w3id.org/arknet/id/nfr-fast</a></td></tr>
+                <tr><td class="pred">arkarch:affectsContext</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-bc-sales-2a320962d74cafa1">https://w3id.org/arknet/id/bc-sales</a></td></tr>
+                <tr><td class="pred">arkarch:affectsContext</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-bc-shipping-79759626487140c5">https://w3id.org/arknet/id/bc-shipping</a></td></tr>
+                <tr><td class="pred">rdf:type</td><td class="obj"><span class="lit">arkarch:ADR</span></td></tr>
+                <tr><td class="pred">arkarch:status</td><td class="obj"><span class="lit">arkarch:Proposed</span></td></tr>
+                <tr><td class="pred">arkarch:relatedTo</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-adr-database-01b5ac2025d07916">https://w3id.org/arknet/id/adr-database</a></td></tr>
+                <tr><td class="pred">arknet:name</td><td class="obj"><span class="lit str">"Jede Nacht sichern"</span><span class="dt">@de</span></td></tr>
+                <tr><td class="pred">arkarch:context</td><td class="obj"><span class="lit str">"Eine Order darf nicht verloren gehen."</span><span class="dt">@de</span></td></tr>
+                <tr><td class="pred">arkarch:decision</td><td class="obj"><span class="lit str">"Nachts wird gesichert."</span><span class="dt">@de</span></td></tr>
+                <tr><td class="pred">arkarch:consideredOption</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-adr-backup-Option-{uuid-16}-{hash}">https://w3id.org/arknet/id/adr-backup#Option-{uuid-16}</a></td></tr>
+                <tr><td class="pred">dcterms:identifier</td><td class="obj"><span class="lit str">"ADR-3"</span></td></tr>
+              </table>
+            </details>
+            </details>
+          </article>
+          <article class="card" id="r-https-w3id-org-arknet-id-adr-paper-c55fe018e2946a6a">
+            <details class="fold">
+              <summary class="head">
+                <span class="code">ADR-4</span>
+                <h3>Print every order</h3>
+                <span class="pill status v-rejected">Rejected</span>
+                <a class="anchor" href="#r-https-w3id-org-arknet-id-adr-paper-c55fe018e2946a6a">#</a>
+              </summary>
+              <div class="body">
+              <div class="block b-context">
+                <span class="blabel">Context</span>
+                <div class="prose-body"><p class="prose">Paper lasts.</p></div>
+              </div>
+              <div class="block b-decision">
+                <span class="blabel">Decision</span>
+                <div class="prose-body"><p class="prose">Every <span class="term gap" title="TERM-1 - in the glossary, but this element does not link to it">order</span> is printed.</p></div>
+              </div>
+              <div class="block b-decision-date">
+                <span class="blabel">Decision date</span>
+                <div class="prose-body"><p class="prose">2026-03-01</p></div>
+              </div>
+              <div class="block b-related-to">
+                <span class="blabel">Related to</span>
+                <div class="chips"><a class="chip" href="#r-https-w3id-org-arknet-id-adr-backup-535223f72de6c9ee">ADR-3</a></div>
+              </div>
+              </div>
+            <details class="raw">
+              <summary>8 raw triples &middot; ADR-4</summary>
+              <table class="props">
+                <tr><td class="pred">rdf:type</td><td class="obj"><span class="lit">arkarch:ADR</span></td></tr>
+                <tr><td class="pred">arkarch:relatedTo</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-adr-backup-535223f72de6c9ee">https://w3id.org/arknet/id/adr-backup</a></td></tr>
+                <tr><td class="pred">arknet:name</td><td class="obj"><span class="lit str">"Print every order"</span><span class="dt">@en</span></td></tr>
+                <tr><td class="pred">arkarch:context</td><td class="obj"><span class="lit str">"Paper lasts."</span><span class="dt">@en</span></td></tr>
+                <tr><td class="pred">arkarch:decision</td><td class="obj"><span class="lit str">"Every order is printed."</span><span class="dt">@en</span></td></tr>
+                <tr><td class="pred">dcterms:identifier</td><td class="obj"><span class="lit str">"ADR-4"</span></td></tr>
+                <tr><td class="pred">arkarch:status</td><td class="obj"><span class="lit">arkarch:Rejected</span></td></tr>
+                <tr><td class="pred">arkarch:decisionDate</td><td class="obj"><span class="lit str">"2026-03-01"</span><span class="dt">^^xsd:date</span></td></tr>
+              </table>
+            </details>
+            </details>
+          </article>
+        </div>
+      </section>
+      <section class="group" id="sec-actors">
+        <h2>Actors <span class="of">4</span></h2>
+        <p class="sub">who or what acts on the system, or holds an interest in it</p>
+        <div class="cards">
+          <article class="card" id="r-https-w3id-org-arknet-id-actor-clerk-da1d07acd9ef46e2">
+            <details class="fold">
+              <summary class="head">
+                <span class="code">ACTOR-1</span>
+                <h3><span class="lang-group" data-default-lang="en"><span class="lang-variant" data-lang="en">Clerk</span><span class="lang-variant" data-lang="de" hidden>Sachbearbeiter</span></span></h3>
+                <span class="pill actor v-human">Human</span>
+                <a class="anchor" href="#r-https-w3id-org-arknet-id-actor-clerk-da1d07acd9ef46e2">#</a>
+              </summary>
+              <div class="body">
+              <div class="block b-description">
+                <span class="blabel">Description</span>
+                <div class="lang-group" data-default-lang="en"><div class="lang-variant" data-lang="en"><div class="prose-body"><p class="prose">Answers the phone.</p></div></div><div class="lang-variant" data-lang="de" hidden><div class="prose-body"><p class="prose">Nimmt Anrufe an.</p></div></div></div>
+              </div>
+              </div>
+            <details class="referenced-by">
+              <summary>Referenced by 1</summary>
+              <table class="props">
+                <tr><td class="pred">arkact:filledBy</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-role-seller-8f723f0ef8be946a" title="Seller">ROLE-1</a></td></tr>
+              </table>
+            </details>
+            <details class="raw">
+              <summary>6 raw triples &middot; ACTOR-1</summary>
+              <table class="props">
+                <tr><td class="pred">rdf:type</td><td class="obj"><span class="lit">arkact:HumanActor</span></td></tr>
+                <tr><td class="pred">arknet:name</td><td class="obj"><span class="lit str">"Clerk"</span><span class="dt">@en</span></td></tr>
+                <tr><td class="pred">arknet:name</td><td class="obj"><span class="lit str">"Sachbearbeiter"</span><span class="dt">@de</span></td></tr>
+                <tr><td class="pred">arknet:description</td><td class="obj"><span class="lit str">"Answers the phone."</span><span class="dt">@en</span></td></tr>
+                <tr><td class="pred">arknet:description</td><td class="obj"><span class="lit str">"Nimmt Anrufe an."</span><span class="dt">@de</span></td></tr>
+                <tr><td class="pred">dcterms:identifier</td><td class="obj"><span class="lit str">"ACTOR-1"</span></td></tr>
+              </table>
+            </details>
+            </details>
+          </article>
+          <article class="card" id="r-https-w3id-org-arknet-id-actor-shop-1f7124f1a80f099e">
+            <details class="fold">
+              <summary class="head">
+                <span class="code">ACTOR-2</span>
+                <h3>Ladensystem</h3>
+                <span class="pill actor v-system">System</span>
+                <a class="anchor" href="#r-https-w3id-org-arknet-id-actor-shop-1f7124f1a80f099e">#</a>
+              </summary>
+              <div class="body">
+              <div class="block b-description">
+                <span class="blabel">Description</span>
+                <div class="prose-body"><p class="prose">Nimmt Bestellungen im Netz an.</p></div>
+              </div>
+              </div>
+            <details class="referenced-by">
+              <summary>Referenced by 1</summary>
+              <table class="props">
+                <tr><td class="pred">arkact:filledBy</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-role-seller-8f723f0ef8be946a" title="Seller">ROLE-1</a></td></tr>
+              </table>
+            </details>
+            <details class="raw">
+              <summary>4 raw triples &middot; ACTOR-2</summary>
+              <table class="props">
+                <tr><td class="pred">rdf:type</td><td class="obj"><span class="lit">arkact:SystemActor</span></td></tr>
+                <tr><td class="pred">arknet:name</td><td class="obj"><span class="lit str">"Ladensystem"</span><span class="dt">@de</span></td></tr>
+                <tr><td class="pred">arknet:description</td><td class="obj"><span class="lit str">"Nimmt Bestellungen im Netz an."</span><span class="dt">@de</span></td></tr>
+                <tr><td class="pred">dcterms:identifier</td><td class="obj"><span class="lit str">"ACTOR-2"</span></td></tr>
+              </table>
+            </details>
+            </details>
+          </article>
+          <article class="card" id="r-https-w3id-org-arknet-id-actor-carrier-3223c04bc5f632c2">
+            <details class="fold">
+              <summary class="head">
+                <span class="code">ACTOR-3</span>
+                <h3>Carrier Ltd</h3>
+                <span class="pill actor v-legal">Legal</span>
+                <a class="anchor" href="#r-https-w3id-org-arknet-id-actor-carrier-3223c04bc5f632c2">#</a>
+              </summary>
+              <div class="body">
+              </div>
+            <details class="raw">
+              <summary>3 raw triples &middot; ACTOR-3</summary>
+              <table class="props">
+                <tr><td class="pred">rdf:type</td><td class="obj"><span class="lit">arkact:LegalActor</span></td></tr>
+                <tr><td class="pred">arknet:name</td><td class="obj"><span class="lit str">"Carrier Ltd"</span><span class="dt">@en</span></td></tr>
+                <tr><td class="pred">dcterms:identifier</td><td class="obj"><span class="lit str">"ACTOR-3"</span></td></tr>
+              </table>
+            </details>
+            </details>
+          </article>
+          <article class="card" id="r-https-w3id-org-arknet-id-actor-team-e977294faf3adf21">
+            <details class="fold">
+              <summary class="head">
+                <span class="code">ACTOR-4</span>
+                <h3><span class="lang-group" data-default-lang="en"><span class="lang-variant" data-lang="en">Night shift</span><span class="lang-variant" data-lang="de" hidden>Nachtschicht</span></span></h3>
+                <span class="pill actor v-group">Group</span>
+                <a class="anchor" href="#r-https-w3id-org-arknet-id-actor-team-e977294faf3adf21">#</a>
+              </summary>
+              <div class="body">
+              </div>
+            <details class="raw">
+              <summary>4 raw triples &middot; ACTOR-4</summary>
+              <table class="props">
+                <tr><td class="pred">rdf:type</td><td class="obj"><span class="lit">arkact:GroupActor</span></td></tr>
+                <tr><td class="pred">arknet:name</td><td class="obj"><span class="lit str">"Night shift"</span><span class="dt">@en</span></td></tr>
+                <tr><td class="pred">arknet:name</td><td class="obj"><span class="lit str">"Nachtschicht"</span><span class="dt">@de</span></td></tr>
+                <tr><td class="pred">dcterms:identifier</td><td class="obj"><span class="lit str">"ACTOR-4"</span></td></tr>
+              </table>
+            </details>
+            </details>
+          </article>
+        </div>
+      </section>
+      <section class="group" id="sec-roles">
+        <h2>Roles <span class="of">2</span></h2>
+        <p class="sub">the named functions someone or something may act or hold an interest in, independent of who currently fills them</p>
+        <div class="cards">
+          <article class="card" id="r-https-w3id-org-arknet-id-role-seller-8f723f0ef8be946a">
+            <details class="fold">
+              <summary class="head">
+                <span class="code">ROLE-1</span>
+                <h3><span class="lang-group" data-default-lang="en"><span class="lang-variant" data-lang="en">Seller</span><span class="lang-variant" data-lang="de" hidden>Verkauf</span></span></h3>
+                <a class="anchor" href="#r-https-w3id-org-arknet-id-role-seller-8f723f0ef8be946a">#</a>
+              </summary>
+              <div class="body">
+              <div class="block b-description">
+                <span class="blabel">Description</span>
+                <div class="prose-body"><p class="prose">Takes an order.</p></div>
+              </div>
+              <div class="block b-filled-by">
+                <span class="blabel">Filled by</span>
+                <div class="prose-body"><p class="prose"><a class="code-ref" href="#r-https-w3id-org-arknet-id-actor-clerk-da1d07acd9ef46e2" title="ACTOR-1 - Clerk">ACTOR-1</a> (Clerk), <a class="code-ref" href="#r-https-w3id-org-arknet-id-actor-shop-1f7124f1a80f099e" title="ACTOR-2 - Ladensystem">ACTOR-2</a> (Ladensystem)</p></div>
+              </div>
+              </div>
+            <details class="referenced-by">
+              <summary>Referenced by 2</summary>
+              <table class="props">
+                <tr><td class="pred">arkreq:primaryRole</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-uc-cancel-99c197901a416339" title="Bestellung stornieren">UC2</a></td></tr>
+                <tr><td class="pred">arkreq:primaryRole</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-uc-order-ba388e1a2f6759e3" title="Place an order">UC1</a></td></tr>
+              </table>
+            </details>
+            <details class="raw">
+              <summary>7 raw triples &middot; ROLE-1</summary>
+              <table class="props">
+                <tr><td class="pred">arkact:filledBy</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-actor-clerk-da1d07acd9ef46e2">https://w3id.org/arknet/id/actor-clerk</a></td></tr>
+                <tr><td class="pred">arkact:filledBy</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-actor-shop-1f7124f1a80f099e">https://w3id.org/arknet/id/actor-shop</a></td></tr>
+                <tr><td class="pred">rdf:type</td><td class="obj"><span class="lit">arkact:Role</span></td></tr>
+                <tr><td class="pred">arknet:name</td><td class="obj"><span class="lit str">"Seller"</span><span class="dt">@en</span></td></tr>
+                <tr><td class="pred">arknet:name</td><td class="obj"><span class="lit str">"Verkauf"</span><span class="dt">@de</span></td></tr>
+                <tr><td class="pred">arknet:description</td><td class="obj"><span class="lit str">"Takes an order."</span><span class="dt">@en</span></td></tr>
+                <tr><td class="pred">dcterms:identifier</td><td class="obj"><span class="lit str">"ROLE-1"</span></td></tr>
+              </table>
+            </details>
+            </details>
+          </article>
+          <article class="card" id="r-https-w3id-org-arknet-id-role-shipper-8b15cd2f83f88329">
+            <details class="fold">
+              <summary class="head">
+                <span class="code">ROLE-2</span>
+                <h3>Versand</h3>
+                <a class="anchor" href="#r-https-w3id-org-arknet-id-role-shipper-8b15cd2f83f88329">#</a>
+              </summary>
+              <div class="body">
+              <div class="block b-filled-by">
+                <span class="blabel">Filled by</span>
+                <div class="prose-body"><p class="prose">(unfilled)</p></div>
+              </div>
+              </div>
+            <details class="referenced-by">
+              <summary>Referenced by 1</summary>
+              <table class="props">
+                <tr><td class="pred">arkreq:supportingRole</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-uc-order-ba388e1a2f6759e3" title="Place an order">UC1</a></td></tr>
+              </table>
+            </details>
+            <details class="raw">
+              <summary>3 raw triples &middot; ROLE-2</summary>
+              <table class="props">
+                <tr><td class="pred">rdf:type</td><td class="obj"><span class="lit">arkact:Role</span></td></tr>
+                <tr><td class="pred">arknet:name</td><td class="obj"><span class="lit str">"Versand"</span><span class="dt">@de</span></td></tr>
+                <tr><td class="pred">dcterms:identifier</td><td class="obj"><span class="lit str">"ROLE-2"</span></td></tr>
+              </table>
+            </details>
+            </details>
+          </article>
+        </div>
+      </section>
+      <section class="group" id="sec-glossary">
+        <h2>Glossary <span class="of">4</span></h2>
+        <p class="sub">the ubiquitous language - one agreed meaning per term</p>
+        <div class="cards">
+          <article class="card" id="r-https-w3id-org-arknet-id-term-express-83eff28a15523cc1">
+            <details class="fold">
+              <summary class="head">
+                <span class="code">TERM-2</span>
+                <h3>Express order</h3>
+                <a class="anchor" href="#r-https-w3id-org-arknet-id-term-express-83eff28a15523cc1">#</a>
+              </summary>
+              <div class="body">
+              <div class="block b-definition">
+                <span class="blabel">Definition</span>
+                <div class="prose-body"><p class="prose">An order that leaves today.</p></div>
+              </div>
+              </div>
+            <details class="referenced-by">
+              <summary>Referenced by 1</summary>
+              <table class="props">
+                <tr><td class="pred">arkddd:ubiquitousLanguageTerm</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-bc-sales-2a320962d74cafa1" title="Sales">BC-1</a></td></tr>
+              </table>
+            </details>
+            <details class="raw">
+              <summary>6 raw triples &middot; TERM-2</summary>
+              <table class="props">
+                <tr><td class="pred">skos:broader</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-term-order-683ce1f573c0343f">https://w3id.org/arknet/id/term-order</a></td></tr>
+                <tr><td class="pred">skos:related</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-term-order-683ce1f573c0343f">https://w3id.org/arknet/id/term-order</a></td></tr>
+                <tr><td class="pred">rdf:type</td><td class="obj"><span class="lit">skos:Concept</span></td></tr>
+                <tr><td class="pred">skos:prefLabel</td><td class="obj"><span class="lit str">"Express order"</span><span class="dt">@en</span></td></tr>
+                <tr><td class="pred">skos:definition</td><td class="obj"><span class="lit str">"An order that leaves today."</span><span class="dt">@en</span></td></tr>
+                <tr><td class="pred">dcterms:identifier</td><td class="obj"><span class="lit str">"TERM-2"</span></td></tr>
+              </table>
+            </details>
+            </details>
+          </article>
+          <article class="card" id="r-https-w3id-org-arknet-id-term-lager-966b742754746d1a">
+            <details class="fold">
+              <summary class="head">
+                <span class="code">TERM-3</span>
+                <h3>Lager</h3>
+                <a class="anchor" href="#r-https-w3id-org-arknet-id-term-lager-966b742754746d1a">#</a>
+              </summary>
+              <div class="body">
+              <div class="block b-definition">
+                <span class="blabel">Definition</span>
+                <div class="prose-body"><p class="prose">Haelt die Ware bereit.</p></div>
+              </div>
+              </div>
+            <details class="referenced-by">
+              <summary>Referenced by 2</summary>
+              <table class="props">
+                <tr><td class="pred">arkddd:ubiquitousLanguageTerm</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-bc-shipping-79759626487140c5" title="Versandwesen">BC-2</a></td></tr>
+                <tr><td class="pred">arkreq:usesTerm</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-fr-order-f9ff2e111667f643" title="Customer can order">FR-1</a></td></tr>
+              </table>
+            </details>
+            <details class="raw">
+              <summary>6 raw triples &middot; TERM-3</summary>
+              <table class="props">
+                <tr><td class="pred">skos:broader</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-term-order-683ce1f573c0343f">https://w3id.org/arknet/id/term-order</a></td></tr>
+                <tr><td class="pred">rdf:type</td><td class="obj"><span class="lit">skos:Concept</span></td></tr>
+                <tr><td class="pred">skos:prefLabel</td><td class="obj"><span class="lit str">"Lager"</span><span class="dt">@de</span></td></tr>
+                <tr><td class="pred">skos:definition</td><td class="obj"><span class="lit str">"Haelt die Ware bereit."</span><span class="dt">@de</span></td></tr>
+                <tr><td class="pred">skos:closeMatch</td><td class="obj"><span class="lit">https://vocab.example.org/stock/Warehouse</span></td></tr>
+                <tr><td class="pred">dcterms:identifier</td><td class="obj"><span class="lit str">"TERM-3"</span></td></tr>
+              </table>
+            </details>
+            </details>
+          </article>
+          <article class="card" id="r-https-w3id-org-arknet-id-term-order-683ce1f573c0343f">
+            <details class="fold">
+              <summary class="head">
+                <span class="code">TERM-1</span>
+                <h3><span class="lang-group" data-default-lang="en"><span class="lang-variant" data-lang="en">Order</span><span class="lang-variant" data-lang="de" hidden>Order</span></span></h3>
+                <a class="anchor" href="#r-https-w3id-org-arknet-id-term-order-683ce1f573c0343f">#</a>
+              </summary>
+              <div class="body">
+              <div class="block b-definition">
+                <span class="blabel">Definition</span>
+                <div class="lang-group" data-default-lang="en"><div class="lang-variant" data-lang="en"><div class="prose-body"><p class="prose">A request to buy, with a &quot;quoted&quot; word &amp; a &lt;tag&gt;.</p></div></div><div class="lang-variant" data-lang="de" hidden><div class="prose-body"><p class="prose">Eine Anfrage zu kaufen.</p></div></div></div>
+              </div>
+              </div>
+            <details class="referenced-by">
+              <summary>Referenced by 7</summary>
+              <table class="props">
+                <tr><td class="pred">skos:broader</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-term-express-83eff28a15523cc1" title="Express order">TERM-2</a></td></tr>
+                <tr><td class="pred">skos:related</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-term-express-83eff28a15523cc1" title="Express order">TERM-2</a></td></tr>
+                <tr><td class="pred">skos:broader</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-term-lager-966b742754746d1a" title="Lager">TERM-3</a></td></tr>
+                <tr><td class="pred">arkarch:usesTerm</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-adr-files-806f91f55e00e811" title="Store orders in files">ADR-1</a></td></tr>
+                <tr><td class="pred">arkddd:ubiquitousLanguageTerm</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-bc-sales-2a320962d74cafa1" title="Sales">BC-1</a></td></tr>
+                <tr><td class="pred">arkreq:usesTerm</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-fr-order-f9ff2e111667f643" title="Customer can order">FR-1</a></td></tr>
+                <tr><td class="pred">arkreq:usesTerm</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-uc-order-ba388e1a2f6759e3" title="Place an order">UC1</a></td></tr>
+              </table>
+            </details>
+            <details class="raw">
+              <summary>7 raw triples &middot; TERM-1</summary>
+              <table class="props">
+                <tr><td class="pred">rdf:type</td><td class="obj"><span class="lit">skos:Concept</span></td></tr>
+                <tr><td class="pred">skos:prefLabel</td><td class="obj"><span class="lit str">"Order"</span><span class="dt">@en</span></td></tr>
+                <tr><td class="pred">skos:prefLabel</td><td class="obj"><span class="lit str">"Order"</span><span class="dt">@de</span></td></tr>
+                <tr><td class="pred">skos:definition</td><td class="obj"><span class="lit str">"A request to buy, with a &quot;quoted&quot; word &amp; a &lt;tag&gt;."</span><span class="dt">@en</span></td></tr>
+                <tr><td class="pred">skos:definition</td><td class="obj"><span class="lit str">"Eine Anfrage zu kaufen."</span><span class="dt">@de</span></td></tr>
+                <tr><td class="pred">skos:exactMatch</td><td class="obj"><span class="lit">https://vocab.example.org/commerce#Order</span></td></tr>
+                <tr><td class="pred">dcterms:identifier</td><td class="obj"><span class="lit str">"TERM-1"</span></td></tr>
+              </table>
+            </details>
+            </details>
+          </article>
+          <article class="card" id="r-https-w3id-org-arknet-id-term-parcel-3aacf311d0b886bd">
+            <details class="fold">
+              <summary class="head">
+                <span class="code">TERM-4</span>
+                <h3>Parcel</h3>
+                <a class="anchor" href="#r-https-w3id-org-arknet-id-term-parcel-3aacf311d0b886bd">#</a>
+              </summary>
+              <div class="body">
+              <div class="block b-definition">
+                <span class="blabel">Definition</span>
+                <div class="prose-body"><p class="prose">Was verschickt wird.</p></div>
+              </div>
+              </div>
+            <details class="referenced-by">
+              <summary>Referenced by 2</summary>
+              <table class="props">
+                <tr><td class="pred">arkddd:delimitsTerm</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-bc-sales-2a320962d74cafa1" title="Sales">BC-1</a></td></tr>
+                <tr><td class="pred">arkddd:ubiquitousLanguageTerm</td><td class="obj"><a href="#r-https-w3id-org-arknet-id-bc-shipping-79759626487140c5" title="Versandwesen">BC-2</a></td></tr>
+              </table>
+            </details>
+            <details class="raw">
+              <summary>4 raw triples &middot; TERM-4</summary>
+              <table class="props">
+                <tr><td class="pred">rdf:type</td><td class="obj"><span class="lit">skos:Concept</span></td></tr>
+                <tr><td class="pred">skos:prefLabel</td><td class="obj"><span class="lit str">"Parcel"</span><span class="dt">@en</span></td></tr>
+                <tr><td class="pred">skos:definition</td><td class="obj"><span class="lit str">"Was verschickt wird."</span><span class="dt">@de</span></td></tr>
+                <tr><td class="pred">dcterms:identifier</td><td class="obj"><span class="lit str">"TERM-4"</span></td></tr>
+              </table>
+            </details>
+            </details>
+          </article>
+        </div>
+      </section>
+    </main>
+  </div>
+  <footer class="foot">
+    arknet store_overview &middot; model sections read through each bounded context's in-ports &middot; raw view from one SELECT ?s ?p ?o over the kognio-rdf dataset &middot; self-contained HTML, no external dependencies
+  </footer>
+</div>
+<script>
+(function(){
+  var folds = function(){return document.querySelectorAll('article.card>details.fold');};
+  var setAll = function(open){folds().forEach(function(f){f.open = open;});};
+
+  var expand = document.getElementById('expand-all');
+  var collapse = document.getElementById('collapse-all');
+  if(expand){expand.addEventListener('click', function(){setAll(true);});}
+  if(collapse){collapse.addEventListener('click', function(){setAll(false);});}
+
+  // The anchor link sits inside the summary; without this every attempt to copy a
+  // card's link would also toggle the card.
+  document.querySelectorAll('summary a').forEach(function(a){
+    a.addEventListener('click', function(e){e.stopPropagation();});
+  });
+
+  // Cards start collapsed, so following a reference has to open its target - and
+  // every details around it, or the target stays hidden inside the raw section.
+  var reveal = function(){
+    var id = decodeURIComponent(location.hash.replace('#',''));
+    if(!id){return;}
+    var target = document.getElementById(id);
+    if(!target){return;}
+    var node = target;
+    while(node){
+      if(node.tagName === 'DETAILS'){node.open = true;}
+      node = node.parentElement;
+    }
+    var fold = target.querySelector('details.fold');
+    if(fold){fold.open = true;}
+    target.scrollIntoView();
+  };
+  window.addEventListener('hashchange', reveal);
+  reveal();
+
+  // Language switch: every switchable field is a .lang-group of .lang-variant spans,
+  // one per language, only the active one visible. The languages on offer are
+  // whatever the document actually contains - discovered here, not hardcoded, since
+  // the report never knows in advance which datasets hold which languages.
+  var langSelect = document.getElementById('lang-switch');
+  if(langSelect){
+    var langs = [];
+    document.querySelectorAll('.lang-variant[data-lang]').forEach(function(v){
+      var lang = v.getAttribute('data-lang');
+      if(langs.indexOf(lang) === -1){langs.push(lang);}
+    });
+    if(langs.length === 0){
+      langSelect.style.display = 'none';
+    } else {
+      langs.sort().forEach(function(lang){
+        var opt = document.createElement('option');
+        opt.value = lang;
+        opt.textContent = lang;
+        langSelect.appendChild(opt);
+      });
+      langSelect.addEventListener('change', function(){
+        var chosen = langSelect.value;
+        document.querySelectorAll('.lang-group').forEach(function(group){
+          var fallback = group.getAttribute('data-default-lang');
+          var wanted = chosen === '' ? fallback : chosen;
+          var variants = group.querySelectorAll('.lang-variant');
+          var hasWanted = false;
+          variants.forEach(function(v){
+            if(v.getAttribute('data-lang') === wanted){hasWanted = true;}
+          });
+          // No variant in the chosen language for this field: leave its own default
+          // shown rather than hiding the field entirely.
+          var target = hasWanted ? wanted : fallback;
+          variants.forEach(function(v){v.hidden = v.getAttribute('data-lang') !== target;});
+        });
+      });
+    }
+  }
+
+  var input = document.getElementById('filter');
+  if(!input){return;}
+  input.addEventListener('input', function(){
+    var q = input.value.trim().toLowerCase();
+    document.querySelectorAll('section.group').forEach(function(sec){
+      var visible = 0;
+      sec.querySelectorAll('article.card').forEach(function(card){
+        var match = q === '' || card.textContent.toLowerCase().indexOf(q) !== -1;
+        card.style.display = match ? '' : 'none';
+        if(match){visible++;}
+        // A hit in a collapsed card would otherwise be a card that matches while
+        // showing nothing of why; clearing the filter folds them away again.
+        var fold = card.querySelector('details.fold');
+        if(fold){fold.open = q !== '' && match;}
+      });
+      sec.style.display = visible === 0 ? 'none' : '';
+      // A hit inside the collapsed raw section would otherwise stay invisible.
+      var raw = sec.querySelector('details.raw-group');
+      if(raw && q !== ''){raw.open = visible > 0;}
+    });
+  });
+})();
+
+</script>
+</body>
+</html>

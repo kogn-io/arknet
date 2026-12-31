@@ -1,0 +1,126 @@
+==== resource_list {}
+# Resources 1-28 of 28, in code order
+- ACTOR-1 [Menschlicher Akteur] "Sachbearbeiter"@de
+- ACTOR-2 [Systemakteur] "Ladensystem"@de
+- ACTOR-3 [Juristische Person] "Carrier Ltd"@en [fallback: en]
+- ACTOR-4 [Gruppenakteur] "Nachtschicht"@de
+- ADR-1 [Architekturentscheidung] "Bestellungen in Dateien ablegen"@de - Status: arkarch:Superseded "Superseded"
+- ADR-2 [Architekturentscheidung] "Store orders in a database"@en [fallback: en] - Status: arkarch:Accepted "Accepted"
+- ADR-3 [Architekturentscheidung] "Jede Nacht sichern"@de - Status: arkarch:Proposed "Proposed"
+- ADR-4 [Architekturentscheidung] "Print every order"@en [fallback: en] - Status: arkarch:Rejected "Rejected"
+- BC-1 [Abgegrenzter Kontext] "Vertrieb"@de
+- BC-2 [Abgegrenzter Kontext] "Versandwesen"@de
+- BC-3 [Abgegrenzter Kontext] "Billing"@en [fallback: en]
+- BCON-1 [Geschaeftliche Randbedingung] "Festes Budget"@de
+- FR-1 [Funktionale Anforderung] "Kunde kann bestellen"@de - Status: arkreq:Accepted "Accepted"
+- FR-2 [Funktionale Anforderung] "Kunde kann stornieren"@de - Status: arkreq:Proposed "Proposed"
+- FR-3 [Funktionale Anforderung] "Clerk can print"@en [fallback: en] - Status: arkreq:Proposed "Proposed"
+- NFR-1 [Nicht-funktionale Anforderung] "Schnelle Antwort"@de - Status: arkreq:Proposed "Proposed"
+- RCON-1 [Regulatorische Randbedingung] "Privacy law"@en [fallback: en]
+- ROLE-1 [Rolle] "Verkauf"@de
+- ROLE-2 [Rolle] "Versand"@de
+- TCON-1 [Technische Randbedingung] "Laeuft ohne Netz"@de
+- TERM-1 [Concept] "Order"@de
+- TERM-2 [Concept] "Express order"@en [fallback: en]
+- TERM-3 [Concept] "Lager"@de
+- TERM-4 [Concept] "Parcel"@en [fallback: en]
+- UC1 [Anwendungsfall] "Bestellung aufgeben"@de
+- UC2 [Anwendungsfall] "Bestellung stornieren"@de
+- https://w3id.org/arknet/id/relationship-billing-sales [Kontextbeziehung]
+- https://w3id.org/arknet/id/relationship-sales-shipping [Kontextbeziehung]
+
+==== resource_list {type=Akteur}
+# Resources 1-4 of 4, in code order
+- ACTOR-1 [Menschlicher Akteur] "Sachbearbeiter"@de
+- ACTOR-2 [Systemakteur] "Ladensystem"@de
+- ACTOR-3 [Juristische Person] "Carrier Ltd"@en [fallback: en]
+- ACTOR-4 [Gruppenakteur] "Nachtschicht"@de
+
+==== resource_list {type=arkreq:Requirement, full=true}
+# Resources 1-4 of 4, in code order
+
+# FR-1 [Funktionale Anforderung] "Kunde kann bestellen"@de
+IRI: <https://w3id.org/arknet/id/fr-order>
+Type: arkreq:FunctionalRequirement "Funktionale Anforderung"
+Status: arkreq:Accepted "Accepted"
+Created: {time-15}
+Last changed: {time-22}
+## Fields
+- acceptance criterion (arkreq:acceptanceCriterion):
+  - [1] <https://w3id.org/arknet/id/fr-order#AC-{uuid-1}>
+    - criterion text (arkreq:criterionText): "Eine Bestellung ist gespeichert."@de
+  - [2] <https://w3id.org/arknet/id/fr-order#AC-{uuid-2}>
+    - criterion text (arkreq:criterionText): "Die Nummer wird gezeigt."@de
+  - [3] <https://w3id.org/arknet/id/fr-order#AC-{uuid-3}>
+    - criterion text (arkreq:criterionText): "A receipt is sent."@en [fallback: en]
+- status (arkreq:status): arkreq:Accepted "Accepted"
+- description (dcterms:description): "Das System laesst einen Kunden bestellen."@de
+- identifier (dcterms:identifier): "FR-1"
+- title (dcterms:title): "Kunde kann bestellen"@de
+- priority (arkreq:priority): arkreq:MustHave "Must have"
+- rationale (arkreq:rationale): "Without a zzzown order there is no sale."@en [fallback: en]
+- uses term (arkreq:usesTerm):
+  - TERM-1 "Order"
+  - TERM-3 "Lager"
+- constrainedBy (oslc_rm:constrainedBy):
+  - RCON-1 "Privacy law"
+  - TCON-1 "Laeuft ohne Netz"
+## Incoming (what points here)
+- addresses requirement (arkarch:addressesRequirement): ADR-1 "Bestellungen in Dateien ablegen"
+- step realises (arkreq:realises): UC1 "Bestellung aufgeben"
+- satisfies (oslc_rm:satisfies): UC1 "Bestellung aufgeben"
+
+# FR-2 [Funktionale Anforderung] "Kunde kann stornieren"@de
+IRI: <https://w3id.org/arknet/id/fr-cancel>
+Type: arkreq:FunctionalRequirement "Funktionale Anforderung"
+Status: arkreq:Proposed "Proposed"
+Created: {time-16}
+Last changed: {time-16}
+## Fields
+- acceptance criterion (arkreq:acceptanceCriterion):
+  - [1] <https://w3id.org/arknet/id/fr-cancel#AC-{uuid-4}>
+    - criterion text (arkreq:criterionText): "Die Order ist storniert."@de
+- status (arkreq:status): arkreq:Proposed "Proposed"
+- description (dcterms:description): "Das System laesst einen Kunden eine Order stornieren."@de
+- identifier (dcterms:identifier): "FR-2"
+- title (dcterms:title): "Kunde kann stornieren"@de
+- priority (arkreq:priority): arkreq:CouldHave "Could have"
+## Incoming (what points here)
+- step realises (arkreq:realises): UC2 "Bestellung stornieren"
+- satisfies (oslc_rm:satisfies): UC2 "Bestellung stornieren"
+
+# FR-3 [Funktionale Anforderung] "Clerk can print"@en [fallback: en]
+IRI: <https://w3id.org/arknet/id/fr-print>
+Type: arkreq:FunctionalRequirement "Funktionale Anforderung"
+Status: arkreq:Proposed "Proposed"
+Created: {time-17}
+Last changed: {time-17}
+## Fields
+- acceptance criterion (arkreq:acceptanceCriterion):
+  - [1] <https://w3id.org/arknet/id/fr-print#AC-{uuid-5}>
+    - criterion text (arkreq:criterionText): "A page is printed."@en [fallback: en]
+- status (arkreq:status): arkreq:Proposed "Proposed"
+- description (dcterms:description): "The system shall print an order."@en [fallback: en]
+- identifier (dcterms:identifier): "FR-3"
+- title (dcterms:title): "Clerk can print"@en [fallback: en]
+
+# NFR-1 [Nicht-funktionale Anforderung] "Schnelle Antwort"@de
+IRI: <https://w3id.org/arknet/id/nfr-fast>
+Type: arkreq:NonFunctionalRequirement "Nicht-funktionale Anforderung"
+Status: arkreq:Proposed "Proposed"
+Created: {time-19}
+Last changed: {time-19}
+## Fields
+- acceptance criterion (arkreq:acceptanceCriterion):
+  - [1] <https://w3id.org/arknet/id/nfr-fast#AC-{uuid-6}>
+    - criterion text (arkreq:criterionText): "The answer takes a second."@en [fallback: en]
+- status (arkreq:status): arkreq:Proposed "Proposed"
+- description (dcterms:description): "The system shall answer within a second."@en [fallback: en]
+- identifier (dcterms:identifier): "NFR-1"
+- title (dcterms:title): "Schnelle Antwort"@de
+- quality category (arkreq:qualityCategory): "performance"
+## Incoming (what points here)
+- addresses requirement (arkarch:addressesRequirement): ADR-3 "Jede Nacht sichern"
+- step realises (arkreq:realises): UC1 "Bestellung aufgeben"
+- satisfies (oslc_rm:satisfies): UC1 "Bestellung aufgeben"
+

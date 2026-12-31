@@ -1,0 +1,290 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Spezifikation model</title><style>
+:root{--fg:#222;--mute:#6b6b6b;--line:#d8d4cc;--acc:#2a4a6b;--bg:#fbfaf7;--panel:#f4f1ea}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.65 Georgia,"Times New Roman",serif}
+.bar{position:fixed;top:0;left:0;right:0;height:44px;z-index:30;display:flex;align-items:center;gap:12px;padding:0 16px;background:#fff;border-bottom:1px solid var(--line);font:13px/1.2 system-ui,sans-serif;color:var(--mute)}
+.bar .sp{flex:1}.bar button{font:600 14px system-ui,sans-serif;border:1px solid var(--acc);background:#fff;color:var(--acc);border-radius:6px;padding:6px 12px;cursor:pointer}
+#helpBtn{background:var(--acc);color:#fff}#menuBtn{display:none}
+button:focus-visible,a:focus-visible{outline:2px solid #c2410c;outline-offset:2px}
+.layout{display:grid;grid-template-columns:var(--wl,270px) 8px minmax(0,1fr) 8px var(--wr,400px);padding-top:44px}
+#toc,#detail{position:sticky;top:44px;height:calc(100vh - 44px);overflow:auto;background:var(--panel);font:14px/1.45 system-ui,sans-serif}
+#toc{border-right:1px solid var(--line);padding:12px 8px 40px 16px}
+#detail{border-left:1px solid var(--line);padding:0 16px 40px;z-index:25;font-family:Georgia,serif;font-size:15px;line-height:1.55}
+nav ol,nav ul{list-style:none;margin:0;padding:0}nav ul{padding-left:12px}nav li{margin:3px 0}
+nav a{color:var(--fg);text-decoration:none;display:block;padding:2px 6px;border-radius:4px;border-left:3px solid transparent}
+nav a:hover{background:#e9e4d8}nav a.active{background:#e3ebf3;border-left-color:var(--acc);font-weight:600}
+nav ul a{font-size:13px;color:#444}.tocttl{display:block;margin-bottom:6px}
+main{padding:2rem 24px 5rem;min-width:0}.doc{max-width:70ch;margin:0 auto}
+.ptoc{display:none}
+h1{font-size:2rem;margin:.2em 0 1rem}h2{font-size:1.5rem;margin:3rem 0 .8rem;border-bottom:1px solid var(--line);padding-bottom:.2em}h3{font-size:1.2rem;margin:2rem 0 .4rem}h4{font-size:1.05rem;margin:1.6rem 0 .3rem}
+h2,h3,h4,section[id],dt[id]{scroll-margin-top:60px}
+.num{color:var(--mute);margin-right:.3em}.code{font:600 .8em system-ui,sans-serif;color:var(--acc);margin-right:.35em;letter-spacing:.01em}
+.meta{color:var(--mute);margin:.1rem 0 .8rem}a{color:var(--acc)}a.term{text-decoration:none;border-bottom:1px dotted var(--acc);color:inherit;cursor:help}
+code{font-size:.9em;background:#f0ede6;padding:0 .2em}.lead{margin-bottom:.2rem}ol,ul{padding-left:1.5rem}ul.refs{list-style:none;padding-left:.5rem;margin-top:.2rem}
+dt{font-weight:bold;margin-top:1rem}dd{margin:0}.empty{color:var(--mute);font-style:italic}
+.flash{animation:fl 1.6s}@keyframes fl{0%,30%{background:#fff2b3}100%{background:transparent}}
+.dhead{position:sticky;top:0;background:var(--panel);display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font:13px system-ui,sans-serif;z-index:2}
+.dhead button{font:inherit;border:1px solid var(--line);background:#fff;border-radius:5px;padding:4px 9px;cursor:pointer}.dhead button:disabled{opacity:.4;cursor:default}.dhead .sp{flex:1}
+#closeDetail{display:none}.hint{color:var(--mute);font-style:italic;margin-top:1.5rem}.dkind{font:12px system-ui,sans-serif;color:var(--mute);margin:1rem 0 0;text-transform:uppercase;letter-spacing:.04em}
+#pop{position:fixed;z-index:50;max-width:340px;background:#fff;border:1px solid #b9b3a4;border-radius:6px;box-shadow:0 4px 18px rgba(0,0,0,.18);padding:8px 11px;font:14px/1.45 system-ui,sans-serif;color:var(--fg)}
+#pop[hidden]{display:none}#pop b{display:block}#pop .pk{color:var(--mute);font-size:12px}#pop button{margin-top:6px;font:inherit;border:1px solid var(--acc);background:#fff;color:var(--acc);border-radius:5px;padding:3px 8px}
+#helpWrap{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;padding:16px}#helpWrap[hidden]{display:none}
+#helpWrap [role=dialog]{background:#fff;max-width:560px;max-height:88vh;overflow:auto;border-radius:10px;padding:18px 24px 24px;font:16px/1.55 system-ui,sans-serif;position:relative}
+#helpWrap h2{margin:.2em 0 .4em;border:0;font-size:1.3rem}#helpWrap h3{font-size:1rem;margin:1.1rem 0 .2rem}#helpWrap p{margin:.2rem 0}
+#helpClose{position:sticky;float:right;top:0;font:600 14px system-ui;border:1px solid var(--acc);background:#fff;color:var(--acc);border-radius:6px;padding:5px 12px;cursor:pointer}
+@media (max-width:1100px){.layout{grid-template-columns:var(--wl,270px) 8px minmax(0,1fr)}#gripR,#colR,#detail .rail{display:none!important}
+#detail{position:fixed;right:0;top:44px;bottom:0;height:auto;width:min(430px,92vw);transform:translateX(105%);transition:transform .25s;box-shadow:-6px 0 20px rgba(0,0,0,.2)}
+#detail.open{transform:none}#closeDetail{display:inline-block}}
+@media (max-width:700px){.layout{grid-template-columns:minmax(0,1fr)}.grip,#colL{display:none!important}#menuBtn{display:inline-block}
+#toc{position:fixed;left:0;top:44px;bottom:0;height:auto;width:84vw;max-width:340px;z-index:28;transform:translateX(-105%);transition:transform .25s;box-shadow:6px 0 20px rgba(0,0,0,.2)}
+body.toc-open #toc{transform:none}main{padding:1.2rem 16px 4rem}.bar .hdr{display:none}}
+.grip{position:relative;cursor:col-resize;touch-action:none;background:transparent}
+.grip::before{content:"";position:absolute;top:0;bottom:0;left:3px;width:2px;background:var(--line)}
+.grip:hover::before,.grip.drag::before,.grip:focus-visible::before{background:var(--acc);left:2px;width:4px}
+.grip:focus-visible{outline:none}.grip:hover,.grip.drag{background:rgba(42,74,107,.08)}
+body.dragging{user-select:none;cursor:col-resize}
+.ph{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:var(--panel);padding:2px 0 6px}
+.colbtn{font:600 16px/1 system-ui,sans-serif;border:1px solid var(--line);background:#fff;color:var(--acc);border-radius:5px;padding:3px 8px;cursor:pointer}
+.rail{display:none;position:absolute;left:0;top:0;width:100%;height:100%;border:0;background:var(--panel);cursor:pointer;writing-mode:vertical-rl;align-items:center;justify-content:center;font:600 13px system-ui,sans-serif;color:var(--acc);padding:0;letter-spacing:.05em}
+.rail:hover{background:#e9e4d8}
+@media (min-width:701px){.lc #toc{overflow:hidden}.lc #toc>:not(.rail){display:none}.lc #toc .rail{display:flex}}
+@media (min-width:1101px){.rc #detail{overflow:hidden}.rc #detail>:not(.rail){display:none}.rc #detail .rail{display:flex}}
+
+.notice{border:1px solid #c2410c;background:#fff4ec;border-radius:6px;padding:8px 14px;margin:0 0 1.5rem;font:14px/1.45 system-ui,sans-serif}.notice p,.notice ul{margin:.2rem 0}
+@page{size:A4;margin:22mm 20mm}
+details.fold{margin:.6rem 0}details.fold>summary{cursor:pointer;font-weight:600;color:var(--acc)}details.fold[open]>summary{margin-bottom:.2rem}#foldAll:disabled{opacity:.4;cursor:default}
+@media print{details::details-content{content-visibility:visible;display:block}details.fold>summary{color:inherit;cursor:auto}#foldAll{display:none!important}body{background:#fff;font-size:11pt}.bar,#toc,#detail,#pop,#helpWrap,.grip,.rail{display:none!important}.layout{display:block;padding:0}main{padding:0}.doc{max-width:none}
+.ptoc{display:block;margin:1rem 0 2rem;font-size:10pt}.ptoc a{display:inline;color:inherit;text-decoration:none;padding:0;border:0}.ptoc ul{padding-left:14px}
+h2{break-before:page}h2.first{break-before:auto}.req,.uc,.role,dt{break-inside:avoid}h2,h3,h4{break-after:avoid}a{color:inherit}a.term{border-bottom:0}}
+ol.criteria{list-style:none;padding-left:.2rem}ol.criteria li{margin:.25rem 0}ol.criteria li.example{color:var(--mute)}.cnum{font-size:.85em;font-weight:600;margin-right:.2rem}a.perma{opacity:0;user-select:none;margin-left:.3rem;text-decoration:none;color:var(--mute);font-size:.85em}li:hover>a.perma,a.perma:focus{opacity:1}
+table.coverage{border-collapse:collapse;width:100%;margin:.4rem 0 1rem}table.coverage th,table.coverage td{text-align:left;vertical-align:top;padding:.3rem .8rem .3rem 0;border-bottom:1px solid var(--line)}table.coverage th{font:600 14px system-ui,sans-serif;color:var(--mute)}table.coverage tr{break-inside:avoid}
+.stepreqs{display:block;font-size:.85em;margin:.05rem 0 .3rem}.stepreqs a{margin-right:.5rem}
+
+@media (hover:none){a.perma{opacity:.5}}
+</style></head><body>
+<header class="bar"><button id="menuBtn" type="button" aria-label="Inhaltsverzeichnis öffnen">&#9776; Inhalt</button><span class="hdr">Spezifikation model</span><span class="sp"></span><button id="foldAll" type="button" data-collapse="Alles schließen">Alles öffnen</button><button id="helpBtn" type="button" aria-haspopup="dialog">? Hilfe</button></header>
+<div class="layout" id="layout" data-hint="Klicken Sie auf einen Verweis, um ihn hier zu sehen." data-open-detail="Ganze Erklärung rechts öffnen">
+<nav id="toc" class="toc" aria-label="Inhaltsverzeichnis">
+<div class="ph"><strong class="tocttl">Inhalt</strong><button id="colL" class="colbtn" type="button" aria-expanded="true" aria-controls="toc" aria-label="Inhaltsverzeichnis einklappen">&lsaquo;</button></div><ol><li><a href="#k1">1 Einleitung</a></li><li><a href="#k2">2 Beteiligte</a><ul><li><a href="#k21">2.1 Akteure</a></li><li><a href="#k22">2.2 Rollen</a></li></ul></li><li><a href="#k3">3 Abläufe</a><ul><li><a href="#a-uc1">UC1 Bestellung aufgeben</a></li><li><a href="#a-uc2">UC2 Bestellung stornieren</a></li></ul></li><li><a href="#k4">4 Funktionale Anforderungen</a><ul><li><a href="#a-fr-1">FR-1 Kunde kann bestellen</a></li><li><a href="#a-fr-2">FR-2 Kunde kann stornieren</a></li><li><a href="#a-fr-3">FR-3 Clerk can print</a></li></ul></li><li><a href="#k5">5 Qualitätsanforderungen</a><ul><li><a href="#a-nfr-1">NFR-1 Schnelle Antwort</a></li></ul></li><li><a href="#k6">6 Rahmenbedingungen</a><ul><li><a href="#a-bcon-1">BCON-1 Festes Budget</a></li><li><a href="#a-rcon-1">RCON-1 Privacy law</a></li><li><a href="#a-tcon-1">TCON-1 Laeuft ohne Netz</a></li></ul></li><li><a href="#k7">7 Begriffsverzeichnis</a></li><li><a href="#k8">8 Abdeckung</a><ul><li><a href="#k81">8.1 Anforderungen ohne Ablauf</a></li></ul></li></ol><button class="rail" type="button" aria-expanded="false" aria-controls="toc" aria-label="Inhaltsverzeichnis aufklappen">Inhalt</button></nav>
+<div class="grip" id="gripL" role="separator" aria-orientation="vertical" aria-label="Breite des Inhaltsverzeichnisses ändern" tabindex="0"></div>
+<main><div class="doc">
+<h1>Spezifikation model</h1>
+<nav class="ptoc" aria-label="Inhaltsverzeichnis"><strong class="tocttl">Inhalt</strong><ol><li><a href="#k1">1 Einleitung</a></li><li><a href="#k2">2 Beteiligte</a><ul><li><a href="#k21">2.1 Akteure</a></li><li><a href="#k22">2.2 Rollen</a></li></ul></li><li><a href="#k3">3 Abläufe</a><ul><li><a href="#a-uc1">UC1 Bestellung aufgeben</a></li><li><a href="#a-uc2">UC2 Bestellung stornieren</a></li></ul></li><li><a href="#k4">4 Funktionale Anforderungen</a><ul><li><a href="#a-fr-1">FR-1 Kunde kann bestellen</a></li><li><a href="#a-fr-2">FR-2 Kunde kann stornieren</a></li><li><a href="#a-fr-3">FR-3 Clerk can print</a></li></ul></li><li><a href="#k5">5 Qualitätsanforderungen</a><ul><li><a href="#a-nfr-1">NFR-1 Schnelle Antwort</a></li></ul></li><li><a href="#k6">6 Rahmenbedingungen</a><ul><li><a href="#a-bcon-1">BCON-1 Festes Budget</a></li><li><a href="#a-rcon-1">RCON-1 Privacy law</a></li><li><a href="#a-tcon-1">TCON-1 Laeuft ohne Netz</a></li></ul></li><li><a href="#k7">7 Begriffsverzeichnis</a></li><li><a href="#k8">8 Abdeckung</a><ul><li><a href="#k81">8.1 Anforderungen ohne Ablauf</a></li></ul></li></ol></nav>
+<h2 id="k1" class="first"><span class="num">1</span> Einleitung</h2>
+<p>Dieses Dokument beschreibt das Dataset <strong>model</strong>.</p>
+<p>A fixed dataset.</p>
+<p>Das Dokument enthält die Beteiligten, die Abläufe, die Anforderungen an das System sowie die Rahmenbedingungen und ein Begriffsverzeichnis. Funktionale Anforderungen tragen eine Kennung wie FR-7, Qualitätsanforderungen eine Kennung mit dem Anfang NFR; ein Verweis auf eine Kennung führt zur zugehörigen Stelle im Dokument. Fachbegriffe, die im Begriffsverzeichnis erklärt sind, sind im Text punktiert unterstrichen und führen zu ihrer Erklärung.</p>
+<p>Die Priorität einer Anforderung ist mit einem von vier Wörtern angegeben: <em>Muss</em> bedeutet, dass die Anforderung unverzichtbar ist; <em>Soll</em>, dass sie wichtig ist, aber im Notfall zurückgestellt werden kann; <em>Kann</em>, dass sie wünschenswert ist; <em>Nicht</em>, dass sie bewusst nicht umgesetzt wird.</p>
+<h2 id="k2"><span class="num">2</span> Beteiligte</h2>
+<h3 id="k21"><span class="num">2.1</span> Akteure</h3>
+<section class="role" id="a-actor-1" data-kind="Akteur" data-code="ACTOR-1" data-title="Sachbearbeiter"><h4><span class="code">ACTOR-1</span> Sachbearbeiter</h4>
+<p>Nimmt Anrufe an.</p>
+</section>
+<section class="role" id="a-actor-2" data-kind="Akteur" data-code="ACTOR-2" data-title="Ladensystem"><h4><span class="code">ACTOR-2</span> Ladensystem</h4>
+<p>Nimmt Bestellungen im Netz an.</p>
+</section>
+<section class="role" id="a-actor-3" data-kind="Akteur" data-code="ACTOR-3" data-title="Carrier Ltd"><h4><span class="code">ACTOR-3</span> Carrier Ltd</h4>
+</section>
+<section class="role" id="a-actor-4" data-kind="Akteur" data-code="ACTOR-4" data-title="Nachtschicht"><h4><span class="code">ACTOR-4</span> Nachtschicht</h4>
+</section>
+<h3 id="k22"><span class="num">2.2</span> Rollen</h3>
+<section class="role" id="a-role-1" data-kind="Rolle" data-code="ROLE-1" data-title="Verkauf"><h4><span class="code">ROLE-1</span> Verkauf</h4>
+<p>Takes an order.</p>
+<p><strong>Besetzt durch:</strong> <a class="ref" href="#a-actor-1" data-ref="a-actor-1">Sachbearbeiter</a> (Sachbearbeiter), <a class="ref" href="#a-actor-2" data-ref="a-actor-2">Ladensystem</a> (Ladensystem)</p>
+<p class="lead"><strong>Beteiligt an Abläufen</strong></p><ul class="refs"><li><a class="ref" href="#a-uc1" data-ref="a-uc1">UC1 Bestellung aufgeben</a> (Hauptrolle)</li><li><a class="ref" href="#a-uc2" data-ref="a-uc2">UC2 Bestellung stornieren</a> (Hauptrolle)</li></ul>
+</section>
+<section class="role" id="a-role-2" data-kind="Rolle" data-code="ROLE-2" data-title="Versand"><h4><span class="code">ROLE-2</span> Versand</h4>
+<p class="lead"><strong>Beteiligt an Abläufen</strong></p><ul class="refs"><li><a class="ref" href="#a-uc1" data-ref="a-uc1">UC1 Bestellung aufgeben</a> (wirkt mit)</li></ul>
+</section>
+<h2 id="k3"><span class="num">3</span> Abläufe</h2>
+<section class="uc" id="a-uc1" data-kind="Ablauf" data-code="UC1" data-title="Bestellung aufgeben"><h3><span class="code">UC1</span> Bestellung aufgeben</h3>
+<p><strong>Ziel:</strong> Die Bestellung ist gespeichert.</p>
+<p><strong>Geltungsbereich:</strong> Shop system</p>
+<p><strong>Auslöser:</strong> Ein Kunde ruft an.</p>
+<p><strong>Vorbedingung:</strong> The shop is open.</p>
+<p class="lead"><strong>Beteiligte Rollen</strong></p><ul class="refs"><li><a class="ref" href="#a-role-1" data-ref="a-role-1">ROLE-1 Verkauf</a> (Hauptrolle)</li><li><a class="ref" href="#a-role-2" data-ref="a-role-2">ROLE-2 Versand</a> (wirkt mit)</li></ul>
+<p class="lead"><strong>Ablauf</strong></p><ol><li>Der Kunde nennt die Ware.</li><li>The seller stores the zzzstep <a class="term" href="#a-term-1" data-ref="a-term-1">Order</a>.<span class="stepreqs"><a class="ref" href="#a-fr-1" data-ref="a-fr-1" title="Kunde kann bestellen">FR-1</a>, <a class="ref" href="#a-nfr-1" data-ref="a-nfr-1" title="Schnelle Antwort">NFR-1</a></span></li></ol>
+<details class="fold" id="a-uc1-extensions"><summary>Abweichungen (1)</summary><ul><li>The goods are sold out.</li></ul>
+</details>
+<p><strong>Ergebnis:</strong> The stock is reserved.</p>
+<p class="lead"><strong>Umgesetzt durch Anforderungen</strong></p><ul class="refs"><li><a class="ref" href="#a-fr-1" data-ref="a-fr-1">FR-1 Kunde kann bestellen</a></li><li><a class="ref" href="#a-nfr-1" data-ref="a-nfr-1">NFR-1 Schnelle Antwort</a></li></ul>
+</section>
+<section class="uc" id="a-uc2" data-kind="Ablauf" data-code="UC2" data-title="Bestellung stornieren"><h3><span class="code">UC2</span> Bestellung stornieren</h3>
+<p><strong>Ziel:</strong> Die <a class="term" href="#a-term-1" data-ref="a-term-1">Order</a> ist weg.</p>
+<p class="lead"><strong>Beteiligte Rollen</strong></p><ul class="refs"><li><a class="ref" href="#a-role-1" data-ref="a-role-1">ROLE-1 Verkauf</a> (Hauptrolle)</li></ul>
+<p class="lead"><strong>Ablauf</strong></p><ol><li>Der Verkauf storniert.<span class="stepreqs"><a class="ref" href="#a-fr-2" data-ref="a-fr-2" title="Kunde kann stornieren">FR-2</a></span></li></ol>
+<p class="lead"><strong>Umgesetzt durch Anforderungen</strong></p><ul class="refs"><li><a class="ref" href="#a-fr-2" data-ref="a-fr-2">FR-2 Kunde kann stornieren</a></li></ul>
+</section>
+<h2 id="k4"><span class="num">4</span> Funktionale Anforderungen</h2>
+<section class="req" id="a-fr-1" data-kind="Funktionale Anforderung" data-code="FR-1" data-title="Kunde kann bestellen"><h3><span class="code">FR-1</span> Kunde kann bestellen</h3>
+<p class="meta">Priorität: Muss · Status: Abgestimmt</p>
+<p>Das System laesst einen Kunden bestellen.</p>
+<details class="fold" id="a-fr-1-rationale"><summary>Warum</summary><p>Without a zzzown order there is no sale.</p>
+</details>
+<details class="fold" id="a-fr-1-criteria"><summary>Abnahmekriterien (3)</summary><ol class="criteria"><li id="a-fr-1-c1"><span class="cnum">1.</span> Eine Bestellung ist gespeichert.<a class="perma" href="#a-fr-1-c1" aria-label="Link auf dieses Kriterium">#</a></li><li id="a-fr-1-c2"><span class="cnum">2.</span> Die Nummer wird gezeigt.<a class="perma" href="#a-fr-1-c2" aria-label="Link auf dieses Kriterium">#</a></li><li id="a-fr-1-c3"><span class="cnum">3.</span> A receipt is sent.<a class="perma" href="#a-fr-1-c3" aria-label="Link auf dieses Kriterium">#</a></li></ol>
+</details>
+<p class="lead"><strong>Genutzt in Abläufen</strong></p><ul class="refs"><li><a class="ref" href="#a-uc1" data-ref="a-uc1">UC1 Bestellung aufgeben</a></li></ul>
+</section>
+<section class="req" id="a-fr-2" data-kind="Funktionale Anforderung" data-code="FR-2" data-title="Kunde kann stornieren"><h3><span class="code">FR-2</span> Kunde kann stornieren</h3>
+<p class="meta">Priorität: Kann · Status: Vorgeschlagen</p>
+<p>Das System laesst einen Kunden eine <a class="term" href="#a-term-1" data-ref="a-term-1">Order</a> stornieren.</p>
+<details class="fold" id="a-fr-2-criteria"><summary>Abnahmekriterien (1)</summary><ol class="criteria"><li id="a-fr-2-c1"><span class="cnum">1.</span> Die Order ist storniert.<a class="perma" href="#a-fr-2-c1" aria-label="Link auf dieses Kriterium">#</a></li></ol>
+</details>
+<p class="lead"><strong>Genutzt in Abläufen</strong></p><ul class="refs"><li><a class="ref" href="#a-uc2" data-ref="a-uc2">UC2 Bestellung stornieren</a></li></ul>
+</section>
+<section class="req" id="a-fr-3" data-kind="Funktionale Anforderung" data-code="FR-3" data-title="Clerk can print"><h3><span class="code">FR-3</span> Clerk can print</h3>
+<p class="meta">Status: Vorgeschlagen</p>
+<p>The system shall print an order.</p>
+<details class="fold" id="a-fr-3-criteria"><summary>Abnahmekriterien (1)</summary><ol class="criteria"><li id="a-fr-3-c1"><span class="cnum">1.</span> A page is printed.<a class="perma" href="#a-fr-3-c1" aria-label="Link auf dieses Kriterium">#</a></li></ol>
+</details>
+</section>
+<h2 id="k5"><span class="num">5</span> Qualitätsanforderungen</h2>
+<section class="req" id="a-nfr-1" data-kind="Qualitätsanforderung" data-code="NFR-1" data-title="Schnelle Antwort"><h3><span class="code">NFR-1</span> Schnelle Antwort</h3>
+<p class="meta">Status: Vorgeschlagen</p>
+<p>The system shall answer within a second.</p>
+<p><strong>Qualitätskategorie:</strong> performance</p>
+<details class="fold" id="a-nfr-1-criteria"><summary>Abnahmekriterien (1)</summary><ol class="criteria"><li id="a-nfr-1-c1"><span class="cnum">1.</span> The answer takes a second.<a class="perma" href="#a-nfr-1-c1" aria-label="Link auf dieses Kriterium">#</a></li></ol>
+</details>
+<p class="lead"><strong>Genutzt in Abläufen</strong></p><ul class="refs"><li><a class="ref" href="#a-uc1" data-ref="a-uc1">UC1 Bestellung aufgeben</a></li></ul>
+</section>
+<h2 id="k6"><span class="num">6</span> Rahmenbedingungen</h2>
+<section class="req" id="a-bcon-1" data-kind="Rahmenbedingung" data-code="BCON-1" data-title="Festes Budget"><h3><span class="code">BCON-1</span> Festes Budget</h3>
+<p>Es gibt kein weiteres Geld.</p>
+</section>
+<section class="req" id="a-rcon-1" data-kind="Rahmenbedingung" data-code="RCON-1" data-title="Privacy law"><h3><span class="code">RCON-1</span> Privacy law</h3>
+<p>Personal data is deleted on request.</p>
+</section>
+<section class="req" id="a-tcon-1" data-kind="Rahmenbedingung" data-code="TCON-1" data-title="Laeuft ohne Netz"><h3><span class="code">TCON-1</span> Laeuft ohne Netz</h3>
+<p>Im Laden gibt es kein Netz.</p>
+</section>
+<h2 id="k7"><span class="num">7</span> Begriffsverzeichnis</h2>
+<dl>
+<dt id="a-term-2" data-kind="Begriff" data-title="Express order" data-def="An order that leaves today.">Express order</dt><dd><p>An order that leaves today.</p>
+</dd>
+<dt id="a-term-3" data-kind="Begriff" data-title="Lager" data-def="Haelt die Ware bereit.">Lager</dt><dd><p>Haelt die Ware bereit.</p>
+</dd>
+<dt id="a-term-1" data-kind="Begriff" data-title="Order" data-def="Eine Anfrage zu kaufen.">Order</dt><dd><p>Eine Anfrage zu kaufen.</p>
+</dd>
+<dt id="a-term-4" data-kind="Begriff" data-title="Parcel" data-def="Was verschickt wird.">Parcel</dt><dd><p>Was verschickt wird.</p>
+</dd>
+</dl>
+<h2 id="k8"><span class="num">8</span> Abdeckung</h2>
+<p>Dieses Kapitel nennt die Anforderungen, die in keinem Ablauf vorkommen, und die Abläufe, die keine Anforderung umsetzen. Nicht jeder Eintrag ist ein Versäumnis: Eine Anforderung mit der Priorität „Nicht“ ist bewusst ausgeschlossen.</p>
+<h3 id="k81"><span class="num">8.1</span> Anforderungen ohne Ablauf</h3>
+<table class="coverage"><thead><tr><th scope="col">Anforderung</th><th scope="col">Art</th><th scope="col">Priorität</th></tr></thead><tbody>
+<tr><td><a class="ref" href="#a-fr-3" data-ref="a-fr-3">FR-3 Clerk can print</a></td><td>Funktionale Anforderung</td><td>nicht angegeben</td></tr>
+</tbody></table>
+</div></main>
+<div class="grip" id="gripR" role="separator" aria-orientation="vertical" aria-label="Breite des Detailbereichs ändern" tabindex="0"></div>
+<aside id="detail" aria-label="Detailbereich"><div class="dhead"><button id="backBtn" type="button">&larr; Zurück</button><a id="inDoc" href="#">im Dokument anzeigen</a><span class="sp"></span><button id="colR" class="colbtn" type="button" aria-expanded="true" aria-controls="detail" aria-label="Detailbereich einklappen">&rsaquo;</button><button id="closeDetail" type="button" aria-label="Detailbereich schließen">&#10005;</button></div><div id="dbody" aria-live="polite"></div><button class="rail" type="button" aria-expanded="false" aria-controls="detail" aria-label="Detailbereich aufklappen">Details</button></aside>
+</div>
+<div id="pop" role="tooltip" hidden></div>
+<div id="helpWrap" hidden><div role="dialog" aria-modal="true" aria-labelledby="helpTitle" tabindex="-1"><button id="helpClose" type="button">Schließen</button><h2 id="helpTitle">Hilfe zum Lesen</h2><h3>Aufbau</h3><p>Das Dokument hat sieben Kapitel. Gibt es Anforderungen ohne Ablauf oder Abläufe ohne Anforderung, nennt sie ein achtes Kapitel am Ende. Links sehen Sie das Inhaltsverzeichnis. Ein Klick darauf springt zur Stelle. Das Kapitel, in dem Sie gerade lesen, ist dort hervorgehoben. Nur die Kapitel sind nummeriert. Darunter beginnt jede Überschrift mit ihrer Kennung, zum Beispiel FR-21; Begriffe im Glossar stehen unter ihrem Wort.</p>
+<h3>Unterstrichene Wörter</h3><p>Manche Wörter sind gepunktet unterstrichen. Das sind Fachbegriffe. Halten Sie die Maus darüber, dann erscheint die Erklärung. Auf dem Handy oder Tablet tippen Sie das Wort an. Ein zweites Antippen zeigt die ganze Erklärung rechts.</p>
+<h3>Kennungen wie FR-21</h3><p>Kennungen und Titel in blauer Schrift sind Verweise. Ein Klick darauf zeigt den Abschnitt rechts, ohne dass Sie die Stelle im Text verlassen. FR steht für eine Anforderung. UC steht für einen Ablauf.</p>
+<h3>Aufklappbare Blöcke</h3><p>„Warum“, „Abnahmekriterien“ und „Abweichungen“ sind eingeklappt. Ein Klick auf die Überschrift öffnet den Block, „Alles öffnen“ oben öffnet alle. Die Abnahmekriterien sind fortlaufend mit 1., 2., 3. nummeriert; die Nummer ist kein Verweis. Wer ein Kriterium zitieren möchte, findet beim Darüberfahren oder Anwählen mit der Tastatur ein #-Zeichen als Dauerlink. Beispiele stehen in einer eigenen Gruppe und werden dort neu nummeriert. Beim Drucken ist alles aufgeklappt. Die Suche des Browsers findet eingeklappte Inhalte je nach Browser nicht.</p>
+<h3>Zurück</h3><p>Rechts oben im Detailbereich gibt es den Knopf „Zurück“. Er führt zur vorigen Ansicht. Mit „im Dokument anzeigen“ springt die Mitte zu dieser Stelle. Auf kleinen Bildschirmen schließen Sie den Detailbereich mit dem Kreuz.</p>
+<h3>Muss, Soll, Kann</h3><p><strong>Muss</strong> heißt: unverzichtbar. <strong>Soll</strong> heißt: wichtig, aber im Notfall später. <strong>Kann</strong> heißt: wünschenswert. <strong>Nicht</strong> heißt: bewusst nicht vorgesehen.</p>
+<h3>Spalten anpassen</h3><p>Die Spalten links und rechts können Sie breiter oder schmaler ziehen. Fassen Sie dazu den senkrechten Strich an der Kante. Mit den Pfeiltasten geht es auch. Ein Doppelklick auf den Strich stellt die Breite zurück. Mit dem kleinen Pfeil oben in der Spalte klappen Sie sie ein. Ein Klick auf die schmale Leiste klappt sie wieder auf.</p>
+<h3>Drucken</h3><p>Wählen Sie im Browser „Drucken“ (Strg+P oder Cmd+P). Beim Drucken verschwinden die Seitenleisten. Das Dokument wird der Reihe nach auf A4 gedruckt, mit dem Inhaltsverzeichnis vorn.</p></div></div>
+<script>
+(function(){
+var REFS={};[].forEach.call(document.querySelectorAll('[data-kind]'),function(el){REFS[el.id]={k:el.getAttribute('data-kind'),c:el.getAttribute('data-code')||'',t:el.getAttribute('data-title')||'',d:el.getAttribute('data-def')||''};});
+var $=function(s,r){return (r||document).querySelector(s)};
+var detail=$('#detail'),dbody=$('#dbody'),pop=$('#pop'),stack=[],lastTouch=null,popFor=null;
+var L={wl:270,wr:400,lc:false,rc:false},DEF={wl:270,wr:400},MIN=180,MINDOC=360,GR=16,RAIL=28,layout=$('#layout');
+try{var sv=JSON.parse(localStorage.getItem('specLayout')||'null');if(sv&&typeof sv==='object'){['wl','wr'].forEach(function(k){if(typeof sv[k]==='number'&&isFinite(sv[k]))L[k]=sv[k];});L.lc=sv.lc===true;L.rc=sv.rc===true;}}catch(x){}
+function saveL(){try{localStorage.setItem('specLayout',JSON.stringify(L));}catch(x){}}
+function n1100(){return window.innerWidth<=1100;}function n700(){return window.innerWidth<=700;}
+function maxSide(other){var w=layout.clientWidth;return Math.max(MIN,Math.min(w*0.5,w-MINDOC-GR-other));}
+var eff={l:0,r:0};
+function applyLayout(){var l0=L.lc?RAIL:L.wl,r0=L.rc?RAIL:L.wr;
+ var r=n1100()?0:(L.rc?RAIL:Math.max(MIN,Math.min(r0,maxSide(l0))));
+ var l=n700()?0:(L.lc?RAIL:Math.max(MIN,Math.min(l0,maxSide(r))));
+ eff.l=l;eff.r=r;layout.style.setProperty('--wl',(n700()?270:l)+'px');layout.style.setProperty('--wr',(n1100()?400:r)+'px');
+ layout.classList.toggle('lc',L.lc);layout.classList.toggle('rc',L.rc);
+ $('#colL').setAttribute('aria-expanded',String(!L.lc));$('#colR').setAttribute('aria-expanded',String(!L.rc));
+ var gl=$('#gripL'),gr=$('#gripR');
+ gl.setAttribute('aria-valuenow',String(Math.round(l)));gl.setAttribute('aria-valuemin',String(MIN));gl.setAttribute('aria-valuemax',String(Math.round(maxSide(r))));
+ gr.setAttribute('aria-valuenow',String(Math.round(r)));gr.setAttribute('aria-valuemin',String(MIN));gr.setAttribute('aria-valuemax',String(Math.round(maxSide(l))));}
+function setW(side,w){var k=side==='l'?'lc':'rc',wk=side==='l'?'wl':'wr';if(w<MIN-20){L[k]=true;}else{L[k]=false;L[wk]=w;}applyLayout();}
+function grip(el,side){
+ el.addEventListener('pointerdown',function(ev){if(ev.button>0)return;ev.preventDefault();el.setPointerCapture(ev.pointerId);el.classList.add('drag');document.body.classList.add('dragging');el._drag=true;});
+ el.addEventListener('pointermove',function(ev){if(!el._drag)return;var rc=layout.getBoundingClientRect();setW(side,side==='l'?ev.clientX-rc.left:rc.right-ev.clientX);});
+ function end(){if(!el._drag)return;el._drag=false;el.classList.remove('drag');document.body.classList.remove('dragging');saveL();}
+ el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
+ el.addEventListener('dblclick',function(){L[side==='l'?'lc':'rc']=false;L[side==='l'?'wl':'wr']=DEF[side==='l'?'wl':'wr'];applyLayout();saveL();});
+ el.addEventListener('keydown',function(ev){var st=ev.shiftKey?60:20,d=0,k=ev.key,cur=side==='l'?eff.l:eff.r;
+  if(k==='ArrowRight')d=side==='l'?st:-st;else if(k==='ArrowLeft')d=side==='l'?-st:st;else if(k==='Enter'){el.dispatchEvent(new Event('dblclick'));ev.preventDefault();return;}else return;
+  ev.preventDefault();var kc=side==='l'?'lc':'rc';if(L[kc]){if(d>0){L[kc]=false;}else return;applyLayout();saveL();return;}
+  setW(side,cur+d);saveL();});}
+grip($('#gripL'),'l');grip($('#gripR'),'r');
+$('#colL').onclick=function(){L.lc=true;applyLayout();saveL();};$('#colR').onclick=function(){L.rc=true;applyLayout();saveL();};
+[].forEach.call(document.querySelectorAll('.rail'),function(b){b.onclick=function(){if(b.parentNode.id==='toc')L.lc=false;else L.rc=false;applyLayout();saveL();};});
+window.addEventListener('resize',applyLayout);
+var HINT=layout.getAttribute('data-hint')||'';
+var touch=window.matchMedia&&matchMedia('(hover: none)').matches;
+function stripIds(n){n.removeAttribute('id');[].forEach.call(n.querySelectorAll('[id]'),function(x){x.removeAttribute('id')});}
+function content(id){var el=document.getElementById(id);if(!el)return null;var w=document.createElement('div');
+ var r=REFS[id]||{};var k=document.createElement('p');k.className='dkind';k.textContent=r.k||'';w.appendChild(k);
+ if(el.tagName==='DT'){var h=document.createElement('h3');h.textContent=el.textContent;w.appendChild(h);w.appendChild(el.nextElementSibling.cloneNode(true));}
+ else w.appendChild(el.cloneNode(true));
+ stripIds(w);return w;}
+function render(){dbody.textContent='';var id=stack[stack.length-1];
+ $('#backBtn').disabled=!id;$('#inDoc').style.visibility=id?'visible':'hidden';
+ if(!id){var p=document.createElement('p');p.className='hint';p.textContent=HINT;dbody.appendChild(p);return;}
+ $('#inDoc').setAttribute('href','#'+id);var c=content(id);if(c)dbody.appendChild(c);detail.scrollTop=0;}
+function show(id){if(!REFS[id])return;if(stack[stack.length-1]!==id)stack.push(id);render();detail.classList.add('open');if(L.rc){L.rc=false;applyLayout();saveL();}}
+function back(){stack.pop();render();}
+function unfold(el){var d=el&&el.closest?el.closest('details'):null;while(d){d.open=true;d=d.parentElement?d.parentElement.closest('details'):null;}}
+function jump(id){var el=document.getElementById(id);if(!el)return;unfold(el);el.scrollIntoView({behavior:'smooth',block:'start'});
+ el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash');
+ if(window.innerWidth<=1100)detail.classList.remove('open');}
+function hidePop(){if(popFor){popFor.removeAttribute('aria-describedby');}popFor=null;pop.hidden=true;}
+function showPop(a){var r=REFS[a.getAttribute('data-ref')];if(!r)return;popFor=a;pop.textContent='';
+ var k=document.createElement('span');k.className='pk';k.textContent=r.k;pop.appendChild(k);
+ var b=document.createElement('b');b.textContent=(r.c?r.c+' ':'')+r.t;pop.appendChild(b);
+ if(r.d){var d=document.createElement('span');d.textContent=r.d;pop.appendChild(d);}
+ if(touch){var bt=document.createElement('button');bt.type='button';bt.textContent=layout.getAttribute('data-open-detail')||'';bt.onclick=function(){var id=a.getAttribute('data-ref');hidePop();show(id);};pop.appendChild(bt);}
+ pop.hidden=false;a.setAttribute('aria-describedby','pop');
+ var rc=a.getBoundingClientRect(),pw=pop.offsetWidth,ph=pop.offsetHeight;
+ var left=Math.max(8,Math.min(rc.left,window.innerWidth-pw-8));var top=rc.bottom+6;if(top+ph>window.innerHeight-8)top=Math.max(8,rc.top-ph-6);
+ pop.style.left=left+'px';pop.style.top=top+'px';}
+document.addEventListener('click',function(ev){
+ var a=ev.target.closest&&ev.target.closest('a[data-ref]');
+ if(!a){if(!ev.target.closest('#pop')){hidePop();lastTouch=null;}return;}
+ ev.preventDefault();
+ if(touch&&a.classList.contains('term')&&lastTouch!==a){lastTouch=a;showPop(a);return;}
+ lastTouch=null;hidePop();show(a.getAttribute('data-ref'));});
+['mouseover','focusin'].forEach(function(t){document.addEventListener(t,function(ev){if(touch&&t==='mouseover')return;
+ var a=ev.target.closest&&ev.target.closest('a[data-ref]');if(a&&a!==popFor)showPop(a);});});
+['mouseout','focusout'].forEach(function(t){document.addEventListener(t,function(ev){if(touch)return;
+ var a=ev.target.closest&&ev.target.closest('a[data-ref]');if(a&&a===popFor)hidePop();});});
+$('#backBtn').onclick=back;$('#closeDetail').onclick=function(){detail.classList.remove('open');};
+$('#inDoc').onclick=function(ev){ev.preventDefault();var id=stack[stack.length-1];if(id)jump(id);};
+$('#menuBtn').onclick=function(){document.body.classList.toggle('toc-open');};
+$('#toc').addEventListener('click',function(ev){if(ev.target.closest('a'))document.body.classList.remove('toc-open');});
+var hw=$('#helpWrap'),hb=$('#helpBtn');
+function openHelp(){hw.hidden=false;$('#helpWrap [role=dialog]').focus();}
+function closeHelp(){hw.hidden=true;hb.focus();}
+hb.onclick=openHelp;$('#helpClose').onclick=closeHelp;hw.addEventListener('click',function(ev){if(ev.target===hw)closeHelp();});
+document.addEventListener('keydown',function(ev){if(ev.key!=='Escape')return;
+ if(!hw.hidden)closeHelp();else if(!pop.hidden)hidePop();else{detail.classList.remove('open');document.body.classList.remove('toc-open');}});
+var folds=[].slice.call(document.querySelectorAll('details.fold')),fa=$('#foldAll'),printed=null;
+function foldSync(){var all=folds.length>0&&folds.every(function(d){return d.open;});fa.disabled=folds.length===0;fa.textContent=all?fa.getAttribute('data-collapse'):fa.getAttribute('data-expand');fa.setAttribute('data-all',String(all));}
+fa.setAttribute('data-expand',fa.textContent);
+fa.onclick=function(){var open=fa.getAttribute('data-all')!=='true';folds.forEach(function(d){d.open=open;});foldSync();};
+folds.forEach(function(d){d.addEventListener('toggle',foldSync);});
+function openHash(){var id=decodeURIComponent(location.hash.slice(1));if(!id)return;var el=document.getElementById(id);if(el){unfold(el);el.scrollIntoView();}}
+window.addEventListener('hashchange',openHash);
+document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a[href^="#"]');if(!a||a.hasAttribute('data-ref'))return;var el=document.getElementById(a.getAttribute('href').slice(1));if(el)unfold(el);});
+window.addEventListener('beforeprint',function(){printed=folds.map(function(d){return d.open;});folds.forEach(function(d){d.open=true;});});
+window.addEventListener('afterprint',function(){if(printed)folds.forEach(function(d,i){d.open=printed[i];});printed=null;});
+foldSync();openHash();
+var links=[].slice.call(document.querySelectorAll('#toc a')),items=links.map(function(l){return {l:l,el:document.getElementById(l.getAttribute('href').slice(1))};}).filter(function(x){return x.el;});
+var tick=false;function spy(){tick=false;var cur=null;items.forEach(function(x){if(x.el.getBoundingClientRect().top<=110)cur=x;});
+ links.forEach(function(l){l.classList.remove('active');});if(cur){cur.l.classList.add('active');var t=$('#toc'),r=cur.l.getBoundingClientRect(),tr=t.getBoundingClientRect();
+ if(r.top<tr.top+20||r.bottom>tr.bottom-20)t.scrollTop+=r.top-tr.top-tr.height/3;}}
+applyLayout();window.addEventListener('scroll',function(){if(!tick){tick=true;requestAnimationFrame(spy);}},{passive:true});spy();render();
+})();
+</script></body></html>

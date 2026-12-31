@@ -1,0 +1,855 @@
+==== resource_list {}
+# Resources 1-28 of 28, in code order
+- ACTOR-1 [Human Actor] "Clerk"@en
+- ACTOR-2 [System Actor] "Ladensystem"@de [fallback: de]
+- ACTOR-3 [Legal Actor] "Carrier Ltd"@en
+- ACTOR-4 [Group Actor] "Night shift"@en
+- ADR-1 [Architecture Decision Record] "Store orders in files"@en - Status: arkarch:Superseded "Superseded"
+- ADR-2 [Architecture Decision Record] "Store orders in a database"@en - Status: arkarch:Accepted "Accepted"
+- ADR-3 [Architecture Decision Record] "Jede Nacht sichern"@de [fallback: de] - Status: arkarch:Proposed "Proposed"
+- ADR-4 [Architecture Decision Record] "Print every order"@en - Status: arkarch:Rejected "Rejected"
+- BC-1 [Bounded Context] "Sales"@en
+- BC-2 [Bounded Context] "Versandwesen"@de [fallback: de]
+- BC-3 [Bounded Context] "Billing"@en
+- BCON-1 [Business Constraint] "Festes Budget"@de [fallback: de]
+- FR-1 [Functional Requirement] "Customer can order"@en - Status: arkreq:Accepted "Accepted"
+- FR-2 [Functional Requirement] "Kunde kann stornieren"@de [fallback: de] - Status: arkreq:Proposed "Proposed"
+- FR-3 [Functional Requirement] "Clerk can print"@en - Status: arkreq:Proposed "Proposed"
+- NFR-1 [Non-Functional Requirement] "Fast answer"@en - Status: arkreq:Proposed "Proposed"
+- RCON-1 [Regulatory Constraint] "Privacy law"@en
+- ROLE-1 [Role] "Seller"@en
+- ROLE-2 [Role] "Versand"@de [fallback: de]
+- TCON-1 [Technical Constraint] "Works offline"@en
+- TERM-1 [Concept] "Order"@en
+- TERM-2 [Concept] "Express order"@en
+- TERM-3 [Concept] "Lager"@de [fallback: de]
+- TERM-4 [Concept] "Parcel"@en
+- UC1 [Use Case] "Place an order"@en
+- UC2 [Use Case] "Bestellung stornieren"@de [fallback: de]
+- https://w3id.org/arknet/id/relationship-billing-sales [Context Relationship]
+- https://w3id.org/arknet/id/relationship-sales-shipping [Context Relationship]
+
+==== resource_list {displayLocale=de}
+# Resources 1-28 of 28, in code order
+- ACTOR-1 [Menschlicher Akteur] "Sachbearbeiter"@de
+- ACTOR-2 [Systemakteur] "Ladensystem"@de
+- ACTOR-3 [Juristische Person] "Carrier Ltd"@en [fallback: en]
+- ACTOR-4 [Gruppenakteur] "Nachtschicht"@de
+- ADR-1 [Architekturentscheidung] "Bestellungen in Dateien ablegen"@de - Status: arkarch:Superseded "Superseded"
+- ADR-2 [Architekturentscheidung] "Store orders in a database"@en [fallback: en] - Status: arkarch:Accepted "Accepted"
+- ADR-3 [Architekturentscheidung] "Jede Nacht sichern"@de - Status: arkarch:Proposed "Proposed"
+- ADR-4 [Architekturentscheidung] "Print every order"@en [fallback: en] - Status: arkarch:Rejected "Rejected"
+- BC-1 [Abgegrenzter Kontext] "Vertrieb"@de
+- BC-2 [Abgegrenzter Kontext] "Versandwesen"@de
+- BC-3 [Abgegrenzter Kontext] "Billing"@en [fallback: en]
+- BCON-1 [Geschaeftliche Randbedingung] "Festes Budget"@de
+- FR-1 [Funktionale Anforderung] "Kunde kann bestellen"@de - Status: arkreq:Accepted "Accepted"
+- FR-2 [Funktionale Anforderung] "Kunde kann stornieren"@de - Status: arkreq:Proposed "Proposed"
+- FR-3 [Funktionale Anforderung] "Clerk can print"@en [fallback: en] - Status: arkreq:Proposed "Proposed"
+- NFR-1 [Nicht-funktionale Anforderung] "Schnelle Antwort"@de - Status: arkreq:Proposed "Proposed"
+- RCON-1 [Regulatorische Randbedingung] "Privacy law"@en [fallback: en]
+- ROLE-1 [Rolle] "Verkauf"@de
+- ROLE-2 [Rolle] "Versand"@de
+- TCON-1 [Technische Randbedingung] "Laeuft ohne Netz"@de
+- TERM-1 [Concept] "Order"@de
+- TERM-2 [Concept] "Express order"@en [fallback: en]
+- TERM-3 [Concept] "Lager"@de
+- TERM-4 [Concept] "Parcel"@en [fallback: en]
+- UC1 [Anwendungsfall] "Bestellung aufgeben"@de
+- UC2 [Anwendungsfall] "Bestellung stornieren"@de
+- https://w3id.org/arknet/id/relationship-billing-sales [Kontextbeziehung]
+- https://w3id.org/arknet/id/relationship-sales-shipping [Kontextbeziehung]
+
+==== resource_list {type=arkact:HumanActor}
+# Resources 1-1 of 1, in code order
+- ACTOR-1 [Human Actor] "Clerk"@en
+
+==== resource_list {type=arkact:SystemActor}
+# Resources 1-1 of 1, in code order
+- ACTOR-2 [System Actor] "Ladensystem"@de [fallback: de]
+
+==== resource_list {type=arkact:LegalActor}
+# Resources 1-1 of 1, in code order
+- ACTOR-3 [Legal Actor] "Carrier Ltd"@en
+
+==== resource_list {type=arkact:GroupActor}
+# Resources 1-1 of 1, in code order
+- ACTOR-4 [Group Actor] "Night shift"@en
+
+==== resource_list {type=arkact:Role}
+# Resources 1-2 of 2, in code order
+- ROLE-1 [Role] "Seller"@en
+- ROLE-2 [Role] "Versand"@de [fallback: de]
+
+==== resource_list {type=skos:Concept}
+# Resources 1-4 of 4, in code order
+- TERM-1 [Concept] "Order"@en
+- TERM-2 [Concept] "Express order"@en
+- TERM-3 [Concept] "Lager"@de [fallback: de]
+- TERM-4 [Concept] "Parcel"@en
+
+==== resource_list {type=arkreq:TechnicalConstraint}
+# Resources 1-1 of 1, in code order
+- TCON-1 [Technical Constraint] "Works offline"@en
+
+==== resource_list {type=arkreq:BusinessConstraint}
+# Resources 1-1 of 1, in code order
+- BCON-1 [Business Constraint] "Festes Budget"@de [fallback: de]
+
+==== resource_list {type=arkreq:RegulatoryConstraint}
+# Resources 1-1 of 1, in code order
+- RCON-1 [Regulatory Constraint] "Privacy law"@en
+
+==== resource_list {type=arkreq:FunctionalRequirement}
+# Resources 1-3 of 3, in code order
+- FR-1 [Functional Requirement] "Customer can order"@en - Status: arkreq:Accepted "Accepted"
+- FR-2 [Functional Requirement] "Kunde kann stornieren"@de [fallback: de] - Status: arkreq:Proposed "Proposed"
+- FR-3 [Functional Requirement] "Clerk can print"@en - Status: arkreq:Proposed "Proposed"
+
+==== resource_list {type=arkreq:NonFunctionalRequirement}
+# Resources 1-1 of 1, in code order
+- NFR-1 [Non-Functional Requirement] "Fast answer"@en - Status: arkreq:Proposed "Proposed"
+
+==== resource_list {type=arkddd:BoundedContext}
+# Resources 1-3 of 3, in code order
+- BC-1 [Bounded Context] "Sales"@en
+- BC-2 [Bounded Context] "Versandwesen"@de [fallback: de]
+- BC-3 [Bounded Context] "Billing"@en
+
+==== resource_list {type=arkddd:ContextRelationship}
+# Resources 1-2 of 2, in code order
+- https://w3id.org/arknet/id/relationship-billing-sales [Context Relationship]
+- https://w3id.org/arknet/id/relationship-sales-shipping [Context Relationship]
+
+==== resource_list {type=arkreq:UseCase}
+# Resources 1-2 of 2, in code order
+- UC1 [Use Case] "Place an order"@en
+- UC2 [Use Case] "Bestellung stornieren"@de [fallback: de]
+
+==== resource_list {type=arkarch:ADR}
+# Resources 1-4 of 4, in code order
+- ADR-1 [Architecture Decision Record] "Store orders in files"@en - Status: arkarch:Superseded "Superseded"
+- ADR-2 [Architecture Decision Record] "Store orders in a database"@en - Status: arkarch:Accepted "Accepted"
+- ADR-3 [Architecture Decision Record] "Jede Nacht sichern"@de [fallback: de] - Status: arkarch:Proposed "Proposed"
+- ADR-4 [Architecture Decision Record] "Print every order"@en - Status: arkarch:Rejected "Rejected"
+
+==== resource_list {type=arkreq:Requirement}
+# Resources 1-4 of 4, in code order
+- FR-1 [Functional Requirement] "Customer can order"@en - Status: arkreq:Accepted "Accepted"
+- FR-2 [Functional Requirement] "Kunde kann stornieren"@de [fallback: de] - Status: arkreq:Proposed "Proposed"
+- FR-3 [Functional Requirement] "Clerk can print"@en - Status: arkreq:Proposed "Proposed"
+- NFR-1 [Non-Functional Requirement] "Fast answer"@en - Status: arkreq:Proposed "Proposed"
+
+==== resource_list {type=Requirement, displayLocale=de}
+# Resources 1-4 of 4, in code order
+- FR-1 [Funktionale Anforderung] "Kunde kann bestellen"@de - Status: arkreq:Accepted "Accepted"
+- FR-2 [Funktionale Anforderung] "Kunde kann stornieren"@de - Status: arkreq:Proposed "Proposed"
+- FR-3 [Funktionale Anforderung] "Clerk can print"@en [fallback: en] - Status: arkreq:Proposed "Proposed"
+- NFR-1 [Nicht-funktionale Anforderung] "Schnelle Antwort"@de - Status: arkreq:Proposed "Proposed"
+
+==== resource_list {type=functional requirement}
+# Resources 1-3 of 3, in code order
+- FR-1 [Functional Requirement] "Customer can order"@en - Status: arkreq:Accepted "Accepted"
+- FR-2 [Functional Requirement] "Kunde kann stornieren"@de [fallback: de] - Status: arkreq:Proposed "Proposed"
+- FR-3 [Functional Requirement] "Clerk can print"@en - Status: arkreq:Proposed "Proposed"
+
+==== resource_list {type=Constraint}
+# Resources 1-3 of 3, in code order
+- BCON-1 [Business Constraint] "Festes Budget"@de [fallback: de]
+- RCON-1 [Regulatory Constraint] "Privacy law"@en
+- TCON-1 [Technical Constraint] "Works offline"@en
+
+==== resource_list {type=Actor}
+# Resources 1-4 of 4, in code order
+- ACTOR-1 [Human Actor] "Clerk"@en
+- ACTOR-2 [System Actor] "Ladensystem"@de [fallback: de]
+- ACTOR-3 [Legal Actor] "Carrier Ltd"@en
+- ACTOR-4 [Group Actor] "Night shift"@en
+
+==== resource_list {type=https://w3id.org/arknet/requirements#Requirement}
+# Resources 1-4 of 4, in code order
+- FR-1 [Functional Requirement] "Customer can order"@en - Status: arkreq:Accepted "Accepted"
+- FR-2 [Functional Requirement] "Kunde kann stornieren"@de [fallback: de] - Status: arkreq:Proposed "Proposed"
+- FR-3 [Functional Requirement] "Clerk can print"@en - Status: arkreq:Proposed "Proposed"
+- NFR-1 [Non-Functional Requirement] "Fast answer"@en - Status: arkreq:Proposed "Proposed"
+
+==== resource_list {type=Requirement, status=Proposed}
+# Resources 1-3 of 3, in code order
+- FR-2 [Functional Requirement] "Kunde kann stornieren"@de [fallback: de] - Status: arkreq:Proposed "Proposed"
+- FR-3 [Functional Requirement] "Clerk can print"@en - Status: arkreq:Proposed "Proposed"
+- NFR-1 [Non-Functional Requirement] "Fast answer"@en - Status: arkreq:Proposed "Proposed"
+
+==== resource_list {type=Requirement, status=arkreq:Accepted}
+# Resources 1-1 of 1, in code order
+- FR-1 [Functional Requirement] "Customer can order"@en - Status: arkreq:Accepted "Accepted"
+
+==== resource_list {type=arkarch:ADR, status=Proposed}
+# Resources 1-1 of 1, in code order
+- ADR-3 [Architecture Decision Record] "Jede Nacht sichern"@de [fallback: de] - Status: arkarch:Proposed "Proposed"
+
+==== resource_list {type=arkarch:ADR, status=Accepted}
+# Resources 1-1 of 1, in code order
+- ADR-2 [Architecture Decision Record] "Store orders in a database"@en - Status: arkarch:Accepted "Accepted"
+
+==== resource_list {type=arkarch:ADR, status=Rejected}
+# Resources 1-1 of 1, in code order
+- ADR-4 [Architecture Decision Record] "Print every order"@en - Status: arkarch:Rejected "Rejected"
+
+==== resource_list {type=arkarch:ADR, status=Superseded}
+# Resources 1-1 of 1, in code order
+- ADR-1 [Architecture Decision Record] "Store orders in files"@en - Status: arkarch:Superseded "Superseded"
+
+==== resource_list {type=arkarch:ADR, status=Deprecated}
+No resources match.
+
+==== resource_list {full=true}
+# Resources 1-28 of 28, in code order
+
+# ACTOR-1 [Human Actor] "Clerk"@en
+IRI: <https://w3id.org/arknet/id/actor-clerk>
+Type: arkact:HumanActor "Human Actor"
+Created: {time-1}
+Last changed: {time-1}
+## Fields
+- name (arknet:name): "Clerk"@en
+- description (arknet:description): "Answers the phone."@en
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier): "ACTOR-1"
+## Incoming (what points here)
+- filled by (arkact:filledBy): ROLE-1 "Seller"
+
+# ACTOR-2 [System Actor] "Ladensystem"@de [fallback: de]
+IRI: <https://w3id.org/arknet/id/actor-shop>
+Type: arkact:SystemActor "System Actor"
+Created: {time-2}
+Last changed: {time-2}
+## Fields
+- name (arknet:name): "Ladensystem"@de [fallback: de]
+- description (arknet:description): "Nimmt Bestellungen im Netz an."@de [fallback: de]
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier): "ACTOR-2"
+## Incoming (what points here)
+- filled by (arkact:filledBy): ROLE-1 "Seller"
+
+# ACTOR-3 [Legal Actor] "Carrier Ltd"@en
+IRI: <https://w3id.org/arknet/id/actor-carrier>
+Type: arkact:LegalActor "Legal Actor"
+Created: {time-3}
+Last changed: {time-3}
+## Fields
+- name (arknet:name): "Carrier Ltd"@en
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier): "ACTOR-3"
+
+# ACTOR-4 [Group Actor] "Night shift"@en
+IRI: <https://w3id.org/arknet/id/actor-team>
+Type: arkact:GroupActor "Group Actor"
+Created: {time-4}
+Last changed: {time-4}
+## Fields
+- name (arknet:name): "Night shift"@en
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier): "ACTOR-4"
+
+# ADR-1 [Architecture Decision Record] "Store orders in files"@en
+IRI: <https://w3id.org/arknet/id/adr-files>
+Type: arkarch:ADR "Architecture Decision Record"
+Status: arkarch:Superseded "Superseded"
+Created: {time-30}
+Last changed: {time-34}
+## Fields
+- context (arkarch:context): "An Order needs a place."@en
+- decision (arkarch:decision): "Every order is a file."@en
+- status (arkarch:status): arkarch:Superseded "Superseded"
+- name (arknet:name): "Store orders in files"@en
+- identifier (dcterms:identifier): "ADR-1"
+- consequence (arkarch:consequence):
+  - [1] <https://w3id.org/arknet/id/adr-files#Consequence-{uuid-11}>
+    - consequence type (arkarch:consequenceType): arkarch:Positive "Positive"
+    - consequence statement (arkarch:statement): "Easy to read."@en
+  - [2] <https://w3id.org/arknet/id/adr-files#Consequence-{uuid-12}>
+    - consequence type (arkarch:consequenceType): arkarch:Negative "Negative"
+    - consequence statement (arkarch:statement): "Hard to zzzconsequence search."@en
+- considered option (arkarch:consideredOption):
+  - [1] <https://w3id.org/arknet/id/adr-files#Option-{uuid-13}>
+    - option outcome (arkarch:outcome): arkarch:Chosen "Chosen"
+    - option rationale (arkarch:rationale): "Nothing to install."@en
+    - name (arknet:name): "Files"@en
+- addresses requirement (arkarch:addressesRequirement): FR-1 "Customer can order"
+- affects context (arkarch:affectsContext): BC-1 "Sales"
+- decision date (arkarch:decisionDate): "2026-01-15"^^xsd:date
+- superseded by (arkarch:supersededBy): ADR-2 "Store orders in a database"
+- uses term (arkarch:usesTerm): TERM-1 "Order"
+
+# ADR-2 [Architecture Decision Record] "Store orders in a database"@en
+IRI: <https://w3id.org/arknet/id/adr-database>
+Type: arkarch:ADR "Architecture Decision Record"
+Status: arkarch:Accepted "Accepted"
+Created: {time-32}
+Last changed: {time-33}
+## Fields
+- context (arkarch:context): "ADR-1 no longer carries the load."@en
+- decision (arkarch:decision): "Every order is a row."@en
+- status (arkarch:status): arkarch:Accepted "Accepted"
+- name (arknet:name): "Store orders in a database"@en
+- identifier (dcterms:identifier): "ADR-2"
+- consequence (arkarch:consequence):
+  - [1] <https://w3id.org/arknet/id/adr-database#Consequence-{uuid-14}>
+    - consequence type (arkarch:consequenceType): arkarch:Neutral "Neutral"
+    - consequence statement (arkarch:statement): "One more process."@en
+- considered option (arkarch:consideredOption):
+  - [1] <https://w3id.org/arknet/id/adr-database#Option-{uuid-15}>
+    - option outcome (arkarch:outcome): arkarch:Chosen "Chosen"
+    - option rationale (arkarch:rationale): "It searches."@en
+    - name (arknet:name): "Database"@en
+- decision date (arkarch:decisionDate): "2026-02-20"^^xsd:date
+- related to (arkarch:relatedTo): ADR-3 "Jede Nacht sichern"
+- supersedes (^arkarch:supersededBy): ADR-1 "Store orders in files"
+
+# ADR-3 [Architecture Decision Record] "Jede Nacht sichern"@de [fallback: de]
+IRI: <https://w3id.org/arknet/id/adr-backup>
+Type: arkarch:ADR "Architecture Decision Record"
+Status: arkarch:Proposed "Proposed"
+Created: {time-35}
+Last changed: {time-35}
+## Fields
+- context (arkarch:context): "Eine Order darf nicht verloren gehen."@de [fallback: de]
+- decision (arkarch:decision): "Nachts wird gesichert."@de [fallback: de]
+- status (arkarch:status): arkarch:Proposed "Proposed"
+- name (arknet:name): "Jede Nacht sichern"@de [fallback: de]
+- identifier (dcterms:identifier): "ADR-3"
+- considered option (arkarch:consideredOption):
+  - [1] <https://w3id.org/arknet/id/adr-backup#Option-{uuid-16}>
+    - option outcome (arkarch:outcome): arkarch:OptionRejected "Rejected"
+    - option rationale (arkarch:rationale): "Kostet nichts."@de [fallback: de]
+    - name (arknet:name): "Gar nicht sichern"@de [fallback: de]
+- addresses requirement (arkarch:addressesRequirement): NFR-1 "Fast answer"
+- affects context (arkarch:affectsContext):
+  - BC-1 "Sales"
+  - BC-2 "Versandwesen"
+- related to (arkarch:relatedTo):
+  - ADR-2 "Store orders in a database"
+  - ADR-4 "Print every order"
+
+# ADR-4 [Architecture Decision Record] "Print every order"@en
+IRI: <https://w3id.org/arknet/id/adr-paper>
+Type: arkarch:ADR "Architecture Decision Record"
+Status: arkarch:Rejected "Rejected"
+Created: {time-36}
+Last changed: {time-37}
+## Fields
+- context (arkarch:context): "Paper lasts."@en
+- decision (arkarch:decision): "Every order is printed."@en
+- status (arkarch:status): arkarch:Rejected "Rejected"
+- name (arknet:name): "Print every order"@en
+- identifier (dcterms:identifier): "ADR-4"
+- decision date (arkarch:decisionDate): "2026-03-01"^^xsd:date
+- related to (arkarch:relatedTo): ADR-3 "Jede Nacht sichern"
+
+# BC-1 [Bounded Context] "Sales"@en
+IRI: <https://w3id.org/arknet/id/bc-sales>
+Type: arkddd:BoundedContext "Bounded Context"
+Created: {time-23}
+Last changed: {time-23}
+## Fields
+- domain vision (arkddd:domainVision): "Turns a request into an Order."@en
+- name (arknet:name): "Sales"@en
+- delimits term (arkddd:delimitsTerm): TERM-4 "Parcel"
+- owned by (arkddd:ownedBy): "Team Sales"
+- subdomain type (arkddd:subdomainType): arkddd:CoreDomain "Core Domain"
+- ubiquitous language term (arkddd:ubiquitousLanguageTerm):
+  - TERM-1 "Order"
+  - TERM-2 "Express order"
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier): "BC-1"
+## Incoming (what points here)
+- affects context (arkarch:affectsContext):
+  - ADR-1 "Store orders in files"
+  - ADR-3 "Jede Nacht sichern"
+- downstream (arkddd:downstream): https://w3id.org/arknet/id/relationship-billing-sales "Context Relationship https://w3id.org/arknet/id/relationship-billing-sales"
+- upstream (arkddd:upstream): https://w3id.org/arknet/id/relationship-sales-shipping "Context Relationship https://w3id.org/arknet/id/relationship-sales-shipping"
+
+# BC-2 [Bounded Context] "Versandwesen"@de [fallback: de]
+IRI: <https://w3id.org/arknet/id/bc-shipping>
+Type: arkddd:BoundedContext "Bounded Context"
+Created: {time-24}
+Last changed: {time-24}
+## Fields
+- domain vision (arkddd:domainVision): "Bringt die Ware zum Kunden."@de [fallback: de]
+- name (arknet:name): "Versandwesen"@de [fallback: de]
+- subdomain type (arkddd:subdomainType): arkddd:SupportingDomain "Supporting Domain"
+- ubiquitous language term (arkddd:ubiquitousLanguageTerm):
+  - TERM-3 "Lager"
+  - TERM-4 "Parcel"
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier): "BC-2"
+## Incoming (what points here)
+- affects context (arkarch:affectsContext): ADR-3 "Jede Nacht sichern"
+- downstream (arkddd:downstream): https://w3id.org/arknet/id/relationship-sales-shipping "Context Relationship https://w3id.org/arknet/id/relationship-sales-shipping"
+
+# BC-3 [Bounded Context] "Billing"@en
+IRI: <https://w3id.org/arknet/id/bc-billing>
+Type: arkddd:BoundedContext "Bounded Context"
+Created: {time-25}
+Last changed: {time-25}
+## Fields
+- domain vision (arkddd:domainVision): "Collects the money for an order."@en
+- name (arknet:name): "Billing"@en
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier): "BC-3"
+## Incoming (what points here)
+- upstream (arkddd:upstream): https://w3id.org/arknet/id/relationship-billing-sales "Context Relationship https://w3id.org/arknet/id/relationship-billing-sales"
+
+# BCON-1 [Business Constraint] "Festes Budget"@de [fallback: de]
+IRI: <https://w3id.org/arknet/id/constraint-budget>
+Type: arkreq:BusinessConstraint "Business Constraint"
+Created: {time-13}
+Last changed: {time-13}
+## Fields
+- constraint statement (arkreq:statement): "Es gibt kein weiteres Geld."@de [fallback: de]
+- title (dcterms:title): "Festes Budget"@de [fallback: de]
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier): "BCON-1"
+
+# FR-1 [Functional Requirement] "Customer can order"@en
+IRI: <https://w3id.org/arknet/id/fr-order>
+Type: arkreq:FunctionalRequirement "Functional Requirement"
+Status: arkreq:Accepted "Accepted"
+Created: {time-15}
+Last changed: {time-22}
+## Fields
+- acceptance criterion (arkreq:acceptanceCriterion):
+  - [1] <https://w3id.org/arknet/id/fr-order#AC-{uuid-1}>
+    - criterion text (arkreq:criterionText): "An order is stored."@en
+  - [2] <https://w3id.org/arknet/id/fr-order#AC-{uuid-2}>
+    - criterion text (arkreq:criterionText): "The zzzchild number is shown."@en
+  - [3] <https://w3id.org/arknet/id/fr-order#AC-{uuid-3}>
+    - criterion text (arkreq:criterionText): "A receipt is sent."@en
+- status (arkreq:status): arkreq:Accepted "Accepted"
+- description (dcterms:description): "The system shall let a customer place an Order.
+
+- by **phone**
+- by post, see FR-2"@en
+- identifier (dcterms:identifier): "FR-1"
+- title (dcterms:title): "Customer can order"@en
+- priority (arkreq:priority): arkreq:MustHave "Must have"
+- rationale (arkreq:rationale): "Without a zzzown order there is no sale."@en
+- uses term (arkreq:usesTerm):
+  - TERM-1 "Order"
+  - TERM-3 "Lager"
+- constrainedBy (oslc_rm:constrainedBy):
+  - RCON-1 "Privacy law"
+  - TCON-1 "Works offline"
+## Incoming (what points here)
+- addresses requirement (arkarch:addressesRequirement): ADR-1 "Store orders in files"
+- step realises (arkreq:realises): UC1 "Place an order"
+- satisfies (oslc_rm:satisfies): UC1 "Place an order"
+
+# FR-2 [Functional Requirement] "Kunde kann stornieren"@de [fallback: de]
+IRI: <https://w3id.org/arknet/id/fr-cancel>
+Type: arkreq:FunctionalRequirement "Functional Requirement"
+Status: arkreq:Proposed "Proposed"
+Created: {time-16}
+Last changed: {time-16}
+## Fields
+- acceptance criterion (arkreq:acceptanceCriterion):
+  - [1] <https://w3id.org/arknet/id/fr-cancel#AC-{uuid-4}>
+    - criterion text (arkreq:criterionText): "Die Order ist storniert."@de [fallback: de]
+- status (arkreq:status): arkreq:Proposed "Proposed"
+- description (dcterms:description): "Das System laesst einen Kunden eine Order stornieren."@de [fallback: de]
+- identifier (dcterms:identifier): "FR-2"
+- title (dcterms:title): "Kunde kann stornieren"@de [fallback: de]
+- priority (arkreq:priority): arkreq:CouldHave "Could have"
+## Incoming (what points here)
+- step realises (arkreq:realises): UC2 "Bestellung stornieren"
+- satisfies (oslc_rm:satisfies): UC2 "Bestellung stornieren"
+
+# FR-3 [Functional Requirement] "Clerk can print"@en
+IRI: <https://w3id.org/arknet/id/fr-print>
+Type: arkreq:FunctionalRequirement "Functional Requirement"
+Status: arkreq:Proposed "Proposed"
+Created: {time-17}
+Last changed: {time-17}
+## Fields
+- acceptance criterion (arkreq:acceptanceCriterion):
+  - [1] <https://w3id.org/arknet/id/fr-print#AC-{uuid-5}>
+    - criterion text (arkreq:criterionText): "A page is printed."@en
+- status (arkreq:status): arkreq:Proposed "Proposed"
+- description (dcterms:description): "The system shall print an order."@en
+- identifier (dcterms:identifier): "FR-3"
+- title (dcterms:title): "Clerk can print"@en
+
+# NFR-1 [Non-Functional Requirement] "Fast answer"@en
+IRI: <https://w3id.org/arknet/id/nfr-fast>
+Type: arkreq:NonFunctionalRequirement "Non-Functional Requirement"
+Status: arkreq:Proposed "Proposed"
+Created: {time-19}
+Last changed: {time-19}
+## Fields
+- acceptance criterion (arkreq:acceptanceCriterion):
+  - [1] <https://w3id.org/arknet/id/nfr-fast#AC-{uuid-6}>
+    - criterion text (arkreq:criterionText): "The answer takes a second."@en
+- status (arkreq:status): arkreq:Proposed "Proposed"
+- description (dcterms:description): "The system shall answer within a second."@en
+- identifier (dcterms:identifier): "NFR-1"
+- title (dcterms:title): "Fast answer"@en
+- quality category (arkreq:qualityCategory): "performance"
+## Incoming (what points here)
+- addresses requirement (arkarch:addressesRequirement): ADR-3 "Jede Nacht sichern"
+- step realises (arkreq:realises): UC1 "Place an order"
+- satisfies (oslc_rm:satisfies): UC1 "Place an order"
+
+# RCON-1 [Regulatory Constraint] "Privacy law"@en
+IRI: <https://w3id.org/arknet/id/constraint-privacy>
+Type: arkreq:RegulatoryConstraint "Regulatory Constraint"
+Created: {time-14}
+Last changed: {time-14}
+## Fields
+- constraint statement (arkreq:statement): "Personal data is deleted on request."@en
+- title (dcterms:title): "Privacy law"@en
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier): "RCON-1"
+## Incoming (what points here)
+- constrainedBy (oslc_rm:constrainedBy): FR-1 "Customer can order"
+
+# ROLE-1 [Role] "Seller"@en
+IRI: <https://w3id.org/arknet/id/role-seller>
+Type: arkact:Role "Role"
+Created: {time-5}
+Last changed: {time-5}
+## Fields
+- name (arknet:name): "Seller"@en
+- filled by (arkact:filledBy):
+  - ACTOR-1 "Clerk"
+  - ACTOR-2 "Ladensystem"
+- description (arknet:description): "Takes an order."@en
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier): "ROLE-1"
+## Incoming (what points here)
+- primary role (arkreq:primaryRole):
+  - UC1 "Place an order"
+  - UC2 "Bestellung stornieren"
+
+# ROLE-2 [Role] "Versand"@de [fallback: de]
+IRI: <https://w3id.org/arknet/id/role-shipper>
+Type: arkact:Role "Role"
+Created: {time-6}
+Last changed: {time-6}
+## Fields
+- name (arknet:name): "Versand"@de [fallback: de]
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier): "ROLE-2"
+## Incoming (what points here)
+- supporting role (arkreq:supportingRole): UC1 "Place an order"
+
+# TCON-1 [Technical Constraint] "Works offline"@en
+IRI: <https://w3id.org/arknet/id/constraint-offline>
+Type: arkreq:TechnicalConstraint "Technical Constraint"
+Created: {time-12}
+Last changed: {time-12}
+## Fields
+- constraint statement (arkreq:statement): "The shop floor has no network."@en
+- title (dcterms:title): "Works offline"@en
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier): "TCON-1"
+## Incoming (what points here)
+- constrainedBy (oslc_rm:constrainedBy):
+  - FR-1 "Customer can order"
+  - UC1 "Place an order"
+
+# TERM-1 [Concept] "Order"@en
+IRI: <https://w3id.org/arknet/id/term-order>
+Type: skos:Concept
+Created: {time-7}
+Last changed: {time-7}
+## Fields
+- definition (skos:definition): "A request to buy, with a "quoted" word & a <tag>."@en
+- prefLabel (skos:prefLabel): "Order"@en
+- exactMatch (skos:exactMatch): https://vocab.example.org/commerce#Order
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier): "TERM-1"
+## Incoming (what points here)
+- uses term (arkarch:usesTerm): ADR-1 "Store orders in files"
+- ubiquitous language term (arkddd:ubiquitousLanguageTerm): BC-1 "Sales"
+- uses term (arkreq:usesTerm):
+  - FR-1 "Customer can order"
+  - UC1 "Place an order"
+- broader (skos:broader):
+  - TERM-2 "Express order"
+  - TERM-3 "Lager"
+- related (skos:related): TERM-2 "Express order"
+
+# TERM-2 [Concept] "Express order"@en
+IRI: <https://w3id.org/arknet/id/term-express>
+Type: skos:Concept
+Created: {time-8}
+Last changed: {time-8}
+## Fields
+- definition (skos:definition): "An order that leaves today."@en
+- prefLabel (skos:prefLabel): "Express order"@en
+- broader (skos:broader): TERM-1 "Order"
+- related (skos:related): TERM-1 "Order"
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier): "TERM-2"
+## Incoming (what points here)
+- ubiquitous language term (arkddd:ubiquitousLanguageTerm): BC-1 "Sales"
+
+# TERM-3 [Concept] "Lager"@de [fallback: de]
+IRI: <https://w3id.org/arknet/id/term-lager>
+Type: skos:Concept
+Created: {time-9}
+Last changed: {time-9}
+## Fields
+- definition (skos:definition): "Haelt die Ware bereit."@de [fallback: de]
+- prefLabel (skos:prefLabel): "Lager"@de [fallback: de]
+- broader (skos:broader): TERM-1 "Order"
+- closeMatch (skos:closeMatch): https://vocab.example.org/stock/Warehouse
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier): "TERM-3"
+## Incoming (what points here)
+- ubiquitous language term (arkddd:ubiquitousLanguageTerm): BC-2 "Versandwesen"
+- uses term (arkreq:usesTerm): FR-1 "Customer can order"
+
+# TERM-4 [Concept] "Parcel"@en
+IRI: <https://w3id.org/arknet/id/term-parcel>
+Type: skos:Concept
+Created: {time-10}
+Last changed: {time-10}
+## Fields
+- definition (skos:definition): "Was verschickt wird."@de [fallback: de]
+- prefLabel (skos:prefLabel): "Parcel"@en
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier): "TERM-4"
+## Incoming (what points here)
+- delimits term (arkddd:delimitsTerm): BC-1 "Sales"
+- ubiquitous language term (arkddd:ubiquitousLanguageTerm): BC-2 "Versandwesen"
+
+# UC1 [Use Case] "Place an order"@en
+IRI: <https://w3id.org/arknet/id/uc-order>
+Type: arkreq:UseCase "Use Case"
+Created: {time-28}
+Last changed: {time-28}
+## Fields
+- use case goal (arkreq:goal): "The order is stored."@en
+- main step (arkreq:mainStep):
+  - [1] <https://w3id.org/arknet/id/uc-order#Step-{uuid-7}>
+    - step text (arkreq:stepText): "The customer names the goods."@en
+  - [2] <https://w3id.org/arknet/id/uc-order#Step-{uuid-8}>
+    - step text (arkreq:stepText): "The seller stores the zzzstep Order."@en
+    - step realises (arkreq:realises):
+      - FR-1 "Customer can order"
+      - NFR-1 "Fast answer"
+- primary role (arkreq:primaryRole): ROLE-1 "Seller"
+- identifier (dcterms:identifier): "UC1"
+- title (dcterms:title): "Place an order"@en
+- satisfies (oslc_rm:satisfies):
+  - FR-1 "Customer can order"
+  - NFR-1 "Fast answer"
+- design scope (arkreq:designScope): "Shop system"@en
+- extension step (arkreq:extensionStep):
+  - [1] <https://w3id.org/arknet/id/uc-order#Extension-{uuid-9}>
+    - step text (arkreq:stepText): "The goods are sold out."@en
+- postcondition (arkreq:postcondition): "The stock is reserved."@en
+- precondition (arkreq:precondition): "The shop is open."@en
+- supporting role (arkreq:supportingRole): ROLE-2 "Versand"
+- trigger (arkreq:trigger): "A customer calls."@en
+- uses term (arkreq:usesTerm): TERM-1 "Order"
+- constrainedBy (oslc_rm:constrainedBy): TCON-1 "Works offline"
+## Incoming (what points here)
+- extends (arkreq:extendsUseCase): UC2 "Bestellung stornieren"
+- includes (arkreq:includesUseCase): UC2 "Bestellung stornieren"
+
+# UC2 [Use Case] "Bestellung stornieren"@de [fallback: de]
+IRI: <https://w3id.org/arknet/id/uc-cancel>
+Type: arkreq:UseCase "Use Case"
+Created: {time-29}
+Last changed: {time-29}
+## Fields
+- use case goal (arkreq:goal): "Die Order ist weg."@de [fallback: de]
+- main step (arkreq:mainStep):
+  - [1] <https://w3id.org/arknet/id/uc-cancel#Step-{uuid-10}>
+    - step text (arkreq:stepText): "Der Verkauf storniert."@de [fallback: de]
+    - step realises (arkreq:realises): FR-2 "Kunde kann stornieren"
+- primary role (arkreq:primaryRole): ROLE-1 "Seller"
+- identifier (dcterms:identifier): "UC2"
+- title (dcterms:title): "Bestellung stornieren"@de [fallback: de]
+- satisfies (oslc_rm:satisfies): FR-2 "Kunde kann stornieren"
+- extends (arkreq:extendsUseCase): UC1 "Place an order"
+- includes (arkreq:includesUseCase): UC1 "Place an order"
+
+# https://w3id.org/arknet/id/relationship-billing-sales [Context Relationship]
+IRI: <https://w3id.org/arknet/id/relationship-billing-sales>
+Type: arkddd:ContextRelationship "Context Relationship"
+Created: {time-27}
+Last changed: {time-27}
+## Fields
+- downstream (arkddd:downstream): BC-1 "Sales"
+- relationship type (arkddd:relationshipType): arkddd:Partnership "Partnership"
+- upstream (arkddd:upstream): BC-3 "Billing"
+
+# https://w3id.org/arknet/id/relationship-sales-shipping [Context Relationship]
+IRI: <https://w3id.org/arknet/id/relationship-sales-shipping>
+Type: arkddd:ContextRelationship "Context Relationship"
+Created: {time-26}
+Last changed: {time-26}
+## Fields
+- downstream (arkddd:downstream): BC-2 "Versandwesen"
+- relationship type (arkddd:relationshipType): arkddd:CustomerSupplier "Customer/Supplier"
+- upstream (arkddd:upstream): BC-1 "Sales"
+
+==== resource_list {type=arkreq:UseCase, full=true, displayLocale=de}
+# Resources 1-2 of 2, in code order
+
+# UC1 [Anwendungsfall] "Bestellung aufgeben"@de
+IRI: <https://w3id.org/arknet/id/uc-order>
+Type: arkreq:UseCase "Anwendungsfall"
+Created: {time-28}
+Last changed: {time-28}
+## Fields
+- use case goal (arkreq:goal): "Die Bestellung ist gespeichert."@de
+- main step (arkreq:mainStep):
+  - [1] <https://w3id.org/arknet/id/uc-order#Step-{uuid-7}>
+    - step text (arkreq:stepText): "Der Kunde nennt die Ware."@de
+  - [2] <https://w3id.org/arknet/id/uc-order#Step-{uuid-8}>
+    - step text (arkreq:stepText): "The seller stores the zzzstep Order."@en [fallback: en]
+    - step realises (arkreq:realises):
+      - FR-1 "Kunde kann bestellen"
+      - NFR-1 "Schnelle Antwort"
+- primaere Rolle (arkreq:primaryRole): ROLE-1 "Verkauf"
+- identifier (dcterms:identifier): "UC1"
+- title (dcterms:title): "Bestellung aufgeben"@de
+- satisfies (oslc_rm:satisfies):
+  - FR-1 "Kunde kann bestellen"
+  - NFR-1 "Schnelle Antwort"
+- design scope (arkreq:designScope): "Shop system"@en [fallback: en]
+- extension step (arkreq:extensionStep):
+  - [1] <https://w3id.org/arknet/id/uc-order#Extension-{uuid-9}>
+    - step text (arkreq:stepText): "The goods are sold out."@en [fallback: en]
+- postcondition (arkreq:postcondition): "The stock is reserved."@en [fallback: en]
+- precondition (arkreq:precondition): "The shop is open."@en [fallback: en]
+- unterstuetzende Rolle (arkreq:supportingRole): ROLE-2 "Versand"
+- trigger (arkreq:trigger): "Ein Kunde ruft an."@de
+- uses term (arkreq:usesTerm): TERM-1 "Order"
+- constrainedBy (oslc_rm:constrainedBy): TCON-1 "Laeuft ohne Netz"
+## Incoming (what points here)
+- extends (arkreq:extendsUseCase): UC2 "Bestellung stornieren"
+- includes (arkreq:includesUseCase): UC2 "Bestellung stornieren"
+
+# UC2 [Anwendungsfall] "Bestellung stornieren"@de
+IRI: <https://w3id.org/arknet/id/uc-cancel>
+Type: arkreq:UseCase "Anwendungsfall"
+Created: {time-29}
+Last changed: {time-29}
+## Fields
+- use case goal (arkreq:goal): "Die Order ist weg."@de
+- main step (arkreq:mainStep):
+  - [1] <https://w3id.org/arknet/id/uc-cancel#Step-{uuid-10}>
+    - step text (arkreq:stepText): "Der Verkauf storniert."@de
+    - step realises (arkreq:realises): FR-2 "Kunde kann stornieren"
+- primaere Rolle (arkreq:primaryRole): ROLE-1 "Verkauf"
+- identifier (dcterms:identifier): "UC2"
+- title (dcterms:title): "Bestellung stornieren"@de
+- satisfies (oslc_rm:satisfies): FR-2 "Kunde kann stornieren"
+- extends (arkreq:extendsUseCase): UC1 "Bestellung aufgeben"
+- includes (arkreq:includesUseCase): UC1 "Bestellung aufgeben"
+
+==== resource_list {type=arkarch:ADR, status=Superseded, full=true}
+# Resources 1-1 of 1, in code order
+
+# ADR-1 [Architecture Decision Record] "Store orders in files"@en
+IRI: <https://w3id.org/arknet/id/adr-files>
+Type: arkarch:ADR "Architecture Decision Record"
+Status: arkarch:Superseded "Superseded"
+Created: {time-30}
+Last changed: {time-34}
+## Fields
+- context (arkarch:context): "An Order needs a place."@en
+- decision (arkarch:decision): "Every order is a file."@en
+- status (arkarch:status): arkarch:Superseded "Superseded"
+- name (arknet:name): "Store orders in files"@en
+- identifier (dcterms:identifier): "ADR-1"
+- consequence (arkarch:consequence):
+  - [1] <https://w3id.org/arknet/id/adr-files#Consequence-{uuid-11}>
+    - consequence type (arkarch:consequenceType): arkarch:Positive "Positive"
+    - consequence statement (arkarch:statement): "Easy to read."@en
+  - [2] <https://w3id.org/arknet/id/adr-files#Consequence-{uuid-12}>
+    - consequence type (arkarch:consequenceType): arkarch:Negative "Negative"
+    - consequence statement (arkarch:statement): "Hard to zzzconsequence search."@en
+- considered option (arkarch:consideredOption):
+  - [1] <https://w3id.org/arknet/id/adr-files#Option-{uuid-13}>
+    - option outcome (arkarch:outcome): arkarch:Chosen "Chosen"
+    - option rationale (arkarch:rationale): "Nothing to install."@en
+    - name (arknet:name): "Files"@en
+- addresses requirement (arkarch:addressesRequirement): FR-1 "Customer can order"
+- affects context (arkarch:affectsContext): BC-1 "Sales"
+- decision date (arkarch:decisionDate): "2026-01-15"^^xsd:date
+- superseded by (arkarch:supersededBy): ADR-2 "Store orders in a database"
+- uses term (arkarch:usesTerm): TERM-1 "Order"
+
+==== resource_list {offset=5}
+# Resources 6-28 of 28, in code order
+- ADR-2 [Architecture Decision Record] "Store orders in a database"@en - Status: arkarch:Accepted "Accepted"
+- ADR-3 [Architecture Decision Record] "Jede Nacht sichern"@de [fallback: de] - Status: arkarch:Proposed "Proposed"
+- ADR-4 [Architecture Decision Record] "Print every order"@en - Status: arkarch:Rejected "Rejected"
+- BC-1 [Bounded Context] "Sales"@en
+- BC-2 [Bounded Context] "Versandwesen"@de [fallback: de]
+- BC-3 [Bounded Context] "Billing"@en
+- BCON-1 [Business Constraint] "Festes Budget"@de [fallback: de]
+- FR-1 [Functional Requirement] "Customer can order"@en - Status: arkreq:Accepted "Accepted"
+- FR-2 [Functional Requirement] "Kunde kann stornieren"@de [fallback: de] - Status: arkreq:Proposed "Proposed"
+- FR-3 [Functional Requirement] "Clerk can print"@en - Status: arkreq:Proposed "Proposed"
+- NFR-1 [Non-Functional Requirement] "Fast answer"@en - Status: arkreq:Proposed "Proposed"
+- RCON-1 [Regulatory Constraint] "Privacy law"@en
+- ROLE-1 [Role] "Seller"@en
+- ROLE-2 [Role] "Versand"@de [fallback: de]
+- TCON-1 [Technical Constraint] "Works offline"@en
+- TERM-1 [Concept] "Order"@en
+- TERM-2 [Concept] "Express order"@en
+- TERM-3 [Concept] "Lager"@de [fallback: de]
+- TERM-4 [Concept] "Parcel"@en
+- UC1 [Use Case] "Place an order"@en
+- UC2 [Use Case] "Bestellung stornieren"@de [fallback: de]
+- https://w3id.org/arknet/id/relationship-billing-sales [Context Relationship]
+- https://w3id.org/arknet/id/relationship-sales-shipping [Context Relationship]
+
+==== resource_list {type=Requirement, offset=2, full=true}
+# Resources 3-4 of 4, in code order
+
+# FR-3 [Functional Requirement] "Clerk can print"@en
+IRI: <https://w3id.org/arknet/id/fr-print>
+Type: arkreq:FunctionalRequirement "Functional Requirement"
+Status: arkreq:Proposed "Proposed"
+Created: {time-17}
+Last changed: {time-17}
+## Fields
+- acceptance criterion (arkreq:acceptanceCriterion):
+  - [1] <https://w3id.org/arknet/id/fr-print#AC-{uuid-5}>
+    - criterion text (arkreq:criterionText): "A page is printed."@en
+- status (arkreq:status): arkreq:Proposed "Proposed"
+- description (dcterms:description): "The system shall print an order."@en
+- identifier (dcterms:identifier): "FR-3"
+- title (dcterms:title): "Clerk can print"@en
+
+# NFR-1 [Non-Functional Requirement] "Fast answer"@en
+IRI: <https://w3id.org/arknet/id/nfr-fast>
+Type: arkreq:NonFunctionalRequirement "Non-Functional Requirement"
+Status: arkreq:Proposed "Proposed"
+Created: {time-19}
+Last changed: {time-19}
+## Fields
+- acceptance criterion (arkreq:acceptanceCriterion):
+  - [1] <https://w3id.org/arknet/id/nfr-fast#AC-{uuid-6}>
+    - criterion text (arkreq:criterionText): "The answer takes a second."@en
+- status (arkreq:status): arkreq:Proposed "Proposed"
+- description (dcterms:description): "The system shall answer within a second."@en
+- identifier (dcterms:identifier): "NFR-1"
+- title (dcterms:title): "Fast answer"@en
+- quality category (arkreq:qualityCategory): "performance"
+## Incoming (what points here)
+- addresses requirement (arkarch:addressesRequirement): ADR-3 "Jede Nacht sichern"
+- step realises (arkreq:realises): UC1 "Place an order"
+- satisfies (oslc_rm:satisfies): UC1 "Place an order"
+
+==== resource_list {offset=1000}
+# 28 resources match; the offset 1000 is past the last one. Call again with a smaller offset.
+

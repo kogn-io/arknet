@@ -1,0 +1,226 @@
+==== resource_list {}
+# Resources 1-23 of 23, in code order
+- ADR-20 [Architecture Decision Record] "Left"@en
+- ADR-21 [Architecture Decision Record] "Right"@en
+- ADR-22 [Architecture Decision Record] "Weigh the options"@en - Status: arkarch:Accepted "Accepted"
+- FR-1 [Functional Requirement] "Written by submit"@en - Status: arkreq:Proposed "Proposed"
+- FR-2 [Functional Requirement] "Its child holds a blank node"@en - Status: arkreq:Proposed "Proposed"
+- FR-7 [Functional Requirement] "Old login" [fallback: untagged]
+- FR-8 [Functional Requirement] "Holds a blank node"@en
+- FR-9 [Functional Requirement] "Holds a blank node below a child"@en
+- FR-10 [Functional Requirement] "First twin zzztwin"@en
+- FR-10 [Functional Requirement] "Second twin zzztwin"@en
+- FR-11 [Architecture Decision Record]
+- FR-12 [Functional Requirement] "Both kinds"@en - Status: arkreq:Accepted "Accepted"
+- FR-13 [Functional Requirement] "Two values"@en - Status: arkreq:Accepted "Accepted"
+- NFR-11 [Concept] - Status: arkreq:Accepted "Accepted"
+- TERM-1 [Concept] "Stock"@en
+- TERM-30 [Concept] "Untagged" [fallback: untagged]
+- TERM-31 [Concept] "Parts"@en
+- TERM-32 [Concept] "Two codes"@en
+- UC30 [Use Case] "Steps are blank nodes"@en
+- UC31 [Use Case] "Steps are nodes"@en
+- UC32 [Use Case] "Steps are fragments"@en
+- dcterms:LooseRule [Business Constraint] "Prefixed"@en
+- https://w3id.org/arknet/model/requirement/no-code [Functional Requirement]
+
+==== resource_list {displayLocale=de}
+# Resources 1-23 of 23, in code order
+- ADR-20 [Architekturentscheidung] "Left"@en [fallback: en]
+- ADR-21 [Architekturentscheidung] "Right"@en [fallback: en]
+- ADR-22 [Architekturentscheidung] "Weigh the options"@en [fallback: en] - Status: arkarch:Accepted "Accepted"
+- FR-1 [Funktionale Anforderung] "Written by submit"@en [fallback: en] - Status: arkreq:Proposed "Proposed"
+- FR-2 [Funktionale Anforderung] "Its child holds a blank node"@en [fallback: en] - Status: arkreq:Proposed "Proposed"
+- FR-7 [Funktionale Anforderung] "Old login" [fallback: untagged]
+- FR-8 [Funktionale Anforderung] "Holds a blank node"@en [fallback: en]
+- FR-9 [Funktionale Anforderung] "Holds a blank node below a child"@en [fallback: en]
+- FR-10 [Funktionale Anforderung] "First twin zzztwin"@en [fallback: en]
+- FR-10 [Funktionale Anforderung] "Second twin zzztwin"@en [fallback: en]
+- FR-11 [Architekturentscheidung]
+- FR-12 [Funktionale Anforderung] "Both kinds"@en [fallback: en] - Status: arkreq:Accepted "Accepted"
+- FR-13 [Funktionale Anforderung] "Two values"@en [fallback: en] - Status: arkreq:Accepted "Accepted"
+- NFR-11 [Concept] - Status: arkreq:Accepted "Accepted"
+- TERM-1 [Concept] "Stock"@de
+- TERM-30 [Concept] "Gemischt"@de
+- TERM-31 [Concept] "Parts"@en [fallback: en]
+- TERM-32 [Concept] "Two codes"@en [fallback: en]
+- UC30 [Anwendungsfall] "Steps are blank nodes"@en [fallback: en]
+- UC31 [Anwendungsfall] "Steps are nodes"@en [fallback: en]
+- UC32 [Anwendungsfall] "Steps are fragments"@en [fallback: en]
+- dcterms:LooseRule [Geschaeftliche Randbedingung] "Prefixed"@en [fallback: en]
+- https://w3id.org/arknet/model/requirement/no-code [Funktionale Anforderung]
+
+==== resource_list {type=Requirement, status=Accepted}
+# Resources 1-3 of 3, in code order
+- FR-12 [Functional Requirement] "Both kinds"@en - Status: arkreq:Accepted "Accepted"
+- FR-13 [Functional Requirement] "Two values"@en - Status: arkreq:Accepted "Accepted"
+- NFR-11 [Concept] - Status: arkreq:Accepted "Accepted"
+
+==== resource_list {type=Requirement, status=Proposed}
+# Resources 1-2 of 2, in code order
+- FR-1 [Functional Requirement] "Written by submit"@en - Status: arkreq:Proposed "Proposed"
+- FR-2 [Functional Requirement] "Its child holds a blank node"@en - Status: arkreq:Proposed "Proposed"
+
+==== resource_list {type=arkarch:ADR, status=Accepted}
+# Resources 1-1 of 1, in code order
+- ADR-22 [Architecture Decision Record] "Weigh the options"@en - Status: arkarch:Accepted "Accepted"
+
+==== resource_list {type=arkact:Role}
+No resources match.
+
+==== resource_list {type=Requirement, full=true}
+# Resources 1-12 of 12, in code order
+
+# FR-1 [Functional Requirement] "Written by submit"@en
+IRI: <https://w3id.org/arknet/id/fr-changed>
+Type: arkreq:FunctionalRequirement "Functional Requirement"
+Status: arkreq:Proposed "Proposed"
+Created: {time-1}
+Last changed: {time-1}
+## Fields
+- acceptance criterion (arkreq:acceptanceCriterion):
+  - [1] <https://w3id.org/arknet/id/fr-changed#AC-{uuid-1}>
+    - criterion text (arkreq:criterionText): "It is kept."@en
+- status (arkreq:status): arkreq:Proposed "Proposed"
+- description (dcterms:description): "The system shall keep what was written."@en
+- identifier (dcterms:identifier): "FR-1"
+- title (dcterms:title): "Written by submit"@en
+- rationale (arkreq:rationale): "Written past submit."@en
+## Incoming (what points here)
+- about (<https://vocab.example.org/notes#about>): FR-8 "Holds a blank node"
+- step realises (arkreq:realises): UC32 "Steps are fragments"
+
+# FR-2 [Functional Requirement] "Its child holds a blank node"@en
+IRI: <https://w3id.org/arknet/id/fr-noted>
+Type: arkreq:FunctionalRequirement "Functional Requirement"
+Status: arkreq:Proposed "Proposed"
+Created: {time-2}
+Last changed: {time-2}
+## Fields
+- acceptance criterion (arkreq:acceptanceCriterion):
+  - [1] <https://w3id.org/arknet/id/fr-noted#AC-{uuid-3}>
+    - criterion text (arkreq:criterionText): "The note is kept."@en
+    - note (<https://vocab.example.org/notes#note>):
+      - <_:rdf4j-{uuid-2}-8>
+        - about (<https://vocab.example.org/notes#about>): TERM-1 "Stock"
+        - text (<https://vocab.example.org/notes#text>): "A zzzbelowowned note."@en
+- status (arkreq:status): arkreq:Proposed "Proposed"
+- description (dcterms:description): "The system shall keep a note at a criterion."@en
+- identifier (dcterms:identifier): "FR-2"
+- title (dcterms:title): "Its child holds a blank node"@en
+
+# FR-7 [Functional Requirement] "Old login" [fallback: untagged]
+IRI: <https://w3id.org/arknet/model/requirement/FR-7>
+Type: arkreq:FunctionalRequirement "Functional Requirement"
+## Fields
+- identifier (dcterms:identifier): "FR-7"
+- title (dcterms:title): "Old login" [fallback: untagged]
+## Other statements (outside the shapes)
+- remark (<https://vocab.example.org/notes#remark>):
+  - "Eine Bemerkung"@de
+  - "A remark"@en
+- seenOn (<https://vocab.example.org/notes#seenOn>): "2020-05-01"^^xsd:date
+- source (<https://vocab.example.org/notes#source>): https://vocab.example.org/minutes/7
+- weight (<https://vocab.example.org/notes#weight>): "3"^^xsd:integer
+- refinesTerm (arkreq:refinesTerm): "kept as it is"
+
+# FR-8 [Functional Requirement] "Holds a blank node"@en
+IRI: <https://w3id.org/arknet/id/fr-blank>
+Type: arkreq:FunctionalRequirement "Functional Requirement"
+## Fields
+- identifier (dcterms:identifier): "FR-8"
+- title (dcterms:title): "Holds a blank node"@en
+## Other statements (outside the shapes)
+- note (<https://vocab.example.org/notes#note>):
+  - <_:rdf4j-{uuid-2}-0>
+    - about (<https://vocab.example.org/notes#about>): TERM-1 "Stock"
+    - detail (<https://vocab.example.org/notes#detail>):
+      - <_:rdf4j-{uuid-2}-1>
+        - about (<https://vocab.example.org/notes#about>): FR-1 "Written by submit"
+        - text (<https://vocab.example.org/notes#text>): "A zzznested note."
+    - text (<https://vocab.example.org/notes#text>): "A zzzdirect note."@en
+
+# FR-9 [Functional Requirement] "Holds a blank node below a child"@en
+IRI: <https://w3id.org/arknet/id/fr-child-blank>
+Type: arkreq:FunctionalRequirement "Functional Requirement"
+## Fields
+- acceptance criterion (arkreq:acceptanceCriterion):
+  - <https://w3id.org/arknet/id/fr-child-blank#AC-1>
+- identifier (dcterms:identifier): "FR-9"
+- title (dcterms:title): "Holds a blank node below a child"@en
+
+# FR-10 [Functional Requirement] "First twin zzztwin"@en
+IRI: <https://w3id.org/arknet/id/twin-one>
+Type: arkreq:FunctionalRequirement "Functional Requirement"
+## Fields
+- identifier (dcterms:identifier): "FR-10"
+- title (dcterms:title): "First twin zzztwin"@en
+## Incoming (what points here)
+- relates (<https://vocab.example.org/notes#relates>): FR-12 "Both kinds"
+
+# FR-10 [Functional Requirement] "Second twin zzztwin"@en
+IRI: <https://w3id.org/arknet/id/twin-two>
+Type: arkreq:FunctionalRequirement "Functional Requirement"
+## Fields
+- identifier (dcterms:identifier): "FR-10"
+- title (dcterms:title): "Second twin zzztwin"@en
+
+# FR-11 [Architecture Decision Record]
+IRI: <https://w3id.org/arknet/id/two-status>
+Type: arkarch:ADR "Architecture Decision Record", arkreq:FunctionalRequirement "Functional Requirement"
+## Fields
+- status (arkarch:status): arkarch:Accepted "Accepted"
+- name (arknet:name): "As a zzztwostatus decision"@en
+- status (arkreq:status): arkreq:Proposed "Proposed"
+- identifier (dcterms:identifier): "FR-11"
+- title (dcterms:title): "As a requirement"@en
+## Incoming (what points here)
+- relates (<https://vocab.example.org/notes#relates>): FR-12 "Both kinds"
+
+# FR-12 [Functional Requirement] "Both kinds"@en
+IRI: <https://w3id.org/arknet/id/two-types>
+Type: arkreq:FunctionalRequirement "Functional Requirement", arkreq:NonFunctionalRequirement "Non-Functional Requirement", arkreq:Requirement "Requirement"
+Status: arkreq:Accepted "Accepted"
+## Fields
+- status (arkreq:status): arkreq:Accepted "Accepted"
+- identifier (dcterms:identifier): "FR-12"
+- title (dcterms:title): "Both kinds"@en
+- uses term (arkreq:usesTerm):
+  - NFR-11 "Concept NFR-11"
+  - TERM-30 "Untagged"
+  - https://w3id.org/arknet/id/missing
+  - https://w3id.org/arknet/model/requirement/no-code "Functional Requirement https://w3id.org/arknet/model/requirement/no-code"
+## Other statements (outside the shapes)
+- relates (<https://vocab.example.org/notes#relates>):
+  - FR-10 "First twin zzztwin"
+  - FR-11 "Architecture Decision Record FR-11"
+
+# FR-13 [Functional Requirement] "Two values"@en
+IRI: <https://w3id.org/arknet/id/two-values>
+Type: arkreq:FunctionalRequirement "Functional Requirement"
+Status: arkreq:Accepted "Accepted"
+## Fields
+- status (arkreq:status):
+  - arkreq:Accepted "Accepted"
+  - arkreq:Proposed "Proposed"
+- identifier (dcterms:identifier): "FR-13"
+- title (dcterms:title): "Two values"@en
+
+# NFR-11 [Concept]
+IRI: <https://w3id.org/arknet/id/two-labels>
+Type: arkreq:NonFunctionalRequirement "Non-Functional Requirement", skos:Concept
+Status: arkreq:Accepted "Accepted"
+## Fields
+- status (arkreq:status): arkreq:Accepted "Accepted"
+- identifier (dcterms:identifier): "NFR-11"
+- title (dcterms:title): "As a requirement"@en
+- prefLabel (skos:prefLabel): "As a zzztwolabels term"@en
+## Incoming (what points here)
+- uses term (arkreq:usesTerm): FR-12 "Both kinds"
+
+# https://w3id.org/arknet/model/requirement/no-code [Functional Requirement]
+IRI: <https://w3id.org/arknet/model/requirement/no-code>
+Type: arkreq:FunctionalRequirement "Functional Requirement"
+## Incoming (what points here)
+- uses term (arkreq:usesTerm): FR-12 "Both kinds"
+
