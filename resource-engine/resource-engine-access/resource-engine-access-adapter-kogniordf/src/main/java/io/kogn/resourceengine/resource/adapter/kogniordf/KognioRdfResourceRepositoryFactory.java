@@ -21,6 +21,7 @@ import java.util.TreeMap;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 
+import io.kogn.rdf.dataset.GraphExport;
 import io.kogn.rdf.dataset.GraphImport;
 import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
 import io.kogn.rdf.dataset.hosting.DatasetStoreLockedException;
@@ -39,11 +40,15 @@ import io.kogn.resourceengine.persistence.StoreReader;
 import io.kogn.resourceengine.persistence.TurtlePrefixes;
 import io.kogn.resourceengine.persistence.VersionedWriteFunnel;
 import io.kogn.resourceengine.resource.application.DescribeService;
+import io.kogn.resourceengine.resource.application.DocumentReadService;
 import io.kogn.resourceengine.resource.application.ReadService;
+import io.kogn.resourceengine.resource.application.StoredReadService;
 import io.kogn.resourceengine.resource.application.port.in.DescribeResourceType;
 import io.kogn.resourceengine.resource.application.port.in.FindText;
 import io.kogn.resourceengine.resource.application.port.in.ListResources;
+import io.kogn.resourceengine.resource.application.port.in.ReadResourceDocument;
 import io.kogn.resourceengine.resource.application.port.in.ReadResources;
+import io.kogn.resourceengine.resource.application.port.in.ReadStoredResources;
 import io.kogn.resourceengine.resource.application.port.in.ResourceHistory;
 import io.kogn.resourceengine.resource.application.port.out.HandleLookup;
 import io.kogn.resourceengine.resource.application.port.out.ResourceRepository;
@@ -213,6 +218,29 @@ public final class KognioRdfResourceRepositoryFactory {
         return new ReadService(new KognioRdfResourceReader(new StoreReader(lifecycle, iris), iris),
                 schema, ontology, prefixes,
                 new DescribeService(shapes, ontology, schema, prefixes, resourceIriBase(), displayLocale), displayLocale);
+    }
+
+    /**
+     * The read of the stored statements over a dataset lifecycle, without any rendering. Handles use the
+     * same prefixes as every other read, see {@link #prefixes}.
+     *
+     * @param lifecycle the dataset lifecycle every dataset is acquired from
+     * @return the read of resources as RDF
+     */
+    public ReadStoredResources stored(final DatasetLifecycle lifecycle) {
+        Objects.requireNonNull(lifecycle, "lifecycle");
+        return new StoredReadService(new KognioRdfResourceReader(new StoreReader(lifecycle, iris), iris), prefixes());
+    }
+
+    /**
+     * The read of a resource as a document, on top of the read of the stored statements.
+     *
+     * @param resources   reads the stored statements, see {@link #stored}
+     * @param graphExport writes a graph in the formats the backend offers
+     * @return the read of resources as documents
+     */
+    public ReadResourceDocument documents(final ReadStoredResources resources, final GraphExport graphExport) {
+        return new DocumentReadService(resources, graphExport, prefixes());
     }
 
     /**

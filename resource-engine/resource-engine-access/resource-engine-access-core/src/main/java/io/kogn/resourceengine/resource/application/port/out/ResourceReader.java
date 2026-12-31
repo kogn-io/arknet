@@ -4,7 +4,6 @@
 package io.kogn.resourceengine.resource.application.port.out;
 
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
@@ -14,6 +13,10 @@ import io.kogn.rdf.terms.IRI;
 import io.kogn.rdf.terms.ReadableGraph;
 
 import io.kogn.resourceengine.kernel.DatasetKey;
+import io.kogn.resourceengine.resource.domain.Deletion;
+import io.kogn.resourceengine.resource.domain.HistoryEntry;
+import io.kogn.resourceengine.resource.domain.PublishState;
+import io.kogn.resourceengine.resource.domain.ResourceReadConflictException;
 
 /**
  * The read side of the store for generic access: every read of one call runs in one read
@@ -31,11 +34,21 @@ public interface ResourceReader {
      * @param reading   the reads; they must not write and may run more than once
      * @param <T>       the result type
      * @return what {@code reading} returned
+     * @throws ResourceReadConflictException if writes got in the way on every attempt
      */
     <T> T read(DatasetKey datasetKey, Function<Snapshot, T> reading);
 
     /** The reads available inside one {@link #read} call. */
     interface Snapshot {
+
+        /**
+         * Whether the store takes a string for an IRI. The basic RDF types take any; the store has rules of
+         * its own, and every other read of a snapshot fails for an IRI it refuses.
+         *
+         * @param iri the string as an IRI
+         * @return whether the other reads take it
+         */
+        boolean accepts(IRI iri);
 
         /**
          * The current slice of a resource: its triples, those of its fragment children and of the
@@ -101,10 +114,9 @@ public interface ResourceReader {
          * Whether the resource's draft was ever published and whether it changed since.
          *
          * @param resource the resource's IRI
-         * @return {@code NEVER_PUBLISHED}, {@code PUBLISHED_UNCHANGED},
-         *         {@code PUBLISHED_WITH_UNPUBLISHED_CHANGES} or {@code DELETED}
+         * @return the state
          */
-        String publishState(IRI resource);
+        PublishState publishState(IRI resource);
 
         /**
          * The living resources typed with one of {@code classes}; the caller names every subclass
@@ -123,50 +135,5 @@ public interface ResourceReader {
          * @return the matching statements
          */
         ReadableGraph literalsContaining(String text);
-    }
-
-    /**
-     * A deleted resource.
-     *
-     * @param resource    its IRI
-     * @param deletedAt   when it was deleted, empty for a deletion from before versioning
-     * @param comment     the comment of the deletion, if any
-     * @param code        the business code it kept, if any
-     * @param lastVersion the slice of its last version under its own IRI - root, owned children and the
-     *                    blank nodes it reaches -, empty if not recorded
-     */
-    record Deletion(IRI resource, Optional<String> deletedAt, Optional<String> comment, Optional<String> code,
-            ReadableGraph lastVersion) {
-
-        /** Checks the components. */
-        public Deletion {
-            Objects.requireNonNull(resource, "resource");
-            Objects.requireNonNull(deletedAt, "deletedAt");
-            Objects.requireNonNull(comment, "comment");
-            Objects.requireNonNull(code, "code");
-            Objects.requireNonNull(lastVersion, "lastVersion");
-        }
-    }
-
-    /**
-     * One entry of a resource's history.
-     *
-     * @param sequence  its running number
-     * @param tombstone whether it records a deletion rather than a published version
-     * @param created   when it was recorded, ISO-8601
-     * @param version   the content-addressed version it names, empty for a tombstone without one
-     * @param comment   its comment, if any
-     * @param creator   the agent its write named as creator, empty if the write named none
-     */
-    record HistoryEntry(long sequence, boolean tombstone, String created, Optional<String> version,
-            Optional<String> comment, Optional<IRI> creator) {
-
-        /** Checks the components. */
-        public HistoryEntry {
-            Objects.requireNonNull(created, "created");
-            Objects.requireNonNull(version, "version");
-            Objects.requireNonNull(comment, "comment");
-            Objects.requireNonNull(creator, "creator");
-        }
     }
 }

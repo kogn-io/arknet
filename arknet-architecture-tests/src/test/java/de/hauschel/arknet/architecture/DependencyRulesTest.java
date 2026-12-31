@@ -18,6 +18,7 @@ import static de.hauschel.arknet.architecture.support.ProductionCode.KERNEL;
 import static de.hauschel.arknet.architecture.support.ProductionCode.MCP_SUPPORT;
 import static de.hauschel.arknet.architecture.support.ProductionCode.MODEL_ANALYSIS_VOCABULARY;
 import static de.hauschel.arknet.architecture.support.ProductionCode.MODEL_EVALUATION;
+import static de.hauschel.arknet.architecture.support.ProductionCode.PERMISSION;
 import static de.hauschel.arknet.architecture.support.ProductionCode.PERSISTENCE;
 import static de.hauschel.arknet.architecture.support.ProductionCode.RDF4J_BACKEND;
 import static de.hauschel.arknet.architecture.support.ProductionCode.RESOURCE_ACCESS;
@@ -98,7 +99,8 @@ import de.hauschel.arknet.architecture.support.ProductionCode;
  * rule 26 by naming a type of the dataset registry in a class of that very package, rule 27 by naming
  * a class of the storage backend in any class outside it (in {@code arknet-app} that takes a compile
  * scope on the backend first), rule 28 by naming a class of model analysis in a class of the core, which
- * takes a dependency of its module on arknet first.
+ * takes a dependency of its module on arknet first, rule 29 by naming any library type in
+ * {@code User}.
  * Rule 12 is the one
  * rule that does not need the exercise: it turns red on any class in the kernel package whose
  * name is not on its list, which is the whole of what it claims.</p>
@@ -696,6 +698,21 @@ class DependencyRulesTest {
                     .that().resideInAPackage(CORE + "..")
                     .should().dependOnClassesThat().resideInAPackage(ARKNET + "..")
                     .because("the generic core is used by arknet and must be usable without it");
+
+    /**
+     * Rule 29 -- the module of the user names nothing but itself, the shared kernel and the JDK (ADR-81).
+     *
+     * <p>It belongs to no component, and the cores of two depend on it, as do modules that only have to
+     * name the user. Whatever it named would reach all of them.</p>
+     */
+    @ArchTest
+    static final ArchRule permission_names_nothing_but_the_shared_kernel =
+            classes()
+                    .that().resideInAPackage(PERMISSION + "..")
+                    .should().onlyDependOnClassesThat().resideInAnyPackage(
+                            PERMISSION + "..", KERNEL + "..", "java..")
+                    .because("whoever only has to name the user depends on no core and on no "
+                            + "technology for it (ADR-81)");
 
     /** One of the {@code RESOURCE_ACCESS_READ_TYPES} of generic resource access, or a class nested in it. */
     private static DescribedPredicate<JavaClass> aReadTypeOfResourceAccess() {

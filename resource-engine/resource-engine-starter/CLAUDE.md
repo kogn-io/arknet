@@ -1,7 +1,7 @@
 # resource-engine-starter
 
 Spring-Boot-Auto-Configuration ausserhalb jedes Bounded Context: verdrahtet den generischen Ressourcenzugriff (ADR-69) ueber einen geteilten `DatasetLifecycle`, ohne Dataset-Registry, ohne MCP und ohne Modellanalyse (ADR-73).
-Wer den Starter zieht, schreibt und liest Ressourcen direkt aus Java, ueber die In-Ports von `resource-engine-access-core`; welche Ressourcentypen es gibt, entscheiden die Ontologie-Module auf dem Classpath.
+Wer den Starter zieht, schreibt und liest Ressourcen direkt aus Java, ueber die In-Ports von `resource-engine-access-api` und, fuer die aufbereiteten Lesewege, von `resource-engine-access-core`; welche Ressourcentypen es gibt, entscheiden die Ontologie-Module auf dem Classpath.
 Den `DatasetKey` jedes Aufrufs waehlt und verwaltet die Anwendung selbst: ein unbekannter wird nicht abgelehnt, sondern legt ein neues, leeres Dataset an.
 Dataset-Registry und MCP-Tools setzt `resource-engine-dataset-starter` darauf auf.
 Nicht deploybar, keine Anwendungslogik.
@@ -17,7 +17,7 @@ Klassendetails stehen im Javadoc von `ResourceStoreAutoConfiguration`.
 ## Speicher-Backend
 
 Der Starter bringt kein Speicher-Backend mit (ADR-75): die Anwendung nimmt genau eines selbst in ihre Abhaengigkeiten auf, im Scope `runtime`, etwa `resource-engine-backend-rdf4j`; in der POM des Starters steht es nur im Test-Scope, gehalten von `StartersBringNoStorageBackendTest`.
-Gearbeitet wird allein gegen dessen vier Ports `StorageBackend`, `TurtlePrefixes`, `ShaclValidation` und `GraphImport`.
+Gearbeitet wird allein gegen dessen fuenf Ports `StorageBackend`, `TurtlePrefixes`, `ShaclValidation`, `GraphImport` und `GraphExport`.
 `ExactlyOneStorageBackend` bricht den Start ab, wenn einer der Ports keinen oder mehr als einen Bean hat, mit einer Meldung, die sagt, was zu tun ist.
 Die Pruefung liest die Bean-Definitionen, bevor ein Bean entsteht, also vor jeder Speicheroeffnung, auch vor der einer Anwendung, die ihren Store selbst oeffnet.
 Sie ist noetig, weil Spring bei zwei Beans still den waehlt, der wie der Parameter heisst oder `@Primary` traegt; `@Primary` loest den Konflikt darum auch hier nicht.

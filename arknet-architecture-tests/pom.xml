@@ -34,6 +34,14 @@
             <scope>test</scope>
         </dependency>
 
+        <!-- Regel 29: das Modul mit dem Nutzer, das zu keiner Komponente gehoert (ADR-81). -->
+        <dependency>
+            <groupId>io.kogn.resourceengine</groupId>
+            <artifactId>resource-engine-permission</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+
         <!-- Regel 1 und 27: das Speicher-Backend, allein dort steht RDF4J, und niemand nennt es. -->
         <dependency>
             <groupId>io.kogn.resourceengine</groupId>
@@ -143,9 +151,15 @@
             <scope>test</scope>
         </dependency>
 
-        <!-- Rules 16 to 18 and CoreNamesNoModelNamespaceTest: all three modules of the
+        <!-- Rules 16 to 18 and CoreNamesNoModelNamespaceTest: all four modules of the
              component for generic resource access (ADR-69). Without them ArchUnit sees no class
              in io.kogn.resourceengine.resource, and the rules fail on an empty that() clause. -->
+        <dependency>
+            <groupId>io.kogn.resourceengine</groupId>
+            <artifactId>resource-engine-access-api</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
         <dependency>
             <groupId>io.kogn.resourceengine</groupId>
             <artifactId>resource-engine-access-core</artifactId>

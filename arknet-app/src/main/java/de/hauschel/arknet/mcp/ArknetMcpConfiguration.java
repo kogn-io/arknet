@@ -52,7 +52,8 @@ import io.kogn.resourceengine.persistence.StoreIris;
  *
  * <p><strong>The storage backend.</strong> The daemon runs on RDF4J because arknet-app includes the
  * module {@code resource-engine-backend-rdf4j} at runtime scope; its beans implement the ports
- * {@link StorageBackend}, {@link ShaclValidation}, {@link GraphImport} and
+ * {@link StorageBackend}, {@link ShaclValidation}, {@link GraphImport},
+ * {@link io.kogn.rdf.dataset.GraphExport} and
  * {@link io.kogn.resourceengine.persistence.TurtlePrefixes}, and the code here names only those
  * (ADR-75).</p>
  *

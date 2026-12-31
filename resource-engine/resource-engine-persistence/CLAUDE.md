@@ -87,7 +87,7 @@ Abgesichert durch `SchemaMigrationRealStoreTest` (Fixture-Schritte in den Test-R
 Umgesetzt wird sie vom Speicher-Backend, das den Store auch oeffnet (`StorageBackend#migrationBackup`), weil nur dieses weiss, wo die Dateien eines Datasets liegen: `resource-engine-backend-rdf4j`.
 
 **Die Ports des Speicher-Backends.**
-Ein Speicher-Backend setzt vier technologieneutrale Ports mit einer Speichertechnologie um (ADR-74): `ShaclValidation` und `GraphImport` aus kognio-rdf, dazu zwei von hier, fuer die kognio-rdf keinen Port hat.
+Ein Speicher-Backend setzt fuenf technologieneutrale Ports mit einer Speichertechnologie um (ADR-74): `ShaclValidation`, `GraphImport` und `GraphExport` aus kognio-rdf, dazu zwei von hier, fuer die kognio-rdf keinen Port hat.
 `StorageBackend` oeffnet den persistenten Store unter einem Ort und liefert die Sicherung, die zu diesem Store passt.
 `TurtlePrefixes` liest die Praefixe eines Turtle-Dokuments in Dokumentreihenfolge; `GraphImport` liefert nur die Tripel und laesst sie weg.
 Dieses Modul nennt kein Backend und bekommt jede Umsetzung uebergeben; `rdf-dataset-hosting-rdf4j` steht nur im Test-Scope, fuer die Tests gegen einen echten Store.

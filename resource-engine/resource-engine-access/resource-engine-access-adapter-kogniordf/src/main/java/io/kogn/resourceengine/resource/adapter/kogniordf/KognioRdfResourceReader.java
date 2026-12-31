@@ -27,10 +27,15 @@ import io.kogn.rdf.terms.vocab.VocabRdf;
 import io.kogn.resourceengine.kernel.DatasetKey;
 import io.kogn.resourceengine.persistence.DeletedResource;
 import io.kogn.resourceengine.persistence.RdfNode;
+import io.kogn.resourceengine.persistence.ReadConflictException;
 import io.kogn.resourceengine.persistence.StoreIris;
 import io.kogn.resourceengine.persistence.StoreReader;
 import io.kogn.resourceengine.persistence.VersionEntry;
 import io.kogn.resourceengine.resource.application.port.out.ResourceReader;
+import io.kogn.resourceengine.resource.domain.Deletion;
+import io.kogn.resourceengine.resource.domain.HistoryEntry;
+import io.kogn.resourceengine.resource.domain.PublishState;
+import io.kogn.resourceengine.resource.domain.ResourceReadConflictException;
 
 /**
  * {@link ResourceReader} over the generic store read path of {@code resource-engine-persistence}:
@@ -53,7 +58,11 @@ final class KognioRdfResourceReader implements ResourceReader {
     @Override
     public <T> T read(final DatasetKey datasetKey, final Function<Snapshot, T> reading) {
         Objects.requireNonNull(reading, "reading");
-        return storeReader.read(datasetKey, tx -> reading.apply(new InTransaction(tx)));
+        try {
+            return storeReader.read(datasetKey, tx -> reading.apply(new InTransaction(tx)));
+        } catch (ReadConflictException e) {
+            throw new ResourceReadConflictException(e.getMessage(), e);
+        }
     }
 
     /** The reads of one transaction. */
@@ -63,6 +72,17 @@ final class KognioRdfResourceReader implements ResourceReader {
 
         private InTransaction(final DatasetTx tx) {
             this.tx = tx;
+        }
+
+        /** Asks the store itself: only its own conversion knows what it refuses. */
+        @Override
+        public boolean accepts(final IRI iri) {
+            try {
+                tx.contains(contentGraph, iri, VocabRdf.TYPE, null);
+                return true;
+            } catch (IllegalArgumentException e) {
+                return false;
+            }
         }
 
         @Override
@@ -120,8 +140,13 @@ final class KognioRdfResourceReader implements ResourceReader {
         }
 
         @Override
-        public String publishState(final IRI resource) {
-            return storeReader.publishState(tx, resource.getIRIString()).name();
+        public PublishState publishState(final IRI resource) {
+            return switch (storeReader.publishState(tx, resource.getIRIString())) {
+                case NEVER_PUBLISHED -> PublishState.NEVER_PUBLISHED;
+                case PUBLISHED_UNCHANGED -> PublishState.PUBLISHED_UNCHANGED;
+                case PUBLISHED_WITH_UNPUBLISHED_CHANGES -> PublishState.PUBLISHED_WITH_UNPUBLISHED_CHANGES;
+                case DELETED -> PublishState.DELETED;
+            };
         }
 
         @Override

@@ -17,6 +17,7 @@
     <description>Resource Access component (no bounded context): generic access to the resources of every bounded context, reading each resource type at runtime from the ontology and the shapes and naming no class or property of any bounded context in its code.</description>
 
     <modules>
+        <module>resource-engine-access-api</module>
         <module>resource-engine-access-core</module>
         <module>resource-engine-access-adapter-kogniordf</module>
         <module>resource-engine-access-adapter-mcp</module>
@@ -24,6 +25,11 @@
 
     <dependencyManagement>
         <dependencies>
+            <dependency>
+                <groupId>io.kogn.resourceengine</groupId>
+                <artifactId>resource-engine-access-api</artifactId>
+                <version>${project.version}</version>
+            </dependency>
             <dependency>
                 <groupId>io.kogn.resourceengine</groupId>
                 <artifactId>resource-engine-access-core</artifactId>

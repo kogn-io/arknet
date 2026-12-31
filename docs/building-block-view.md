@@ -24,7 +24,8 @@ nothing the store already holds (glossary, records, context map).
   of any Bounded Context (ADR-69). A Component is a hexagon, built as the modules
   `core | adapter-<tech>`. An
   `api` module is an extension stage, built only once a module outside the Component
-  calls an in-port at compile time; arknet has no such caller (ADR-58).
+  calls an in-port at compile time (ADR-58). `resource-engine-access` alone has one: Java
+  applications built on the engine call its in-ports (ADR-82).
 - **Application**: the only deployable unit, outside every Bounded Context, holding the
   composition root, which wires the Components and carries no application logic (ADR-70).
 - **Vocabulary** `<bc>-shared`: typed identities and ownerless value objects of one
@@ -81,8 +82,8 @@ relationship only between two contexts, so it has no place for a kernel all of t
 ## 3. Building blocks
 
 Four Components: `resource-engine-dataset`, `arknet-model-evaluation` and `arknet-store-report`
-each with a `core` and the adapters listed below, `resource-engine-access` with `core`,
-`adapter-kogniordf` and `adapter-mcp`; no `api` module (see Component, section 1). A
+each with a `core` and the adapters listed below, `resource-engine-access` with `api`, `core`,
+`adapter-kogniordf` and `adapter-mcp`; the other three have no `api` module (see Component, section 1). A
 driving `adapter-mcp` belongs to the three Components that offer tools - Dataset Registry,
 Model Analysis (including `adr_check`, which reads the decision records over their
 published language) and generic resource access. The resource types of Product &
@@ -118,11 +119,14 @@ Bounded Context (ADR-69); its parent hangs directly off `resource-engine`. It re
 type at runtime from the ontology and the shapes and names no namespace of a context in its
 code; its own vocabulary is `arkres:` (`ArkresVocabulary` in its core, `arknet-resource.ttl`).
 Its core works on triples, so ADR-8 and ADR-45 do not bind it (ADR-69, consequence 4).
+Its `api` module holds the in-ports for callers outside it: `describe`, `submit` and the two reads of a
+resource as it is stored, as a graph in the basic RDF types and as a document in a format of the storage
+backend (ADR-82). The four in-ports of the read tools lie in its core.
 Its tools `describe` (the type description) and `submit` are the one write path of the
 model; `resource_get`, `resource_history`, `resource_list` and `text_search` its read path.
 
 `resource-engine` is the Maven parent of the generic core: `resource-engine-access`, the Dataset
-Registry, both starters, the Shared Kernel, the ontology module `resource-engine-ontology`, the
+Registry, both starters, the Shared Kernel, `resource-engine-permission`, the ontology module `resource-engine-ontology`, the
 three technical libraries (`resource-engine-persistence`, `resource-engine-mcp-support`,
 `resource-engine-persistence-test`) and the storage backend `resource-engine-backend-rdf4j`. Group id
 and package root are `io.kogn.resourceengine`. None of these modules depends on an `arknet-*` module,
@@ -139,7 +143,7 @@ at any scope; arknet is an application built on them.
 | Model Analysis                   | (vocabulary module)                   | arknet-model-analysis-shared                |
 | Model Analysis                   | arknet-model-evaluation (Maven parent: `arknet-model-analysis`) | -core, -adapter-kogniordf, -adapter-mcp |
 | Model Analysis                   | arknet-store-report (Maven parent: `arknet-model-analysis`) | -core, -adapter-resource-access, -adapter-kogniordf, -adapter-mcp, -adapter-web |
-| (none, ADR-69)                   | resource-engine-access (Maven parent: itself, directly under `resource-engine`) | -core, -adapter-kogniordf, -adapter-mcp |
+| (none, ADR-69)                   | resource-engine-access (Maven parent: itself, directly under `resource-engine`) | -api, -core, -adapter-kogniordf, -adapter-mcp |
 
 Outside every Bounded Context:
 
@@ -149,8 +153,9 @@ Outside every Bounded Context:
 | Starter (composition unit)         | resource-engine-dataset-starter | ADR-73: auto-configuration on top of the first starter that adds the Dataset Registry and the MCP tools of both Components, without any module of Model Analysis; opens no store of its own, the export directory has no default; not deployable, no application logic. `dataset_export` belongs to the Dataset Registry |
 | Application (composition root)     | arknet-app                      | Spring Boot daemon; composes the two resource store starters with Model Analysis and the store report, includes the storage backend at runtime scope (ADR-75), and adds the daemon concerns: storage lock, startup migration, version, domain prefixes, HTTP transport (ADR-70) |
 | Shared Kernel                      | resource-engine-kernel            | ADR-56: DatasetKey, ResourceId + factory, CodeCounter, LanguageTag, DisplayLocale, LocalizedLiteral. `DependencyRulesTest` rule 12 lists the admitted terms, so a new type in the package turns a test red |
+| User of a call                     | resource-engine-permission       | Part of no Component (ADR-81): the user on whose behalf an application calls, named by a read of the stored statements; neither checked nor stored. Depends on no library; `DependencyRulesTest` rule 29 admits the shared kernel and the JDK only |
 | Technical library                  | resource-engine-persistence      | SHACL gate, the versioned write path VersionedWriteFunnel (draft, publish and tombstone over kognio-rdf rdf-versioning, one content graph per dataset), ExportMetadata (the envelope of every `dataset_export` dump) and the type-independent read path over a dataset (StoreReader, the triple read model, Prefixes, HandleResolver), and the ports of a storage backend kognio-rdf has none for (StorageBackend, TurtlePrefixes) -- no model term, hence neither Shared Kernel nor vocabulary |
-| Storage backend                    | resource-engine-backend-rdf4j | Part of no Component (ADR-74). Implements StorageBackend, TurtlePrefixes, ShaclValidation and GraphImport with RDF4J, backup before a migration included, as an auto-configuration of its own; the only production code that names RDF4J (`DependencyRulesTest` rule 1), named by no production class outside it (rule 27) |
+| Storage backend                    | resource-engine-backend-rdf4j | Part of no Component (ADR-74). Implements StorageBackend, TurtlePrefixes, ShaclValidation, GraphImport and GraphExport with RDF4J, backup before a migration included, as an auto-configuration of its own; the only production code that names RDF4J (`DependencyRulesTest` rule 1), named by no production class outside it (rule 27) |
 | Technical library                  | resource-engine-mcp-support              | Support of the driving MCP adapters and the composition root: DatasetResolver/ResolvedDataset, StaleTranslationHint/FieldLanguageLookup, WriteResponse, ToolParameterDescriptions, FileNameSanitizer. No core depends on it (rule 11) |
 | Technical library (test scope)     | resource-engine-persistence-test | Guarded* decorators, and the example vocabulary (a library) that generic resource access is tested with |
 | Vocabulary of generic resource access | resource-engine-ontology     | `arknet-resource.ttl` (`arkres:`): the activities of `submit` and the rule data shape files carry (ADR-69) |
@@ -164,7 +169,10 @@ As built (from the POMs):
 
 - No module under `resource-engine` depends on an `arknet-*` module, at any scope, tests included
   (`DependencyRulesTest` rule 28 for the classes, `CoreDependsOnNoArknetModuleTest` for the POMs and sources).
-- Every `-core` depends only on `resource-engine-kernel`. No core depends on a neighbouring core. One
+- Every `-core` depends only on `resource-engine-kernel`; the one of `resource-engine-access` also on
+  its `api` module, on `resource-engine-permission` and on the technology-neutral types and ports of
+  kognio-rdf (ADR-69). That `api` module depends on the kernel, `resource-engine-permission` and the
+  basic RDF types (`rdf-terms`) alone. No core depends on a neighbouring core. One
   exception, #560: `arknet-model-evaluation-core` additionally names
   `resource-engine-persistence`, because its subject is the published language itself --
   the type-independent read model is what a snapshot of that language is made of; the
@@ -183,7 +191,9 @@ As built (from the POMs):
 - Every `-adapter-mcp` and `arknet-app` depend on `resource-engine-mcp-support`; it is not
   reachable transitively, because no core depends on it.
 - No `-adapter-mcp` depends on a neighbouring core.
-- The modules of `resource-engine-access` depend on their own core and on no module of a
+- The adapters of `resource-engine-access` depend on their own core and on the `api` module, its core on the
+  `api` module; none
+  of the four depends on a module of a
   Bounded Context; it reads their resource types at runtime from ontology and shapes, found
   through the `META-INF/resource-engine/ontology.index` of every ontology module on the classpath (ADR-69,
   consequence 8). The tests that need those files live in `arknet-model-rules-tests`, which pulls the
@@ -191,12 +201,12 @@ As built (from the POMs):
   starters may depend on it
   (`DependencyRulesTest` rule 17), with one named exception: the store report's
   `-adapter-resource-access`, which reads through its in-ports only (rule 22).
-- `resource-engine-starter` depends on the core and the store adapter of
+- `resource-engine-starter` depends on the `api` module, the core and the store adapter of
   `resource-engine-access`, on `resource-engine-kernel` and on `resource-engine-persistence` (the ports of
   the storage backend); neither the Dataset Registry nor MCP
   support nor Spring AI reaches it (rule 26).
-- `resource-engine-dataset-starter` depends on `resource-engine-starter`, on the core
-  and the MCP adapter of `resource-engine-access`, on the modules of `resource-engine-dataset`, on
+- `resource-engine-dataset-starter` depends on `resource-engine-starter`, on the `api` module,
+  the core and the MCP adapter of `resource-engine-access`, on the modules of `resource-engine-dataset`, on
   `resource-engine-kernel`, `resource-engine-persistence` and `resource-engine-mcp-support`.
 - Neither starter depends on a module of Model Analysis (rule 25); `arknet-app` depends on the
   second starter instead of the modules the two wire.
@@ -213,7 +223,7 @@ a module of another; for the driving adapters this already holds.
 | Mandatory per schema                          | arknet's state                                       |
 |-----------------------------------------------|-----------------------------------------------------|
 | Bounded Context as Maven parent               | built for all six contexts                           |
-| `api` per Component                           | not required: extension stage, no foreign in-port caller in arknet (ADR-58) |
+| `api` per Component                           | extension stage (ADR-58): built for `resource-engine-access`, which Java applications call (ADR-82); no foreign in-port caller for any other |
 | `core` per Component, framework-free          | present                                              |
 | one adapter per technology per Component      | present (kogniordf, mcp; the store report adds resource-access and web) |
 | `<bc>-shared` once ownerless identities exist | built for Model Analysis (`arknet-model-analysis-shared`, the IRI constants both Components read); no other context has a shared vocabulary |

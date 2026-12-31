@@ -37,6 +37,7 @@ public final class ProductionCode implements LocationProvider {
     public static final String CORE = "io.kogn.resourceengine";
 
     public static final String KERNEL = CORE + ".kernel";
+    public static final String PERMISSION = CORE + ".permission";
     public static final String PERSISTENCE = CORE + ".persistence";
     public static final String MCP_SUPPORT = CORE + ".mcpsupport";
     public static final String RESOURCE_ACCESS = CORE + ".resource";

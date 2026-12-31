@@ -128,6 +128,12 @@
                 <artifactId>resource-engine-kernel</artifactId>
                 <version>${project.version}</version>
             </dependency>
+            <!-- Der Nutzer, fuer den ein Aufruf geschieht (ADR-81): zu keiner Komponente gehoerig. -->
+            <dependency>
+                <groupId>io.kogn.resourceengine</groupId>
+                <artifactId>resource-engine-permission</artifactId>
+                <version>${project.version}</version>
+            </dependency>
             <!-- Technischer Support fuer die kognio-rdf-Out-Adapter (SHACL-Write-Gate), von
                  requirements, ubiquitous-language und use-cases geteilt. Getrennt vom
                  Shared Kernel, weil hier Technik statt Domain-Vokabular wohnt (#52). -->

@@ -6,7 +6,9 @@ package io.kogn.resourceengine.storebackend.rdf4j;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.context.annotation.Bean;
 
+import io.kogn.rdf.dataset.GraphExport;
 import io.kogn.rdf.dataset.GraphImport;
+import io.kogn.rdf.rdf4j.dataset.GraphExportRdf4j;
 import io.kogn.rdf.rdf4j.dataset.GraphImportRdf4j;
 import io.kogn.rdf.rdf4j.shacl.ShaclValidationRdf4j;
 import io.kogn.rdf.shacl.ShaclValidation;
@@ -15,7 +17,7 @@ import io.kogn.resourceengine.persistence.StorageBackend;
 import io.kogn.resourceengine.persistence.TurtlePrefixes;
 
 /**
- * Provides the four ports of a storage backend (see {@link StorageBackend}) with RDF4J, as Spring Boot
+ * Provides the five ports of a storage backend (see {@link StorageBackend}) with RDF4J, as Spring Boot
  * auto-configuration: an application that has this module on its classpath runs on RDF4J (ADR-75).
  *
  * <p><strong>No bean steps back.</strong> None carries a condition on a missing bean: with one, a
@@ -47,5 +49,10 @@ public class Rdf4jStorageBackendAutoConfiguration {
     @Bean
     GraphImport rdf4jGraphImport() {
         return new GraphImportRdf4j();
+    }
+
+    @Bean
+    GraphExport rdf4jGraphExport() {
+        return new GraphExportRdf4j();
     }
 }

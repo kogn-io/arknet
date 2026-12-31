@@ -65,7 +65,7 @@ class ArknetMcpConfigurationTest {
         ComposedDaemon.withoutBackend()
                 .withPropertyValues("arknet.rdf.storage=" + storageDir)
                 .run(context -> {
-                    assertThat(context).getFailure().hasMessageContaining("No complete storage backend");
+                    assertThat(context).getFailure().hasMessageContaining("No storage backend");
                     assertThat(storageDir).isEmptyDirectory();
                 });
     }

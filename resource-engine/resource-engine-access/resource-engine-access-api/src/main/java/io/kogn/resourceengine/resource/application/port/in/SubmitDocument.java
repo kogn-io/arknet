@@ -4,7 +4,7 @@
 package io.kogn.resourceengine.resource.application.port.in;
 
 import io.kogn.resourceengine.kernel.DatasetKey;
-import io.kogn.resourceengine.resource.domain.ResourceIriBase;
+import io.kogn.resourceengine.resource.domain.IriAdvice;
 
 /**
  * Applies a submitted Turtle document of activities ({@code arkres:Create}, {@code arkres:Update},
@@ -20,7 +20,7 @@ import io.kogn.resourceengine.resource.domain.ResourceIriBase;
 public interface SubmitDocument {
 
     /** When a create names its IRI itself: {@value}. Advice for the caller, checked by nothing. */
-    String IRI_ADVICE = ResourceIriBase.ADVICE;
+    String IRI_ADVICE = IriAdvice.TEXT;
 
     /**
      * Applies the document.

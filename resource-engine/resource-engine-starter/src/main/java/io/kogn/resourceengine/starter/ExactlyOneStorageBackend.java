@@ -11,6 +11,7 @@ import org.springframework.beans.factory.BeanFactoryUtils;
 import org.springframework.beans.factory.config.BeanFactoryPostProcessor;
 import org.springframework.beans.factory.config.ConfigurableListableBeanFactory;
 
+import io.kogn.rdf.dataset.GraphExport;
 import io.kogn.rdf.dataset.GraphImport;
 import io.kogn.rdf.shacl.ShaclValidation;
 
@@ -22,9 +23,9 @@ import io.kogn.resourceengine.persistence.TurtlePrefixes;
  * that says what to do (ADR-75: every application includes its backend itself, and nothing at build
  * time notices a missing or a second one).
  *
- * <p>Each of the four ports a backend implements needs exactly one bean, whether it comes from a
+ * <p>Each of the five ports a backend implements needs exactly one bean, whether it comes from a
  * backend module or from the application itself. That holds for {@link StorageBackend} too when the
- * application opens its store on its own: a backend is all four.</p>
+ * application opens its store on its own: a backend is all five.</p>
  *
  * <p><strong>Why a check of its own.</strong> For a missing bean Spring names a type, not the module to
  * add. For two it is silent in the worst case: it injects the bean that happens to be named like the
@@ -35,7 +36,8 @@ import io.kogn.resourceengine.persistence.TurtlePrefixes;
 final class ExactlyOneStorageBackend implements BeanFactoryPostProcessor {
 
     private static final List<Class<?>> PORTS =
-            List.of(StorageBackend.class, ShaclValidation.class, GraphImport.class, TurtlePrefixes.class);
+            List.of(StorageBackend.class, ShaclValidation.class, GraphImport.class, GraphExport.class,
+                    TurtlePrefixes.class);
 
     @Override
     public void postProcessBeanFactory(final ConfigurableListableBeanFactory beanFactory) {
@@ -55,8 +57,13 @@ final class ExactlyOneStorageBackend implements BeanFactoryPostProcessor {
                     + "module its data was written with and remove the other one, or the additional beans, "
                     + "from the application.");
         }
+        if (!missing.isEmpty() && missing.size() < PORTS.size()) {
+            throw new IllegalStateException("Incomplete storage backend: no bean for " + String.join(", ", missing)
+                    + ". The application has beans for the other ports of a storage backend, so declare the missing "
+                    + "ones as well. Adding a second backend module instead would leave two.");
+        }
         if (!missing.isEmpty()) {
-            throw new IllegalStateException("No complete storage backend: no bean for " + String.join(", ", missing)
+            throw new IllegalStateException("No storage backend: no bean for " + String.join(", ", missing)
                     + ". The resource store starters bring no backend along. Add the module of one storage "
                     + "backend to the dependencies of the application, for example "
                     + "resource-engine-backend-rdf4j.");

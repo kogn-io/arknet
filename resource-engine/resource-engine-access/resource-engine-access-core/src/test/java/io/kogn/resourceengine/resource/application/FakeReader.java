@@ -28,6 +28,9 @@ import io.kogn.rdf.terms.vocab.VocabRdf;
 
 import io.kogn.resourceengine.kernel.DatasetKey;
 import io.kogn.resourceengine.resource.application.port.out.ResourceReader;
+import io.kogn.resourceengine.resource.domain.Deletion;
+import io.kogn.resourceengine.resource.domain.HistoryEntry;
+import io.kogn.resourceengine.resource.domain.PublishState;
 
 /**
  * An in-memory {@link ResourceReader}: the content graph, the history and the deletions are what the
@@ -35,6 +38,9 @@ import io.kogn.resourceengine.resource.application.port.out.ResourceReader;
  * store.
  */
 final class FakeReader implements ResourceReader {
+
+    /** What this store refuses in an IRI; an example of a rule only the store knows. */
+    static final String REFUSED = " ";
 
     private static final RDF RDF_FACTORY = new SimpleRdf();
 
@@ -58,6 +64,11 @@ final class FakeReader implements ResourceReader {
     }
 
     private final class InMemory implements Snapshot {
+
+        @Override
+        public boolean accepts(final IRI iri) {
+            return !iri.getIRIString().contains(REFUSED);
+        }
 
         @Override
         public ReadableGraph slice(final IRI resource) {
@@ -134,11 +145,12 @@ final class FakeReader implements ResourceReader {
         }
 
         @Override
-        public String publishState(final IRI resource) {
+        public PublishState publishState(final IRI resource) {
             if (deletions.containsKey(resource)) {
-                return "DELETED";
+                return PublishState.DELETED;
             }
-            return histories.containsKey(resource) ? "PUBLISHED_UNCHANGED" : "NEVER_PUBLISHED";
+            return histories.containsKey(resource) ? PublishState.PUBLISHED_UNCHANGED
+                    : PublishState.NEVER_PUBLISHED;
         }
 
         @Override
