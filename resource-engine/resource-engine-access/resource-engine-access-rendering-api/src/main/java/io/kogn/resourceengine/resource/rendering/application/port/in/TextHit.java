@@ -14,7 +14,8 @@ import java.util.Optional;
  *                 node
  * @param field    the matched property, as prefixed name or IRI
  * @param viaField the property that leads from the resource to the child holding the match, empty
- *                 if the match sits on the resource itself
+ *                 if the match sits on the resource itself or if the child holding it cannot be told, as
+ *                 below a child that was never written through the engine
  * @param language the language tag of the matching literal, empty if it has none
  * @param snippet  a short excerpt of the literal around the match
  */
