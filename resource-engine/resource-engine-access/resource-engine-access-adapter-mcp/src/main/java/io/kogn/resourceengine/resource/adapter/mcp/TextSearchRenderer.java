@@ -8,8 +8,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-import io.kogn.resourceengine.resource.application.port.in.TextHit;
-import io.kogn.resourceengine.resource.application.port.in.TextSearchResult;
+import io.kogn.resourceengine.resource.rendering.application.port.in.TextHit;
+import io.kogn.resourceengine.resource.rendering.application.port.in.TextSearchResult;
 
 /**
  * Renders what {@code FindText} returns as the text of {@code text_search}: the matches grouped

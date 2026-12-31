@@ -45,15 +45,17 @@ import io.kogn.resourceengine.resource.adapter.mcp.ResourceReadMcpTools;
 import io.kogn.resourceengine.resource.adapter.mcp.TextSearchMcpTools;
 import io.kogn.resourceengine.resource.application.SubmitService;
 import io.kogn.resourceengine.resource.application.port.in.DescribeResourceType;
-import io.kogn.resourceengine.resource.application.port.in.FindText;
-import io.kogn.resourceengine.resource.application.port.in.ListResources;
-import io.kogn.resourceengine.resource.application.port.in.ReadResources;
-import io.kogn.resourceengine.resource.application.port.in.ResourceHistory;
+import io.kogn.resourceengine.resource.rendering.application.port.in.FindText;
+import io.kogn.resourceengine.resource.rendering.application.port.in.ListResources;
+import io.kogn.resourceengine.resource.rendering.application.port.in.ReadResources;
+import io.kogn.resourceengine.resource.rendering.application.port.in.ResourceHistory;
 import io.kogn.resourceengine.starter.ResourceStoreAutoConfiguration;
+import io.kogn.resourceengine.starter.rendering.ResourceStoreRenderingAutoConfiguration;
 
 /**
  * Adds the dataset registry (BC-5) and the MCP tools to the resource store that
- * {@link ResourceStoreAutoConfiguration} wires, as Spring Boot auto-configuration.
+ * {@link ResourceStoreAutoConfiguration} and {@link ResourceStoreRenderingAutoConfiguration} wire, as Spring
+ * Boot auto-configuration. The reading MCP tools stand on the rendering, so this module brings it along.
  *
  * <p><strong>What a consumer gets.</strong> A working store with its MCP tools: {@code describe}
  * and {@code submit} as the one write path, {@code resource_get}, {@code resource_history},
@@ -96,7 +98,7 @@ import io.kogn.resourceengine.starter.ResourceStoreAutoConfiguration;
  * arknet's daemon registers the namespaces of its bounded contexts and their label predicate, and
  * stamps its own build into every export.</p>
  */
-@AutoConfiguration(after = ResourceStoreAutoConfiguration.class)
+@AutoConfiguration(after = {ResourceStoreAutoConfiguration.class, ResourceStoreRenderingAutoConfiguration.class})
 public class ResourceStoreDatasetAutoConfiguration {
 
     /**

@@ -10,6 +10,9 @@ import static de.hauschel.arknet.architecture.support.ProductionCode.DATASET_STA
 import static de.hauschel.arknet.architecture.support.ProductionCode.KERNEL;
 import static de.hauschel.arknet.architecture.support.ProductionCode.MCP_SUPPORT;
 import static de.hauschel.arknet.architecture.support.ProductionCode.PERSISTENCE;
+import static de.hauschel.arknet.architecture.support.ProductionCode.RENDERING;
+import static de.hauschel.arknet.architecture.support.ProductionCode.RENDERING_PORTS;
+import static de.hauschel.arknet.architecture.support.ProductionCode.RENDERING_STARTER;
 import static de.hauschel.arknet.architecture.support.ProductionCode.RESOURCE_ACCESS;
 import static de.hauschel.arknet.architecture.support.ProductionCode.STARTERS;
 import static de.hauschel.arknet.architecture.support.ProductionCode.STORAGE_BACKENDS;
@@ -167,6 +170,10 @@ class CoreNamesNoModelNamespaceTest {
         assertTrue(classesIn(RESOURCE_ACCESS).stream().anyMatch(type -> type.getSource()
                         .filter(source -> source.getUri().toString().contains(ReactorModules.ACCESS_API)).isPresent()),
                 "no class of resource-engine-access-api seen: " + packages);
+        assertTrue(packages.contains(RENDERING_PORTS),
+                "no class of resource-engine-access-rendering-api seen: " + packages);
+        assertTrue(packages.contains(RENDERING + ".application"),
+                "no class of resource-engine-access-rendering seen: " + packages);
         assertTrue(packages.contains(RESOURCE_ACCESS + ".adapter.kogniordf"),
                 "no class of resource-engine-access-adapter-kogniordf seen: " + packages);
         assertTrue(packages.contains(RESOURCE_ACCESS + ".adapter.mcp"),
@@ -188,15 +195,17 @@ class CoreNamesNoModelNamespaceTest {
                 "no class of resource-engine-dataset-adapter-mcp seen: " + packages);
     }
 
-    /** Both resource store starters are on the classpath, or the scan of their package proves nothing. */
+    /** Every resource store starter is on the classpath, or the scan of their package proves nothing. */
     @Test
-    void theScanSeesAClassOfBothResourceStoreStarters() {
+    void theScanSeesAClassOfEveryResourceStoreStarter() {
         final Set<String> packages = classesIn(STARTERS).stream()
                 .map(JavaClass::getPackageName)
                 .collect(Collectors.toSet());
 
         assertTrue(packages.contains(STARTERS),
                 "no class of resource-engine-starter seen: " + packages);
+        assertTrue(packages.contains(RENDERING_STARTER),
+                "no class of resource-engine-rendering-starter seen: " + packages);
         assertTrue(packages.contains(DATASET_STARTER),
                 "no class of resource-engine-dataset-starter seen: " + packages);
     }

@@ -3,8 +3,8 @@
 
 package io.kogn.resourceengine.resource.adapter.mcp;
 
-import io.kogn.resourceengine.resource.application.port.in.ListedResource;
-import io.kogn.resourceengine.resource.application.port.in.ResourceListing;
+import io.kogn.resourceengine.resource.rendering.application.port.in.ListedResource;
+import io.kogn.resourceengine.resource.rendering.application.port.in.ResourceListing;
 
 /**
  * Renders what {@code ListResources} returns as the text of {@code resource_list}: one line per

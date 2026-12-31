@@ -12,7 +12,7 @@ import org.springframework.ai.mcp.annotation.context.McpSyncRequestContext;
 import io.kogn.resourceengine.mcpsupport.DatasetResolver;
 import io.kogn.resourceengine.mcpsupport.ResolvedDataset;
 import io.kogn.resourceengine.mcpsupport.ToolParameterDescriptions;
-import io.kogn.resourceengine.resource.application.port.in.ListResources;
+import io.kogn.resourceengine.resource.rendering.application.port.in.ListResources;
 
 /**
  * The MCP list tool of generic resource access: {@code resource_list} lists the resources of a

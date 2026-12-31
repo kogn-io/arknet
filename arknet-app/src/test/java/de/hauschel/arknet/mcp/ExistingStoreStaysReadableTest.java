@@ -29,8 +29,8 @@ import io.kogn.resourceengine.dataset.domain.Anchor;
 import io.kogn.resourceengine.dataset.domain.AnchorType;
 import io.kogn.resourceengine.kernel.DatasetKey;
 import io.kogn.resourceengine.permission.User;
-import io.kogn.resourceengine.resource.application.port.in.ReadResources;
-import io.kogn.resourceengine.resource.application.port.in.ResourceReading;
+import io.kogn.resourceengine.resource.rendering.application.port.in.ReadResources;
+import io.kogn.resourceengine.resource.rendering.application.port.in.ResourceReading;
 
 /**
  * Starts the daemon on a store as v0.15.2 left it and reads it back. The store comes from the two updates

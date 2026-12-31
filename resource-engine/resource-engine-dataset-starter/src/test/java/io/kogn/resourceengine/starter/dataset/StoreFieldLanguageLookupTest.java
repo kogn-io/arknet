@@ -22,6 +22,7 @@ import io.kogn.resourceengine.dataset.domain.Dataset;
 import io.kogn.resourceengine.persistence.StoreIris;
 import io.kogn.resourceengine.persistence.StoreReader;
 import io.kogn.resourceengine.starter.ResourceStoreAutoConfiguration;
+import io.kogn.resourceengine.starter.rendering.ResourceStoreRenderingAutoConfiguration;
 import io.kogn.resourceengine.storebackend.rdf4j.Rdf4jStorageBackendAutoConfiguration;
 
 /**
@@ -47,7 +48,8 @@ class StoreFieldLanguageLookupTest {
     private final ApplicationContextRunner contextRunner =
             new ApplicationContextRunner()
                     .withConfiguration(AutoConfigurations.of(Rdf4jStorageBackendAutoConfiguration.class,
-                            ResourceStoreAutoConfiguration.class, ResourceStoreDatasetAutoConfiguration.class))
+                            ResourceStoreAutoConfiguration.class, ResourceStoreRenderingAutoConfiguration.class,
+                            ResourceStoreDatasetAutoConfiguration.class))
                     .withPropertyValues("arknet.iri.resource-base=https://example.org/id/",
                             "arknet.iri.graph-base=https://example.org/graph/",
                             "arknet.iri.registry-base=https://example.org/registry/",

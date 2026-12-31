@@ -15,8 +15,8 @@ import org.springframework.ai.mcp.annotation.context.McpSyncRequestContext;
 import io.kogn.resourceengine.mcpsupport.DatasetResolver;
 import io.kogn.resourceengine.mcpsupport.ResolvedDataset;
 import io.kogn.resourceengine.mcpsupport.ToolParameterDescriptions;
-import io.kogn.resourceengine.resource.application.port.in.ReadResources;
-import io.kogn.resourceengine.resource.application.port.in.ResourceHistory;
+import io.kogn.resourceengine.resource.rendering.application.port.in.ReadResources;
+import io.kogn.resourceengine.resource.rendering.application.port.in.ResourceHistory;
 
 /**
  * The MCP read tools of generic resource access: {@code resource_get} reads one or more resources

@@ -21,9 +21,9 @@ import io.kogn.resourceengine.kernel.DatasetKey;
 import io.kogn.resourceengine.mcpsupport.DatasetResolver;
 import io.kogn.resourceengine.mcpsupport.ResolvedDataset;
 import io.kogn.resourceengine.permission.User;
-import io.kogn.resourceengine.resource.application.port.in.HistoryReading;
-import io.kogn.resourceengine.resource.application.port.in.ResourceListing;
-import io.kogn.resourceengine.resource.application.port.in.TextSearchResult;
+import io.kogn.resourceengine.resource.rendering.application.port.in.HistoryReading;
+import io.kogn.resourceengine.resource.rendering.application.port.in.ResourceListing;
+import io.kogn.resourceengine.resource.rendering.application.port.in.TextSearchResult;
 
 /** The user a transport names reaches every reading in-port. */
 class CallingUserTest {

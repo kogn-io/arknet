@@ -27,6 +27,13 @@
             <version>${project.version}</version>
             <scope>test</scope>
         </dependency>
+        <!-- The rendering the read path is checked through. -->
+        <dependency>
+            <groupId>io.kogn.resourceengine</groupId>
+            <artifactId>resource-engine-access-rendering</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
         <dependency>
             <groupId>io.kogn.resourceengine</groupId>
             <artifactId>resource-engine-access-adapter-kogniordf</artifactId>

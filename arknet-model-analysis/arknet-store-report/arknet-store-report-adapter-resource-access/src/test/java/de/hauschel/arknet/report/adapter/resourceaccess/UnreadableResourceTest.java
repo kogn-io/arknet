@@ -10,20 +10,20 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import de.hauschel.arknet.report.domain.Glossary;
+import de.hauschel.arknet.modelanalysis.ArkactVocabulary;
 import de.hauschel.arknet.modelanalysis.ArkarchVocabulary;
 import de.hauschel.arknet.modelanalysis.ArkdddVocabulary;
-import de.hauschel.arknet.modelanalysis.ArkactVocabulary;
 import de.hauschel.arknet.modelanalysis.ArkreqVocabulary;
 import de.hauschel.arknet.report.domain.Block;
 import de.hauschel.arknet.report.domain.CardLabels;
 import de.hauschel.arknet.report.domain.FlowStep;
+import de.hauschel.arknet.report.domain.Glossary;
 import de.hauschel.arknet.report.domain.ModelCard;
 import de.hauschel.arknet.report.domain.ModelSection;
 import de.hauschel.arknet.report.domain.Ref;
-import io.kogn.resourceengine.resource.application.port.in.RenderedField;
-import io.kogn.resourceengine.resource.application.port.in.RenderedResource;
-import io.kogn.resourceengine.resource.application.port.in.RenderedValue;
+import io.kogn.resourceengine.resource.rendering.application.port.in.RenderedField;
+import io.kogn.resourceengine.resource.rendering.application.port.in.RenderedResource;
+import io.kogn.resourceengine.resource.rendering.application.port.in.RenderedValue;
 
 /**
  * A resource the store holds but the mapper cannot read costs its own card, never the section:

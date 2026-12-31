@@ -11,19 +11,20 @@
     </parent>
 
     <artifactId>arknet-store-report-adapter-resource-access</artifactId>
-    <description>Out-adapter: serves the ModelSections out-port by reading every model resource type through the in-ports of generic resource access (ListResources) and mapping the rendered resources onto the cards of the report.</description>
+    <description>Out-adapter: serves the ModelSections out-port by reading every model resource type through the in-ports of the rendering of generic resource access (ListResources) and mapping the rendered resources onto the cards of the report.</description>
 
     <dependencies>
         <dependency>
             <groupId>de.hauschel.arknet</groupId>
             <artifactId>arknet-store-report-core</artifactId>
         </dependency>
-        <!-- The in-ports of generic resource access (ListResources, RenderedResource, RenderedField) the
-             cards are read through. The architecture rules hold this module to the package
-             resource.application.port.in of that core (arknet-architecture-tests, DependencyRulesTest). -->
+        <!-- The in-ports of the rendering (ListResources, RenderedResource, RenderedField) the cards are
+             read through, provisionally (ADR-84). The architecture rules hold this module to the
+             package resource.rendering.application.port.in (arknet-architecture-tests,
+             DependencyRulesTest). -->
         <dependency>
             <groupId>io.kogn.resourceengine</groupId>
-            <artifactId>resource-engine-access-core</artifactId>
+            <artifactId>resource-engine-access-rendering-api</artifactId>
             <version>${project.version}</version>
         </dependency>
         <!-- The Ark*Vocabulary constants the mapper names the fields of a resource type with;

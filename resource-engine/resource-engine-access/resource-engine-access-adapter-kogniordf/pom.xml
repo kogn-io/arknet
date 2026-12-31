@@ -55,6 +55,12 @@
             <artifactId>resource-engine-backend-rdf4j</artifactId>
             <scope>test</scope>
         </dependency>
+        <!-- Test scope only: the tests read back through the rendering what they wrote. -->
+        <dependency>
+            <groupId>io.kogn.resourceengine</groupId>
+            <artifactId>resource-engine-access-rendering</artifactId>
+            <scope>test</scope>
+        </dependency>
         <!-- The example vocabulary the engine is tested with. -->
         <dependency>
             <groupId>io.kogn.resourceengine</groupId>

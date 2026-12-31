@@ -19,7 +19,7 @@ class ApiBringsNoCoreTest {
     @ValueSource(strings = {
             "io.kogn.resourceengine.resource.application.StoredReadService",
             "io.kogn.resourceengine.resource.application.port.out.ResourceReader",
-            "io.kogn.resourceengine.resource.application.port.in.ReadResources",
+            "io.kogn.resourceengine.resource.rendering.application.port.in.ReadResources",
             "io.kogn.resourceengine.resource.adapter.kogniordf.KognioRdfResourceRepositoryFactory",
             "io.kogn.resourceengine.persistence.StorageBackend",
             "io.kogn.rdf.dataset.GraphExport",

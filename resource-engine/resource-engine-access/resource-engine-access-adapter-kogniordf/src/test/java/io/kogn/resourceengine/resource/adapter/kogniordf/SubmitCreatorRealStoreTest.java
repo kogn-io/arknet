@@ -31,16 +31,16 @@ import io.kogn.resourceengine.permission.User;
 import io.kogn.resourceengine.persistence.StoreReader;
 import io.kogn.resourceengine.persistence.VersionEntry;
 import io.kogn.resourceengine.persistence.testsupport.LibraryVocabulary;
-import io.kogn.resourceengine.resource.application.ReadService;
 import io.kogn.resourceengine.resource.application.SubmitService;
-import io.kogn.resourceengine.resource.application.port.in.HistoryReading;
-import io.kogn.resourceengine.resource.application.port.in.RenderedValue;
 import io.kogn.resourceengine.resource.application.port.in.SubmitResult;
 import io.kogn.resourceengine.resource.application.port.in.SubmittedChange;
 import io.kogn.resourceengine.resource.application.port.in.Submitter;
 import io.kogn.resourceengine.resource.application.port.out.ResourceRepository;
 import io.kogn.resourceengine.resource.domain.ResourceIriBase;
 import io.kogn.resourceengine.resource.domain.SubmitRejectedException;
+import io.kogn.resourceengine.resource.rendering.application.ReadService;
+import io.kogn.resourceengine.resource.rendering.application.port.in.HistoryReading;
+import io.kogn.resourceengine.resource.rendering.application.port.in.RenderedValue;
 
 /**
  * The creator of a write against a real store: the actor a submitter names becomes the creator of
@@ -73,7 +73,7 @@ class SubmitCreatorRealStoreTest {
                 new ResourceIriBase(ExampleIris.STORE.resourceBase()),
                 RESOURCES.prefixes(), KognioRdfResourceRepositoryFactory.handles(lifecycle, ExampleIris.STORE),
                 Clock.systemDefaultZone());
-        reading = RESOURCES.reading(lifecycle, DisplayLocale.DEFAULT);
+        reading = new ReadService(RESOURCES.stored(lifecycle), RESOURCES.types(), DisplayLocale.DEFAULT);
         reader = new StoreReader(lifecycle, ExampleIris.STORE);
     }
 

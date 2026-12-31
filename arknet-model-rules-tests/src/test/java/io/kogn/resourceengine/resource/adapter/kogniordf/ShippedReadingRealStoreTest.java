@@ -33,22 +33,22 @@ import io.kogn.rdf.terms.SimpleRdf;
 import io.kogn.resourceengine.kernel.DisplayLocale;
 import io.kogn.resourceengine.kernel.UuidResourceIdFactory;
 import io.kogn.resourceengine.permission.User;
-import io.kogn.resourceengine.resource.application.ReadService;
 import io.kogn.resourceengine.resource.application.SubmitService;
 import io.kogn.resourceengine.resource.application.port.in.DescribeResourceType;
 import io.kogn.resourceengine.resource.application.port.in.FieldDescription.Kind;
 import io.kogn.resourceengine.resource.application.port.in.FieldDescription.Presence;
-import io.kogn.resourceengine.resource.application.port.in.ListedResource;
-import io.kogn.resourceengine.resource.application.port.in.RenderedField;
-import io.kogn.resourceengine.resource.application.port.in.RenderedResource;
-import io.kogn.resourceengine.resource.application.port.in.RenderedValue;
-import io.kogn.resourceengine.resource.application.port.in.ResourceListing;
-import io.kogn.resourceengine.resource.application.port.in.ResourceReading;
 import io.kogn.resourceengine.resource.application.port.in.ResourceTypeDescription;
 import io.kogn.resourceengine.resource.application.port.in.ResourceTypeSummary;
 import io.kogn.resourceengine.resource.application.port.in.SubmittedChange;
 import io.kogn.resourceengine.resource.domain.ResourceIriBase;
 import io.kogn.resourceengine.resource.domain.ResourceSchema;
+import io.kogn.resourceengine.resource.rendering.application.ReadService;
+import io.kogn.resourceengine.resource.rendering.application.port.in.ListedResource;
+import io.kogn.resourceengine.resource.rendering.application.port.in.RenderedField;
+import io.kogn.resourceengine.resource.rendering.application.port.in.RenderedResource;
+import io.kogn.resourceengine.resource.rendering.application.port.in.RenderedValue;
+import io.kogn.resourceengine.resource.rendering.application.port.in.ResourceListing;
+import io.kogn.resourceengine.resource.rendering.application.port.in.ResourceReading;
 
 /**
  * The read path over the resource types arknet ships, against a real store: every type reads back
@@ -76,7 +76,7 @@ class ShippedReadingRealStoreTest {
                 new ResourceIriBase(ArknetIris.STORE.resourceBase()),
                 RESOURCES.prefixes(), KognioRdfResourceRepositoryFactory.handles(lifecycle, ArknetIris.STORE),
                 Clock.systemDefaultZone());
-        reading = RESOURCES.reading(lifecycle, DisplayLocale.DEFAULT);
+        reading = new ReadService(RESOURCES.stored(lifecycle), RESOURCES.types(), DisplayLocale.DEFAULT);
     }
 
     @AfterEach

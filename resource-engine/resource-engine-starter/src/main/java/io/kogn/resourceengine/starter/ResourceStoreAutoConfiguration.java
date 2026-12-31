@@ -26,16 +26,11 @@ import io.kogn.resourceengine.persistence.StorageBackend;
 import io.kogn.resourceengine.persistence.StoreIris;
 import io.kogn.resourceengine.persistence.TurtlePrefixes;
 import io.kogn.resourceengine.resource.adapter.kogniordf.KognioRdfResourceRepositoryFactory;
-import io.kogn.resourceengine.resource.application.ReadService;
 import io.kogn.resourceengine.resource.application.SubmitService;
 import io.kogn.resourceengine.resource.application.port.in.DescribeResourceType;
-import io.kogn.resourceengine.resource.application.port.in.FindText;
-import io.kogn.resourceengine.resource.application.port.in.ListResources;
 import io.kogn.resourceengine.resource.application.port.in.ReadResourceDocument;
 import io.kogn.resourceengine.resource.application.port.in.ReadResourceTypes;
-import io.kogn.resourceengine.resource.application.port.in.ReadResources;
 import io.kogn.resourceengine.resource.application.port.in.ReadStoredResources;
-import io.kogn.resourceengine.resource.application.port.in.ResourceHistory;
 import io.kogn.resourceengine.resource.application.port.out.ResourceRepository;
 import io.kogn.resourceengine.resource.domain.ResourceIriBase;
 
@@ -44,13 +39,14 @@ import io.kogn.resourceengine.resource.domain.ResourceIriBase;
  * auto-configuration: the base an application needs to write and read resources from Java.
  *
  * <p><strong>What a consumer gets.</strong> The in-ports of generic resource access as beans:
- * {@link SubmitService} and {@link DescribeResourceType} for the write path, {@link ReadService} for
- * reading, history, listing and text search, {@link ReadStoredResources} and {@link ReadResourceDocument} for
- * the statements as they are stored, {@link ReadResourceTypes} for what a rendering of them has to know. Which resource types exist is decided by the ontologies
- * and shapes on the classpath, not here.</p>
+ * {@link SubmitService} and {@link DescribeResourceType} for the write path, {@link ReadStoredResources} and
+ * {@link ReadResourceDocument} for the statements as they are stored, {@link ReadResourceTypes} for what a
+ * rendering of them has to know. Which resource types exist is decided by the ontologies and shapes on the
+ * classpath, not here.</p>
  *
- * <p><strong>What it leaves out</strong> (ADR-73). No dataset registry, no MCP and no model analysis:
- * the module {@code resource-engine-dataset-starter} adds the first two on top. Whoever uses
+ * <p><strong>What it leaves out</strong> (ADR-73). No rendering, no dataset registry, no MCP and no
+ * model analysis: the module {@code resource-engine-rendering-starter} adds the first on top (ADR-83), the
+ * module {@code resource-engine-dataset-starter} the next two on top of that. Whoever uses
  * this one alone chooses the {@link DatasetKey} of every call; an identifier
  * nobody used before is not rejected but leads to a new, empty dataset.</p>
  *
@@ -174,20 +170,6 @@ public class ResourceStoreAutoConfiguration {
 
     // --- Generic resource access: read path ------------------------------------------
 
-    /**
-     * The read side of generic resource access (ADR-69, ADR-60): resources of every type by handle,
-     * their history and the listing of a type, rendered from shapes and ontology. One bean serves
-     * {@link ReadResources}, {@link ResourceHistory}, {@link ListResources} and {@link FindText}, so
-     * the resource schema is built once per start and they share it. It writes nothing. Building it
-     * builds the resource schema from the shapes on the classpath, so a defect in their rule data
-     * stops the context at start.
-     */
-    @Bean
-    ReadService resourceReadService(final KognioRdfResourceRepositoryFactory resourceRepositoryFactory,
-            final DatasetLifecycle datasetLifecycle, final DisplayLocale displayLocale) {
-        return resourceRepositoryFactory.reading(datasetLifecycle, displayLocale);
-    }
-
     /** Resources as they are stored, as RDF (ADR-82): the read without any rendering. */
     @Bean
     ReadStoredResources storedResourceReader(final KognioRdfResourceRepositoryFactory resourceRepositoryFactory,
@@ -204,7 +186,8 @@ public class ResourceStoreAutoConfiguration {
 
     /**
      * What the shapes and the ontology say about the resource types, for a rendering of what
-     * {@link ReadStoredResources} hands out.
+     * {@link ReadStoredResources} hands out. Building it builds the resource schema from the shapes on the
+     * classpath, so a defect in their rule data stops the context at start.
      */
     @Bean
     ReadResourceTypes resourceTypeReader(final KognioRdfResourceRepositoryFactory resourceRepositoryFactory) {

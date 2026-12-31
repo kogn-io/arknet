@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 import de.hauschel.arknet.modelanalysis.ArkactVocabulary;
 import de.hauschel.arknet.report.domain.Block;
 import de.hauschel.arknet.report.domain.ModelCard;
-import io.kogn.resourceengine.resource.application.port.in.RenderedResource;
+import io.kogn.resourceengine.resource.rendering.application.port.in.RenderedResource;
 
 class RoleCardMapperTest {
 

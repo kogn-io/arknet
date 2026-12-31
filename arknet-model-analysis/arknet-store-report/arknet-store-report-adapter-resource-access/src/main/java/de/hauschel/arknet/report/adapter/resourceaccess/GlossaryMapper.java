@@ -7,7 +7,7 @@ import java.util.List;
 
 import de.hauschel.arknet.report.domain.Glossary;
 import io.kogn.resourceengine.kernel.ResourceId;
-import io.kogn.resourceengine.resource.application.port.in.RenderedResource;
+import io.kogn.resourceengine.resource.rendering.application.port.in.RenderedResource;
 
 /**
  * Reads the entries of the report's {@link Glossary}, and so of the glossary section, from the

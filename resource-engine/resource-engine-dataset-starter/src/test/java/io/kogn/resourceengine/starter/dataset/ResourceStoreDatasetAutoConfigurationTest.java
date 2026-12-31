@@ -54,6 +54,7 @@ import io.kogn.resourceengine.resource.application.port.in.DocumentReading;
 import io.kogn.resourceengine.resource.application.port.in.ReadResourceDocument;
 import io.kogn.resourceengine.resource.application.port.in.SubmitDocument;
 import io.kogn.resourceengine.starter.ResourceStoreAutoConfiguration;
+import io.kogn.resourceengine.starter.rendering.ResourceStoreRenderingAutoConfiguration;
 import io.kogn.resourceengine.starter.dataset.SubstituteBackend.Port;
 import io.kogn.resourceengine.starter.dataset.SubstituteBackend.Used;
 import io.kogn.resourceengine.storebackend.rdf4j.Rdf4jStorageBackend;
@@ -106,7 +107,7 @@ class ResourceStoreDatasetAutoConfigurationTest {
     /** Both starters as they are shipped: no storage backend; the settings of this starter are missing. */
     private final ApplicationContextRunner withoutSettings = new ApplicationContextRunner()
             .withConfiguration(AutoConfigurations.of(ResourceStoreAutoConfiguration.class,
-                    ResourceStoreDatasetAutoConfiguration.class))
+                    ResourceStoreRenderingAutoConfiguration.class, ResourceStoreDatasetAutoConfiguration.class))
             .withPropertyValues("arknet.iri.resource-base=https://example.org/id/",
                     "arknet.iri.graph-base=https://example.org/graph/");
 

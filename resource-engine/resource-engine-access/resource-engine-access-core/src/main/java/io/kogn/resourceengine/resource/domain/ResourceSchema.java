@@ -401,8 +401,8 @@ public final class ResourceSchema {
             }
             return single(shapes, triple.getSubject(), PATH).filter(IRI.class::isInstance)
                     .map(IRI.class::cast)
-                    .orElseThrow(() -> new IllegalStateException(triple.getSubject() + " carries " + marker.getIRIString()
-                            + " but no sh:path"));
+                    .orElseThrow(() -> new IllegalStateException(triple.getSubject() + " carries "
+                            + marker.getIRIString() + " but no sh:path"));
         }).toList();
     }
 

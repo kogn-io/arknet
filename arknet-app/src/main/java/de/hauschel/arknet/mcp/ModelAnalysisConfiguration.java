@@ -33,7 +33,7 @@ import io.kogn.resourceengine.mcpsupport.DatasetResolver;
 import io.kogn.resourceengine.persistence.HandleResolver;
 import io.kogn.resourceengine.persistence.Prefixes;
 import io.kogn.resourceengine.persistence.StoreReader;
-import io.kogn.resourceengine.resource.application.port.in.ListResources;
+import io.kogn.resourceengine.resource.rendering.application.port.in.ListResources;
 
 /**
  * Bean wiring of model analysis (BC-6) inside the arknet daemon: the model evaluation

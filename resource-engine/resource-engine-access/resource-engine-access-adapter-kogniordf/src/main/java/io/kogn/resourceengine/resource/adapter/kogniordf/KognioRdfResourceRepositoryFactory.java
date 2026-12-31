@@ -41,17 +41,12 @@ import io.kogn.resourceengine.persistence.TurtlePrefixes;
 import io.kogn.resourceengine.persistence.VersionedWriteFunnel;
 import io.kogn.resourceengine.resource.application.DescribeService;
 import io.kogn.resourceengine.resource.application.DocumentReadService;
-import io.kogn.resourceengine.resource.application.ReadService;
 import io.kogn.resourceengine.resource.application.ResourceTypeReadService;
 import io.kogn.resourceengine.resource.application.StoredReadService;
 import io.kogn.resourceengine.resource.application.port.in.DescribeResourceType;
-import io.kogn.resourceengine.resource.application.port.in.FindText;
-import io.kogn.resourceengine.resource.application.port.in.ListResources;
 import io.kogn.resourceengine.resource.application.port.in.ReadResourceDocument;
 import io.kogn.resourceengine.resource.application.port.in.ReadResourceTypes;
-import io.kogn.resourceengine.resource.application.port.in.ReadResources;
 import io.kogn.resourceengine.resource.application.port.in.ReadStoredResources;
-import io.kogn.resourceengine.resource.application.port.in.ResourceHistory;
 import io.kogn.resourceengine.resource.application.port.out.HandleLookup;
 import io.kogn.resourceengine.resource.application.port.out.ResourceRepository;
 import io.kogn.resourceengine.resource.domain.PrefixBindings;
@@ -194,19 +189,6 @@ public final class KognioRdfResourceRepositoryFactory {
         // namespaces of the bounded contexts
         return new KognioRdfHandleLookup(new HandleResolver(new StoreReader(lifecycle, iris),
                 new Prefixes(List.of())));
-    }
-
-    /**
-     * The rendering of resources over {@link #stored} and {@link #types}: by handle, their history, the
-     * listing of a type and the text search.
-     *
-     * @param lifecycle     the dataset lifecycle every dataset is acquired from
-     * @param displayLocale the display language when a call names none
-     * @return the read service, which is {@link ReadResources}, {@link ResourceHistory},
-     *         {@link ListResources} and {@link FindText} at once
-     */
-    public ReadService reading(final DatasetLifecycle lifecycle, final DisplayLocale displayLocale) {
-        return new ReadService(stored(lifecycle), types(), displayLocale);
     }
 
     /**

@@ -151,7 +151,7 @@
             <scope>test</scope>
         </dependency>
 
-        <!-- Rules 16 to 18 and CoreNamesNoModelNamespaceTest: all four modules of the
+        <!-- Rules 16 to 18, 30, 31 and CoreNamesNoModelNamespaceTest: all six modules of the
              component for generic resource access (ADR-69). Without them ArchUnit sees no class
              in io.kogn.resourceengine.resource, and the rules fail on an empty that() clause. -->
         <dependency>
@@ -163,6 +163,18 @@
         <dependency>
             <groupId>io.kogn.resourceengine</groupId>
             <artifactId>resource-engine-access-core</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>io.kogn.resourceengine</groupId>
+            <artifactId>resource-engine-access-rendering-api</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>io.kogn.resourceengine</groupId>
+            <artifactId>resource-engine-access-rendering</artifactId>
             <version>${project.version}</version>
             <scope>test</scope>
         </dependency>
@@ -188,11 +200,17 @@
             <scope>test</scope>
         </dependency>
 
-        <!-- Regeln 1, 17, 25, 26, 27: die beiden Ressourcen-Store-Starter (ADR-73), die neben der
+        <!-- Regeln 1, 17, 25, 26, 27, 30: die drei Ressourcen-Store-Starter (ADR-73), die neben der
              Composition Root den generischen Ressourcenzugriff nennen duerfen. -->
         <dependency>
             <groupId>io.kogn.resourceengine</groupId>
             <artifactId>resource-engine-dataset-starter</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>io.kogn.resourceengine</groupId>
+            <artifactId>resource-engine-rendering-starter</artifactId>
             <version>${project.version}</version>
             <scope>test</scope>
         </dependency>
