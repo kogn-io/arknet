@@ -10,14 +10,14 @@ import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 
-import io.kogn.resourceengine.kernel.ResourceId;
-import de.hauschel.arknet.report.domain.Glossary;
 import de.hauschel.arknet.modelanalysis.ArkreqVocabulary;
 import de.hauschel.arknet.report.domain.Badge;
 import de.hauschel.arknet.report.domain.Block;
 import de.hauschel.arknet.report.domain.BulletItem;
+import de.hauschel.arknet.report.domain.Glossary;
 import de.hauschel.arknet.report.domain.ModelCard;
-import io.kogn.resourceengine.resource.application.port.in.RenderedResource;
+import io.kogn.resourceengine.kernel.ResourceId;
+import io.kogn.resourceengine.resource.rendering.application.port.in.RenderedResource;
 
 class RequirementCardMapperTest {
 

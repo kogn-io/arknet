@@ -26,7 +26,7 @@ import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
 
 /**
- * Neither resource store starter brings a storage backend along (ADR-75): its POM names a backend
+ * No resource store starter brings a storage backend along (ADR-75): its POM names a backend
  * module, or RDF4J itself, at test scope only. {@link DependencyRulesTest} cannot see this, because it
  * reads class files: a backend at compile or runtime scope that no class names would reach every
  * application using the starter while all rules stay green.

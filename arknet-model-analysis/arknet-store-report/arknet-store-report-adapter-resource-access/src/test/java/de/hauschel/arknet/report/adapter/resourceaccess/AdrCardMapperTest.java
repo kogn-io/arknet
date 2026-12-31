@@ -9,15 +9,15 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import de.hauschel.arknet.report.domain.Glossary;
 import de.hauschel.arknet.modelanalysis.ArkarchVocabulary;
 import de.hauschel.arknet.report.domain.Badge;
 import de.hauschel.arknet.report.domain.Block;
 import de.hauschel.arknet.report.domain.BulletItem;
+import de.hauschel.arknet.report.domain.Glossary;
 import de.hauschel.arknet.report.domain.ModelCard;
 import de.hauschel.arknet.report.domain.Ref;
-import io.kogn.resourceengine.resource.application.port.in.RenderedField;
-import io.kogn.resourceengine.resource.application.port.in.RenderedResource;
+import io.kogn.resourceengine.resource.rendering.application.port.in.RenderedField;
+import io.kogn.resourceengine.resource.rendering.application.port.in.RenderedResource;
 
 class AdrCardMapperTest {
 
@@ -123,7 +123,7 @@ class AdrCardMapperTest {
                 Rendered.child(3, Rendered.text(NAME, "Hashes"), Rendered.text(RATIONALE, "Unreadable.")));
         return Rendered.withStatus(handle, ADR, ArkarchVocabulary.ACCEPTED, Rendered.text(NAME, "Use RDF"),
                 Rendered.text(CONTEXT, "Needs identities."), Rendered.text(DECISION, "Use RDF."), consequences,
-                options, Rendered.field(DATE, new io.kogn.resourceengine.resource.application.port.in.RenderedValue.Text(
+                options, Rendered.field(DATE, new io.kogn.resourceengine.resource.rendering.application.port.in.RenderedValue.Text(
                         "2026-01-02", java.util.Optional.empty(), java.util.Optional.of("xsd:date"), false)));
     }
 }

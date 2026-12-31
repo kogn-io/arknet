@@ -11,7 +11,7 @@
     </parent>
 
     <artifactId>resource-engine-access-api</artifactId>
-    <description>In-ports of generic resource access for callers outside the component: describe, submit, and reading a resource as it is stored, as a graph or as a document. Depends on the basic RDF types alone (ADR-82), not on the core.</description>
+    <description>In-ports of generic resource access for callers outside the component: describe, submit, reading a resource as it is stored, as a graph or as a document, and what a rendering has to know about the resource types. Depends on the basic RDF types alone (ADR-82), not on the core.</description>
 
     <dependencies>
         <dependency>

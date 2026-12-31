@@ -24,11 +24,12 @@ import io.kogn.rdf.rdf4j.dataset.hosting.DatasetLifecycleRdf4j;
 
 import io.kogn.resourceengine.kernel.DisplayLocale;
 import io.kogn.resourceengine.kernel.UuidResourceIdFactory;
-import io.kogn.resourceengine.resource.application.ReadService;
+import io.kogn.resourceengine.permission.User;
 import io.kogn.resourceengine.resource.application.SubmitService;
-import io.kogn.resourceengine.resource.application.port.in.TextHit;
-import io.kogn.resourceengine.resource.application.port.in.TextSearchResult;
 import io.kogn.resourceengine.resource.domain.ResourceIriBase;
+import io.kogn.resourceengine.resource.rendering.application.ReadService;
+import io.kogn.resourceengine.resource.rendering.application.port.in.TextHit;
+import io.kogn.resourceengine.resource.rendering.application.port.in.TextSearchResult;
 
 /**
  * The text search against the example shapes and a real store: a match in the child of a resource
@@ -53,7 +54,7 @@ class TextSearchRealStoreTest {
                 new ResourceIriBase(ExampleIris.STORE.resourceBase()),
                 RESOURCES.prefixes(), KognioRdfResourceRepositoryFactory.handles(lifecycle, ExampleIris.STORE),
                 Clock.systemDefaultZone());
-        reading = RESOURCES.reading(lifecycle, DisplayLocale.DEFAULT);
+        reading = new ReadService(RESOURCES.stored(lifecycle), RESOURCES.types(), DisplayLocale.DEFAULT);
     }
 
     @AfterEach
@@ -71,7 +72,7 @@ class TextSearchRealStoreTest {
                 """);
 
         // when
-        TextSearchResult result = reading.find(SubmitRealStoreTest.DATASET, "ZZZVALIDCREDENTIAL", null);
+        TextSearchResult result = reading.find(SubmitRealStoreTest.DATASET, User.NOT_NAMED, "ZZZVALIDCREDENTIAL", null);
 
         // then
         assertEquals(List.of(new TextHit("BOOK-1", "lib:heading", Optional.of("lib:chapter"),
@@ -98,8 +99,8 @@ class TextSearchRealStoreTest {
                 """);
 
         // when
-        TextSearchResult all = reading.find(SubmitRealStoreTest.DATASET, "zzzshared", null);
-        TextSearchResult plans = reading.find(SubmitRealStoreTest.DATASET, "zzzshared", "ReadingPlan");
+        TextSearchResult all = reading.find(SubmitRealStoreTest.DATASET, User.NOT_NAMED, "zzzshared", null);
+        TextSearchResult plans = reading.find(SubmitRealStoreTest.DATASET, User.NOT_NAMED, "zzzshared", "ReadingPlan");
 
         // then
         assertEquals(List.of("BOOK-1", "PLAN1"), all.hits().stream().map(TextHit::handle).sorted().toList());
@@ -110,7 +111,8 @@ class TextSearchRealStoreTest {
 
     @Test
     void aStoreWithoutAnyMatchAnswersWithAnEmptyResult() {
-        TextSearchResult result = reading.find(SubmitRealStoreTest.DATASET, "nothing-matches-this-zzz", null);
+        TextSearchResult result = reading.find(SubmitRealStoreTest.DATASET, User.NOT_NAMED,
+                "nothing-matches-this-zzz", null);
 
         assertEquals(0, result.total());
     }

@@ -1,0 +1,4 @@
+# Applied on top of earlier-layouts.ru; same form as model.ttl.
+
+#### a resource submit never wrote is deleted
+[] a arkres:Delete ; arkres:object <TERM-34> .

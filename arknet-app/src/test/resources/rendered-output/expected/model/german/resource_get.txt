@@ -1,0 +1,266 @@
+==== resource_get {id=FR-1, FR-3 NFR-1 TERM-1 TERM-2 TERM-4 UC1 ADR-1 ADR-2 BC-3 ACTOR-3}
+# FR-1 [Funktionale Anforderung] "Kunde kann bestellen"@de
+IRI: <https://w3id.org/arknet/id/fr-order>
+Type: arkreq:FunctionalRequirement "Funktionale Anforderung"
+Status: arkreq:Accepted "Accepted"
+Created: {time-15}
+Last changed: {time-22}
+## Fields
+- acceptance criterion (arkreq:acceptanceCriterion):
+  - [1] <https://w3id.org/arknet/id/fr-order#AC-{uuid-1}>
+    - criterion text (arkreq:criterionText): "Eine Bestellung ist gespeichert."@de
+  - [2] <https://w3id.org/arknet/id/fr-order#AC-{uuid-2}>
+    - criterion text (arkreq:criterionText): "Die Nummer wird gezeigt."@de
+  - [3] <https://w3id.org/arknet/id/fr-order#AC-{uuid-3}>
+    - criterion text (arkreq:criterionText): "A receipt is sent."@en [fallback: en]
+- status (arkreq:status): arkreq:Accepted "Accepted"
+- description (dcterms:description): "Das System laesst einen Kunden bestellen."@de
+- identifier (dcterms:identifier): "FR-1"
+- title (dcterms:title): "Kunde kann bestellen"@de
+- priority (arkreq:priority): arkreq:MustHave "Must have"
+- rationale (arkreq:rationale): "Without a zzzown order there is no sale."@en [fallback: en]
+- uses term (arkreq:usesTerm):
+  - TERM-1 "Order"
+  - TERM-3 "Lager"
+- constrainedBy (oslc_rm:constrainedBy):
+  - RCON-1 "Privacy law"
+  - TCON-1 "Laeuft ohne Netz"
+## Incoming (what points here)
+- addresses requirement (arkarch:addressesRequirement): ADR-1 "Bestellungen in Dateien ablegen"
+- step realises (arkreq:realises): UC1 "Bestellung aufgeben"
+- satisfies (oslc_rm:satisfies): UC1 "Bestellung aufgeben"
+
+# FR-3 [Funktionale Anforderung] "Clerk can print"@en [fallback: en]
+IRI: <https://w3id.org/arknet/id/fr-print>
+Type: arkreq:FunctionalRequirement "Funktionale Anforderung"
+Status: arkreq:Proposed "Proposed"
+Created: {time-17}
+Last changed: {time-17}
+## Fields
+- acceptance criterion (arkreq:acceptanceCriterion):
+  - [1] <https://w3id.org/arknet/id/fr-print#AC-{uuid-5}>
+    - criterion text (arkreq:criterionText): "A page is printed."@en [fallback: en]
+- status (arkreq:status): arkreq:Proposed "Proposed"
+- description (dcterms:description): "The system shall print an order."@en [fallback: en]
+- identifier (dcterms:identifier): "FR-3"
+- title (dcterms:title): "Clerk can print"@en [fallback: en]
+
+# NFR-1 [Nicht-funktionale Anforderung] "Schnelle Antwort"@de
+IRI: <https://w3id.org/arknet/id/nfr-fast>
+Type: arkreq:NonFunctionalRequirement "Nicht-funktionale Anforderung"
+Status: arkreq:Proposed "Proposed"
+Created: {time-19}
+Last changed: {time-19}
+## Fields
+- acceptance criterion (arkreq:acceptanceCriterion):
+  - [1] <https://w3id.org/arknet/id/nfr-fast#AC-{uuid-6}>
+    - criterion text (arkreq:criterionText): "The answer takes a second."@en [fallback: en]
+- status (arkreq:status): arkreq:Proposed "Proposed"
+- description (dcterms:description): "The system shall answer within a second."@en [fallback: en]
+- identifier (dcterms:identifier): "NFR-1"
+- title (dcterms:title): "Schnelle Antwort"@de
+- quality category (arkreq:qualityCategory): "performance"
+## Incoming (what points here)
+- addresses requirement (arkarch:addressesRequirement): ADR-3 "Jede Nacht sichern"
+- step realises (arkreq:realises): UC1 "Bestellung aufgeben"
+- satisfies (oslc_rm:satisfies): UC1 "Bestellung aufgeben"
+
+# TERM-1 [Concept] "Order"@de
+IRI: <https://w3id.org/arknet/id/term-order>
+Type: skos:Concept
+Created: {time-7}
+Last changed: {time-7}
+## Fields
+- definition (skos:definition): "Eine Anfrage zu kaufen."@de
+- prefLabel (skos:prefLabel): "Order"@de
+- exactMatch (skos:exactMatch): https://vocab.example.org/commerce#Order
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier): "TERM-1"
+## Incoming (what points here)
+- verwendet Begriff (arkarch:usesTerm): ADR-1 "Bestellungen in Dateien ablegen"
+- ubiquitous language term (arkddd:ubiquitousLanguageTerm): BC-1 "Vertrieb"
+- uses term (arkreq:usesTerm):
+  - FR-1 "Kunde kann bestellen"
+  - UC1 "Bestellung aufgeben"
+- broader (skos:broader):
+  - TERM-2 "Express order"
+  - TERM-3 "Lager"
+- related (skos:related): TERM-2 "Express order"
+
+# TERM-2 [Concept] "Express order"@en [fallback: en]
+IRI: <https://w3id.org/arknet/id/term-express>
+Type: skos:Concept
+Created: {time-8}
+Last changed: {time-8}
+## Fields
+- definition (skos:definition): "An order that leaves today."@en [fallback: en]
+- prefLabel (skos:prefLabel): "Express order"@en [fallback: en]
+- broader (skos:broader): TERM-1 "Order"
+- related (skos:related): TERM-1 "Order"
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier): "TERM-2"
+## Incoming (what points here)
+- ubiquitous language term (arkddd:ubiquitousLanguageTerm): BC-1 "Vertrieb"
+
+# TERM-4 [Concept] "Parcel"@en [fallback: en]
+IRI: <https://w3id.org/arknet/id/term-parcel>
+Type: skos:Concept
+Created: {time-10}
+Last changed: {time-10}
+## Fields
+- definition (skos:definition): "Was verschickt wird."@de
+- prefLabel (skos:prefLabel): "Parcel"@en [fallback: en]
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier): "TERM-4"
+## Incoming (what points here)
+- grenzt Begriff ab (arkddd:delimitsTerm): BC-1 "Vertrieb"
+- ubiquitous language term (arkddd:ubiquitousLanguageTerm): BC-2 "Versandwesen"
+
+# UC1 [Anwendungsfall] "Bestellung aufgeben"@de
+IRI: <https://w3id.org/arknet/id/uc-order>
+Type: arkreq:UseCase "Anwendungsfall"
+Created: {time-28}
+Last changed: {time-28}
+## Fields
+- use case goal (arkreq:goal): "Die Bestellung ist gespeichert."@de
+- main step (arkreq:mainStep):
+  - [1] <https://w3id.org/arknet/id/uc-order#Step-{uuid-7}>
+    - step text (arkreq:stepText): "Der Kunde nennt die Ware."@de
+  - [2] <https://w3id.org/arknet/id/uc-order#Step-{uuid-8}>
+    - step text (arkreq:stepText): "The seller stores the zzzstep Order."@en [fallback: en]
+    - step realises (arkreq:realises):
+      - FR-1 "Kunde kann bestellen"
+      - NFR-1 "Schnelle Antwort"
+- primaere Rolle (arkreq:primaryRole): ROLE-1 "Verkauf"
+- identifier (dcterms:identifier): "UC1"
+- title (dcterms:title): "Bestellung aufgeben"@de
+- satisfies (oslc_rm:satisfies):
+  - FR-1 "Kunde kann bestellen"
+  - NFR-1 "Schnelle Antwort"
+- design scope (arkreq:designScope): "Shop system"@en [fallback: en]
+- extension step (arkreq:extensionStep):
+  - [1] <https://w3id.org/arknet/id/uc-order#Extension-{uuid-9}>
+    - step text (arkreq:stepText): "The goods are sold out."@en [fallback: en]
+- postcondition (arkreq:postcondition): "The stock is reserved."@en [fallback: en]
+- precondition (arkreq:precondition): "The shop is open."@en [fallback: en]
+- unterstuetzende Rolle (arkreq:supportingRole): ROLE-2 "Versand"
+- trigger (arkreq:trigger): "Ein Kunde ruft an."@de
+- uses term (arkreq:usesTerm): TERM-1 "Order"
+- constrainedBy (oslc_rm:constrainedBy): TCON-1 "Laeuft ohne Netz"
+## Incoming (what points here)
+- extends (arkreq:extendsUseCase): UC2 "Bestellung stornieren"
+- includes (arkreq:includesUseCase): UC2 "Bestellung stornieren"
+
+# ADR-1 [Architekturentscheidung] "Bestellungen in Dateien ablegen"@de
+IRI: <https://w3id.org/arknet/id/adr-files>
+Type: arkarch:ADR "Architekturentscheidung"
+Status: arkarch:Superseded "Superseded"
+Created: {time-30}
+Last changed: {time-34}
+## Fields
+- context (arkarch:context): "Eine Order braucht einen Ort."@de
+- decision (arkarch:decision): "Jede Bestellung ist eine Datei."@de
+- status (arkarch:status): arkarch:Superseded "Superseded"
+- name (arknet:name): "Bestellungen in Dateien ablegen"@de
+- identifier (dcterms:identifier): "ADR-1"
+- Konsequenz (arkarch:consequence):
+  - [1] <https://w3id.org/arknet/id/adr-files#Consequence-{uuid-11}>
+    - Konsequenz-Typ (arkarch:consequenceType): arkarch:Positive "Positiv"
+    - Konsequenz-Aussage (arkarch:statement): "Leicht zu lesen."@de
+  - [2] <https://w3id.org/arknet/id/adr-files#Consequence-{uuid-12}>
+    - Konsequenz-Typ (arkarch:consequenceType): arkarch:Negative "Negativ"
+    - Konsequenz-Aussage (arkarch:statement): "Hard to zzzconsequence search."@en [fallback: en]
+- Erwogene Option (arkarch:consideredOption):
+  - [1] <https://w3id.org/arknet/id/adr-files#Option-{uuid-13}>
+    - Options-Ergebnis (arkarch:outcome): arkarch:Chosen "Gewaehlt"
+    - Options-Begruendung (arkarch:rationale): "Nothing to install."@en [fallback: en]
+    - name (arknet:name): "Files"@en [fallback: en]
+- addresses requirement (arkarch:addressesRequirement): FR-1 "Kunde kann bestellen"
+- affects context (arkarch:affectsContext): BC-1 "Vertrieb"
+- decision date (arkarch:decisionDate): "2026-01-15"^^xsd:date
+- abgeloest durch (arkarch:supersededBy): ADR-2 "Store orders in a database"
+- verwendet Begriff (arkarch:usesTerm): TERM-1 "Order"
+
+# ADR-2 [Architekturentscheidung] "Store orders in a database"@en [fallback: en]
+IRI: <https://w3id.org/arknet/id/adr-database>
+Type: arkarch:ADR "Architekturentscheidung"
+Status: arkarch:Accepted "Accepted"
+Created: {time-32}
+Last changed: {time-33}
+## Fields
+- context (arkarch:context): "ADR-1 no longer carries the load."@en [fallback: en]
+- decision (arkarch:decision): "Every order is a row."@en [fallback: en]
+- status (arkarch:status): arkarch:Accepted "Accepted"
+- name (arknet:name): "Store orders in a database"@en [fallback: en]
+- identifier (dcterms:identifier): "ADR-2"
+- Konsequenz (arkarch:consequence):
+  - [1] <https://w3id.org/arknet/id/adr-database#Consequence-{uuid-14}>
+    - Konsequenz-Typ (arkarch:consequenceType): arkarch:Neutral "Neutral"
+    - Konsequenz-Aussage (arkarch:statement): "One more process."@en [fallback: en]
+- Erwogene Option (arkarch:consideredOption):
+  - [1] <https://w3id.org/arknet/id/adr-database#Option-{uuid-15}>
+    - Options-Ergebnis (arkarch:outcome): arkarch:Chosen "Gewaehlt"
+    - Options-Begruendung (arkarch:rationale): "It searches."@en [fallback: en]
+    - name (arknet:name): "Database"@en [fallback: en]
+- decision date (arkarch:decisionDate): "2026-02-20"^^xsd:date
+- related to (arkarch:relatedTo): ADR-3 "Jede Nacht sichern"
+- loest ab (^arkarch:supersededBy): ADR-1 "Bestellungen in Dateien ablegen"
+
+# BC-3 [Abgegrenzter Kontext] "Billing"@en [fallback: en]
+IRI: <https://w3id.org/arknet/id/bc-billing>
+Type: arkddd:BoundedContext "Abgegrenzter Kontext"
+Created: {time-25}
+Last changed: {time-25}
+## Fields
+- domain vision (arkddd:domainVision): "Collects the money for an order."@en [fallback: en]
+- name (arknet:name): "Billing"@en [fallback: en]
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier): "BC-3"
+## Incoming (what points here)
+- upstream (arkddd:upstream): https://w3id.org/arknet/id/relationship-billing-sales "Kontextbeziehung https://w3id.org/arknet/id/relationship-billing-sales"
+
+# ACTOR-3 [Juristische Person] "Carrier Ltd"@en [fallback: en]
+IRI: <https://w3id.org/arknet/id/actor-carrier>
+Type: arkact:LegalActor "Juristische Person"
+Created: {time-3}
+Last changed: {time-3}
+## Fields
+- name (arknet:name): "Carrier Ltd"@en [fallback: en]
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier): "ACTOR-3"
+
+==== resource_get {id=FR-1, displayLocale=en}
+# FR-1 [Functional Requirement] "Customer can order"@en
+IRI: <https://w3id.org/arknet/id/fr-order>
+Type: arkreq:FunctionalRequirement "Functional Requirement"
+Status: arkreq:Accepted "Accepted"
+Created: {time-15}
+Last changed: {time-22}
+## Fields
+- acceptance criterion (arkreq:acceptanceCriterion):
+  - [1] <https://w3id.org/arknet/id/fr-order#AC-{uuid-1}>
+    - criterion text (arkreq:criterionText): "An order is stored."@en
+  - [2] <https://w3id.org/arknet/id/fr-order#AC-{uuid-2}>
+    - criterion text (arkreq:criterionText): "The zzzchild number is shown."@en
+  - [3] <https://w3id.org/arknet/id/fr-order#AC-{uuid-3}>
+    - criterion text (arkreq:criterionText): "A receipt is sent."@en
+- status (arkreq:status): arkreq:Accepted "Accepted"
+- description (dcterms:description): "The system shall let a customer place an Order.
+
+- by **phone**
+- by post, see FR-2"@en
+- identifier (dcterms:identifier): "FR-1"
+- title (dcterms:title): "Customer can order"@en
+- priority (arkreq:priority): arkreq:MustHave "Must have"
+- rationale (arkreq:rationale): "Without a zzzown order there is no sale."@en
+- uses term (arkreq:usesTerm):
+  - TERM-1 "Order"
+  - TERM-3 "Lager"
+- constrainedBy (oslc_rm:constrainedBy):
+  - RCON-1 "Privacy law"
+  - TCON-1 "Works offline"
+## Incoming (what points here)
+- addresses requirement (arkarch:addressesRequirement): ADR-1 "Store orders in files"
+- step realises (arkreq:realises): UC1 "Place an order"
+- satisfies (oslc_rm:satisfies): UC1 "Place an order"
+

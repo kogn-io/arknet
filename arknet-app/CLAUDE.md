@@ -2,7 +2,7 @@
 
 MCP-Server (Streamable HTTP, Spring AI 2.1 `spring-ai-starter-mcp-server-webmvc`) und Composition Root (Spring Boot).
 ADR-70 laesst dem Composition Root nur die Verdrahtung der Komponenten, keine Anwendungslogik; Klassendetails stehen im Javadoc.
-Die Verdrahtung liegt in vier Teilen: `resource-engine-starter` (Auto-Configuration `ResourceStoreAutoConfiguration`) bringt den generischen Ressourcenzugriff mit, `resource-engine-dataset-starter` (`ResourceStoreDatasetAutoConfiguration`) darauf Dataset-Registry und MCP-Tools (ADR-73), `ModelAnalysisConfiguration` verdrahtet die Modellanalyse, `ArknetMcpConfiguration` die Daemon-Belange (Speicher-Sperre, Startup-Migration, Version, Domaenen-Praefixe aus `DomainPrefixes`, Label-Praedikat aus `DomainLabelPredicates`); den HTTP-Transport setzt `AnchorHttpTransportConfiguration`.
+Die Verdrahtung liegt in fuenf Teilen: `resource-engine-starter` (Auto-Configuration `ResourceStoreAutoConfiguration`) bringt den generischen Ressourcenzugriff mit, `resource-engine-rendering-starter` (`ResourceStoreRenderingAutoConfiguration`) darauf die lesbare Aufbereitung (ADR-83), `resource-engine-dataset-starter` (`ResourceStoreDatasetAutoConfiguration`) darauf Dataset-Registry und MCP-Tools (ADR-73), `ModelAnalysisConfiguration` verdrahtet die Modellanalyse, `ArknetMcpConfiguration` die Daemon-Belange (Speicher-Sperre, Startup-Migration, Version, Domaenen-Praefixe aus `DomainPrefixes`, Label-Praedikat aus `DomainLabelPredicates`); den HTTP-Transport setzt `AnchorHttpTransportConfiguration`.
 `ArknetMcpConfiguration` ersetzt die Defaults der Starter fuer `DatasetLifecycle`, `Prefixes`, `LabelPredicates` und `ExportMetadata`; die Starter treten per `@ConditionalOnMissingBean` zurueck.
 `arknet.rdf.storage` und `arknet.export.dir` setzt `application.properties`, weil die Starter fuer beide keinen Default haben; `StoreLocationPropertiesTest` haelt die Werte fest.
 Ebenso setzt sie die vier `arknet.iri.*`-Angaben (ADR-76); sie benennen gespeicherte Daten und duerfen sich nicht aendern: `ArknetIrisStayTheSameTest` haelt jede daraus gebildete IRI woertlich fest.
@@ -21,7 +21,8 @@ Von den vier Modellkontexten zieht das Modul nur die Ontologie-Module, deren Res
 Die Modell-Komponenten teilen `DatasetLifecycle`, `DisplayLocale`, `ResourceIdFactory` und `DatasetResolver` als je einen Bean (zur Ausnahme dataset-Hexagon siehe unten).
 Der `DatasetKey` wird pro Tool-Aufruf aufgeloest, nicht als Singleton injiziert, damit ein Prozess alle Datasets bedient.
 Bedingt sind nur die ersetzbaren Defaults der Starter; eine Property, die `describe`/`submit` abschaltet, gibt es nicht.
-`ResourceAccessWiringTest` haelt die Werkzeugflaeche fest (jedes Werkzeug genau einmal); die Kontext-Tests bauen die Verdrahtung ueber `ComposedDaemon` so zusammen wie die Anwendung; `ActorHeaderEndToEndTest` startet als einziger Test des Moduls die ganze Anwendung auf einem Port.
+`ResourceAccessWiringTest` haelt die Werkzeugflaeche fest (jedes Werkzeug genau einmal); die Kontext-Tests bauen die Verdrahtung ueber `ComposedDaemon` so zusammen wie die Anwendung; `ActorHeaderEndToEndTest` und `RenderedOutputStaysTheSameTest` starten die ganze Anwendung auf einem Port.
+`RenderedOutputStaysTheSameTest` vergleicht die vollstaendigen Antworten der Lesewerkzeuge und beide Report-Seiten mit den Dateien unter `src/test/resources/rendered-output/expected`; `-Darknet.rendered-output.write=true` schreibt sie neu, `-Darknet.rendered-output.runs=<n>` wiederholt jeden Datensatz in frischen Stores.
 `StoreReaderTest` und `HandleResolverTest` leben hier statt in resource-engine-persistence, weil sie ihre Fixtures ueber `submit` bauen.
 
 Das dataset-Hexagon faellt aus dem Muster: es verwaltet Identitaet statt Modell, seine Registry liegt im reservierten Registry-Dataset (`DatasetKey.RESERVED_REGISTRY_DATASET`), und `DatasetMcpTools` bekommen weder `DatasetKey` noch `DatasetResolver`, sondern lesen den Anker roh und schlagen ihn selbst nach.
@@ -68,6 +69,7 @@ Fehlender oder unbekannter Anker ist bei jedem modell-adressierenden Tool ein Fe
 Ausnahmen sind die beiden Tools, die auf der Registry selbst arbeiten: `dataset_list` (alle Datasets, kein `datasetAnchor`-Parameter) und `dataset_export` ohne `datasetOnly=true` (alle Datasets; ein `datasetAnchor` ausserhalb dieses Scopes wird abgelehnt, nicht still fallengelassen, der Header uebergangen).
 Der Header ist Dataset-Routing, keine Authentifizierung; weil das Dataset pro Aufruf aus dem Anker kommt, genuegt ein Port fuer alle Datasets.
 Derselbe `contextExtractor` legt den optionalen Header `X-Arknet-Actor` unter `ResourceAccessMcpTools.ACTOR_KEY` ab; `submit` macht daraus den Creator der Historieneintraege (`resource-engine/resource-engine-access/CLAUDE.md`, Abschnitt submit).
+Einen Nutzer (`CallingUser.USER_KEY`) legt er nicht ab: der Daemon kennt keinen, die Lesewerkzeuge und der Bericht lesen mit `User.NOT_NAMED`.
 
 ## Version des Daemons
 

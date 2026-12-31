@@ -6,16 +6,16 @@ package de.hauschel.arknet.report.adapter.resourceaccess;
 import java.util.Comparator;
 import java.util.List;
 
-import de.hauschel.arknet.report.domain.BusinessCodes;
 import de.hauschel.arknet.report.domain.Badge;
 import de.hauschel.arknet.report.domain.Block;
+import de.hauschel.arknet.report.domain.BusinessCodes;
 import de.hauschel.arknet.report.domain.CardLabels;
 import de.hauschel.arknet.report.domain.ModelCard;
 import de.hauschel.arknet.report.domain.ModelSection;
 import de.hauschel.arknet.report.domain.ProseMarkdown;
 import de.hauschel.arknet.report.domain.RichText;
 import de.hauschel.arknet.report.domain.SectionTitles;
-import io.kogn.resourceengine.resource.application.port.in.RenderedResource;
+import io.kogn.resourceengine.resource.rendering.application.port.in.RenderedResource;
 
 /**
  * The constraint cards, built from rendered {@code arkreq:Constraint} resources.

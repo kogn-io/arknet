@@ -41,15 +41,12 @@ import io.kogn.resourceengine.persistence.TurtlePrefixes;
 import io.kogn.resourceengine.persistence.VersionedWriteFunnel;
 import io.kogn.resourceengine.resource.application.DescribeService;
 import io.kogn.resourceengine.resource.application.DocumentReadService;
-import io.kogn.resourceengine.resource.application.ReadService;
+import io.kogn.resourceengine.resource.application.ResourceTypeReadService;
 import io.kogn.resourceengine.resource.application.StoredReadService;
 import io.kogn.resourceengine.resource.application.port.in.DescribeResourceType;
-import io.kogn.resourceengine.resource.application.port.in.FindText;
-import io.kogn.resourceengine.resource.application.port.in.ListResources;
 import io.kogn.resourceengine.resource.application.port.in.ReadResourceDocument;
-import io.kogn.resourceengine.resource.application.port.in.ReadResources;
+import io.kogn.resourceengine.resource.application.port.in.ReadResourceTypes;
 import io.kogn.resourceengine.resource.application.port.in.ReadStoredResources;
-import io.kogn.resourceengine.resource.application.port.in.ResourceHistory;
 import io.kogn.resourceengine.resource.application.port.out.HandleLookup;
 import io.kogn.resourceengine.resource.application.port.out.ResourceRepository;
 import io.kogn.resourceengine.resource.domain.PrefixBindings;
@@ -195,32 +192,6 @@ public final class KognioRdfResourceRepositoryFactory {
     }
 
     /**
-     * The generic read side over the same dataset lifecycle, shapes and ontologies as
-     * {@link #describer}: resources by handle, their history and the listing of a type, all served by
-     * one object.
-     *
-     * <p>Building it builds the {@link ResourceSchema} once. A caller that needs the three ports
-     * calls this once and hands the one instance to all of them, so the schema is built once per
-     * daemon start, not once per port.</p>
-     *
-     * @param lifecycle     the dataset lifecycle every dataset is acquired from
-     * @param displayLocale the display language when a call names none
-     * @return the read service, which is {@link ReadResources}, {@link ResourceHistory},
-     *         {@link ListResources} and {@link FindText} at once
-     */
-    public ReadService reading(final DatasetLifecycle lifecycle, final DisplayLocale displayLocale) {
-        Objects.requireNonNull(lifecycle, "lifecycle");
-        Objects.requireNonNull(displayLocale, "displayLocale");
-        ReadableGraph shapes = shapes();
-        ReadableGraph ontology = union(describedOntologies());
-        ResourceSchema schema = ResourceSchema.of(shapes, union(ontologyResources()));
-        PrefixBindings prefixes = prefixes();
-        return new ReadService(new KognioRdfResourceReader(new StoreReader(lifecycle, iris), iris),
-                schema, ontology, prefixes,
-                new DescribeService(shapes, ontology, schema, prefixes, resourceIriBase(), displayLocale), displayLocale);
-    }
-
-    /**
      * The read of the stored statements over a dataset lifecycle, without any rendering. Handles use the
      * same prefixes as every other read, see {@link #prefixes}.
      *
@@ -241,6 +212,22 @@ public final class KognioRdfResourceRepositoryFactory {
      */
     public ReadResourceDocument documents(final ReadStoredResources resources, final GraphExport graphExport) {
         return new DocumentReadService(resources, graphExport, prefixes());
+    }
+
+    /**
+     * What a rendering has to know about the resource types, read off the same shapes and ontologies as
+     * {@link #describer}, with the prefixes of {@link #prefixes}.
+     *
+     * @return the in-port for the resource types
+     * @throws IllegalStateException if the rule data of the shapes contradicts itself
+     */
+    public ReadResourceTypes types() {
+        ReadableGraph shapes = shapes();
+        ReadableGraph ontology = union(describedOntologies());
+        ResourceSchema schema = ResourceSchema.of(shapes, union(ontologyResources()));
+        PrefixBindings prefixes = prefixes();
+        return new ResourceTypeReadService(schema, ontology, prefixes, new DescribeService(shapes, ontology,
+                schema, prefixes, resourceIriBase(), DisplayLocale.DEFAULT));
     }
 
     /**

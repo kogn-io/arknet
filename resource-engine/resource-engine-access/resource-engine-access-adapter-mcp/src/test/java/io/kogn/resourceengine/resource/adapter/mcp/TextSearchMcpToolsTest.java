@@ -19,9 +19,9 @@ import org.springframework.ai.mcp.annotation.McpTool;
 import io.kogn.resourceengine.kernel.DatasetKey;
 import io.kogn.resourceengine.mcpsupport.DatasetResolver;
 import io.kogn.resourceengine.mcpsupport.ResolvedDataset;
-import io.kogn.resourceengine.resource.application.port.in.FindText;
-import io.kogn.resourceengine.resource.application.port.in.TextHit;
-import io.kogn.resourceengine.resource.application.port.in.TextSearchResult;
+import io.kogn.resourceengine.resource.rendering.application.port.in.FindText;
+import io.kogn.resourceengine.resource.rendering.application.port.in.TextHit;
+import io.kogn.resourceengine.resource.rendering.application.port.in.TextSearchResult;
 
 class TextSearchMcpToolsTest {
 
@@ -36,7 +36,7 @@ class TextSearchMcpToolsTest {
         return new ResolvedDataset(DATASET, "de");
     };
 
-    private final FindText finder = (datasetKey, query, type) -> {
+    private final FindText finder = (datasetKey, user, query, type) -> {
         requests.add(datasetKey.value() + " " + query + " " + type);
         return answer;
     };
@@ -111,7 +111,7 @@ class TextSearchMcpToolsTest {
 
     @Test
     void aRejectionOfTheInPortReachesTheCaller() {
-        TextSearchMcpTools rejecting = new TextSearchMcpTools((datasetKey, query, type) -> {
+        TextSearchMcpTools rejecting = new TextSearchMcpTools((datasetKey, user, query, type) -> {
             throw new IllegalArgumentException("query must not be blank");
         }, datasets);
 

@@ -15,11 +15,11 @@ import org.junit.jupiter.api.Test;
 import io.kogn.resourceengine.kernel.DatasetKey;
 import io.kogn.resourceengine.mcpsupport.DatasetResolver;
 import io.kogn.resourceengine.mcpsupport.ResolvedDataset;
-import io.kogn.resourceengine.resource.application.port.in.ListResources;
-import io.kogn.resourceengine.resource.application.port.in.ListedResource;
-import io.kogn.resourceengine.resource.application.port.in.RenderedValue;
-import io.kogn.resourceengine.resource.application.port.in.ResourceListing;
-import io.kogn.resourceengine.resource.application.port.in.ResourceReading;
+import io.kogn.resourceengine.resource.rendering.application.port.in.ListResources;
+import io.kogn.resourceengine.resource.rendering.application.port.in.ListedResource;
+import io.kogn.resourceengine.resource.rendering.application.port.in.RenderedValue;
+import io.kogn.resourceengine.resource.rendering.application.port.in.ResourceListing;
+import io.kogn.resourceengine.resource.rendering.application.port.in.ResourceReading;
 
 class ResourceListMcpToolsTest {
 
@@ -41,7 +41,7 @@ class ResourceListMcpToolsTest {
         return new ResolvedDataset(DATASET, "de");
     };
 
-    private final ListResources lister = (datasetKey, type, status, displayLocale, full, offset) -> {
+    private final ListResources lister = (datasetKey, user, type, status, displayLocale, full, offset) -> {
         requests.add(datasetKey.value() + " " + type + " " + status + " " + displayLocale + " " + full + " "
                 + offset);
         return answer;
@@ -115,9 +115,10 @@ class ResourceListMcpToolsTest {
 
     @Test
     void aRejectionOfTheInPortReachesTheCaller() {
-        ResourceListMcpTools rejecting = new ResourceListMcpTools((datasetKey, type, status, locale, full, offset) -> {
-            throw new IllegalArgumentException("No resource class is named");
-        }, datasets);
+        ResourceListMcpTools rejecting = new ResourceListMcpTools(
+                (datasetKey, user, type, status, locale, full, offset) -> {
+                    throw new IllegalArgumentException("No resource class is named");
+                }, datasets);
 
         assertEquals("No resource class is named", assertThrows(IllegalArgumentException.class,
                 () -> rejecting.resourceList(null, "x", null, null, null, null, null)).getMessage());

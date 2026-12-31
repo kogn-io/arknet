@@ -1,0 +1,671 @@
+==== resource_list {}
+# Resources 1-200 of 205, in code order
+- TERM-1 [Concept] "Term 1"@en
+- TERM-2 [Concept] "Term 2"@en
+- TERM-3 [Concept] "Term 3"@en
+- TERM-4 [Concept] "Term 4"@en
+- TERM-5 [Concept] "Term 5"@en
+- TERM-6 [Concept] "Term 6"@en
+- TERM-7 [Concept] "Term 7"@en
+- TERM-8 [Concept] "Term 8"@en
+- TERM-9 [Concept] "Term 9"@en
+- TERM-10 [Concept] "Term 10"@en
+- TERM-11 [Concept] "Term 11"@en
+- TERM-12 [Concept] "Term 12"@en
+- TERM-13 [Concept] "Term 13"@en
+- TERM-14 [Concept] "Term 14"@en
+- TERM-15 [Concept] "Term 15"@en
+- TERM-16 [Concept] "Term 16"@en
+- TERM-17 [Concept] "Term 17"@en
+- TERM-18 [Concept] "Term 18"@en
+- TERM-19 [Concept] "Term 19"@en
+- TERM-20 [Concept] "Term 20"@en
+- TERM-21 [Concept] "Term 21"@en
+- TERM-22 [Concept] "Term 22"@en
+- TERM-23 [Concept] "Term 23"@en
+- TERM-24 [Concept] "Term 24"@en
+- TERM-25 [Concept] "Term 25"@en
+- TERM-26 [Concept] "Term 26"@en
+- TERM-27 [Concept] "Term 27"@en
+- TERM-28 [Concept] "Term 28"@en
+- TERM-29 [Concept] "Term 29"@en
+- TERM-30 [Concept] "Term 30"@en
+- TERM-31 [Concept] "Term 31"@en
+- TERM-32 [Concept] "Term 32"@en
+- TERM-33 [Concept] "Term 33"@en
+- TERM-34 [Concept] "Term 34"@en
+- TERM-35 [Concept] "Term 35"@en
+- TERM-36 [Concept] "Term 36"@en
+- TERM-37 [Concept] "Term 37"@en
+- TERM-38 [Concept] "Term 38"@en
+- TERM-39 [Concept] "Term 39"@en
+- TERM-40 [Concept] "Term 40"@en
+- TERM-41 [Concept] "Term 41"@en
+- TERM-42 [Concept] "Term 42"@en
+- TERM-43 [Concept] "Term 43"@en
+- TERM-44 [Concept] "Term 44"@en
+- TERM-45 [Concept] "Term 45"@en
+- TERM-46 [Concept] "Term 46"@en
+- TERM-47 [Concept] "Term 47"@en
+- TERM-48 [Concept] "Term 48"@en
+- TERM-49 [Concept] "Term 49"@en
+- TERM-50 [Concept] "Term 50"@en
+- TERM-51 [Concept] "Term 51"@en
+- TERM-52 [Concept] "Term 52"@en
+- TERM-53 [Concept] "Term 53"@en
+- TERM-54 [Concept] "Term 54"@en
+- TERM-55 [Concept] "Term 55"@en
+- TERM-56 [Concept] "Term 56"@en
+- TERM-57 [Concept] "Term 57"@en
+- TERM-58 [Concept] "Term 58"@en
+- TERM-59 [Concept] "Term 59"@en
+- TERM-60 [Concept] "Term 60"@en
+- TERM-61 [Concept] "Term 61"@en
+- TERM-62 [Concept] "Term 62"@en
+- TERM-63 [Concept] "Term 63"@en
+- TERM-64 [Concept] "Term 64"@en
+- TERM-65 [Concept] "Term 65"@en
+- TERM-66 [Concept] "Term 66"@en
+- TERM-67 [Concept] "Term 67"@en
+- TERM-68 [Concept] "Term 68"@en
+- TERM-69 [Concept] "Term 69"@en
+- TERM-70 [Concept] "Term 70"@en
+- TERM-71 [Concept] "Term 71"@en
+- TERM-72 [Concept] "Term 72"@en
+- TERM-73 [Concept] "Term 73"@en
+- TERM-74 [Concept] "Term 74"@en
+- TERM-75 [Concept] "Term 75"@en
+- TERM-76 [Concept] "Term 76"@en
+- TERM-77 [Concept] "Term 77"@en
+- TERM-78 [Concept] "Term 78"@en
+- TERM-79 [Concept] "Term 79"@en
+- TERM-80 [Concept] "Term 80"@en
+- TERM-81 [Concept] "Term 81"@en
+- TERM-82 [Concept] "Term 82"@en
+- TERM-83 [Concept] "Term 83"@en
+- TERM-84 [Concept] "Term 84"@en
+- TERM-85 [Concept] "Term 85"@en
+- TERM-86 [Concept] "Term 86"@en
+- TERM-87 [Concept] "Term 87"@en
+- TERM-88 [Concept] "Term 88"@en
+- TERM-89 [Concept] "Term 89"@en
+- TERM-90 [Concept] "Term 90"@en
+- TERM-91 [Concept] "Term 91"@en
+- TERM-92 [Concept] "Term 92"@en
+- TERM-93 [Concept] "Term 93"@en
+- TERM-94 [Concept] "Term 94"@en
+- TERM-95 [Concept] "Term 95"@en
+- TERM-96 [Concept] "Term 96"@en
+- TERM-97 [Concept] "Term 97"@en
+- TERM-98 [Concept] "Term 98"@en
+- TERM-99 [Concept] "Term 99"@en
+- TERM-100 [Concept] "Term 100"@en
+- TERM-101 [Concept] "Term 101"@en
+- TERM-102 [Concept] "Term 102"@en
+- TERM-103 [Concept] "Term 103"@en
+- TERM-104 [Concept] "Term 104"@en
+- TERM-105 [Concept] "Term 105"@en
+- TERM-106 [Concept] "Term 106"@en
+- TERM-107 [Concept] "Term 107"@en
+- TERM-108 [Concept] "Term 108"@en
+- TERM-109 [Concept] "Term 109"@en
+- TERM-110 [Concept] "Term 110"@en
+- TERM-111 [Concept] "Term 111"@en
+- TERM-112 [Concept] "Term 112"@en
+- TERM-113 [Concept] "Term 113"@en
+- TERM-114 [Concept] "Term 114"@en
+- TERM-115 [Concept] "Term 115"@en
+- TERM-116 [Concept] "Term 116"@en
+- TERM-117 [Concept] "Term 117"@en
+- TERM-118 [Concept] "Term 118"@en
+- TERM-119 [Concept] "Term 119"@en
+- TERM-120 [Concept] "Term 120"@en
+- TERM-121 [Concept] "Term 121"@en
+- TERM-122 [Concept] "Term 122"@en
+- TERM-123 [Concept] "Term 123"@en
+- TERM-124 [Concept] "Term 124"@en
+- TERM-125 [Concept] "Term 125"@en
+- TERM-126 [Concept] "Term 126"@en
+- TERM-127 [Concept] "Term 127"@en
+- TERM-128 [Concept] "Term 128"@en
+- TERM-129 [Concept] "Term 129"@en
+- TERM-130 [Concept] "Term 130"@en
+- TERM-131 [Concept] "Term 131"@en
+- TERM-132 [Concept] "Term 132"@en
+- TERM-133 [Concept] "Term 133"@en
+- TERM-134 [Concept] "Term 134"@en
+- TERM-135 [Concept] "Term 135"@en
+- TERM-136 [Concept] "Term 136"@en
+- TERM-137 [Concept] "Term 137"@en
+- TERM-138 [Concept] "Term 138"@en
+- TERM-139 [Concept] "Term 139"@en
+- TERM-140 [Concept] "Term 140"@en
+- TERM-141 [Concept] "Term 141"@en
+- TERM-142 [Concept] "Term 142"@en
+- TERM-143 [Concept] "Term 143"@en
+- TERM-144 [Concept] "Term 144"@en
+- TERM-145 [Concept] "Term 145"@en
+- TERM-146 [Concept] "Term 146"@en
+- TERM-147 [Concept] "Term 147"@en
+- TERM-148 [Concept] "Term 148"@en
+- TERM-149 [Concept] "Term 149"@en
+- TERM-150 [Concept] "Term 150"@en
+- TERM-151 [Concept] "Term 151"@en
+- TERM-152 [Concept] "Term 152"@en
+- TERM-153 [Concept] "Term 153"@en
+- TERM-154 [Concept] "Term 154"@en
+- TERM-155 [Concept] "Term 155"@en
+- TERM-156 [Concept] "Term 156"@en
+- TERM-157 [Concept] "Term 157"@en
+- TERM-158 [Concept] "Term 158"@en
+- TERM-159 [Concept] "Term 159"@en
+- TERM-160 [Concept] "Term 160"@en
+- TERM-161 [Concept] "Term 161"@en
+- TERM-162 [Concept] "Term 162"@en
+- TERM-163 [Concept] "Term 163"@en
+- TERM-164 [Concept] "Term 164"@en
+- TERM-165 [Concept] "Term 165"@en
+- TERM-166 [Concept] "Term 166"@en
+- TERM-167 [Concept] "Term 167"@en
+- TERM-168 [Concept] "Term 168"@en
+- TERM-169 [Concept] "Term 169"@en
+- TERM-170 [Concept] "Term 170"@en
+- TERM-171 [Concept] "Term 171"@en
+- TERM-172 [Concept] "Term 172"@en
+- TERM-173 [Concept] "Term 173"@en
+- TERM-174 [Concept] "Term 174"@en
+- TERM-175 [Concept] "Term 175"@en
+- TERM-176 [Concept] "Term 176"@en
+- TERM-177 [Concept] "Term 177"@en
+- TERM-178 [Concept] "Term 178"@en
+- TERM-179 [Concept] "Term 179"@en
+- TERM-180 [Concept] "Term 180"@en
+- TERM-181 [Concept] "Term 181"@en
+- TERM-182 [Concept] "Term 182"@en
+- TERM-183 [Concept] "Term 183"@en
+- TERM-184 [Concept] "Term 184"@en
+- TERM-185 [Concept] "Term 185"@en
+- TERM-186 [Concept] "Term 186"@en
+- TERM-187 [Concept] "Term 187"@en
+- TERM-188 [Concept] "Term 188"@en
+- TERM-189 [Concept] "Term 189"@en
+- TERM-190 [Concept] "Term 190"@en
+- TERM-191 [Concept] "Term 191"@en
+- TERM-192 [Concept] "Term 192"@en
+- TERM-193 [Concept] "Term 193"@en
+- TERM-194 [Concept] "Term 194"@en
+- TERM-195 [Concept] "Term 195"@en
+- TERM-196 [Concept] "Term 196"@en
+- TERM-197 [Concept] "Term 197"@en
+- TERM-198 [Concept] "Term 198"@en
+- TERM-199 [Concept] "Term 199"@en
+- TERM-200 [Concept] "Term 200"@en
+
+NOT SHOWN: 5 more of 205 (at most 200 per call). Call again with offset=200 to continue.
+
+==== resource_list {offset=200}
+# Resources 201-205 of 205, in code order
+- TERM-201 [Concept] "Term 201"@en
+- TERM-202 [Concept] "Term 202"@en
+- TERM-203 [Concept] "Term 203"@en
+- TERM-204 [Concept] "Term 204"@en
+- TERM-205 [Concept] "Term 205"@en
+
+==== resource_list {type=skos:Concept, offset=150, full=true}
+# Resources 151-200 of 205, in code order
+
+# TERM-151 [Concept] "Term 151"@en
+IRI: <https://w3id.org/arknet/id/term-151>
+Type: skos:Concept
+## Fields
+- definition (skos:definition): "The filler 151."@en
+- prefLabel (skos:prefLabel): "Term 151"@en
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier): "TERM-151"
+
+# TERM-152 [Concept] "Term 152"@en
+IRI: <https://w3id.org/arknet/id/term-152>
+Type: skos:Concept
+## Fields
+- definition (skos:definition): "The filler 152."@en
+- prefLabel (skos:prefLabel): "Term 152"@en
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier): "TERM-152"
+
+# TERM-153 [Concept] "Term 153"@en
+IRI: <https://w3id.org/arknet/id/term-153>
+Type: skos:Concept
+## Fields
+- definition (skos:definition): "The filler 153."@en
+- prefLabel (skos:prefLabel): "Term 153"@en
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier): "TERM-153"
+
+# TERM-154 [Concept] "Term 154"@en
+IRI: <https://w3id.org/arknet/id/term-154>
+Type: skos:Concept
+## Fields
+- definition (skos:definition): "The filler 154."@en
+- prefLabel (skos:prefLabel): "Term 154"@en
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier): "TERM-154"
+
+# TERM-155 [Concept] "Term 155"@en
+IRI: <https://w3id.org/arknet/id/term-155>
+Type: skos:Concept
+## Fields
+- definition (skos:definition): "The filler 155."@en
+- prefLabel (skos:prefLabel): "Term 155"@en
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier): "TERM-155"
+
+# TERM-156 [Concept] "Term 156"@en
+IRI: <https://w3id.org/arknet/id/term-156>
+Type: skos:Concept
+## Fields
+- definition (skos:definition): "The filler 156."@en
+- prefLabel (skos:prefLabel): "Term 156"@en
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier): "TERM-156"
+
+# TERM-157 [Concept] "Term 157"@en
+IRI: <https://w3id.org/arknet/id/term-157>
+Type: skos:Concept
+## Fields
+- definition (skos:definition): "The filler 157."@en
+- prefLabel (skos:prefLabel): "Term 157"@en
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier): "TERM-157"
+
+# TERM-158 [Concept] "Term 158"@en
+IRI: <https://w3id.org/arknet/id/term-158>
+Type: skos:Concept
+## Fields
+- definition (skos:definition): "The filler 158."@en
+- prefLabel (skos:prefLabel): "Term 158"@en
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier): "TERM-158"
+
+# TERM-159 [Concept] "Term 159"@en
+IRI: <https://w3id.org/arknet/id/term-159>
+Type: skos:Concept
+## Fields
+- definition (skos:definition): "The filler 159."@en
+- prefLabel (skos:prefLabel): "Term 159"@en
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier): "TERM-159"
+
+# TERM-160 [Concept] "Term 160"@en
+IRI: <https://w3id.org/arknet/id/term-160>
+Type: skos:Concept
+## Fields
+- definition (skos:definition): "The filler 160."@en
+- prefLabel (skos:prefLabel): "Term 160"@en
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier): "TERM-160"
+
+# TERM-161 [Concept] "Term 161"@en
+IRI: <https://w3id.org/arknet/id/term-161>
+Type: skos:Concept
+## Fields
+- definition (skos:definition): "The filler 161."@en
+- prefLabel (skos:prefLabel): "Term 161"@en
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier): "TERM-161"
+
+# TERM-162 [Concept] "Term 162"@en
+IRI: <https://w3id.org/arknet/id/term-162>
+Type: skos:Concept
+## Fields
+- definition (skos:definition): "The filler 162."@en
+- prefLabel (skos:prefLabel): "Term 162"@en
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier): "TERM-162"
+
+# TERM-163 [Concept] "Term 163"@en
+IRI: <https://w3id.org/arknet/id/term-163>
+Type: skos:Concept
+## Fields
+- definition (skos:definition): "The filler 163."@en
+- prefLabel (skos:prefLabel): "Term 163"@en
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier): "TERM-163"
+
+# TERM-164 [Concept] "Term 164"@en
+IRI: <https://w3id.org/arknet/id/term-164>
+Type: skos:Concept
+## Fields
+- definition (skos:definition): "The filler 164."@en
+- prefLabel (skos:prefLabel): "Term 164"@en
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier): "TERM-164"
+
+# TERM-165 [Concept] "Term 165"@en
+IRI: <https://w3id.org/arknet/id/term-165>
+Type: skos:Concept
+## Fields
+- definition (skos:definition): "The filler 165."@en
+- prefLabel (skos:prefLabel): "Term 165"@en
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier): "TERM-165"
+
+# TERM-166 [Concept] "Term 166"@en
+IRI: <https://w3id.org/arknet/id/term-166>
+Type: skos:Concept
+## Fields
+- definition (skos:definition): "The filler 166."@en
+- prefLabel (skos:prefLabel): "Term 166"@en
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier): "TERM-166"
+
+# TERM-167 [Concept] "Term 167"@en
+IRI: <https://w3id.org/arknet/id/term-167>
+Type: skos:Concept
+## Fields
+- definition (skos:definition): "The filler 167."@en
+- prefLabel (skos:prefLabel): "Term 167"@en
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier): "TERM-167"
+
+# TERM-168 [Concept] "Term 168"@en
+IRI: <https://w3id.org/arknet/id/term-168>
+Type: skos:Concept
+## Fields
+- definition (skos:definition): "The filler 168."@en
+- prefLabel (skos:prefLabel): "Term 168"@en
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier): "TERM-168"
+
+# TERM-169 [Concept] "Term 169"@en
+IRI: <https://w3id.org/arknet/id/term-169>
+Type: skos:Concept
+## Fields
+- definition (skos:definition): "The filler 169."@en
+- prefLabel (skos:prefLabel): "Term 169"@en
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier): "TERM-169"
+
+# TERM-170 [Concept] "Term 170"@en
+IRI: <https://w3id.org/arknet/id/term-170>
+Type: skos:Concept
+## Fields
+- definition (skos:definition): "The filler 170."@en
+- prefLabel (skos:prefLabel): "Term 170"@en
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier): "TERM-170"
+
+# TERM-171 [Concept] "Term 171"@en
+IRI: <https://w3id.org/arknet/id/term-171>
+Type: skos:Concept
+## Fields
+- definition (skos:definition): "The filler 171."@en
+- prefLabel (skos:prefLabel): "Term 171"@en
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier): "TERM-171"
+
+# TERM-172 [Concept] "Term 172"@en
+IRI: <https://w3id.org/arknet/id/term-172>
+Type: skos:Concept
+## Fields
+- definition (skos:definition): "The filler 172."@en
+- prefLabel (skos:prefLabel): "Term 172"@en
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier): "TERM-172"
+
+# TERM-173 [Concept] "Term 173"@en
+IRI: <https://w3id.org/arknet/id/term-173>
+Type: skos:Concept
+## Fields
+- definition (skos:definition): "The filler 173."@en
+- prefLabel (skos:prefLabel): "Term 173"@en
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier): "TERM-173"
+
+# TERM-174 [Concept] "Term 174"@en
+IRI: <https://w3id.org/arknet/id/term-174>
+Type: skos:Concept
+## Fields
+- definition (skos:definition): "The filler 174."@en
+- prefLabel (skos:prefLabel): "Term 174"@en
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier): "TERM-174"
+
+# TERM-175 [Concept] "Term 175"@en
+IRI: <https://w3id.org/arknet/id/term-175>
+Type: skos:Concept
+## Fields
+- definition (skos:definition): "The filler 175."@en
+- prefLabel (skos:prefLabel): "Term 175"@en
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier): "TERM-175"
+
+# TERM-176 [Concept] "Term 176"@en
+IRI: <https://w3id.org/arknet/id/term-176>
+Type: skos:Concept
+## Fields
+- definition (skos:definition): "The filler 176."@en
+- prefLabel (skos:prefLabel): "Term 176"@en
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier): "TERM-176"
+
+# TERM-177 [Concept] "Term 177"@en
+IRI: <https://w3id.org/arknet/id/term-177>
+Type: skos:Concept
+## Fields
+- definition (skos:definition): "The filler 177."@en
+- prefLabel (skos:prefLabel): "Term 177"@en
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier): "TERM-177"
+
+# TERM-178 [Concept] "Term 178"@en
+IRI: <https://w3id.org/arknet/id/term-178>
+Type: skos:Concept
+## Fields
+- definition (skos:definition): "The filler 178."@en
+- prefLabel (skos:prefLabel): "Term 178"@en
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier): "TERM-178"
+
+# TERM-179 [Concept] "Term 179"@en
+IRI: <https://w3id.org/arknet/id/term-179>
+Type: skos:Concept
+## Fields
+- definition (skos:definition): "The filler 179."@en
+- prefLabel (skos:prefLabel): "Term 179"@en
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier): "TERM-179"
+
+# TERM-180 [Concept] "Term 180"@en
+IRI: <https://w3id.org/arknet/id/term-180>
+Type: skos:Concept
+## Fields
+- definition (skos:definition): "The filler 180."@en
+- prefLabel (skos:prefLabel): "Term 180"@en
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier): "TERM-180"
+
+# TERM-181 [Concept] "Term 181"@en
+IRI: <https://w3id.org/arknet/id/term-181>
+Type: skos:Concept
+## Fields
+- definition (skos:definition): "The filler 181."@en
+- prefLabel (skos:prefLabel): "Term 181"@en
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier): "TERM-181"
+
+# TERM-182 [Concept] "Term 182"@en
+IRI: <https://w3id.org/arknet/id/term-182>
+Type: skos:Concept
+## Fields
+- definition (skos:definition): "The filler 182."@en
+- prefLabel (skos:prefLabel): "Term 182"@en
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier): "TERM-182"
+
+# TERM-183 [Concept] "Term 183"@en
+IRI: <https://w3id.org/arknet/id/term-183>
+Type: skos:Concept
+## Fields
+- definition (skos:definition): "The filler 183."@en
+- prefLabel (skos:prefLabel): "Term 183"@en
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier): "TERM-183"
+
+# TERM-184 [Concept] "Term 184"@en
+IRI: <https://w3id.org/arknet/id/term-184>
+Type: skos:Concept
+## Fields
+- definition (skos:definition): "The filler 184."@en
+- prefLabel (skos:prefLabel): "Term 184"@en
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier): "TERM-184"
+
+# TERM-185 [Concept] "Term 185"@en
+IRI: <https://w3id.org/arknet/id/term-185>
+Type: skos:Concept
+## Fields
+- definition (skos:definition): "The filler 185."@en
+- prefLabel (skos:prefLabel): "Term 185"@en
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier): "TERM-185"
+
+# TERM-186 [Concept] "Term 186"@en
+IRI: <https://w3id.org/arknet/id/term-186>
+Type: skos:Concept
+## Fields
+- definition (skos:definition): "The filler 186."@en
+- prefLabel (skos:prefLabel): "Term 186"@en
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier): "TERM-186"
+
+# TERM-187 [Concept] "Term 187"@en
+IRI: <https://w3id.org/arknet/id/term-187>
+Type: skos:Concept
+## Fields
+- definition (skos:definition): "The filler 187."@en
+- prefLabel (skos:prefLabel): "Term 187"@en
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier): "TERM-187"
+
+# TERM-188 [Concept] "Term 188"@en
+IRI: <https://w3id.org/arknet/id/term-188>
+Type: skos:Concept
+## Fields
+- definition (skos:definition): "The filler 188."@en
+- prefLabel (skos:prefLabel): "Term 188"@en
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier): "TERM-188"
+
+# TERM-189 [Concept] "Term 189"@en
+IRI: <https://w3id.org/arknet/id/term-189>
+Type: skos:Concept
+## Fields
+- definition (skos:definition): "The filler 189."@en
+- prefLabel (skos:prefLabel): "Term 189"@en
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier): "TERM-189"
+
+# TERM-190 [Concept] "Term 190"@en
+IRI: <https://w3id.org/arknet/id/term-190>
+Type: skos:Concept
+## Fields
+- definition (skos:definition): "The filler 190."@en
+- prefLabel (skos:prefLabel): "Term 190"@en
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier): "TERM-190"
+
+# TERM-191 [Concept] "Term 191"@en
+IRI: <https://w3id.org/arknet/id/term-191>
+Type: skos:Concept
+## Fields
+- definition (skos:definition): "The filler 191."@en
+- prefLabel (skos:prefLabel): "Term 191"@en
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier): "TERM-191"
+
+# TERM-192 [Concept] "Term 192"@en
+IRI: <https://w3id.org/arknet/id/term-192>
+Type: skos:Concept
+## Fields
+- definition (skos:definition): "The filler 192."@en
+- prefLabel (skos:prefLabel): "Term 192"@en
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier): "TERM-192"
+
+# TERM-193 [Concept] "Term 193"@en
+IRI: <https://w3id.org/arknet/id/term-193>
+Type: skos:Concept
+## Fields
+- definition (skos:definition): "The filler 193."@en
+- prefLabel (skos:prefLabel): "Term 193"@en
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier): "TERM-193"
+
+# TERM-194 [Concept] "Term 194"@en
+IRI: <https://w3id.org/arknet/id/term-194>
+Type: skos:Concept
+## Fields
+- definition (skos:definition): "The filler 194."@en
+- prefLabel (skos:prefLabel): "Term 194"@en
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier): "TERM-194"
+
+# TERM-195 [Concept] "Term 195"@en
+IRI: <https://w3id.org/arknet/id/term-195>
+Type: skos:Concept
+## Fields
+- definition (skos:definition): "The filler 195."@en
+- prefLabel (skos:prefLabel): "Term 195"@en
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier): "TERM-195"
+
+# TERM-196 [Concept] "Term 196"@en
+IRI: <https://w3id.org/arknet/id/term-196>
+Type: skos:Concept
+## Fields
+- definition (skos:definition): "The filler 196."@en
+- prefLabel (skos:prefLabel): "Term 196"@en
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier): "TERM-196"
+
+# TERM-197 [Concept] "Term 197"@en
+IRI: <https://w3id.org/arknet/id/term-197>
+Type: skos:Concept
+## Fields
+- definition (skos:definition): "The filler 197."@en
+- prefLabel (skos:prefLabel): "Term 197"@en
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier): "TERM-197"
+
+# TERM-198 [Concept] "Term 198"@en
+IRI: <https://w3id.org/arknet/id/term-198>
+Type: skos:Concept
+## Fields
+- definition (skos:definition): "The filler 198."@en
+- prefLabel (skos:prefLabel): "Term 198"@en
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier): "TERM-198"
+
+# TERM-199 [Concept] "Term 199"@en
+IRI: <https://w3id.org/arknet/id/term-199>
+Type: skos:Concept
+## Fields
+- definition (skos:definition): "The filler 199."@en
+- prefLabel (skos:prefLabel): "Term 199"@en
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier): "TERM-199"
+
+# TERM-200 [Concept] "Term 200"@en
+IRI: <https://w3id.org/arknet/id/term-200>
+Type: skos:Concept
+## Fields
+- definition (skos:definition): "The filler 200."@en
+- prefLabel (skos:prefLabel): "Term 200"@en
+## Other statements (outside the shapes)
+- identifier (dcterms:identifier): "TERM-200"
+
+NOT SHOWN: 5 more of 205 (at most 50 per call). Call again with offset=200 to continue.
+
+==== resource_list {offset=205}
+# 205 resources match; the offset 205 is past the last one. Call again with a smaller offset.
+

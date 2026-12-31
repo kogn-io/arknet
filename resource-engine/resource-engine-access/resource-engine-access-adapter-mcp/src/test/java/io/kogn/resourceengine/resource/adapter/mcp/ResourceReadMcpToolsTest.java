@@ -23,13 +23,13 @@ import org.junit.jupiter.params.provider.ValueSource;
 import io.kogn.resourceengine.kernel.DatasetKey;
 import io.kogn.resourceengine.mcpsupport.DatasetResolver;
 import io.kogn.resourceengine.mcpsupport.ResolvedDataset;
-import io.kogn.resourceengine.resource.application.port.in.HistoryReading;
-import io.kogn.resourceengine.resource.application.port.in.ReadResources;
-import io.kogn.resourceengine.resource.application.port.in.RenderedField;
-import io.kogn.resourceengine.resource.application.port.in.RenderedResource;
-import io.kogn.resourceengine.resource.application.port.in.RenderedValue;
-import io.kogn.resourceengine.resource.application.port.in.ResourceHistory;
-import io.kogn.resourceengine.resource.application.port.in.ResourceReading;
+import io.kogn.resourceengine.resource.rendering.application.port.in.HistoryReading;
+import io.kogn.resourceengine.resource.rendering.application.port.in.ReadResources;
+import io.kogn.resourceengine.resource.rendering.application.port.in.RenderedField;
+import io.kogn.resourceengine.resource.rendering.application.port.in.RenderedResource;
+import io.kogn.resourceengine.resource.rendering.application.port.in.RenderedValue;
+import io.kogn.resourceengine.resource.rendering.application.port.in.ResourceHistory;
+import io.kogn.resourceengine.resource.rendering.application.port.in.ResourceReading;
 
 class ResourceReadMcpToolsTest {
 
@@ -70,12 +70,12 @@ class ResourceReadMcpToolsTest {
         return new ResolvedDataset(DATASET, "de");
     };
 
-    private final ReadResources reader = (datasetKey, handles, displayLocale, allLanguages) -> {
+    private final ReadResources reader = (datasetKey, user, handles, displayLocale, allLanguages) -> {
         requests.add(datasetKey.value() + " " + handles + " " + displayLocale + " " + allLanguages);
         return List.copyOf(answers);
     };
 
-    private final ResourceHistory histories = (datasetKey, handle, displayLocale) -> {
+    private final ResourceHistory histories = (datasetKey, user, handle, displayLocale) -> {
         requests.add(datasetKey.value() + " " + handle + " " + displayLocale);
         return history;
     };

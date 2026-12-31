@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>io.kogn.resourceengine</groupId>
+        <artifactId>resource-engine</artifactId>
+        <version>${revision}</version>
+    </parent>
+
+    <artifactId>resource-engine-rendering-starter</artifactId>
+    <description>Rendering starter outside every bounded context: Spring Boot auto-configuration that adds the rendering of resources (reading, history, listing and text search as objects for display) to resource-engine-starter. Not deployable, carries no application logic, brings no dataset registry and no MCP.</description>
+
+    <dependencies>
+        <!-- The base (ADR-73): the read of the stored statements and the resource types. -->
+        <dependency>
+            <groupId>io.kogn.resourceengine</groupId>
+            <artifactId>resource-engine-starter</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>io.kogn.resourceengine</groupId>
+            <artifactId>resource-engine-access-api</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>io.kogn.resourceengine</groupId>
+            <artifactId>resource-engine-access-rendering-api</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>io.kogn.resourceengine</groupId>
+            <artifactId>resource-engine-access-rendering</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>io.kogn.resourceengine</groupId>
+            <artifactId>resource-engine-kernel</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-autoconfigure</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- Test scope only: a storage backend the wiring runs on. Shipped, the starter brings none
+             (ADR-75). -->
+        <dependency>
+            <groupId>io.kogn.resourceengine</groupId>
+            <artifactId>resource-engine-backend-rdf4j</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- Test scope only: the example vocabulary. -->
+        <dependency>
+            <groupId>io.kogn.resourceengine</groupId>
+            <artifactId>resource-engine-persistence-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+</project>

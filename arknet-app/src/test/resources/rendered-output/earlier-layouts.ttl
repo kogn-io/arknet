@@ -1,0 +1,17 @@
+# What the dataset of earlier-layouts.ru starts from, written through submit; same form as model.ttl.
+
+#### a requirement that is changed past submit afterwards
+[] a arkres:Create ; arkres:object id:fr-changed .
+id:fr-changed a arkreq:FunctionalRequirement ; dcterms:title "Written by submit"@en ;
+    dcterms:description "The system shall keep what was written."@en ;
+    arkreq:acceptanceCriterion [ arknet:position 1 ; arkreq:criterionText "It is kept."@en ] .
+
+#### a requirement whose criterion gets a blank node past submit afterwards
+[] a arkres:Create ; arkres:object id:fr-noted .
+id:fr-noted a arkreq:FunctionalRequirement ; dcterms:title "Its child holds a blank node"@en ;
+    dcterms:description "The system shall keep a note at a criterion."@en ;
+    arkreq:acceptanceCriterion [ arknet:position 1 ; arkreq:criterionText "The note is kept."@en ] .
+
+#### a term
+[] a arkres:Create ; arkres:object id:term-stock .
+id:term-stock a skos:Concept ; skos:prefLabel "Stock"@en , "Stock"@de ; skos:definition "What is there."@en .

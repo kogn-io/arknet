@@ -15,8 +15,8 @@ import org.springframework.ai.mcp.annotation.context.McpSyncRequestContext;
 import io.kogn.resourceengine.mcpsupport.DatasetResolver;
 import io.kogn.resourceengine.mcpsupport.ResolvedDataset;
 import io.kogn.resourceengine.mcpsupport.ToolParameterDescriptions;
-import io.kogn.resourceengine.resource.application.port.in.ReadResources;
-import io.kogn.resourceengine.resource.application.port.in.ResourceHistory;
+import io.kogn.resourceengine.resource.rendering.application.port.in.ReadResources;
+import io.kogn.resourceengine.resource.rendering.application.port.in.ResourceHistory;
 
 /**
  * The MCP read tools of generic resource access: {@code resource_get} reads one or more resources
@@ -62,7 +62,7 @@ public final class ResourceReadMcpTools {
     /**
      * Reads one or more resources by handle.
      *
-     * @param context       the request context carrying the anchor
+     * @param context       the request context carrying the anchor and the user
      * @param id            one or more handles, separated by commas or white space; an IRI may carry commas, so
      *                      only white space, or a comma before the next IRI, ends one without angle brackets
      * @param displayLocale the display language, blank for the dataset's default
@@ -103,14 +103,14 @@ public final class ResourceReadMcpTools {
             final String datasetAnchor) {
         List<String> handles = handles(id);
         ResolvedDataset dataset = DatasetAnchors.resolve(datasets, context, datasetAnchor);
-        return ReadingRenderer.readings(reader.read(dataset.id(), handles, locale(displayLocale, dataset),
-                Boolean.TRUE.equals(allLanguages)));
+        return ReadingRenderer.readings(reader.read(dataset.id(), CallingUser.of(context), handles,
+                locale(displayLocale, dataset), Boolean.TRUE.equals(allLanguages)));
     }
 
     /**
      * Reads the history of one resource.
      *
-     * @param context       the request context carrying the anchor
+     * @param context       the request context carrying the anchor and the user
      * @param id            the handle
      * @param displayLocale the display language of a deleted resource's last version
      * @param datasetAnchor an explicit anchor overriding the context's
@@ -139,8 +139,8 @@ public final class ResourceReadMcpTools {
             @McpToolParam(description = ToolParameterDescriptions.DATASET_ANCHOR_DESCRIPTION, required = false)
             final String datasetAnchor) {
         ResolvedDataset dataset = DatasetAnchors.resolve(datasets, context, datasetAnchor);
-        return ReadingRenderer.history(histories.history(dataset.id(), id == null ? "" : id,
-                locale(displayLocale, dataset)));
+        return ReadingRenderer.history(histories.history(dataset.id(), CallingUser.of(context),
+                id == null ? "" : id, locale(displayLocale, dataset)));
     }
 
     /**

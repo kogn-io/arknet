@@ -11,10 +11,11 @@ import de.hauschel.arknet.report.application.port.out.ModelSections;
 import de.hauschel.arknet.report.domain.Glossary;
 import de.hauschel.arknet.report.domain.ModelSection;
 import io.kogn.resourceengine.kernel.DatasetKey;
-import io.kogn.resourceengine.resource.application.port.in.ListResources;
-import io.kogn.resourceengine.resource.application.port.in.RenderedResource;
-import io.kogn.resourceengine.resource.application.port.in.ResourceListing;
-import io.kogn.resourceengine.resource.application.port.in.ResourceReading;
+import io.kogn.resourceengine.permission.User;
+import io.kogn.resourceengine.resource.rendering.application.port.in.ListResources;
+import io.kogn.resourceengine.resource.rendering.application.port.in.RenderedResource;
+import io.kogn.resourceengine.resource.rendering.application.port.in.ResourceListing;
+import io.kogn.resourceengine.resource.rendering.application.port.in.ResourceReading;
 
 /**
  * Serves the model sections of the report from the generic read path: the cards of every model
@@ -87,7 +88,8 @@ public final class ResourceAccessModelSections implements ModelSections {
         final List<RenderedResource> found = new ArrayList<>();
         int offset = 0;
         while (true) {
-            final ResourceListing page = resources.list(datasetKey, type, null, displayLocale, true, offset);
+            final ResourceListing page = resources.list(datasetKey, User.NOT_NAMED, type, null, displayLocale,
+                    true, offset);
             page.readings().stream()
                     .filter(ResourceReading.Found.class::isInstance)
                     .map(reading -> ((ResourceReading.Found) reading).resource())

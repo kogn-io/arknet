@@ -1,0 +1,236 @@
+==== resource_get {id=FR-999}
+# FR-999 NOT FOUND
+- no resource carries the code FR-999
+
+==== resource_history {id=FR-999}
+ERROR: no resource carries the code FR-999
+no resource carries the code FR-999 [arknet under-test]
+==== resource_get {id=foo:bar}
+# foo:bar NOT FOUND
+- the prefix of "foo:bar" is not bound; the prefixes are [actshapes, arkact, arkarch, arkddd, arknet, arkreq, arkres, ashapes, dcterms, oslc_rm, owl, prov, rdf, rdfs, rshapes, sh, shapes, skos, ulshapes, vann, xsd]. Pass a full IRI or a business code instead
+
+==== resource_history {id=foo:bar}
+ERROR: the prefix of "foo:bar" is not bound; the prefixes are [actshapes, arkact, arkarch, arkddd, arknet, arkreq, arkres, ashapes, dcterms, oslc_rm, owl, prov, rdf, rdfs, rshapes, sh, shapes, skos, ulshapes, vann, xsd]. Pass a full IRI or a business code instead
+the prefix of "foo:bar" is not bound; the prefixes are [actshapes, arkact, arkarch, arkddd, arknet, arkreq, arkres, ashapes, dcterms, oslc_rm, owl, prov, rdf, rdfs, rshapes, sh, shapes, skos, ulshapes, vann, xsd]. Pass a full IRI or a business code instead [arknet under-test]
+==== resource_get {id=dcterms:title}
+# dcterms:title NOT FOUND
+- no resource http://purl.org/dc/terms/title
+
+==== resource_history {id=dcterms:title}
+ERROR: no resource http://purl.org/dc/terms/title
+no resource http://purl.org/dc/terms/title [arknet under-test]
+==== resource_get {id=arkreq:Proposed}
+# arkreq:Proposed NOT FOUND
+- <https://w3id.org/arknet/requirements#Proposed> names no resource, the IRI of a resource carries no '#'; it is a term of the ontology, which describe explains, or part of a resource that does not exist
+
+==== resource_history {id=arkreq:Proposed}
+ERROR: <https://w3id.org/arknet/requirements#Proposed> names no resource, the IRI of a resource carries no '#'; it is a term of the ontology, which describe explains, or part of a resource that does not exist
+<https://w3id.org/arknet/requirements#Proposed> names no resource, the IRI of a resource carries no '#'; it is a term of the ontology, which describe explains, or part of a resource that does not exist [arknet under-test]
+==== resource_get {id=arkreq:FunctionalRequirement}
+# arkreq:FunctionalRequirement NOT FOUND
+- <https://w3id.org/arknet/requirements#FunctionalRequirement> names no resource, the IRI of a resource carries no '#'; it is a term of the ontology, which describe explains, or part of a resource that does not exist
+
+==== resource_history {id=arkreq:FunctionalRequirement}
+ERROR: <https://w3id.org/arknet/requirements#FunctionalRequirement> names no resource, the IRI of a resource carries no '#'; it is a term of the ontology, which describe explains, or part of a resource that does not exist
+<https://w3id.org/arknet/requirements#FunctionalRequirement> names no resource, the IRI of a resource carries no '#'; it is a term of the ontology, which describe explains, or part of a resource that does not exist [arknet under-test]
+==== resource_get {id=https://w3id.org/arknet/id/nothing-there}
+# https://w3id.org/arknet/id/nothing-there NOT FOUND
+- no resource https://w3id.org/arknet/id/nothing-there
+
+==== resource_history {id=https://w3id.org/arknet/id/nothing-there}
+ERROR: no resource https://w3id.org/arknet/id/nothing-there
+no resource https://w3id.org/arknet/id/nothing-there [arknet under-test]
+==== resource_get {id=https://w3id.org/arknet/id/fr-order#AC-1}
+# https://w3id.org/arknet/id/fr-order#AC-1 NOT FOUND
+- <https://w3id.org/arknet/id/fr-order#AC-1> is part of <https://w3id.org/arknet/id/fr-order>; read that resource, it renders the nodes of its slice in place
+
+==== resource_history {id=https://w3id.org/arknet/id/fr-order#AC-1}
+ERROR: <https://w3id.org/arknet/id/fr-order#AC-1> is part of <https://w3id.org/arknet/id/fr-order>; read that resource, it renders the nodes of its slice in place
+<https://w3id.org/arknet/id/fr-order#AC-1> is part of <https://w3id.org/arknet/id/fr-order>; read that resource, it renders the nodes of its slice in place [arknet under-test]
+==== resource_get {id=https://w3id.org/arknet/id/nothing-there#AC-1}
+# https://w3id.org/arknet/id/nothing-there#AC-1 NOT FOUND
+- <https://w3id.org/arknet/id/nothing-there#AC-1> names no resource, the IRI of a resource carries no '#'; it is a term of the ontology, which describe explains, or part of a resource that does not exist
+
+==== resource_history {id=https://w3id.org/arknet/id/nothing-there#AC-1}
+ERROR: <https://w3id.org/arknet/id/nothing-there#AC-1> names no resource, the IRI of a resource carries no '#'; it is a term of the ontology, which describe explains, or part of a resource that does not exist
+<https://w3id.org/arknet/id/nothing-there#AC-1> names no resource, the IRI of a resource carries no '#'; it is a term of the ontology, which describe explains, or part of a resource that does not exist [arknet under-test]
+==== resource_get {id=_:b1}
+# _:b1 NOT FOUND
+- a blank node "_:b1" has no handle that stays the same between two reads; pass the business code or IRI of the resource holding it
+
+==== resource_history {id=_:b1}
+ERROR: a blank node "_:b1" has no handle that stays the same between two reads; pass the business code or IRI of the resource holding it
+a blank node "_:b1" has no handle that stays the same between two reads; pass the business code or IRI of the resource holding it [arknet under-test]
+==== resource_get {id=http://a b}
+# http://a NOT FOUND
+- no resource http://a
+
+# b NOT FOUND
+- no resource carries the code b
+
+==== resource_history {id=http://a b}
+ERROR: "http://a b" is no valid IRI; pass a business code, a full IRI or a prefixed name
+"http://a b" is no valid IRI; pass a business code, a full IRI or a prefixed name [arknet under-test]
+==== resource_get {id=<http://x/{y}>}
+# <http://x/{y}> NOT FOUND
+- "<http://x/{y}>" is no valid IRI; pass a business code, a full IRI or a prefixed name
+
+==== resource_history {id=<http://x/{y}>}
+ERROR: "<http://x/{y}>" is no valid IRI; pass a business code, a full IRI or a prefixed name
+"<http://x/{y}>" is no valid IRI; pass a business code, a full IRI or a prefixed name [arknet under-test]
+==== resource_get {id=https://w3id.org/arknet/id/{y}}
+# https://w3id.org/arknet/id/{y} NOT FOUND
+- "https://w3id.org/arknet/id/{y}" is no valid IRI; pass a business code, a full IRI or a prefixed name
+
+==== resource_history {id=https://w3id.org/arknet/id/{y}}
+ERROR: "https://w3id.org/arknet/id/{y}" is no valid IRI; pass a business code, a full IRI or a prefixed name
+"https://w3id.org/arknet/id/{y}" is no valid IRI; pass a business code, a full IRI or a prefixed name [arknet under-test]
+==== resource_get {id=<https://w3id.org/arknet/id/{y}>}
+# <https://w3id.org/arknet/id/{y}> NOT FOUND
+- "<https://w3id.org/arknet/id/{y}>" is no valid IRI; pass a business code, a full IRI or a prefixed name
+
+==== resource_history {id=<https://w3id.org/arknet/id/{y}>}
+ERROR: "<https://w3id.org/arknet/id/{y}>" is no valid IRI; pass a business code, a full IRI or a prefixed name
+"<https://w3id.org/arknet/id/{y}>" is no valid IRI; pass a business code, a full IRI or a prefixed name [arknet under-test]
+==== resource_get {id=http://a b#c}
+# http://a NOT FOUND
+- no resource http://a
+
+# b#c NOT FOUND
+- no resource carries the code b#c
+
+==== resource_history {id=http://a b#c}
+ERROR: "http://a b#c" is no valid IRI; pass a business code, a full IRI or a prefixed name
+"http://a b#c" is no valid IRI; pass a business code, a full IRI or a prefixed name [arknet under-test]
+==== resource_get {id=<https://w3id.org/arknet/id/x y>}
+# <https://w3id.org/arknet/id/x NOT FOUND
+- "<https://w3id.org/arknet/id/x" is no valid IRI; pass a business code, a full IRI or a prefixed name
+
+# y> NOT FOUND
+- no resource carries the code y>
+
+==== resource_history {id=<https://w3id.org/arknet/id/x y>}
+ERROR: "<https://w3id.org/arknet/id/x y>" is no valid IRI; pass a business code, a full IRI or a prefixed name
+"<https://w3id.org/arknet/id/x y>" is no valid IRI; pass a business code, a full IRI or a prefixed name [arknet under-test]
+==== resource_get {id=:}
+# : NOT FOUND
+- the prefix of ":" is not bound; the prefixes are [actshapes, arkact, arkarch, arkddd, arknet, arkreq, arkres, ashapes, dcterms, oslc_rm, owl, prov, rdf, rdfs, rshapes, sh, shapes, skos, ulshapes, vann, xsd]. Pass a full IRI or a business code instead
+
+==== resource_history {id=:}
+ERROR: the prefix of ":" is not bound; the prefixes are [actshapes, arkact, arkarch, arkddd, arknet, arkreq, arkres, ashapes, dcterms, oslc_rm, owl, prov, rdf, rdfs, rshapes, sh, shapes, skos, ulshapes, vann, xsd]. Pass a full IRI or a business code instead
+the prefix of ":" is not bound; the prefixes are [actshapes, arkact, arkarch, arkddd, arknet, arkreq, arkres, ashapes, dcterms, oslc_rm, owl, prov, rdf, rdfs, rshapes, sh, shapes, skos, ulshapes, vann, xsd]. Pass a full IRI or a business code instead [arknet under-test]
+==== resource_get {id=FR-1#AC-1}
+# FR-1#AC-1 NOT FOUND
+- no resource carries the code FR-1#AC-1
+
+==== resource_history {id=FR-1#AC-1}
+ERROR: no resource carries the code FR-1#AC-1
+no resource carries the code FR-1#AC-1 [arknet under-test]
+==== resource_get {id="}
+# " NOT FOUND
+- no resource carries the code "
+
+==== resource_history {id="}
+ERROR: no resource carries the code "
+no resource carries the code " [arknet under-test]
+==== resource_get {id=}
+ERROR: Pass at least one handle: a business code such as ITEM-1, a full IRI or a prefixed name.
+Pass at least one handle: a business code such as ITEM-1, a full IRI or a prefixed name. [arknet under-test]
+==== resource_get {id= , }
+ERROR: Pass at least one handle: a business code such as ITEM-1, a full IRI or a prefixed name.
+Pass at least one handle: a business code such as ITEM-1, a full IRI or a prefixed name. [arknet under-test]
+==== resource_get {id=X-1 X-2 X-3 X-4 X-5 X-6 X-7 X-8 X-9 X-10 X-11 X-12 X-13 X-14 X-15 X-16 X-17 X-18 X-19 X-20 X-21 X-22 X-23 X-24 X-25 X-26 X-27 X-28 X-29 X-30 X-31 X-32 X-33 X-34 X-35 X-36 X-37 X-38 X-39 X-40 X-41 X-42 X-43 X-44 X-45 X-46 X-47 X-48 X-49 X-50 X-51}
+ERROR: At most 50 handles per call, got 51; split the handles over several calls.
+At most 50 handles per call, got 51; split the handles over several calls. [arknet under-test]
+==== resource_get {id=FR-1, displayLocale=no language!}
+# FR-1 [Functional Requirement] "Customer can order"@en [fallback: en]
+IRI: <https://w3id.org/arknet/id/fr-order>
+Type: arkreq:FunctionalRequirement "Functional Requirement"
+Status: arkreq:Accepted "Accepted"
+Created: {time-15}
+Last changed: {time-22}
+## Fields
+- acceptance criterion (arkreq:acceptanceCriterion):
+  - [1] <https://w3id.org/arknet/id/fr-order#AC-{uuid-1}>
+    - criterion text (arkreq:criterionText): "An order is stored."@en [fallback: en]
+  - [2] <https://w3id.org/arknet/id/fr-order#AC-{uuid-2}>
+    - criterion text (arkreq:criterionText): "The zzzchild number is shown."@en [fallback: en]
+  - [3] <https://w3id.org/arknet/id/fr-order#AC-{uuid-3}>
+    - criterion text (arkreq:criterionText): "A receipt is sent."@en [fallback: en]
+- status (arkreq:status): arkreq:Accepted "Accepted"
+- description (dcterms:description): "The system shall let a customer place an Order.
+
+- by **phone**
+- by post, see FR-2"@en [fallback: en]
+- identifier (dcterms:identifier): "FR-1"
+- title (dcterms:title): "Customer can order"@en [fallback: en]
+- priority (arkreq:priority): arkreq:MustHave "Must have"
+- rationale (arkreq:rationale): "Without a zzzown order there is no sale."@en [fallback: en]
+- uses term (arkreq:usesTerm):
+  - TERM-1 "Order"
+  - TERM-3 "Lager"
+- constrainedBy (oslc_rm:constrainedBy):
+  - RCON-1 "Privacy law"
+  - TCON-1 "Works offline"
+## Incoming (what points here)
+- addresses requirement (arkarch:addressesRequirement): ADR-1 "Store orders in files"
+- step realises (arkreq:realises): UC1 "Place an order"
+- satisfies (oslc_rm:satisfies): UC1 "Place an order"
+
+==== resource_history {id=}
+ERROR: an empty handle names no resource; pass a business code such as ITEM-1, a full IRI or a prefixed name
+an empty handle names no resource; pass a business code such as ITEM-1, a full IRI or a prefixed name [arknet under-test]
+==== resource_history {id= }
+ERROR: an empty handle names no resource; pass a business code such as ITEM-1, a full IRI or a prefixed name
+an empty handle names no resource; pass a business code such as ITEM-1, a full IRI or a prefixed name [arknet under-test]
+==== resource_history {id=FR-1 FR-2}
+ERROR: no resource carries the code FR-1 FR-2
+no resource carries the code FR-1 FR-2 [arknet under-test]
+==== resource_list {type=Unknown}
+ERROR: No resource class is named "Unknown"; name a resource type or a class above one by prefixed name or label: [skos:Concept, arkact:GroupActor "Group Actor", arkact:HumanActor "Human Actor", arkact:LegalActor "Legal Actor", arkact:Role "Role", arkact:SystemActor "System Actor", arkarch:ADR "Architecture Decision Record", arkddd:BoundedContext "Bounded Context", arkddd:ContextRelationship "Context Relationship", arkreq:BusinessConstraint "Business Constraint", arkreq:FunctionalRequirement "Functional Requirement", arkreq:NonFunctionalRequirement "Non-Functional Requirement", arkreq:RegulatoryConstraint "Regulatory Constraint", arkreq:TechnicalConstraint "Technical Constraint", arkreq:UseCase "Use Case"]. describe lists them
+No resource class is named "Unknown"; name a resource type or a class above one by prefixed name or label: [skos:Concept, arkact:GroupActor "Group Actor", arkact:HumanActor "Human Actor", arkact:LegalActor "Legal Actor", arkact:Role "Role", arkact:SystemActor "System Actor", arkarch:ADR "Architecture Decision Record", arkddd:BoundedContext "Bounded Context", arkddd:ContextRelationship "Context Relationship", arkreq:BusinessConstraint "Business Constraint", arkreq:FunctionalRequirement "Functional Requirement", arkreq:NonFunctionalRequirement "Non-Functional Requirement", arkreq:RegulatoryConstraint "Regulatory Constraint", arkreq:TechnicalConstraint "Technical Constraint", arkreq:UseCase "Use Case"]. describe lists them [arknet under-test]
+==== resource_list {type=arkreq:Unknown}
+ERROR: No resource class is named "arkreq:Unknown"; name a resource type or a class above one by prefixed name or label: [skos:Concept, arkact:GroupActor "Group Actor", arkact:HumanActor "Human Actor", arkact:LegalActor "Legal Actor", arkact:Role "Role", arkact:SystemActor "System Actor", arkarch:ADR "Architecture Decision Record", arkddd:BoundedContext "Bounded Context", arkddd:ContextRelationship "Context Relationship", arkreq:BusinessConstraint "Business Constraint", arkreq:FunctionalRequirement "Functional Requirement", arkreq:NonFunctionalRequirement "Non-Functional Requirement", arkreq:RegulatoryConstraint "Regulatory Constraint", arkreq:TechnicalConstraint "Technical Constraint", arkreq:UseCase "Use Case"]. describe lists them
+No resource class is named "arkreq:Unknown"; name a resource type or a class above one by prefixed name or label: [skos:Concept, arkact:GroupActor "Group Actor", arkact:HumanActor "Human Actor", arkact:LegalActor "Legal Actor", arkact:Role "Role", arkact:SystemActor "System Actor", arkarch:ADR "Architecture Decision Record", arkddd:BoundedContext "Bounded Context", arkddd:ContextRelationship "Context Relationship", arkreq:BusinessConstraint "Business Constraint", arkreq:FunctionalRequirement "Functional Requirement", arkreq:NonFunctionalRequirement "Non-Functional Requirement", arkreq:RegulatoryConstraint "Regulatory Constraint", arkreq:TechnicalConstraint "Technical Constraint", arkreq:UseCase "Use Case"]. describe lists them [arknet under-test]
+==== resource_list {type=foo:Requirement}
+ERROR: No resource class is named "foo:Requirement"; name a resource type or a class above one by prefixed name or label: [skos:Concept, arkact:GroupActor "Group Actor", arkact:HumanActor "Human Actor", arkact:LegalActor "Legal Actor", arkact:Role "Role", arkact:SystemActor "System Actor", arkarch:ADR "Architecture Decision Record", arkddd:BoundedContext "Bounded Context", arkddd:ContextRelationship "Context Relationship", arkreq:BusinessConstraint "Business Constraint", arkreq:FunctionalRequirement "Functional Requirement", arkreq:NonFunctionalRequirement "Non-Functional Requirement", arkreq:RegulatoryConstraint "Regulatory Constraint", arkreq:TechnicalConstraint "Technical Constraint", arkreq:UseCase "Use Case"]. describe lists them
+No resource class is named "foo:Requirement"; name a resource type or a class above one by prefixed name or label: [skos:Concept, arkact:GroupActor "Group Actor", arkact:HumanActor "Human Actor", arkact:LegalActor "Legal Actor", arkact:Role "Role", arkact:SystemActor "System Actor", arkarch:ADR "Architecture Decision Record", arkddd:BoundedContext "Bounded Context", arkddd:ContextRelationship "Context Relationship", arkreq:BusinessConstraint "Business Constraint", arkreq:FunctionalRequirement "Functional Requirement", arkreq:NonFunctionalRequirement "Non-Functional Requirement", arkreq:RegulatoryConstraint "Regulatory Constraint", arkreq:TechnicalConstraint "Technical Constraint", arkreq:UseCase "Use Case"]. describe lists them [arknet under-test]
+==== resource_list {type=http://a b}
+ERROR: No resource class is named "http://a b"; name a resource type or a class above one by prefixed name or label: [skos:Concept, arkact:GroupActor "Group Actor", arkact:HumanActor "Human Actor", arkact:LegalActor "Legal Actor", arkact:Role "Role", arkact:SystemActor "System Actor", arkarch:ADR "Architecture Decision Record", arkddd:BoundedContext "Bounded Context", arkddd:ContextRelationship "Context Relationship", arkreq:BusinessConstraint "Business Constraint", arkreq:FunctionalRequirement "Functional Requirement", arkreq:NonFunctionalRequirement "Non-Functional Requirement", arkreq:RegulatoryConstraint "Regulatory Constraint", arkreq:TechnicalConstraint "Technical Constraint", arkreq:UseCase "Use Case"]. describe lists them
+No resource class is named "http://a b"; name a resource type or a class above one by prefixed name or label: [skos:Concept, arkact:GroupActor "Group Actor", arkact:HumanActor "Human Actor", arkact:LegalActor "Legal Actor", arkact:Role "Role", arkact:SystemActor "System Actor", arkarch:ADR "Architecture Decision Record", arkddd:BoundedContext "Bounded Context", arkddd:ContextRelationship "Context Relationship", arkreq:BusinessConstraint "Business Constraint", arkreq:FunctionalRequirement "Functional Requirement", arkreq:NonFunctionalRequirement "Non-Functional Requirement", arkreq:RegulatoryConstraint "Regulatory Constraint", arkreq:TechnicalConstraint "Technical Constraint", arkreq:UseCase "Use Case"]. describe lists them [arknet under-test]
+==== resource_list {type=arkreq:Step}
+ERROR: No resource class is named "arkreq:Step"; name a resource type or a class above one by prefixed name or label: [skos:Concept, arkact:GroupActor "Group Actor", arkact:HumanActor "Human Actor", arkact:LegalActor "Legal Actor", arkact:Role "Role", arkact:SystemActor "System Actor", arkarch:ADR "Architecture Decision Record", arkddd:BoundedContext "Bounded Context", arkddd:ContextRelationship "Context Relationship", arkreq:BusinessConstraint "Business Constraint", arkreq:FunctionalRequirement "Functional Requirement", arkreq:NonFunctionalRequirement "Non-Functional Requirement", arkreq:RegulatoryConstraint "Regulatory Constraint", arkreq:TechnicalConstraint "Technical Constraint", arkreq:UseCase "Use Case"]. describe lists them
+No resource class is named "arkreq:Step"; name a resource type or a class above one by prefixed name or label: [skos:Concept, arkact:GroupActor "Group Actor", arkact:HumanActor "Human Actor", arkact:LegalActor "Legal Actor", arkact:Role "Role", arkact:SystemActor "System Actor", arkarch:ADR "Architecture Decision Record", arkddd:BoundedContext "Bounded Context", arkddd:ContextRelationship "Context Relationship", arkreq:BusinessConstraint "Business Constraint", arkreq:FunctionalRequirement "Functional Requirement", arkreq:NonFunctionalRequirement "Non-Functional Requirement", arkreq:RegulatoryConstraint "Regulatory Constraint", arkreq:TechnicalConstraint "Technical Constraint", arkreq:UseCase "Use Case"]. describe lists them [arknet under-test]
+==== resource_list {type=Requirement, status=Unknown}
+ERROR: No status is named "Unknown"; the statuses of [arkreq:FunctionalRequirement "Functional Requirement", arkreq:NonFunctionalRequirement "Non-Functional Requirement"] are [arkreq:Proposed "Proposed", arkreq:Accepted "Accepted"]. describe shows the rules
+No status is named "Unknown"; the statuses of [arkreq:FunctionalRequirement "Functional Requirement", arkreq:NonFunctionalRequirement "Non-Functional Requirement"] are [arkreq:Proposed "Proposed", arkreq:Accepted "Accepted"]. describe shows the rules [arknet under-test]
+==== resource_list {type=Requirement, status=arkarch:Accepted}
+ERROR: No status is named "arkarch:Accepted"; the statuses of [arkreq:FunctionalRequirement "Functional Requirement", arkreq:NonFunctionalRequirement "Non-Functional Requirement"] are [arkreq:Proposed "Proposed", arkreq:Accepted "Accepted"]. describe shows the rules
+No status is named "arkarch:Accepted"; the statuses of [arkreq:FunctionalRequirement "Functional Requirement", arkreq:NonFunctionalRequirement "Non-Functional Requirement"] are [arkreq:Proposed "Proposed", arkreq:Accepted "Accepted"]. describe shows the rules [arknet under-test]
+==== resource_list {type=Requirement, status=Rejected}
+ERROR: No status is named "Rejected"; the statuses of [arkreq:FunctionalRequirement "Functional Requirement", arkreq:NonFunctionalRequirement "Non-Functional Requirement"] are [arkreq:Proposed "Proposed", arkreq:Accepted "Accepted"]. describe shows the rules
+No status is named "Rejected"; the statuses of [arkreq:FunctionalRequirement "Functional Requirement", arkreq:NonFunctionalRequirement "Non-Functional Requirement"] are [arkreq:Proposed "Proposed", arkreq:Accepted "Accepted"]. describe shows the rules [arknet under-test]
+==== resource_list {type=Requirement, status=http://a b}
+ERROR: No status is named "http://a b"; the statuses of [arkreq:FunctionalRequirement "Functional Requirement", arkreq:NonFunctionalRequirement "Non-Functional Requirement"] are [arkreq:Proposed "Proposed", arkreq:Accepted "Accepted"]. describe shows the rules
+No status is named "http://a b"; the statuses of [arkreq:FunctionalRequirement "Functional Requirement", arkreq:NonFunctionalRequirement "Non-Functional Requirement"] are [arkreq:Proposed "Proposed", arkreq:Accepted "Accepted"]. describe shows the rules [arknet under-test]
+==== resource_list {type=skos:Concept, status=Proposed}
+ERROR: A status filter needs a type that has a status field; no status rules on [skos:Concept]. Pass a type, and see describe for the type's status rules
+A status filter needs a type that has a status field; no status rules on [skos:Concept]. Pass a type, and see describe for the type's status rules [arknet under-test]
+==== resource_list {status=Proposed}
+ERROR: A status filter needs a type that has a status field; no status rules on [skos:Concept, arkact:GroupActor "Group Actor", arkact:HumanActor "Human Actor", arkact:LegalActor "Legal Actor", arkact:Role "Role", arkact:SystemActor "System Actor", arkddd:BoundedContext "Bounded Context", arkddd:ContextRelationship "Context Relationship", arkreq:BusinessConstraint "Business Constraint", arkreq:RegulatoryConstraint "Regulatory Constraint", arkreq:TechnicalConstraint "Technical Constraint", arkreq:UseCase "Use Case"]. Pass a type, and see describe for the type's status rules
+A status filter needs a type that has a status field; no status rules on [skos:Concept, arkact:GroupActor "Group Actor", arkact:HumanActor "Human Actor", arkact:LegalActor "Legal Actor", arkact:Role "Role", arkact:SystemActor "System Actor", arkddd:BoundedContext "Bounded Context", arkddd:ContextRelationship "Context Relationship", arkreq:BusinessConstraint "Business Constraint", arkreq:RegulatoryConstraint "Regulatory Constraint", arkreq:TechnicalConstraint "Technical Constraint", arkreq:UseCase "Use Case"]. Pass a type, and see describe for the type's status rules [arknet under-test]
+==== resource_list {offset=-1}
+ERROR: The offset is -1; it is 0 or more
+The offset is -1; it is 0 or more [arknet under-test]
+==== text_search {query=}
+ERROR: query must not be blank - pass a non-empty substring to search for, e.g. "login"
+query must not be blank - pass a non-empty substring to search for, e.g. "login" [arknet under-test]
+==== text_search {query=  }
+ERROR: query must not be blank - pass a non-empty substring to search for, e.g. "login"
+query must not be blank - pass a non-empty substring to search for, e.g. "login" [arknet under-test]
+==== text_search {query=order, type=Unknown}
+ERROR: No resource class is named "Unknown"; name a resource type or a class above one by prefixed name or label: [skos:Concept, arkact:GroupActor "Group Actor", arkact:HumanActor "Human Actor", arkact:LegalActor "Legal Actor", arkact:Role "Role", arkact:SystemActor "System Actor", arkarch:ADR "Architecture Decision Record", arkddd:BoundedContext "Bounded Context", arkddd:ContextRelationship "Context Relationship", arkreq:BusinessConstraint "Business Constraint", arkreq:FunctionalRequirement "Functional Requirement", arkreq:NonFunctionalRequirement "Non-Functional Requirement", arkreq:RegulatoryConstraint "Regulatory Constraint", arkreq:TechnicalConstraint "Technical Constraint", arkreq:UseCase "Use Case"]. describe lists them
+No resource class is named "Unknown"; name a resource type or a class above one by prefixed name or label: [skos:Concept, arkact:GroupActor "Group Actor", arkact:HumanActor "Human Actor", arkact:LegalActor "Legal Actor", arkact:Role "Role", arkact:SystemActor "System Actor", arkarch:ADR "Architecture Decision Record", arkddd:BoundedContext "Bounded Context", arkddd:ContextRelationship "Context Relationship", arkreq:BusinessConstraint "Business Constraint", arkreq:FunctionalRequirement "Functional Requirement", arkreq:NonFunctionalRequirement "Non-Functional Requirement", arkreq:RegulatoryConstraint "Regulatory Constraint", arkreq:TechnicalConstraint "Technical Constraint", arkreq:UseCase "Use Case"]. describe lists them [arknet under-test]
+==== text_search {query=order, type=http://a b}
+ERROR: No resource class is named "http://a b"; name a resource type or a class above one by prefixed name or label: [skos:Concept, arkact:GroupActor "Group Actor", arkact:HumanActor "Human Actor", arkact:LegalActor "Legal Actor", arkact:Role "Role", arkact:SystemActor "System Actor", arkarch:ADR "Architecture Decision Record", arkddd:BoundedContext "Bounded Context", arkddd:ContextRelationship "Context Relationship", arkreq:BusinessConstraint "Business Constraint", arkreq:FunctionalRequirement "Functional Requirement", arkreq:NonFunctionalRequirement "Non-Functional Requirement", arkreq:RegulatoryConstraint "Regulatory Constraint", arkreq:TechnicalConstraint "Technical Constraint", arkreq:UseCase "Use Case"]. describe lists them
+No resource class is named "http://a b"; name a resource type or a class above one by prefixed name or label: [skos:Concept, arkact:GroupActor "Group Actor", arkact:HumanActor "Human Actor", arkact:LegalActor "Legal Actor", arkact:Role "Role", arkact:SystemActor "System Actor", arkarch:ADR "Architecture Decision Record", arkddd:BoundedContext "Bounded Context", arkddd:ContextRelationship "Context Relationship", arkreq:BusinessConstraint "Business Constraint", arkreq:FunctionalRequirement "Functional Requirement", arkreq:NonFunctionalRequirement "Non-Functional Requirement", arkreq:RegulatoryConstraint "Regulatory Constraint", arkreq:TechnicalConstraint "Technical Constraint", arkreq:UseCase "Use Case"]. describe lists them [arknet under-test]

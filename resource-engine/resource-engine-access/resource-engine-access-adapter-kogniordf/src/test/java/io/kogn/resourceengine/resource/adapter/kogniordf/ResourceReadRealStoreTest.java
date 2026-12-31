@@ -25,8 +25,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
-import io.kogn.rdf.rdf4j.dataset.hosting.DatasetLifecycleRdf4j;
 import io.kogn.rdf.dataset.hosting.DatasetStoreConfig;
+import io.kogn.rdf.rdf4j.dataset.hosting.DatasetLifecycleRdf4j;
 import io.kogn.rdf.terms.BlankNode;
 import io.kogn.rdf.terms.Graph;
 import io.kogn.rdf.terms.IRI;
@@ -35,26 +35,27 @@ import io.kogn.rdf.terms.vocab.VocabDct;
 import io.kogn.rdf.terms.vocab.VocabRdf;
 
 import io.kogn.resourceengine.kernel.DisplayLocale;
+import io.kogn.resourceengine.kernel.UuidResourceIdFactory;
+import io.kogn.resourceengine.permission.User;
 import io.kogn.resourceengine.persistence.StoreReader;
 import io.kogn.resourceengine.persistence.testsupport.LibraryVocabulary;
-import io.kogn.resourceengine.resource.application.ReadService;
 import io.kogn.resourceengine.resource.application.SubmitService;
 import io.kogn.resourceengine.resource.application.port.in.DescribeResourceType;
 import io.kogn.resourceengine.resource.application.port.in.FieldDescription.Kind;
 import io.kogn.resourceengine.resource.application.port.in.FieldDescription.Presence;
-import io.kogn.resourceengine.resource.application.port.in.HistoryReading;
-import io.kogn.resourceengine.resource.application.port.in.ReadResources;
-import io.kogn.resourceengine.resource.application.port.in.RenderedField;
-import io.kogn.resourceengine.resource.application.port.in.RenderedResource;
-import io.kogn.resourceengine.resource.application.port.in.RenderedValue;
-import io.kogn.resourceengine.resource.application.port.in.ResourceHistory;
-import io.kogn.resourceengine.resource.application.port.in.ResourceReading;
 import io.kogn.resourceengine.resource.application.port.in.ResourceTypeDescription;
 import io.kogn.resourceengine.resource.application.port.in.SubmittedChange;
 import io.kogn.resourceengine.resource.application.port.out.Authorship;
-import io.kogn.resourceengine.resource.domain.ResourceSchema;
-import io.kogn.resourceengine.kernel.UuidResourceIdFactory;
 import io.kogn.resourceengine.resource.domain.ResourceIriBase;
+import io.kogn.resourceengine.resource.domain.ResourceSchema;
+import io.kogn.resourceengine.resource.rendering.application.ReadService;
+import io.kogn.resourceengine.resource.rendering.application.port.in.HistoryReading;
+import io.kogn.resourceengine.resource.rendering.application.port.in.ReadResources;
+import io.kogn.resourceengine.resource.rendering.application.port.in.RenderedField;
+import io.kogn.resourceengine.resource.rendering.application.port.in.RenderedResource;
+import io.kogn.resourceengine.resource.rendering.application.port.in.RenderedValue;
+import io.kogn.resourceengine.resource.rendering.application.port.in.ResourceHistory;
+import io.kogn.resourceengine.resource.rendering.application.port.in.ResourceReading;
 
 /**
  * The generic read against the example shapes and a real store: every resource type reads back what
@@ -89,7 +90,7 @@ class ResourceReadRealStoreTest {
                 new ResourceIriBase(ExampleIris.STORE.resourceBase()),
                 RESOURCES.prefixes(), KognioRdfResourceRepositoryFactory.handles(lifecycle, ExampleIris.STORE),
                 Clock.systemDefaultZone());
-        ReadService reading = RESOURCES.reading(lifecycle, DisplayLocale.DEFAULT);
+        ReadService reading = new ReadService(RESOURCES.stored(lifecycle), RESOURCES.types(), DisplayLocale.DEFAULT);
         read = reading;
         history = reading;
     }
@@ -122,7 +123,7 @@ class ResourceReadRealStoreTest {
         assertEquals(handle, resource.handle());
         assertEquals(description.summary().label(), resource.typeLabel());
         IRI typeIri = new SimpleRdf().createIRI(description.summary().iri());
-        assertEquals(SCHEMA.labelField(Set.of(typeIri)).isPresent(), resource.label().isPresent(),
+        assertEquals(!SCHEMA.labelFields(Set.of(typeIri)).isEmpty(), resource.label().isPresent(),
                 resource.toString());
         if (resource.label().isEmpty()) {
             assertEquals(resource.typeLabel() + " " + handle, resource.displayLabel());
@@ -183,8 +184,9 @@ class ResourceReadRealStoreTest {
         submit.submit(SubmitRealStoreTest.DATASET, "[] a arkres:Delete ; arkres:object <POLICY-1> .");
 
         // when
-        ResourceReading reading = read.read(SubmitRealStoreTest.DATASET, List.of("POLICY-1"), "en", false).get(0);
-        HistoryReading entries = history.history(SubmitRealStoreTest.DATASET, "POLICY-1", "en");
+        ResourceReading reading = read.read(SubmitRealStoreTest.DATASET, User.NOT_NAMED,
+                List.of("POLICY-1"), "en", false).get(0);
+        HistoryReading entries = history.history(SubmitRealStoreTest.DATASET, User.NOT_NAMED, "POLICY-1", "en");
 
         // then
         ResourceReading.Deleted deleted = assertInstanceOf(ResourceReading.Deleted.class, reading);
@@ -343,7 +345,7 @@ class ResourceReadRealStoreTest {
 
     private RenderedResource found(final String handle) {
         return assertInstanceOf(ResourceReading.Found.class,
-                read.read(SubmitRealStoreTest.DATASET, List.of(handle), "en", false).get(0)).resource();
+                read.read(SubmitRealStoreTest.DATASET, User.NOT_NAMED, List.of(handle), "en", false).get(0)).resource();
     }
 
     private static String policy(final String name, final String more) {

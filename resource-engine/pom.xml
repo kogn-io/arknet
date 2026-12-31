@@ -32,8 +32,9 @@
         <module>resource-engine-dataset</module>
 
         <!-- Starters outside every bounded context (ADR-73): the base wires generic resource access,
-             the second one adds the dataset registry and the MCP tools. -->
+             the second one adds its rendering, the third one the dataset registry and the MCP tools. -->
         <module>resource-engine-starter</module>
+        <module>resource-engine-rendering-starter</module>
         <module>resource-engine-dataset-starter</module>
     </modules>
 </project>

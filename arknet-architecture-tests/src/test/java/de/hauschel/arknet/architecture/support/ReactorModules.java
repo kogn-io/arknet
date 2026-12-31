@@ -33,15 +33,30 @@ public final class ReactorModules {
     /** The test support of the core, a module with production sources that is used in tests alone. */
     public static final String PERSISTENCE_TEST = CORE + "-persistence-test";
 
-    /** The base of the two resource store starters. */
+    /** The base of the resource store starters. */
     public static final String BASE_STARTER = CORE + "-starter";
 
     /** The in-ports of generic resource access, for callers outside the component. */
     public static final String ACCESS_API = CORE + "-access-api";
 
-    /** The two resource store starters (ADR-73). */
+    /** The inside of generic resource access. */
+    public static final String ACCESS_CORE = CORE + "-access-core";
+
+    /** What connects generic resource access to the store. */
+    public static final String ACCESS_STORE_ADAPTER = CORE + "-access-adapter-kogniordf";
+
+    /** The in-ports and objects of the rendering, for callers outside the component (ADR-83). */
+    public static final String RENDERING_API = CORE + "-access-rendering-api";
+
+    /** The mapping of the rendering. */
+    public static final String RENDERING = CORE + "-access-rendering";
+
+    /** The resource store starter that adds the rendering to the base. */
+    public static final String RENDERING_STARTER = CORE + "-rendering-starter";
+
+    /** The resource store starters (ADR-73). */
     public static final List<String> STARTERS =
-            List.of(BASE_STARTER, CORE + "-dataset-starter");
+            List.of(BASE_STARTER, RENDERING_STARTER, CORE + "-dataset-starter");
 
     /** What the name of every storage backend module starts with (ADR-75). */
     public static final String STORAGE_BACKEND_PREFIX = CORE + "-backend-";

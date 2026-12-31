@@ -72,9 +72,10 @@ Beschreibung des Moduls. Hier nur die Landkarte; wie die Module zu Komponenten u
 gehoeren (Bausteinsicht), steht in `docs/building-block-view.md`.
 
 - `resource-engine`: Parent des generischen Kerns, eigene GroupId und Package-Wurzel `io.kogn.resourceengine`; keines seiner Module haengt an einem `arknet-*`-Modul
-  - `resource-engine-access`: generischer Ressourcenzugriff ausserhalb jedes BC (ADR-69) -- `describe`/`submit` als einziger Schreibweg, `resource_get`/`resource_list`/`resource_history`/`text_search` als Lesepfad; fuer Java-Anwendungen im `api`-Modul dazu der Zugang zu Ressourcen, wie sie gespeichert sind, als RDF (ADR-82)
+  - `resource-engine-access`: generischer Ressourcenzugriff ausserhalb jedes BC (ADR-69) -- `describe`/`submit` als einziger Schreibweg, `resource_get`/`resource_list`/`resource_history`/`text_search` als Lesepfad; fuer Java-Anwendungen im `api`-Modul dazu der Zugang zu Ressourcen, wie sie gespeichert sind, als RDF (ADR-82); die lesbare Aufbereitung liegt darueber in den Modulen `-rendering-api` und `-rendering`, ohne den Core (ADR-83)
   - `resource-engine-dataset` (BC-5): Dataset-Registry (`dataset_*`), Anker, Registry-Dataset (`arkprj:`), mit Ontologiemodul `resource-engine-dataset-ontology`
   - `resource-engine-starter`: Auto-Configuration ausserhalb jedes BC (ADR-73), verdrahtet allein den generischen Ressourcenzugriff und oeffnet den Speicher ueber das Backend, das die Anwendung einbindet (ADR-75); nicht deploybar
+  - `resource-engine-rendering-starter`: setzt darauf auf und ergaenzt die lesbare Aufbereitung; nicht deploybar
   - `resource-engine-dataset-starter`: setzt darauf auf und ergaenzt Dataset-Registry und MCP-Tools, ohne Modellanalyse; nicht deploybar
   - `resource-engine-kernel`: Shared Kernel (ADR-56), zugelassene Liste als ArchUnit-Regel
   - `resource-engine-permission`: der Nutzer, in dessen Namen eine Anwendung aufruft (ADR-81)
@@ -86,7 +87,7 @@ gehoeren (Bausteinsicht), steht in `docs/building-block-view.md`.
   - `arknet-architecture-decisions` (BC-3): ADR (`arkarch:`)
   - `arknet-actor` (BC-4): Actor, Role (`arkact:`)
   - `arknet-model-analysis` (BC-6, rein lesend): Vokabularmodul `arknet-model-analysis-shared` (die IRI-Konstanten der Modellkontexte), `arknet-model-evaluation` (Auswertungen, `store_check`, `adr_check`) und `arknet-store-report` (`store_overview`, `/report`, `/specification`)
-- `arknet-app`: MCP-Daemon und Composition Root -- setzt beide Starter mit der Modellanalyse zusammen und bindet das Speicher-Backend ein
+- `arknet-app`: MCP-Daemon und Composition Root -- setzt die Starter mit der Modellanalyse zusammen und bindet das Speicher-Backend ein
 - `arknet-ontology`: arknets Ontologien ausserhalb jedes BC und die Regeln fuer alle Ontologiemodule
 - `arknet-model-rules-tests`: Tests der Regeln in den ausgelieferten Ontologien und Shapes gegen den generischen Ressourcenzugriff; kein Produktivcode
 - `arknet-architecture-tests`: ArchUnit-Regeln und Abgleiche gegen die ausgelieferten Ontologien und Shapes

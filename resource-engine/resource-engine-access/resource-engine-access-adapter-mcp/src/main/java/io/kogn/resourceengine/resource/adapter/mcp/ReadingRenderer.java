@@ -6,11 +6,11 @@ package io.kogn.resourceengine.resource.adapter.mcp;
 import java.util.List;
 import java.util.Optional;
 
-import io.kogn.resourceengine.resource.application.port.in.HistoryReading;
-import io.kogn.resourceengine.resource.application.port.in.RenderedField;
-import io.kogn.resourceengine.resource.application.port.in.RenderedResource;
-import io.kogn.resourceengine.resource.application.port.in.RenderedValue;
-import io.kogn.resourceengine.resource.application.port.in.ResourceReading;
+import io.kogn.resourceengine.resource.rendering.application.port.in.HistoryReading;
+import io.kogn.resourceengine.resource.rendering.application.port.in.RenderedField;
+import io.kogn.resourceengine.resource.rendering.application.port.in.RenderedResource;
+import io.kogn.resourceengine.resource.rendering.application.port.in.RenderedValue;
+import io.kogn.resourceengine.resource.rendering.application.port.in.ResourceReading;
 
 /**
  * Renders what the reading in-ports return as the text of {@code resource_get} and

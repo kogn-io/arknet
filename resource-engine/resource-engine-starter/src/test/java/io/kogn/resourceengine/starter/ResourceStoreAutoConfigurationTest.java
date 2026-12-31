@@ -14,7 +14,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -52,10 +51,7 @@ import io.kogn.resourceengine.persistence.StorageBackend;
 import io.kogn.resourceengine.persistence.TurtlePrefixes;
 import io.kogn.resourceengine.resource.application.port.in.DocumentReading;
 import io.kogn.resourceengine.resource.application.port.in.ReadResourceDocument;
-import io.kogn.resourceengine.resource.application.port.in.ReadResources;
 import io.kogn.resourceengine.resource.application.port.in.ReadStoredResources;
-import io.kogn.resourceengine.resource.application.port.in.RenderedResource;
-import io.kogn.resourceengine.resource.application.port.in.ResourceReading;
 import io.kogn.resourceengine.resource.application.port.in.SubmitDocument;
 import io.kogn.resourceengine.starter.SubstituteBackend.Port;
 import io.kogn.resourceengine.starter.SubstituteBackend.Used;
@@ -65,7 +61,7 @@ import io.kogn.resourceengine.storebackend.rdf4j.Rdf4jTurtlePrefixes;
 
 /**
  * The resource store starter on its own (ADR-73): it boots a store that writes and reads resources
- * while neither the dataset registry nor MCP is on the classpath, it steps back
+ * while neither the rendering nor the dataset registry nor MCP is on the classpath, it steps back
  * where an application declares its own bean for one of its defaults, it runs on whatever implements
  * the ports of a storage backend, and it refuses to start without a storage location, without a
  * storage backend and with two.
@@ -107,8 +103,11 @@ class ResourceStoreAutoConfigurationTest {
             "io.kogn.resourceengine.mcpsupport.DatasetResolver",
             "io.kogn.resourceengine.resource.adapter.mcp.ResourceAccessMcpTools",
             "org.springframework.ai.mcp.annotation.McpTool",
-            "io.modelcontextprotocol.server.McpServer"})
-    void neitherDatasetRegistryNorMcpIsOnTheClasspath(final String className) {
+            "io.modelcontextprotocol.server.McpServer",
+            "io.kogn.resourceengine.resource.rendering.application.port.in.ReadResources",
+            "io.kogn.resourceengine.resource.rendering.application.ReadService",
+            "io.kogn.resourceengine.starter.rendering.ResourceStoreRenderingAutoConfiguration"})
+    void neitherRenderingNorDatasetRegistryNorMcpIsOnTheClasspath(final String className) {
         assertThat(ClassUtils.isPresent(className, getClass().getClassLoader())).isFalse();
     }
 
@@ -118,8 +117,7 @@ class ResourceStoreAutoConfigurationTest {
                 .withPropertyValues("arknet.rdf.storage=" + storageDir)
                 .run(context -> {
                     assertThat(context).hasNotFailed();
-                    assertThat(readBack(context, submitTopic(context)).label())
-                            .hasValueSatisfying(label -> assertThat(label.toString()).contains("Order"));
+                    assertThat(document(context, submitTopic(context), "text/turtle")).contains("Order");
                 });
     }
 
@@ -258,7 +256,6 @@ class ResourceStoreAutoConfigurationTest {
                 .run(context -> {
                     assertThat(context).hasNotFailed();
                     String code = submitTopic(context);
-                    assertThat(readBack(context, code).label()).isPresent();
                     assertThat(document(context, code, "text/turtle")).contains("Order");
                     assertThat(context.getBean(Used.class).ports()).containsExactlyInAnyOrder(Port.values());
                 });
@@ -389,14 +386,6 @@ class ResourceStoreAutoConfigurationTest {
                 .read(DATASET, User.NOT_NAMED, code, format);
         assertThat(reading).isInstanceOf(DocumentReading.Found.class);
         return new String(((DocumentReading.Found) reading).document().bytes(), StandardCharsets.UTF_8);
-    }
-
-    private static RenderedResource readBack(
-            final AssertableApplicationContext context, final String code) {
-        ResourceReading reading = context.getBean(ReadResources.class)
-                .read(DATASET, List.of(code), null, false).getFirst();
-        assertThat(reading).isInstanceOf(ResourceReading.Found.class);
-        return ((ResourceReading.Found) reading).resource();
     }
 
     /** The formats of RDF4J and a made-up one: the predicates of a graph, one per line. */

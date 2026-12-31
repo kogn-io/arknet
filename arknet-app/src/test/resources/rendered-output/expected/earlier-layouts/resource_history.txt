@@ -1,0 +1,53 @@
+==== resource_history {id=FR-1}
+# FR-1
+IRI: <https://w3id.org/arknet/id/fr-changed>
+Publish state: PUBLISHED_WITH_UNPUBLISHED_CHANGES
+Created: {time-1}
+Last changed: {time-1}
+
+## History (1)
+1. {time-1}  publish  {version-1}  actor not given  "client: comparison-client 1.0"
+
+==== resource_history {id=FR-7}
+# FR-7
+IRI: <https://w3id.org/arknet/model/requirement/FR-7>
+Publish state: NEVER_PUBLISHED
+
+## History (0)
+- never published - every write through the tools publishes a version, so this resource was only ever written past the tools
+
+==== resource_history {id=FR-8}
+# FR-8
+IRI: <https://w3id.org/arknet/id/fr-blank>
+Publish state: NEVER_PUBLISHED
+
+## History (0)
+- never published - every write through the tools publishes a version, so this resource was only ever written past the tools
+
+==== resource_history {id=TERM-34}
+# TERM-34
+IRI: <https://w3id.org/arknet/id/term-gone>
+Publish state: DELETED
+Created: {time-4}
+Last changed: {time-4}
+
+## DELETED
+- deleted at {time-4} ("client: comparison-client 1.0")
+- the content is not recorded: the resource was deleted without ever having been published
+
+## History (1)
+1. {time-4}  tombstone  actor not given  "client: comparison-client 1.0"
+
+==== resource_history {id=TERM-40}
+# TERM-40
+IRI: <https://w3id.org/arknet/model/retained/TERM-40>
+Publish state: DELETED
+
+## DELETED
+- deleted before versioning: the deletion time is not recorded
+- code TERM-40 stays taken, it is never assigned to another resource
+- the content is not recorded: the storage layout of that time kept only the code, and the IRI above is the record of that code, not the resource itself
+
+## History (0)
+- no entries - the resource was deleted before the store recorded a history
+

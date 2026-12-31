@@ -14,14 +14,19 @@
     <description>Driving adapter of generic resource access: the MCP tools.</description>
 
     <dependencies>
-        <!-- The ports for describe and submit; the four reading ports still come from the core. -->
+        <!-- The ports for describe and submit. -->
         <dependency>
             <groupId>io.kogn.resourceengine</groupId>
             <artifactId>resource-engine-access-api</artifactId>
         </dependency>
+        <!-- The ports the reading tools call. -->
         <dependency>
             <groupId>io.kogn.resourceengine</groupId>
-            <artifactId>resource-engine-access-core</artifactId>
+            <artifactId>resource-engine-access-rendering-api</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.kogn.resourceengine</groupId>
+            <artifactId>resource-engine-permission</artifactId>
         </dependency>
         <!-- Technischer Support der treibenden MCP-Adapter: Anker-Aufloesung und Parameter-Texte.
              Nicht transitiv ueber den Kern zu bekommen - der Core haengt nicht daran (Regel 18). -->

@@ -43,12 +43,17 @@ public final class ProductionCode implements LocationProvider {
     public static final String RESOURCE_ACCESS = CORE + ".resource";
     public static final String DATASET_REGISTRY = CORE + ".dataset";
 
+    /** The rendering, a layer of generic resource access an application can leave out (ADR-83). */
+    public static final String RENDERING = RESOURCE_ACCESS + ".rendering";
+    public static final String RENDERING_PORTS = RENDERING + ".application.port.in";
+
     /** The storage backends, one package each. */
     public static final String STORAGE_BACKENDS = CORE + ".storebackend";
     public static final String RDF4J_BACKEND = STORAGE_BACKENDS + ".rdf4j";
 
-    /** The resource store starters: the base, and the dataset starter one package below. */
+    /** The resource store starters: the base, and below it the rendering starter and the dataset starter. */
     public static final String STARTERS = CORE + ".starter";
+    public static final String RENDERING_STARTER = STARTERS + ".rendering";
     public static final String DATASET_STARTER = STARTERS + ".dataset";
 
     public static final String COMPOSITION_ROOT = ARKNET + ".mcp";

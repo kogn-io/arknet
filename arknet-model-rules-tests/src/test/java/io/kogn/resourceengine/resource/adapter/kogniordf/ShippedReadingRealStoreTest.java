@@ -32,22 +32,23 @@ import io.kogn.rdf.terms.SimpleRdf;
 
 import io.kogn.resourceengine.kernel.DisplayLocale;
 import io.kogn.resourceengine.kernel.UuidResourceIdFactory;
-import io.kogn.resourceengine.resource.application.ReadService;
+import io.kogn.resourceengine.permission.User;
 import io.kogn.resourceengine.resource.application.SubmitService;
 import io.kogn.resourceengine.resource.application.port.in.DescribeResourceType;
 import io.kogn.resourceengine.resource.application.port.in.FieldDescription.Kind;
 import io.kogn.resourceengine.resource.application.port.in.FieldDescription.Presence;
-import io.kogn.resourceengine.resource.application.port.in.ListedResource;
-import io.kogn.resourceengine.resource.application.port.in.RenderedField;
-import io.kogn.resourceengine.resource.application.port.in.RenderedResource;
-import io.kogn.resourceengine.resource.application.port.in.RenderedValue;
-import io.kogn.resourceengine.resource.application.port.in.ResourceListing;
-import io.kogn.resourceengine.resource.application.port.in.ResourceReading;
 import io.kogn.resourceengine.resource.application.port.in.ResourceTypeDescription;
 import io.kogn.resourceengine.resource.application.port.in.ResourceTypeSummary;
 import io.kogn.resourceengine.resource.application.port.in.SubmittedChange;
 import io.kogn.resourceengine.resource.domain.ResourceIriBase;
 import io.kogn.resourceengine.resource.domain.ResourceSchema;
+import io.kogn.resourceengine.resource.rendering.application.ReadService;
+import io.kogn.resourceengine.resource.rendering.application.port.in.ListedResource;
+import io.kogn.resourceengine.resource.rendering.application.port.in.RenderedField;
+import io.kogn.resourceengine.resource.rendering.application.port.in.RenderedResource;
+import io.kogn.resourceengine.resource.rendering.application.port.in.RenderedValue;
+import io.kogn.resourceengine.resource.rendering.application.port.in.ResourceListing;
+import io.kogn.resourceengine.resource.rendering.application.port.in.ResourceReading;
 
 /**
  * The read path over the resource types arknet ships, against a real store: every type reads back
@@ -75,7 +76,7 @@ class ShippedReadingRealStoreTest {
                 new ResourceIriBase(ArknetIris.STORE.resourceBase()),
                 RESOURCES.prefixes(), KognioRdfResourceRepositoryFactory.handles(lifecycle, ArknetIris.STORE),
                 Clock.systemDefaultZone());
-        reading = RESOURCES.reading(lifecycle, DisplayLocale.DEFAULT);
+        reading = new ReadService(RESOURCES.stored(lifecycle), RESOURCES.types(), DisplayLocale.DEFAULT);
     }
 
     @AfterEach
@@ -106,7 +107,7 @@ class ShippedReadingRealStoreTest {
         assertEquals(handle, resource.handle());
         assertEquals(description.summary().label(), resource.typeLabel());
         IRI typeIri = new SimpleRdf().createIRI(description.summary().iri());
-        assertEquals(SCHEMA.labelField(Set.of(typeIri)).isPresent(), resource.label().isPresent(),
+        assertEquals(!SCHEMA.labelFields(Set.of(typeIri)).isEmpty(), resource.label().isPresent(),
                 resource.toString());
         if (resource.label().isEmpty()) {
             assertEquals(resource.typeLabel() + " " + handle, resource.displayLabel());
@@ -135,9 +136,12 @@ class ShippedReadingRealStoreTest {
         String handle = created.code() != null ? created.code() : created.iri();
 
         // when
-        ResourceListing byLabel = reading.list(ShippedModelFixtures.DATASET, type.label(), null, "en", false, 0);
-        ResourceListing byName = reading.list(ShippedModelFixtures.DATASET, type.name(), null, "en", false, 0);
-        ResourceListing everyType = reading.list(ShippedModelFixtures.DATASET, null, null, "en", false, 0);
+        ResourceListing byLabel = reading.list(ShippedModelFixtures.DATASET, User.NOT_NAMED,
+                type.label(), null, "en", false, 0);
+        ResourceListing byName = reading.list(ShippedModelFixtures.DATASET, User.NOT_NAMED,
+                type.name(), null, "en", false, 0);
+        ResourceListing everyType = reading.list(ShippedModelFixtures.DATASET, User.NOT_NAMED,
+                null, null, "en", false, 0);
 
         // then
         assertTrue(handles(byLabel).contains(handle), byLabel.toString());
@@ -154,8 +158,10 @@ class ShippedReadingRealStoreTest {
         submit.submit(ShippedModelFixtures.DATASET, DESCRIBER.describe("arkreq:FunctionalRequirement", "en").example());
 
         // when
-        ResourceListing proposed = reading.list(ShippedModelFixtures.DATASET, "Requirement", "Proposed", "en", true, 0);
-        ResourceListing approved = reading.list(ShippedModelFixtures.DATASET, "Requirement", "Accepted", "en", false,
+        ResourceListing proposed = reading.list(ShippedModelFixtures.DATASET, User.NOT_NAMED,
+                "Requirement", "Proposed", "en", true, 0);
+        ResourceListing approved = reading.list(ShippedModelFixtures.DATASET, User.NOT_NAMED,
+                "Requirement", "Accepted", "en", false,
                 0);
 
         // then
@@ -164,9 +170,10 @@ class ShippedReadingRealStoreTest {
         assertInstanceOf(ResourceReading.Found.class, proposed.readings().get(0));
         assertEquals(0, approved.total());
         assertThrows(IllegalArgumentException.class,
-                () -> reading.list(ShippedModelFixtures.DATASET, "Requirement", "Nonsense", "en", false, 0));
+                () -> reading.list(ShippedModelFixtures.DATASET, User.NOT_NAMED,
+                        "Requirement", "Nonsense", "en", false, 0));
         assertThrows(IllegalArgumentException.class,
-                () -> reading.list(ShippedModelFixtures.DATASET, null, "Proposed", "en", false, 0));
+                () -> reading.list(ShippedModelFixtures.DATASET, User.NOT_NAMED, null, "Proposed", "en", false, 0));
     }
 
     private static List<String> handles(final ResourceListing listing) {
@@ -175,7 +182,8 @@ class ShippedReadingRealStoreTest {
 
     private RenderedResource found(final String handle) {
         return assertInstanceOf(ResourceReading.Found.class,
-                reading.read(ShippedModelFixtures.DATASET, List.of(handle), "en", false).get(0)).resource();
+                reading.read(ShippedModelFixtures.DATASET, User.NOT_NAMED,
+                        List.of(handle), "en", false).get(0)).resource();
     }
 
     private static List<RenderedValue> values(final List<RenderedField> fields, final String property) {

@@ -25,6 +25,7 @@ import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 
 import io.modelcontextprotocol.common.McpTransportContext;
 
+import de.hauschel.arknet.analysis.adapter.mcp.AdrCheckMcpTools;
 import io.kogn.resourceengine.dataset.application.DatasetService;
 import io.kogn.resourceengine.dataset.domain.Anchor;
 import io.kogn.resourceengine.dataset.domain.AnchorType;
@@ -33,13 +34,12 @@ import io.kogn.resourceengine.resource.adapter.mcp.ResourceAccessMcpTools;
 import io.kogn.resourceengine.resource.adapter.mcp.ResourceListMcpTools;
 import io.kogn.resourceengine.resource.adapter.mcp.ResourceReadMcpTools;
 import io.kogn.resourceengine.resource.adapter.mcp.TextSearchMcpTools;
-import io.kogn.resourceengine.resource.application.ReadService;
 import io.kogn.resourceengine.resource.application.port.in.ChangeExample;
-import io.kogn.resourceengine.resource.application.port.in.FindText;
-import io.kogn.resourceengine.resource.application.port.in.ListResources;
-import io.kogn.resourceengine.resource.application.port.in.ReadResources;
-import io.kogn.resourceengine.resource.application.port.in.ResourceHistory;
-import de.hauschel.arknet.analysis.adapter.mcp.AdrCheckMcpTools;
+import io.kogn.resourceengine.resource.rendering.application.ReadService;
+import io.kogn.resourceengine.resource.rendering.application.port.in.FindText;
+import io.kogn.resourceengine.resource.rendering.application.port.in.ListResources;
+import io.kogn.resourceengine.resource.rendering.application.port.in.ReadResources;
+import io.kogn.resourceengine.resource.rendering.application.port.in.ResourceHistory;
 
 /**
  * The composition root's wiring of the tool surface: {@code describe} and {@code submit} are the

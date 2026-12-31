@@ -54,13 +54,14 @@ import io.kogn.resourceengine.resource.application.port.in.DocumentReading;
 import io.kogn.resourceengine.resource.application.port.in.ReadResourceDocument;
 import io.kogn.resourceengine.resource.application.port.in.SubmitDocument;
 import io.kogn.resourceengine.starter.ResourceStoreAutoConfiguration;
+import io.kogn.resourceengine.starter.rendering.ResourceStoreRenderingAutoConfiguration;
 import io.kogn.resourceengine.starter.dataset.SubstituteBackend.Port;
 import io.kogn.resourceengine.starter.dataset.SubstituteBackend.Used;
 import io.kogn.resourceengine.storebackend.rdf4j.Rdf4jStorageBackend;
 import io.kogn.resourceengine.storebackend.rdf4j.Rdf4jStorageBackendAutoConfiguration;
 
 /**
- * The second resource store starter on top of the base: the two boot a working store with its MCP
+ * The topmost resource store starter: together with the two below it, it boots a working store with its MCP
  * tools, they step back where an application declares its own bean for one of their defaults, they run
  * on whatever implements the ports of a storage backend, and they refuse to start without one and
  * without the directories they have no default for.
@@ -103,19 +104,19 @@ class ResourceStoreDatasetAutoConfigurationTest {
     private static final String REGISTRY_BASE = "arknet.iri.registry-base";
     private static final String SERVER_AGENT = "arknet.iri.server-agent";
 
-    /** Both starters as they are shipped: no storage backend; the settings of this starter are missing. */
+    /** The starters as they are shipped: no storage backend; the settings of this starter are missing. */
     private final ApplicationContextRunner withoutSettings = new ApplicationContextRunner()
             .withConfiguration(AutoConfigurations.of(ResourceStoreAutoConfiguration.class,
-                    ResourceStoreDatasetAutoConfiguration.class))
+                    ResourceStoreRenderingAutoConfiguration.class, ResourceStoreDatasetAutoConfiguration.class))
             .withPropertyValues("arknet.iri.resource-base=https://example.org/id/",
                     "arknet.iri.graph-base=https://example.org/graph/");
 
-    /** Both starters in an application that names its IRIs. */
+    /** The starters in an application that names its IRIs. */
     private final ApplicationContextRunner withoutBackend = withoutSettings
             .withPropertyValues(REGISTRY_BASE + "=https://example.org/registry/",
                     SERVER_AGENT + "=https://example.org/agent/example");
 
-    /** Both starters in an application that includes the RDF4J backend. */
+    /** The starters in an application that includes the RDF4J backend. */
     private final ApplicationContextRunner contextRunner = withoutBackend
             .withConfiguration(AutoConfigurations.of(Rdf4jStorageBackendAutoConfiguration.class));
 

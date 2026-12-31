@@ -1,0 +1,150 @@
+==== resource_history {id=FR-1}
+# FR-1
+IRI: <https://w3id.org/arknet/id/fr-order>
+Publish state: PUBLISHED_UNCHANGED
+Created: {time-15}
+Last changed: {time-22}
+
+## History (4)
+1. {time-15}  publish  {version-1}  by ACTOR-1 "Clerk"  "client: comparison-client 1.0"
+2. {time-20}  publish  {version-2}  by ACTOR-1 "Clerk"  "client: comparison-client 1.0"
+3. {time-21}  publish  {version-3}  by ACTOR-3 "Carrier Ltd"  "client: comparison-client 1.0"
+4. {time-22}  publish  {version-4}  actor not given  "client: comparison-client 1.0"
+
+==== resource_history {id=FR-1, displayLocale=de}
+# FR-1
+IRI: <https://w3id.org/arknet/id/fr-order>
+Publish state: PUBLISHED_UNCHANGED
+Created: {time-15}
+Last changed: {time-22}
+
+## History (4)
+1. {time-15}  publish  {version-1}  by ACTOR-1 "Sachbearbeiter"  "client: comparison-client 1.0"
+2. {time-20}  publish  {version-2}  by ACTOR-1 "Sachbearbeiter"  "client: comparison-client 1.0"
+3. {time-21}  publish  {version-3}  by ACTOR-3 "Carrier Ltd"  "client: comparison-client 1.0"
+4. {time-22}  publish  {version-4}  actor not given  "client: comparison-client 1.0"
+
+==== resource_history {id=https://w3id.org/arknet/id/actor-clerk}
+# https://w3id.org/arknet/id/actor-clerk
+IRI: <https://w3id.org/arknet/id/actor-clerk>
+Publish state: PUBLISHED_UNCHANGED
+Created: {time-1}
+Last changed: {time-1}
+
+## History (1)
+1. {time-1}  publish  {version-5}  actor not given  "client: comparison-client 1.0"
+
+==== resource_history {id=ADR-1}
+# ADR-1
+IRI: <https://w3id.org/arknet/id/adr-files>
+Publish state: PUBLISHED_UNCHANGED
+Created: {time-30}
+Last changed: {time-34}
+
+## History (3)
+1. {time-30}  publish  {version-6}  actor not given  "client: comparison-client 1.0"
+2. {time-31}  publish  {version-7}  by ACTOR-1 "Clerk"  "client: comparison-client 1.0"
+3. {time-34}  publish  {version-8}  actor not given  "client: comparison-client 1.0"
+
+==== resource_history {id=FR-4}
+# FR-4
+IRI: <https://w3id.org/arknet/id/fr-fax>
+Publish state: DELETED
+Created: {time-18}
+Last changed: {time-38}
+
+## DELETED
+- deleted at {time-38} ("client: comparison-client 1.0")
+- code FR-4 stays taken, it is never assigned to another resource
+## Last version
+- acceptance criterion (arkreq:acceptanceCriterion):
+  - [1] <https://w3id.org/arknet/id/fr-fax#AC-{uuid-17}>
+    - criterion text (arkreq:criterionText): "A fax arrives."@en
+  - [2] <https://w3id.org/arknet/id/fr-fax#AC-{uuid-18}>
+    - criterion text (arkreq:criterionText): "A fax is stored."@en
+- status (arkreq:status): arkreq:Proposed "Proposed"
+- description (dcterms:description): "The system shall receive a fax."@en
+- identifier (dcterms:identifier): "FR-4"
+- title (dcterms:title): "Customer can fax"@en
+- uses term (arkreq:usesTerm): TERM-1 "Order"
+
+## History (2)
+1. {time-18}  publish  {version-9}  actor not given  "client: comparison-client 1.0"
+2. {time-38}  tombstone  {version-9}  by ACTOR-1 "Clerk"  "client: comparison-client 1.0"
+
+==== resource_history {id=FR-4, displayLocale=de}
+# FR-4
+IRI: <https://w3id.org/arknet/id/fr-fax>
+Publish state: DELETED
+Created: {time-18}
+Last changed: {time-38}
+
+## DELETED
+- deleted at {time-38} ("client: comparison-client 1.0")
+- code FR-4 stays taken, it is never assigned to another resource
+## Last version
+- acceptance criterion (arkreq:acceptanceCriterion):
+  - [1] <https://w3id.org/arknet/id/fr-fax#AC-{uuid-17}>
+    - criterion text (arkreq:criterionText): "A fax arrives."@en [fallback: en]
+  - [2] <https://w3id.org/arknet/id/fr-fax#AC-{uuid-18}>
+    - criterion text (arkreq:criterionText): "A fax is stored."@en [fallback: en]
+- status (arkreq:status): arkreq:Proposed "Proposed"
+- description (dcterms:description): "The system shall receive a fax."@en [fallback: en]
+- identifier (dcterms:identifier): "FR-4"
+- title (dcterms:title): "Kunde kann faxen"@de
+- uses term (arkreq:usesTerm): TERM-1 "Order"
+
+## History (2)
+1. {time-18}  publish  {version-9}  actor not given  "client: comparison-client 1.0"
+2. {time-38}  tombstone  {version-9}  by ACTOR-1 "Sachbearbeiter"  "client: comparison-client 1.0"
+
+==== resource_history {id=TERM-5}
+# TERM-5
+IRI: <https://w3id.org/arknet/id/term-fax>
+Publish state: DELETED
+Created: {time-11}
+Last changed: {time-39}
+
+## DELETED
+- deleted at {time-39} ("client: comparison-client 1.0")
+- code TERM-5 stays taken, it is never assigned to another resource
+## Last version
+- definition (skos:definition): "A zzzdeleted machine."@en
+- prefLabel (skos:prefLabel): "Fax"@en
+- broader (skos:broader): TERM-1 "Order"
+- identifier (dcterms:identifier): "TERM-5"
+
+## History (2)
+1. {time-11}  publish  {version-10}  by ACTOR-1 "Clerk"  "client: comparison-client 1.0"
+2. {time-39}  tombstone  {version-10}  actor not given  "client: comparison-client 1.0"
+
+==== resource_history {id=https://w3id.org/arknet/id/term-fax}
+# https://w3id.org/arknet/id/term-fax
+IRI: <https://w3id.org/arknet/id/term-fax>
+Publish state: DELETED
+Created: {time-11}
+Last changed: {time-39}
+
+## DELETED
+- deleted at {time-39} ("client: comparison-client 1.0")
+- code TERM-5 stays taken, it is never assigned to another resource
+## Last version
+- definition (skos:definition): "A zzzdeleted machine."@en
+- prefLabel (skos:prefLabel): "Fax"@en
+- broader (skos:broader): TERM-1 "Order"
+- identifier (dcterms:identifier): "TERM-5"
+
+## History (2)
+1. {time-11}  publish  {version-10}  by ACTOR-1 "Clerk"  "client: comparison-client 1.0"
+2. {time-39}  tombstone  {version-10}  actor not given  "client: comparison-client 1.0"
+
+==== resource_history {id=https://w3id.org/arknet/id/relationship-sales-shipping}
+# https://w3id.org/arknet/id/relationship-sales-shipping
+IRI: <https://w3id.org/arknet/id/relationship-sales-shipping>
+Publish state: PUBLISHED_UNCHANGED
+Created: {time-26}
+Last changed: {time-26}
+
+## History (1)
+1. {time-26}  publish  {version-11}  actor not given  "client: comparison-client 1.0"
+

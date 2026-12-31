@@ -27,19 +27,20 @@ import io.kogn.rdf.rdf4j.dataset.hosting.DatasetLifecycleRdf4j;
 import io.kogn.resourceengine.kernel.DatasetKey;
 import io.kogn.resourceengine.kernel.DisplayLocale;
 import io.kogn.resourceengine.kernel.UuidResourceIdFactory;
+import io.kogn.resourceengine.permission.User;
 import io.kogn.resourceengine.persistence.StoreReader;
 import io.kogn.resourceengine.persistence.VersionEntry;
 import io.kogn.resourceengine.persistence.testsupport.LibraryVocabulary;
-import io.kogn.resourceengine.resource.application.ReadService;
 import io.kogn.resourceengine.resource.application.SubmitService;
-import io.kogn.resourceengine.resource.application.port.in.HistoryReading;
-import io.kogn.resourceengine.resource.application.port.in.RenderedValue;
 import io.kogn.resourceengine.resource.application.port.in.SubmitResult;
 import io.kogn.resourceengine.resource.application.port.in.SubmittedChange;
 import io.kogn.resourceengine.resource.application.port.in.Submitter;
 import io.kogn.resourceengine.resource.application.port.out.ResourceRepository;
 import io.kogn.resourceengine.resource.domain.ResourceIriBase;
 import io.kogn.resourceengine.resource.domain.SubmitRejectedException;
+import io.kogn.resourceengine.resource.rendering.application.ReadService;
+import io.kogn.resourceengine.resource.rendering.application.port.in.HistoryReading;
+import io.kogn.resourceengine.resource.rendering.application.port.in.RenderedValue;
 
 /**
  * The creator of a write against a real store: the actor a submitter names becomes the creator of
@@ -72,7 +73,7 @@ class SubmitCreatorRealStoreTest {
                 new ResourceIriBase(ExampleIris.STORE.resourceBase()),
                 RESOURCES.prefixes(), KognioRdfResourceRepositoryFactory.handles(lifecycle, ExampleIris.STORE),
                 Clock.systemDefaultZone());
-        reading = RESOURCES.reading(lifecycle, DisplayLocale.DEFAULT);
+        reading = new ReadService(RESOURCES.stored(lifecycle), RESOURCES.types(), DisplayLocale.DEFAULT);
         reader = new StoreReader(lifecycle, ExampleIris.STORE);
     }
 
@@ -186,7 +187,7 @@ class SubmitCreatorRealStoreTest {
         SubmittedChange actor = actor(SubmitRealStoreTest.DATASET, "lib:Reader", "Fred");
         SubmittedChange topic = single(submit.submit(SubmitRealStoreTest.DATASET, topic("Resource"),
                 new Submitter(Optional.of(actor.code()), Optional.empty())));
-        HistoryReading before = reading.history(SubmitRealStoreTest.DATASET, topic.code(), "en");
+        HistoryReading before = reading.history(SubmitRealStoreTest.DATASET, User.NOT_NAMED, topic.code(), "en");
 
         // when
         submit.submit(SubmitRealStoreTest.DATASET, "[] a arkres:Delete ; arkres:object <" + actor.code() + "> .\n");
@@ -195,7 +196,8 @@ class SubmitCreatorRealStoreTest {
         assertEquals(Optional.of(new RenderedValue.Reference(actor.iri(), actor.code(), "Fred")),
                 before.entries().get(0).creator());
         assertEquals(actor.iri(), single(history(SubmitRealStoreTest.DATASET, topic.iri())).creator());
-        RenderedValue.Reference after = reading.history(SubmitRealStoreTest.DATASET, topic.code(), "en").entries()
+        RenderedValue.Reference after = reading.history(SubmitRealStoreTest.DATASET, User.NOT_NAMED,
+                topic.code(), "en").entries()
                 .get(0).creator().orElseThrow();
         assertEquals(actor.iri(), after.iri());
         assertThrows(SubmitRejectedException.class, () -> submit.submit(SubmitRealStoreTest.DATASET,
@@ -238,7 +240,7 @@ class SubmitCreatorRealStoreTest {
     }
 
     private int topics(final DatasetKey dataset) {
-        return reading.list(dataset, "top:Topic", null, "en", false, 0).total();
+        return reading.list(dataset, User.NOT_NAMED, "top:Topic", null, "en", false, 0).total();
     }
 
     private List<VersionEntry> history(final DatasetKey dataset, final String iri) {

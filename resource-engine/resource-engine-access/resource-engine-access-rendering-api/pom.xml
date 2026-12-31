@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>io.kogn.resourceengine</groupId>
+        <artifactId>resource-engine-access</artifactId>
+        <version>${revision}</version>
+    </parent>
+
+    <artifactId>resource-engine-access-rendering-api</artifactId>
+    <description>Rendering of generic resource access, its in-ports and objects: a resource with its fields, names of referenced resources, incoming edges and history in one display language, listings and text search. For callers outside the component; names neither the read of the stored statements nor the core.</description>
+
+    <dependencies>
+        <dependency>
+            <groupId>io.kogn.resourceengine</groupId>
+            <artifactId>resource-engine-kernel</artifactId>
+        </dependency>
+        <!-- The user a rendering is made for. -->
+        <dependency>
+            <groupId>io.kogn.resourceengine</groupId>
+            <artifactId>resource-engine-permission</artifactId>
+        </dependency>
+    </dependencies>
+</project>

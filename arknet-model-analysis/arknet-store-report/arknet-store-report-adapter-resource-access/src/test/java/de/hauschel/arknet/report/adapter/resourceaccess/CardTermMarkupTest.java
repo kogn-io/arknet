@@ -18,9 +18,9 @@ import de.hauschel.arknet.report.domain.ModelCard;
 import de.hauschel.arknet.report.domain.ProsePart;
 import de.hauschel.arknet.report.domain.RichText;
 import de.hauschel.arknet.report.domain.Span;
-import io.kogn.resourceengine.resource.application.port.in.RenderedField;
-import io.kogn.resourceengine.resource.application.port.in.RenderedResource;
 import io.kogn.resourceengine.kernel.ResourceId;
+import io.kogn.resourceengine.resource.rendering.application.port.in.RenderedField;
+import io.kogn.resourceengine.resource.rendering.application.port.in.RenderedResource;
 
 /**
  * What the cards do with the glossary: link a mentioned term the resource records, mark a

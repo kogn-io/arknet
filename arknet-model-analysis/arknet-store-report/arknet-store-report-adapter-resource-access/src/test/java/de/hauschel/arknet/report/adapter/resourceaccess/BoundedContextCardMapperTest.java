@@ -9,16 +9,16 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import io.kogn.resourceengine.kernel.ResourceId;
-import de.hauschel.arknet.report.domain.Glossary;
 import de.hauschel.arknet.modelanalysis.ArkdddVocabulary;
 import de.hauschel.arknet.report.domain.Badge;
 import de.hauschel.arknet.report.domain.Block;
+import de.hauschel.arknet.report.domain.Glossary;
 import de.hauschel.arknet.report.domain.ModelCard;
 import de.hauschel.arknet.report.domain.ProsePart;
 import de.hauschel.arknet.report.domain.Ref;
 import de.hauschel.arknet.report.domain.Span;
-import io.kogn.resourceengine.resource.application.port.in.RenderedResource;
+import io.kogn.resourceengine.kernel.ResourceId;
+import io.kogn.resourceengine.resource.rendering.application.port.in.RenderedResource;
 
 class BoundedContextCardMapperTest {
 

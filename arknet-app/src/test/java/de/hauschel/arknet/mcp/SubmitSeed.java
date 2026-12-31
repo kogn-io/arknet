@@ -16,11 +16,11 @@ import io.kogn.resourceengine.kernel.DatasetKey;
 import io.kogn.resourceengine.kernel.DisplayLocale;
 import io.kogn.resourceengine.kernel.UuidResourceIdFactory;
 import io.kogn.resourceengine.resource.adapter.kogniordf.KognioRdfResourceRepositoryFactory;
-import io.kogn.resourceengine.resource.application.ReadService;
 import io.kogn.resourceengine.resource.application.SubmitService;
 import io.kogn.resourceengine.resource.application.port.in.SubmitResult;
 import io.kogn.resourceengine.resource.application.port.in.SubmittedChange;
 import io.kogn.resourceengine.resource.domain.ResourceIriBase;
+import io.kogn.resourceengine.resource.rendering.application.ReadService;
 
 /**
  * Seeds a real store for a test the way production writes it: through {@code submit}, one Turtle
@@ -93,6 +93,6 @@ public final class SubmitSeed {
      * @return the read service
      */
     public ReadService reading(final DisplayLocale locale) {
-        return RESOURCES.reading(lifecycle, locale);
+        return new ReadService(RESOURCES.stored(lifecycle), RESOURCES.types(), locale);
     }
 }

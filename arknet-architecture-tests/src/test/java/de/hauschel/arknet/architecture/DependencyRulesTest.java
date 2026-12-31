@@ -21,12 +21,14 @@ import static de.hauschel.arknet.architecture.support.ProductionCode.MODEL_EVALU
 import static de.hauschel.arknet.architecture.support.ProductionCode.PERMISSION;
 import static de.hauschel.arknet.architecture.support.ProductionCode.PERSISTENCE;
 import static de.hauschel.arknet.architecture.support.ProductionCode.RDF4J_BACKEND;
+import static de.hauschel.arknet.architecture.support.ProductionCode.RENDERING;
+import static de.hauschel.arknet.architecture.support.ProductionCode.RENDERING_PORTS;
+import static de.hauschel.arknet.architecture.support.ProductionCode.RENDERING_STARTER;
 import static de.hauschel.arknet.architecture.support.ProductionCode.RESOURCE_ACCESS;
 import static de.hauschel.arknet.architecture.support.ProductionCode.STARTERS;
 import static de.hauschel.arknet.architecture.support.ProductionCode.STORAGE_BACKENDS;
 import static de.hauschel.arknet.architecture.support.ProductionCode.STORE_REPORT;
 
-import java.util.Arrays;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -91,8 +93,9 @@ import de.hauschel.arknet.architecture.support.ProductionCode;
  * {@code StoreResource#label} from one of its classes, rule 20 by naming a Spring type in a
  * {@code de.hauschel.arknet.report} class outside its adapters, rule 21 by naming a
  * {@code de.hauschel.arknet.report} type in a {@code de.hauschel.arknet.analysis} class, rule 22 by naming a
- * type of {@code io.kogn.resourceengine.resource} outside {@code application.port.in} in the store report's
- * resource-access adapter, rule 23 by naming a type of {@code de.hauschel.arknet.analysis} other than
+ * type of {@code io.kogn.resourceengine.resource} outside {@code rendering.application.port.in} in the store
+ * report's resource-access adapter, which takes a dependency on the module of that type first,
+ * rule 23 by naming a type of {@code de.hauschel.arknet.analysis} other than
  * {@code LabelMentions} in a {@code de.hauschel.arknet.report} class, rule 24 by naming a type of
  * {@code org.springframework.web} in a {@code de.hauschel.arknet.report} class outside its web adapter,
  * rule 25 by naming a type of model analysis in a {@code io.kogn.resourceengine.starter} class,
@@ -100,7 +103,8 @@ import de.hauschel.arknet.architecture.support.ProductionCode;
  * a class of the storage backend in any class outside it (in {@code arknet-app} that takes a compile
  * scope on the backend first), rule 28 by naming a class of model analysis in a class of the core, which
  * takes a dependency of its module on arknet first, rule 29 by naming any library type in
- * {@code User}.
+ * {@code User}, rule 30 by naming {@code ListResources} in {@code ResourceStoreAutoConfiguration}, which
+ * takes a dependency on the rendering first, rule 31 by naming any library type in {@code RenderedResource}.
  * Rule 12 is the one
  * rule that does not need the exercise: it turns red on any class in the kernel package whose
  * name is not on its list, which is the whole of what it claims.</p>
@@ -469,15 +473,17 @@ class DependencyRulesTest {
      *
      * <p>The component writes the resources of every bounded context; a context that depended on
      * it would reach its neighbours' resources through it, past every boundary the module cut
-     * draws. The composition root wires it like every other component (ADR-70); the two
+     * draws. The composition root wires it like every other component (ADR-70); the
      * resource store starters ({@code io.kogn.resourceengine.starter..}) are the composition units
-     * outside every bounded context that ADR-73 lets wire it for any application; rule 25 keeps both
-     * off model analysis, rule 26 keeps the base off the dataset registry and MCP. No bounded context
+     * outside every bounded context that ADR-73 lets wire it for any application; rule 25 keeps them
+     * off model analysis, rule 26 keeps all but the last off the dataset registry and MCP. No bounded context
      * has a reason to name it - except to read: the store report shows every resource type
      * as cards, and generic resource access is the one read path that renders a resource of any
      * type from the ontology and the shapes. Its out-adapter
-     * {@code de.hauschel.arknet.report.adapter.resourceaccess} reads through the engine's read types;
-     * rule 22 holds it to them, so the exception never reaches the write path.</p>
+     * {@code de.hauschel.arknet.report.adapter.resourceaccess} reads through the ports of the rendering,
+     * provisionally (ADR-84); rule 22 holds it to them, so the exception never reaches the write path. The
+     * package of generic resource access includes its rendering ({@code ..resource.rendering}); rule 30 says
+     * who may name that.</p>
      */
     @ArchTest
     static final ArchRule only_the_composition_root_names_resource_access =
@@ -489,7 +495,8 @@ class DependencyRulesTest {
                     .because("generic resource access is wired by the composition root or the resource "
                             + "store starters and called "
                             + "through its own tools, never by a bounded context; the store report "
-                            + "reads through it from one out-adapter, which rule 22 holds to its read types");
+                            + "reads through it from one out-adapter, which rule 22 holds to "
+                            + "the ports of the rendering");
 
     /**
      * Rule 18 -- the core of generic resource access stays free of Spring and the tool adapter
@@ -514,15 +521,6 @@ class DependencyRulesTest {
     static final String LABEL_METHOD = "label";
     static final String DISPLAY_LOCALE = KERNEL + ".DisplayLocale";
     private static final String LABEL_MENTIONS = MODEL_EVALUATION + ".domain.LabelMentions";
-    private static final String RESOURCE_ACCESS_IN_PORTS = RESOURCE_ACCESS + ".application.port.in.";
-    private static final String[] RESOURCE_ACCESS_READ_TYPES = {
-        RESOURCE_ACCESS_IN_PORTS + "ListResources",
-        RESOURCE_ACCESS_IN_PORTS + "ResourceListing",
-        RESOURCE_ACCESS_IN_PORTS + "ResourceReading",
-        RESOURCE_ACCESS_IN_PORTS + "RenderedResource",
-        RESOURCE_ACCESS_IN_PORTS + "RenderedField",
-        RESOURCE_ACCESS_IN_PORTS + "RenderedValue",
-    };
 
     /**
      * Rule 19 -- generic resource access takes no context knowledge from the persistence support.
@@ -584,28 +582,25 @@ class DependencyRulesTest {
                     .because("the evaluation of the model knows nothing of its presentation");
 
     /**
-     * Rule 22 -- the store report reads generic resource access through its read types only.
+     * Rule 22 -- the store report reads generic resource access through the ports of its rendering only.
      *
      * <p>Rule 17 lets the store report's resource-access adapter name the engine at all; this rule
-     * is what keeps that exception a read. The adapter may name exactly the read types it uses:
-     * {@code ListResources}, its result {@code ResourceListing} with the {@code ResourceReading}s in
-     * it, and the rendered form of a resource ({@code RenderedResource}, {@code RenderedField},
-     * {@code RenderedValue}). Everything else of the engine is banned, including the rest of its
-     * in-ports: the write path ({@code SubmitDocument}, {@code Submitter}, {@code SubmitResult},
-     * {@code SubmittedChange}) sits in the same package as the read ports, so a package boundary
-     * would not hold it. Its services and out-ports are banned too; an adapter that reached them
-     * would depend on the engine's interior the way a context must not depend on a neighbour's
-     * core. Adding a type here is a decision, not a side effect.</p>
+     * is what keeps that exception a read. The adapter may name the ports and objects of the rendering, the
+     * package {@code resource.rendering.application.port.in}, in which nothing writes. Everything else of the
+     * engine is banned: the write path ({@code SubmitDocument} and its types), the read of the stored
+     * statements, every service and every out-port. ADR-84 allows this one edge until the engine is a
+     * project of its own; the module graph says the same of the dependencies,
+     * {@link RenderingIsALayerOfItsOwnTest}.</p>
      */
     @ArchTest
-    static final ArchRule store_report_reads_resource_access_through_its_read_types_only =
+    static final ArchRule store_report_reads_resource_access_through_the_ports_of_the_rendering_only =
             noClasses()
                     .that().resideInAPackage(STORE_REPORT + ".adapter.resourceaccess..")
                     .should().dependOnClassesThat(resideInAPackage(RESOURCE_ACCESS + "..")
-                            .and(not(aReadTypeOfResourceAccess())))
-                    .because("the store report only reads through generic resource access: it names "
-                            + "the listing and the rendered resource, never the write path "
-                            + "(SubmitDocument and its types), a service or an out-port");
+                            .and(not(resideInAPackage(RENDERING_PORTS))))
+                    .because("the store report only reads, and only what is rendered: it names "
+                            + "the ports of the rendering, never the write path, the stored statements, "
+                            + "a service or an out-port (ADR-84)");
 
     /**
      * Rule 23 -- the store report uses exactly one type of the evaluation's core: {@code LabelMentions}.
@@ -660,14 +655,14 @@ class DependencyRulesTest {
                             + "is wired by the composition root");
 
     /**
-     * Rule 26 -- the base of the two resource store starters names neither the dataset registry nor
-     * MCP.
+     * Rule 26 -- the base of the resource store starters and the rendering starter name neither the
+     * dataset registry nor MCP.
      *
      * <p>An application that writes and reads resources from Java gets neither of them nor their
-     * technology line (ADR-73); the second starter, one package below, adds both. The base's own test
-     * proves the same for its Maven dependencies. The rule covers every subpackage but
-     * {@code dataset}: the second starter lives there and is the module that does name them. Naming
-     * that package is ruled out too, or the base would depend on what is built on top of it.</p>
+     * technology line (ADR-73), whether it reads them rendered or not; the dataset starter adds both. The
+     * tests of the two modules prove the same for their Maven dependencies. The rule covers every subpackage
+     * but {@code dataset}: the dataset starter lives there and is the module that does name them. Naming
+     * that package is ruled out too, or a starter would depend on what is built on top of it.</p>
      */
     @ArchTest
     static final ArchRule resource_store_base_names_neither_dataset_registry_nor_mcp =
@@ -679,8 +674,8 @@ class DependencyRulesTest {
                             RESOURCE_ACCESS + ".adapter.mcp..",
                             DATASET_STARTER + "..",
                             "org.springframework.ai..", "io.modelcontextprotocol..")
-                    .because("the base wires resource access only; dataset registry and MCP tools are "
-                            + "added by resource-engine-dataset-starter (ADR-73)");
+                    .because("the base and the rendering starter wire resource access only; dataset "
+                            + "registry and MCP tools are added by resource-engine-dataset-starter (ADR-73)");
 
     /**
      * Rule 28 -- the generic core names no class of arknet.
@@ -714,17 +709,41 @@ class DependencyRulesTest {
                     .because("whoever only has to name the user depends on no core and on no "
                             + "technology for it (ADR-81)");
 
-    /** One of the {@code RESOURCE_ACCESS_READ_TYPES} of generic resource access, or a class nested in it. */
-    private static DescribedPredicate<JavaClass> aReadTypeOfResourceAccess() {
-        return new DescribedPredicate<>("a read type of generic resource access "
-                + quoted(Arrays.stream(RESOURCE_ACCESS_READ_TYPES))) {
-            @Override
-            public boolean test(final JavaClass input) {
-                return Arrays.stream(RESOURCE_ACCESS_READ_TYPES)
-                        .anyMatch(name -> aClassOrNestedClassOf(name).test(input));
-            }
-        };
-    }
+    /**
+     * Rule 30 -- the rendering is named by those who show resources, and by nobody below it (ADR-83).
+     *
+     * <p>It is a layer an application can leave out: the core of generic resource access, its store adapter
+     * and the base starter must not know it. Whoever names it is listed here: the reading MCP tools, the two
+     * starters on top of the base, the composition root and, provisionally, one out-adapter of the store
+     * report (ADR-84). {@link RenderingIsALayerOfItsOwnTest} says the same of the Maven dependencies, which
+     * no class has to use.</p>
+     */
+    @ArchTest
+    static final ArchRule nobody_below_the_rendering_names_it =
+            noClasses()
+                    .that().resideOutsideOfPackages(RENDERING + "..",
+                            RESOURCE_ACCESS + ".adapter.mcp..",
+                            RENDERING_STARTER + "..", DATASET_STARTER + "..",
+                            COMPOSITION_ROOT + "..", STORE_REPORT + ".adapter.resourceaccess..")
+                    .should().dependOnClassesThat().resideInAPackage(RENDERING + "..")
+                    .because("an application can leave the rendering out or put another one beside it, so "
+                            + "nothing it builds on may know it (ADR-83)");
+
+    /**
+     * Rule 31 -- the ports of the rendering name nothing but themselves, the user, the shared kernel and the
+     * JDK (ADR-83).
+     *
+     * <p>A caller outside the component gets objects for display. An RDF type or a type of the read of the
+     * stored statements in a signature would hand it the layer below.</p>
+     */
+    @ArchTest
+    static final ArchRule rendering_ports_name_nothing_but_the_user_and_the_shared_kernel =
+            classes()
+                    .that().resideInAPackage(RENDERING_PORTS + "..")
+                    .should().onlyDependOnClassesThat().resideInAnyPackage(
+                            RENDERING_PORTS + "..", PERMISSION + "..", KERNEL + "..", "java..")
+                    .because("whoever shows a rendered resource needs neither RDF nor the read of the "
+                            + "stored statements for it (ADR-83)");
 
     /** The class {@code name} or one nested in it. */
     private static DescribedPredicate<JavaClass> aClassOrNestedClassOf(final String name) {

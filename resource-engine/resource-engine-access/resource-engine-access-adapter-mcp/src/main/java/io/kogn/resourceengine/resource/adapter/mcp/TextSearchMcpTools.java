@@ -12,7 +12,7 @@ import org.springframework.ai.mcp.annotation.context.McpSyncRequestContext;
 import io.kogn.resourceengine.mcpsupport.DatasetResolver;
 import io.kogn.resourceengine.mcpsupport.ResolvedDataset;
 import io.kogn.resourceengine.mcpsupport.ToolParameterDescriptions;
-import io.kogn.resourceengine.resource.application.port.in.FindText;
+import io.kogn.resourceengine.resource.rendering.application.port.in.FindText;
 
 /**
  * The MCP search tool of generic resource access: {@code text_search} finds a text in every literal
@@ -40,7 +40,7 @@ public final class TextSearchMcpTools {
     /**
      * Searches a dataset's literals.
      *
-     * @param context       the request context carrying the anchor
+     * @param context       the request context carrying the anchor and the user
      * @param query         the substring to find
      * @param type          a resource class by prefixed name or label, blank for every resource
      * @param datasetAnchor an explicit anchor overriding the context's
@@ -72,6 +72,6 @@ public final class TextSearchMcpTools {
             @McpToolParam(description = ToolParameterDescriptions.DATASET_ANCHOR_DESCRIPTION, required = false)
             final String datasetAnchor) {
         ResolvedDataset dataset = DatasetAnchors.resolve(datasets, context, datasetAnchor);
-        return TextSearchRenderer.render(finder.find(dataset.id(), query, type));
+        return TextSearchRenderer.render(finder.find(dataset.id(), CallingUser.of(context), query, type));
     }
 }

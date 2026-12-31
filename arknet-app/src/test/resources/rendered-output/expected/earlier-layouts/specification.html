@@ -1,0 +1,250 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Specification earlier-layouts</title><style>
+:root{--fg:#222;--mute:#6b6b6b;--line:#d8d4cc;--acc:#2a4a6b;--bg:#fbfaf7;--panel:#f4f1ea}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.65 Georgia,"Times New Roman",serif}
+.bar{position:fixed;top:0;left:0;right:0;height:44px;z-index:30;display:flex;align-items:center;gap:12px;padding:0 16px;background:#fff;border-bottom:1px solid var(--line);font:13px/1.2 system-ui,sans-serif;color:var(--mute)}
+.bar .sp{flex:1}.bar button{font:600 14px system-ui,sans-serif;border:1px solid var(--acc);background:#fff;color:var(--acc);border-radius:6px;padding:6px 12px;cursor:pointer}
+#helpBtn{background:var(--acc);color:#fff}#menuBtn{display:none}
+button:focus-visible,a:focus-visible{outline:2px solid #c2410c;outline-offset:2px}
+.layout{display:grid;grid-template-columns:var(--wl,270px) 8px minmax(0,1fr) 8px var(--wr,400px);padding-top:44px}
+#toc,#detail{position:sticky;top:44px;height:calc(100vh - 44px);overflow:auto;background:var(--panel);font:14px/1.45 system-ui,sans-serif}
+#toc{border-right:1px solid var(--line);padding:12px 8px 40px 16px}
+#detail{border-left:1px solid var(--line);padding:0 16px 40px;z-index:25;font-family:Georgia,serif;font-size:15px;line-height:1.55}
+nav ol,nav ul{list-style:none;margin:0;padding:0}nav ul{padding-left:12px}nav li{margin:3px 0}
+nav a{color:var(--fg);text-decoration:none;display:block;padding:2px 6px;border-radius:4px;border-left:3px solid transparent}
+nav a:hover{background:#e9e4d8}nav a.active{background:#e3ebf3;border-left-color:var(--acc);font-weight:600}
+nav ul a{font-size:13px;color:#444}.tocttl{display:block;margin-bottom:6px}
+main{padding:2rem 24px 5rem;min-width:0}.doc{max-width:70ch;margin:0 auto}
+.ptoc{display:none}
+h1{font-size:2rem;margin:.2em 0 1rem}h2{font-size:1.5rem;margin:3rem 0 .8rem;border-bottom:1px solid var(--line);padding-bottom:.2em}h3{font-size:1.2rem;margin:2rem 0 .4rem}h4{font-size:1.05rem;margin:1.6rem 0 .3rem}
+h2,h3,h4,section[id],dt[id]{scroll-margin-top:60px}
+.num{color:var(--mute);margin-right:.3em}.code{font:600 .8em system-ui,sans-serif;color:var(--acc);margin-right:.35em;letter-spacing:.01em}
+.meta{color:var(--mute);margin:.1rem 0 .8rem}a{color:var(--acc)}a.term{text-decoration:none;border-bottom:1px dotted var(--acc);color:inherit;cursor:help}
+code{font-size:.9em;background:#f0ede6;padding:0 .2em}.lead{margin-bottom:.2rem}ol,ul{padding-left:1.5rem}ul.refs{list-style:none;padding-left:.5rem;margin-top:.2rem}
+dt{font-weight:bold;margin-top:1rem}dd{margin:0}.empty{color:var(--mute);font-style:italic}
+.flash{animation:fl 1.6s}@keyframes fl{0%,30%{background:#fff2b3}100%{background:transparent}}
+.dhead{position:sticky;top:0;background:var(--panel);display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font:13px system-ui,sans-serif;z-index:2}
+.dhead button{font:inherit;border:1px solid var(--line);background:#fff;border-radius:5px;padding:4px 9px;cursor:pointer}.dhead button:disabled{opacity:.4;cursor:default}.dhead .sp{flex:1}
+#closeDetail{display:none}.hint{color:var(--mute);font-style:italic;margin-top:1.5rem}.dkind{font:12px system-ui,sans-serif;color:var(--mute);margin:1rem 0 0;text-transform:uppercase;letter-spacing:.04em}
+#pop{position:fixed;z-index:50;max-width:340px;background:#fff;border:1px solid #b9b3a4;border-radius:6px;box-shadow:0 4px 18px rgba(0,0,0,.18);padding:8px 11px;font:14px/1.45 system-ui,sans-serif;color:var(--fg)}
+#pop[hidden]{display:none}#pop b{display:block}#pop .pk{color:var(--mute);font-size:12px}#pop button{margin-top:6px;font:inherit;border:1px solid var(--acc);background:#fff;color:var(--acc);border-radius:5px;padding:3px 8px}
+#helpWrap{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;padding:16px}#helpWrap[hidden]{display:none}
+#helpWrap [role=dialog]{background:#fff;max-width:560px;max-height:88vh;overflow:auto;border-radius:10px;padding:18px 24px 24px;font:16px/1.55 system-ui,sans-serif;position:relative}
+#helpWrap h2{margin:.2em 0 .4em;border:0;font-size:1.3rem}#helpWrap h3{font-size:1rem;margin:1.1rem 0 .2rem}#helpWrap p{margin:.2rem 0}
+#helpClose{position:sticky;float:right;top:0;font:600 14px system-ui;border:1px solid var(--acc);background:#fff;color:var(--acc);border-radius:6px;padding:5px 12px;cursor:pointer}
+@media (max-width:1100px){.layout{grid-template-columns:var(--wl,270px) 8px minmax(0,1fr)}#gripR,#colR,#detail .rail{display:none!important}
+#detail{position:fixed;right:0;top:44px;bottom:0;height:auto;width:min(430px,92vw);transform:translateX(105%);transition:transform .25s;box-shadow:-6px 0 20px rgba(0,0,0,.2)}
+#detail.open{transform:none}#closeDetail{display:inline-block}}
+@media (max-width:700px){.layout{grid-template-columns:minmax(0,1fr)}.grip,#colL{display:none!important}#menuBtn{display:inline-block}
+#toc{position:fixed;left:0;top:44px;bottom:0;height:auto;width:84vw;max-width:340px;z-index:28;transform:translateX(-105%);transition:transform .25s;box-shadow:6px 0 20px rgba(0,0,0,.2)}
+body.toc-open #toc{transform:none}main{padding:1.2rem 16px 4rem}.bar .hdr{display:none}}
+.grip{position:relative;cursor:col-resize;touch-action:none;background:transparent}
+.grip::before{content:"";position:absolute;top:0;bottom:0;left:3px;width:2px;background:var(--line)}
+.grip:hover::before,.grip.drag::before,.grip:focus-visible::before{background:var(--acc);left:2px;width:4px}
+.grip:focus-visible{outline:none}.grip:hover,.grip.drag{background:rgba(42,74,107,.08)}
+body.dragging{user-select:none;cursor:col-resize}
+.ph{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:var(--panel);padding:2px 0 6px}
+.colbtn{font:600 16px/1 system-ui,sans-serif;border:1px solid var(--line);background:#fff;color:var(--acc);border-radius:5px;padding:3px 8px;cursor:pointer}
+.rail{display:none;position:absolute;left:0;top:0;width:100%;height:100%;border:0;background:var(--panel);cursor:pointer;writing-mode:vertical-rl;align-items:center;justify-content:center;font:600 13px system-ui,sans-serif;color:var(--acc);padding:0;letter-spacing:.05em}
+.rail:hover{background:#e9e4d8}
+@media (min-width:701px){.lc #toc{overflow:hidden}.lc #toc>:not(.rail){display:none}.lc #toc .rail{display:flex}}
+@media (min-width:1101px){.rc #detail{overflow:hidden}.rc #detail>:not(.rail){display:none}.rc #detail .rail{display:flex}}
+
+.notice{border:1px solid #c2410c;background:#fff4ec;border-radius:6px;padding:8px 14px;margin:0 0 1.5rem;font:14px/1.45 system-ui,sans-serif}.notice p,.notice ul{margin:.2rem 0}
+@page{size:A4;margin:22mm 20mm}
+details.fold{margin:.6rem 0}details.fold>summary{cursor:pointer;font-weight:600;color:var(--acc)}details.fold[open]>summary{margin-bottom:.2rem}#foldAll:disabled{opacity:.4;cursor:default}
+@media print{details::details-content{content-visibility:visible;display:block}details.fold>summary{color:inherit;cursor:auto}#foldAll{display:none!important}body{background:#fff;font-size:11pt}.bar,#toc,#detail,#pop,#helpWrap,.grip,.rail{display:none!important}.layout{display:block;padding:0}main{padding:0}.doc{max-width:none}
+.ptoc{display:block;margin:1rem 0 2rem;font-size:10pt}.ptoc a{display:inline;color:inherit;text-decoration:none;padding:0;border:0}.ptoc ul{padding-left:14px}
+h2{break-before:page}h2.first{break-before:auto}.req,.uc,.role,dt{break-inside:avoid}h2,h3,h4{break-after:avoid}a{color:inherit}a.term{border-bottom:0}}
+ol.criteria{list-style:none;padding-left:.2rem}ol.criteria li{margin:.25rem 0}ol.criteria li.example{color:var(--mute)}.cnum{font-size:.85em;font-weight:600;margin-right:.2rem}a.perma{opacity:0;user-select:none;margin-left:.3rem;text-decoration:none;color:var(--mute);font-size:.85em}li:hover>a.perma,a.perma:focus{opacity:1}
+table.coverage{border-collapse:collapse;width:100%;margin:.4rem 0 1rem}table.coverage th,table.coverage td{text-align:left;vertical-align:top;padding:.3rem .8rem .3rem 0;border-bottom:1px solid var(--line)}table.coverage th{font:600 14px system-ui,sans-serif;color:var(--mute)}table.coverage tr{break-inside:avoid}
+.stepreqs{display:block;font-size:.85em;margin:.05rem 0 .3rem}.stepreqs a{margin-right:.5rem}
+
+@media (hover:none){a.perma{opacity:.5}}
+</style></head><body>
+<header class="bar"><button id="menuBtn" type="button" aria-label="Open table of contents">&#9776; Contents</button><span class="hdr">Specification earlier-layouts</span><span class="sp"></span><button id="foldAll" type="button" data-collapse="Collapse all">Expand all</button><button id="helpBtn" type="button" aria-haspopup="dialog">? Help</button></header>
+<div class="layout" id="layout" data-hint="Click a reference to see it here." data-open-detail="Open the full explanation on the right">
+<nav id="toc" class="toc" aria-label="Table of contents">
+<div class="ph"><strong class="tocttl">Contents</strong><button id="colL" class="colbtn" type="button" aria-expanded="true" aria-controls="toc" aria-label="Collapse table of contents">&lsaquo;</button></div><ol><li><a href="#k1">1 Introduction</a></li><li><a href="#k2">2 Participants</a><ul><li><a href="#k21">2.1 Actors</a></li><li><a href="#k22">2.2 Roles</a></li></ul></li><li><a href="#k3">3 Processes</a><ul><li><a href="#a-uc30">UC30 Steps are blank nodes</a></li></ul></li><li><a href="#k4">4 Functional requirements</a><ul><li><a href="#a-fr-1">FR-1 Written by submit</a></li><li><a href="#a-fr-2">FR-2 Its child holds a blank node</a></li></ul></li><li><a href="#k5">5 Quality requirements</a></li><li><a href="#k6">6 Constraints</a><ul><li><a href="#a-dcterms-looserule">dcterms:LooseRule Prefixed</a></li></ul></li><li><a href="#k7">7 Glossary</a></li><li><a href="#k8">8 Coverage</a><ul><li><a href="#k81">8.1 Requirements without a process</a></li><li><a href="#k82">8.2 Processes without a requirement</a></li></ul></li></ol><button class="rail" type="button" aria-expanded="false" aria-controls="toc" aria-label="Expand table of contents">Contents</button></nav>
+<div class="grip" id="gripL" role="separator" aria-orientation="vertical" aria-label="Resize the table of contents" tabindex="0"></div>
+<main><div class="doc">
+<h1>Specification earlier-layouts</h1>
+<nav class="ptoc" aria-label="Table of contents"><strong class="tocttl">Contents</strong><ol><li><a href="#k1">1 Introduction</a></li><li><a href="#k2">2 Participants</a><ul><li><a href="#k21">2.1 Actors</a></li><li><a href="#k22">2.2 Roles</a></li></ul></li><li><a href="#k3">3 Processes</a><ul><li><a href="#a-uc30">UC30 Steps are blank nodes</a></li></ul></li><li><a href="#k4">4 Functional requirements</a><ul><li><a href="#a-fr-1">FR-1 Written by submit</a></li><li><a href="#a-fr-2">FR-2 Its child holds a blank node</a></li></ul></li><li><a href="#k5">5 Quality requirements</a></li><li><a href="#k6">6 Constraints</a><ul><li><a href="#a-dcterms-looserule">dcterms:LooseRule Prefixed</a></li></ul></li><li><a href="#k7">7 Glossary</a></li><li><a href="#k8">8 Coverage</a><ul><li><a href="#k81">8.1 Requirements without a process</a></li><li><a href="#k82">8.2 Processes without a requirement</a></li></ul></li></ol></nav>
+<h2 id="k1" class="first"><span class="num">1</span> Introduction</h2>
+<p>This document describes the dataset <strong>earlier-layouts</strong>.</p>
+<p>A fixed dataset.</p>
+<p>This document contains the participants, the processes, the requirements on the system, the constraints and a glossary. Functional requirements carry an identifier such as FR-7, quality requirements an identifier starting with NFR; a reference to an identifier leads to the matching place in the document. Technical terms explained in the glossary are underlined with dots in the text and lead to their explanation.</p>
+<p>The priority of a requirement is given as one of four words: <em>Must</em> means the requirement is indispensable; <em>Should</em> that it is important but can be postponed in an emergency; <em>Could</em> that it is desirable; <em>Won't</em> that it is deliberately not going to be implemented.</p>
+<h2 id="k2"><span class="num">2</span> Participants</h2>
+<h3 id="k21"><span class="num">2.1</span> Actors</h3>
+<p class="empty">No actors are recorded for this dataset.</p>
+<h3 id="k22"><span class="num">2.2</span> Roles</h3>
+<p class="empty">No roles are recorded for this dataset.</p>
+<h2 id="k3"><span class="num">3</span> Processes</h2>
+<section class="uc" id="a-uc30" data-kind="Process" data-code="UC30" data-title="Steps are blank nodes"><h3><span class="code">UC30</span> Steps are blank nodes</h3>
+<p><strong>Goal:</strong> Is read.</p>
+<p class="lead"><strong>Flow</strong></p><ol><li>A zzzblankstep.</li></ol>
+</section>
+<h2 id="k4"><span class="num">4</span> Functional requirements</h2>
+<section class="req" id="a-fr-1" data-kind="Functional requirement" data-code="FR-1" data-title="Written by submit"><h3><span class="code">FR-1</span> Written by submit</h3>
+<p class="meta">Status: Proposed</p>
+<p>The system shall keep what was written.</p>
+<details class="fold" id="a-fr-1-rationale"><summary>Rationale</summary><p>Written past submit.</p>
+</details>
+<details class="fold" id="a-fr-1-criteria"><summary>Acceptance criteria (1)</summary><ol class="criteria"><li id="a-fr-1-c1"><span class="cnum">1.</span> It is kept.<a class="perma" href="#a-fr-1-c1" aria-label="Link to this criterion">#</a></li></ol>
+</details>
+</section>
+<section class="req" id="a-fr-2" data-kind="Functional requirement" data-code="FR-2" data-title="Its child holds a blank node"><h3><span class="code">FR-2</span> Its child holds a blank node</h3>
+<p class="meta">Status: Proposed</p>
+<p>The system shall keep a note at a criterion.</p>
+<details class="fold" id="a-fr-2-criteria"><summary>Acceptance criteria (1)</summary><ol class="criteria"><li id="a-fr-2-c1"><span class="cnum">1.</span> The note is kept.<a class="perma" href="#a-fr-2-c1" aria-label="Link to this criterion">#</a></li></ol>
+</details>
+</section>
+<h2 id="k5"><span class="num">5</span> Quality requirements</h2>
+<p class="empty">No quality requirements are recorded for this dataset.</p>
+<h2 id="k6"><span class="num">6</span> Constraints</h2>
+<section class="req" id="a-dcterms-looserule" data-kind="Constraint" data-code="dcterms:LooseRule" data-title="Prefixed"><h3><span class="code">dcterms:LooseRule</span> Prefixed</h3>
+<p>Has a short name.</p>
+</section>
+<h2 id="k7"><span class="num">7</span> Glossary</h2>
+<dl>
+<dt id="a-term-1" data-kind="Term" data-title="Stock" data-def="What is there.">Stock</dt><dd><p>What is there.</p>
+</dd>
+<dt id="a-term-30" data-kind="Term" data-title="Untagged" data-def="Untagged zzzmixed definition.">Untagged</dt><dd><p>Untagged zzzmixed definition.</p>
+</dd>
+</dl>
+<h2 id="k8"><span class="num">8</span> Coverage</h2>
+<p>This chapter names the requirements that appear in no process and the processes that realise no requirement. Not every entry is an omission: a requirement with the priority “Won&#39;t” is deliberately excluded.</p>
+<h3 id="k81"><span class="num">8.1</span> Requirements without a process</h3>
+<table class="coverage"><thead><tr><th scope="col">Requirement</th><th scope="col">Kind</th><th scope="col">Priority</th></tr></thead><tbody>
+<tr><td></td><td>Functional requirement</td><td>not given</td></tr>
+<tr><td><a class="ref" href="#a-fr-2" data-ref="a-fr-2">FR-2 Its child holds a blank node</a></td><td>Functional requirement</td><td>not given</td></tr>
+<tr><td>FR-7 Old login</td><td>Functional requirement</td><td>not given</td></tr>
+<tr><td>FR-8 Holds a blank node</td><td>Functional requirement</td><td>not given</td></tr>
+<tr><td>FR-9 Holds a blank node below a child</td><td>Functional requirement</td><td>not given</td></tr>
+<tr><td>FR-10 First twin zzztwin</td><td>Functional requirement</td><td>not given</td></tr>
+<tr><td>FR-10 Second twin zzztwin</td><td>Functional requirement</td><td>not given</td></tr>
+<tr><td>FR-11 As a requirement</td><td>Functional requirement</td><td>not given</td></tr>
+<tr><td>FR-12 Both kinds</td><td>Quality requirement</td><td>not given</td></tr>
+<tr><td>FR-13 Two values</td><td>Functional requirement</td><td>not given</td></tr>
+<tr><td>NFR-11 As a requirement</td><td>Quality requirement</td><td>not given</td></tr>
+</tbody></table>
+<h3 id="k82"><span class="num">8.2</span> Processes without a requirement</h3>
+<table class="coverage"><thead><tr><th scope="col">Process</th></tr></thead><tbody>
+<tr><td><a class="ref" href="#a-uc30" data-ref="a-uc30">UC30 Steps are blank nodes</a></td></tr>
+<tr><td>UC31 Steps are nodes</td></tr>
+</tbody></table>
+</div></main>
+<div class="grip" id="gripR" role="separator" aria-orientation="vertical" aria-label="Resize the detail pane" tabindex="0"></div>
+<aside id="detail" aria-label="Detail pane"><div class="dhead"><button id="backBtn" type="button">&larr; Back</button><a id="inDoc" href="#">show in document</a><span class="sp"></span><button id="colR" class="colbtn" type="button" aria-expanded="true" aria-controls="detail" aria-label="Collapse detail pane">&rsaquo;</button><button id="closeDetail" type="button" aria-label="Close detail pane">&#10005;</button></div><div id="dbody" aria-live="polite"></div><button class="rail" type="button" aria-expanded="false" aria-controls="detail" aria-label="Expand detail pane">Details</button></aside>
+</div>
+<div id="pop" role="tooltip" hidden></div>
+<div id="helpWrap" hidden><div role="dialog" aria-modal="true" aria-labelledby="helpTitle" tabindex="-1"><button id="helpClose" type="button">Close</button><h2 id="helpTitle">Reading help</h2><h3>Structure</h3><p>The document has seven chapters. If there are requirements without a process or processes without a requirement, an eighth chapter at the end names them. On the left you see the table of contents. A click on an entry jumps to that place. The chapter you are currently reading is highlighted there. Only the chapters are numbered. Below them every heading starts with its identifier, for example FR-21; glossary terms are listed under their word.</p>
+<h3>Underlined words</h3><p>Some words are underlined with dots. These are technical terms. Hold the mouse over one and its explanation appears. On a phone or tablet, tap the word. A second tap shows the full explanation on the right.</p>
+<h3>Identifiers such as FR-21</h3><p>Identifiers and titles in blue are references. A click shows the section on the right without leaving your place in the text. FR stands for a requirement. UC stands for a process.</p>
+<h3>Collapsed blocks</h3><p>Rationale, Acceptance criteria and Deviations are collapsed. A click on the heading opens the block, &ldquo;Expand all&rdquo; at the top opens every block. Acceptance criteria are numbered 1., 2., 3. in order; the number is not a link. To cite a criterion, hover over it or move the keyboard focus to it and use the # sign that appears as a permanent link. Examples form a group of their own and are numbered afresh there. Printing shows everything expanded. Depending on the browser, its find function does not search collapsed content.</p>
+<h3>Back</h3><p>At the top of the detail pane there is a &ldquo;Back&rdquo; button. It returns to the previous view. &ldquo;Show in document&rdquo; makes the middle column jump to that place. On small screens, close the detail pane with the cross.</p>
+<h3>Must, Should, Could</h3><p><strong>Must</strong> means: indispensable. <strong>Should</strong> means: important, but can be postponed in an emergency. <strong>Could</strong> means: desirable. <strong>Won't</strong> means: deliberately not planned.</p>
+<h3>Adjusting the columns</h3><p>You can drag the left and right columns wider or narrower. Grab the vertical line at the edge. The arrow keys work too. A double click on the line resets the width. The small arrow at the top of a column collapses it. A click on the narrow bar expands it again.</p>
+<h3>Printing</h3><p>Choose &ldquo;Print&rdquo; in your browser (Ctrl+P or Cmd+P). The side columns disappear when printing. The document is printed in order on A4, with the table of contents first.</p></div></div>
+<script>
+(function(){
+var REFS={};[].forEach.call(document.querySelectorAll('[data-kind]'),function(el){REFS[el.id]={k:el.getAttribute('data-kind'),c:el.getAttribute('data-code')||'',t:el.getAttribute('data-title')||'',d:el.getAttribute('data-def')||''};});
+var $=function(s,r){return (r||document).querySelector(s)};
+var detail=$('#detail'),dbody=$('#dbody'),pop=$('#pop'),stack=[],lastTouch=null,popFor=null;
+var L={wl:270,wr:400,lc:false,rc:false},DEF={wl:270,wr:400},MIN=180,MINDOC=360,GR=16,RAIL=28,layout=$('#layout');
+try{var sv=JSON.parse(localStorage.getItem('specLayout')||'null');if(sv&&typeof sv==='object'){['wl','wr'].forEach(function(k){if(typeof sv[k]==='number'&&isFinite(sv[k]))L[k]=sv[k];});L.lc=sv.lc===true;L.rc=sv.rc===true;}}catch(x){}
+function saveL(){try{localStorage.setItem('specLayout',JSON.stringify(L));}catch(x){}}
+function n1100(){return window.innerWidth<=1100;}function n700(){return window.innerWidth<=700;}
+function maxSide(other){var w=layout.clientWidth;return Math.max(MIN,Math.min(w*0.5,w-MINDOC-GR-other));}
+var eff={l:0,r:0};
+function applyLayout(){var l0=L.lc?RAIL:L.wl,r0=L.rc?RAIL:L.wr;
+ var r=n1100()?0:(L.rc?RAIL:Math.max(MIN,Math.min(r0,maxSide(l0))));
+ var l=n700()?0:(L.lc?RAIL:Math.max(MIN,Math.min(l0,maxSide(r))));
+ eff.l=l;eff.r=r;layout.style.setProperty('--wl',(n700()?270:l)+'px');layout.style.setProperty('--wr',(n1100()?400:r)+'px');
+ layout.classList.toggle('lc',L.lc);layout.classList.toggle('rc',L.rc);
+ $('#colL').setAttribute('aria-expanded',String(!L.lc));$('#colR').setAttribute('aria-expanded',String(!L.rc));
+ var gl=$('#gripL'),gr=$('#gripR');
+ gl.setAttribute('aria-valuenow',String(Math.round(l)));gl.setAttribute('aria-valuemin',String(MIN));gl.setAttribute('aria-valuemax',String(Math.round(maxSide(r))));
+ gr.setAttribute('aria-valuenow',String(Math.round(r)));gr.setAttribute('aria-valuemin',String(MIN));gr.setAttribute('aria-valuemax',String(Math.round(maxSide(l))));}
+function setW(side,w){var k=side==='l'?'lc':'rc',wk=side==='l'?'wl':'wr';if(w<MIN-20){L[k]=true;}else{L[k]=false;L[wk]=w;}applyLayout();}
+function grip(el,side){
+ el.addEventListener('pointerdown',function(ev){if(ev.button>0)return;ev.preventDefault();el.setPointerCapture(ev.pointerId);el.classList.add('drag');document.body.classList.add('dragging');el._drag=true;});
+ el.addEventListener('pointermove',function(ev){if(!el._drag)return;var rc=layout.getBoundingClientRect();setW(side,side==='l'?ev.clientX-rc.left:rc.right-ev.clientX);});
+ function end(){if(!el._drag)return;el._drag=false;el.classList.remove('drag');document.body.classList.remove('dragging');saveL();}
+ el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
+ el.addEventListener('dblclick',function(){L[side==='l'?'lc':'rc']=false;L[side==='l'?'wl':'wr']=DEF[side==='l'?'wl':'wr'];applyLayout();saveL();});
+ el.addEventListener('keydown',function(ev){var st=ev.shiftKey?60:20,d=0,k=ev.key,cur=side==='l'?eff.l:eff.r;
+  if(k==='ArrowRight')d=side==='l'?st:-st;else if(k==='ArrowLeft')d=side==='l'?-st:st;else if(k==='Enter'){el.dispatchEvent(new Event('dblclick'));ev.preventDefault();return;}else return;
+  ev.preventDefault();var kc=side==='l'?'lc':'rc';if(L[kc]){if(d>0){L[kc]=false;}else return;applyLayout();saveL();return;}
+  setW(side,cur+d);saveL();});}
+grip($('#gripL'),'l');grip($('#gripR'),'r');
+$('#colL').onclick=function(){L.lc=true;applyLayout();saveL();};$('#colR').onclick=function(){L.rc=true;applyLayout();saveL();};
+[].forEach.call(document.querySelectorAll('.rail'),function(b){b.onclick=function(){if(b.parentNode.id==='toc')L.lc=false;else L.rc=false;applyLayout();saveL();};});
+window.addEventListener('resize',applyLayout);
+var HINT=layout.getAttribute('data-hint')||'';
+var touch=window.matchMedia&&matchMedia('(hover: none)').matches;
+function stripIds(n){n.removeAttribute('id');[].forEach.call(n.querySelectorAll('[id]'),function(x){x.removeAttribute('id')});}
+function content(id){var el=document.getElementById(id);if(!el)return null;var w=document.createElement('div');
+ var r=REFS[id]||{};var k=document.createElement('p');k.className='dkind';k.textContent=r.k||'';w.appendChild(k);
+ if(el.tagName==='DT'){var h=document.createElement('h3');h.textContent=el.textContent;w.appendChild(h);w.appendChild(el.nextElementSibling.cloneNode(true));}
+ else w.appendChild(el.cloneNode(true));
+ stripIds(w);return w;}
+function render(){dbody.textContent='';var id=stack[stack.length-1];
+ $('#backBtn').disabled=!id;$('#inDoc').style.visibility=id?'visible':'hidden';
+ if(!id){var p=document.createElement('p');p.className='hint';p.textContent=HINT;dbody.appendChild(p);return;}
+ $('#inDoc').setAttribute('href','#'+id);var c=content(id);if(c)dbody.appendChild(c);detail.scrollTop=0;}
+function show(id){if(!REFS[id])return;if(stack[stack.length-1]!==id)stack.push(id);render();detail.classList.add('open');if(L.rc){L.rc=false;applyLayout();saveL();}}
+function back(){stack.pop();render();}
+function unfold(el){var d=el&&el.closest?el.closest('details'):null;while(d){d.open=true;d=d.parentElement?d.parentElement.closest('details'):null;}}
+function jump(id){var el=document.getElementById(id);if(!el)return;unfold(el);el.scrollIntoView({behavior:'smooth',block:'start'});
+ el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash');
+ if(window.innerWidth<=1100)detail.classList.remove('open');}
+function hidePop(){if(popFor){popFor.removeAttribute('aria-describedby');}popFor=null;pop.hidden=true;}
+function showPop(a){var r=REFS[a.getAttribute('data-ref')];if(!r)return;popFor=a;pop.textContent='';
+ var k=document.createElement('span');k.className='pk';k.textContent=r.k;pop.appendChild(k);
+ var b=document.createElement('b');b.textContent=(r.c?r.c+' ':'')+r.t;pop.appendChild(b);
+ if(r.d){var d=document.createElement('span');d.textContent=r.d;pop.appendChild(d);}
+ if(touch){var bt=document.createElement('button');bt.type='button';bt.textContent=layout.getAttribute('data-open-detail')||'';bt.onclick=function(){var id=a.getAttribute('data-ref');hidePop();show(id);};pop.appendChild(bt);}
+ pop.hidden=false;a.setAttribute('aria-describedby','pop');
+ var rc=a.getBoundingClientRect(),pw=pop.offsetWidth,ph=pop.offsetHeight;
+ var left=Math.max(8,Math.min(rc.left,window.innerWidth-pw-8));var top=rc.bottom+6;if(top+ph>window.innerHeight-8)top=Math.max(8,rc.top-ph-6);
+ pop.style.left=left+'px';pop.style.top=top+'px';}
+document.addEventListener('click',function(ev){
+ var a=ev.target.closest&&ev.target.closest('a[data-ref]');
+ if(!a){if(!ev.target.closest('#pop')){hidePop();lastTouch=null;}return;}
+ ev.preventDefault();
+ if(touch&&a.classList.contains('term')&&lastTouch!==a){lastTouch=a;showPop(a);return;}
+ lastTouch=null;hidePop();show(a.getAttribute('data-ref'));});
+['mouseover','focusin'].forEach(function(t){document.addEventListener(t,function(ev){if(touch&&t==='mouseover')return;
+ var a=ev.target.closest&&ev.target.closest('a[data-ref]');if(a&&a!==popFor)showPop(a);});});
+['mouseout','focusout'].forEach(function(t){document.addEventListener(t,function(ev){if(touch)return;
+ var a=ev.target.closest&&ev.target.closest('a[data-ref]');if(a&&a===popFor)hidePop();});});
+$('#backBtn').onclick=back;$('#closeDetail').onclick=function(){detail.classList.remove('open');};
+$('#inDoc').onclick=function(ev){ev.preventDefault();var id=stack[stack.length-1];if(id)jump(id);};
+$('#menuBtn').onclick=function(){document.body.classList.toggle('toc-open');};
+$('#toc').addEventListener('click',function(ev){if(ev.target.closest('a'))document.body.classList.remove('toc-open');});
+var hw=$('#helpWrap'),hb=$('#helpBtn');
+function openHelp(){hw.hidden=false;$('#helpWrap [role=dialog]').focus();}
+function closeHelp(){hw.hidden=true;hb.focus();}
+hb.onclick=openHelp;$('#helpClose').onclick=closeHelp;hw.addEventListener('click',function(ev){if(ev.target===hw)closeHelp();});
+document.addEventListener('keydown',function(ev){if(ev.key!=='Escape')return;
+ if(!hw.hidden)closeHelp();else if(!pop.hidden)hidePop();else{detail.classList.remove('open');document.body.classList.remove('toc-open');}});
+var folds=[].slice.call(document.querySelectorAll('details.fold')),fa=$('#foldAll'),printed=null;
+function foldSync(){var all=folds.length>0&&folds.every(function(d){return d.open;});fa.disabled=folds.length===0;fa.textContent=all?fa.getAttribute('data-collapse'):fa.getAttribute('data-expand');fa.setAttribute('data-all',String(all));}
+fa.setAttribute('data-expand',fa.textContent);
+fa.onclick=function(){var open=fa.getAttribute('data-all')!=='true';folds.forEach(function(d){d.open=open;});foldSync();};
+folds.forEach(function(d){d.addEventListener('toggle',foldSync);});
+function openHash(){var id=decodeURIComponent(location.hash.slice(1));if(!id)return;var el=document.getElementById(id);if(el){unfold(el);el.scrollIntoView();}}
+window.addEventListener('hashchange',openHash);
+document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a[href^="#"]');if(!a||a.hasAttribute('data-ref'))return;var el=document.getElementById(a.getAttribute('href').slice(1));if(el)unfold(el);});
+window.addEventListener('beforeprint',function(){printed=folds.map(function(d){return d.open;});folds.forEach(function(d){d.open=true;});});
+window.addEventListener('afterprint',function(){if(printed)folds.forEach(function(d,i){d.open=printed[i];});printed=null;});
+foldSync();openHash();
+var links=[].slice.call(document.querySelectorAll('#toc a')),items=links.map(function(l){return {l:l,el:document.getElementById(l.getAttribute('href').slice(1))};}).filter(function(x){return x.el;});
+var tick=false;function spy(){tick=false;var cur=null;items.forEach(function(x){if(x.el.getBoundingClientRect().top<=110)cur=x;});
+ links.forEach(function(l){l.classList.remove('active');});if(cur){cur.l.classList.add('active');var t=$('#toc'),r=cur.l.getBoundingClientRect(),tr=t.getBoundingClientRect();
+ if(r.top<tr.top+20||r.bottom>tr.bottom-20)t.scrollTop+=r.top-tr.top-tr.height/3;}}
+applyLayout();window.addEventListener('scroll',function(){if(!tick){tick=true;requestAnimationFrame(spy);}},{passive:true});spy();render();
+})();
+</script></body></html>

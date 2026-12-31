@@ -17,7 +17,7 @@ import io.kogn.resourceengine.kernel.DatasetKey;
  * {@code orphan_check}, {@code impact_analysis}, {@code role_usecase_matrix},
  * {@code term_cooccurrence}), and the only one of them that takes a resource handle - has one
  * resolver of its own instead of a copy inside the tool. {@code resource_get} no longer uses this
- * class: it resolves through the resource-access core ({@code ReadService}), which refuses
+ * class: it resolves through the rendering of generic resource access ({@code ReadService}), which refuses
  * blank-node references and unbound prefixes. For a bare business code both apply the same rule
  * (unique {@code dcterms:identifier}, ambiguity rejected); for the other handle forms they may
  * differ.</p>

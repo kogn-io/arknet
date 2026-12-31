@@ -7,7 +7,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.util.Optional;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
@@ -46,13 +45,13 @@ class ResourceSchemaLabelFieldTest {
     void theLabelFieldIsReadOffTheShapesAndInheritedBySubclasses() {
         ResourceSchema schema = ResourceSchema.of(shapes(), ontology());
 
-        assertEquals(Optional.of(TITLE), schema.labelField(Set.of(BOOK)));
-        assertEquals(Optional.of(TITLE), schema.labelField(Set.of(NOVEL)));
+        assertEquals(Set.of(TITLE), schema.labelFields(Set.of(BOOK)));
+        assertEquals(Set.of(TITLE), schema.labelFields(Set.of(NOVEL)));
     }
 
     @Test
     void aTypeWithoutATextFieldHasNoLabelField() {
-        assertEquals(Optional.empty(), ResourceSchema.of(shapes(), ontology()).labelField(Set.of(LINK)));
+        assertEquals(Set.of(), ResourceSchema.of(shapes(), ontology()).labelFields(Set.of(LINK)));
     }
 
     @Test
@@ -60,7 +59,7 @@ class ResourceSchemaLabelFieldTest {
         Graph shapes = shapes();
         shapes.add(TITLE_AGAIN_SHAPE, arkres(ArkresVocabulary.LABEL_FIELD), bool());
 
-        assertEquals(Optional.of(TITLE), ResourceSchema.of(shapes, ontology()).labelField(Set.of(BOOK)));
+        assertEquals(Set.of(TITLE), ResourceSchema.of(shapes, ontology()).labelFields(Set.of(BOOK)));
     }
 
     @Test
@@ -130,7 +129,7 @@ class ResourceSchemaLabelFieldTest {
     }
 
     @Test
-    void aNodeTypedWithTwoClassesReachingTwoPathsIsRejectedWhenAsked() {
+    void aNodeTypedWithTwoClassesReachingTwoPathsReachesBoth() {
         Graph shapes = shapes();
         IRI other = vocab("Other");
         IRI node = shape("Other");
@@ -141,7 +140,7 @@ class ResourceSchemaLabelFieldTest {
         shapes.add(own, arkres(ArkresVocabulary.LABEL_FIELD), bool());
         ResourceSchema schema = ResourceSchema.of(shapes, ontology());
 
-        assertThrows(IllegalArgumentException.class, () -> schema.labelField(Set.of(BOOK, other)));
+        assertEquals(Set.of(TITLE, NAME), schema.labelFields(Set.of(BOOK, other)));
     }
 
     /** Book with a label title (marked twice), a name, owned chapters; Link has no text field. */

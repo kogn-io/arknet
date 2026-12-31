@@ -1,17 +1,18 @@
 # resource-engine-starter
 
-Spring-Boot-Auto-Configuration ausserhalb jedes Bounded Context: verdrahtet den generischen Ressourcenzugriff (ADR-69) ueber einen geteilten `DatasetLifecycle`, ohne Dataset-Registry, ohne MCP und ohne Modellanalyse (ADR-73).
-Wer den Starter zieht, schreibt und liest Ressourcen direkt aus Java, ueber die In-Ports von `resource-engine-access-api` und, fuer die aufbereiteten Lesewege, von `resource-engine-access-core`; welche Ressourcentypen es gibt, entscheiden die Ontologie-Module auf dem Classpath.
+Spring-Boot-Auto-Configuration ausserhalb jedes Bounded Context: verdrahtet den generischen Ressourcenzugriff (ADR-69) ueber einen geteilten `DatasetLifecycle`, ohne Aufbereitung, ohne Dataset-Registry, ohne MCP und ohne Modellanalyse (ADR-73, ADR-83).
+Wer den Starter zieht, schreibt und liest Ressourcen direkt aus Java, ueber die In-Ports von `resource-engine-access-api`, gelesen als RDF; welche Ressourcentypen es gibt, entscheiden die Ontologie-Module auf dem Classpath.
 Den `DatasetKey` jedes Aufrufs waehlt und verwaltet die Anwendung selbst: ein unbekannter wird nicht abgelehnt, sondern legt ein neues, leeres Dataset an.
-Dataset-Registry und MCP-Tools setzt `resource-engine-dataset-starter` darauf auf.
+Die lesbare Aufbereitung setzt `resource-engine-rendering-starter` darauf auf, Dataset-Registry und MCP-Tools `resource-engine-dataset-starter`.
 Nicht deploybar, keine Anwendungslogik.
 Klassendetails stehen im Javadoc von `ResourceStoreAutoConfiguration`.
 
 ## Grenzen
 
+- Kein Modul der Aufbereitung, auch nicht im Test (Regel 30, `RenderingIsALayerOfItsOwnTest`).
 - Weder Dataset-Registry noch MCP-Support, MCP-Adapter oder Spring AI, weder im POM noch im Code (ArchUnit-Regel 26); `ResourceStoreAutoConfigurationTest` bootet das Modul ohne sie auf dem Classpath.
 - Kein Modul der Modellanalyse (Regel 25), kein RDF4J (Regel 1), keine Klasse eines Speicher-Backends (Regel 27).
-- Regel 26 gilt fuer `io.kogn.resourceengine.starter` samt Unterpackages, ausser `io.kogn.resourceengine.starter.dataset`: das gehoert dem Modul darueber.
+- Regel 26 gilt fuer `io.kogn.resourceengine.starter` samt Unterpackages, ausser `io.kogn.resourceengine.starter.dataset`: das gehoert dem obersten Starter.
 - Registriert ueber `META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports`.
 
 ## Speicher-Backend
@@ -38,6 +39,6 @@ Eine geaenderte Basis zieht keine Daten um: neue Ressourcen liegen dann unter ei
 
 Drei Beans treten per `@ConditionalOnMissingBean` zurueck, sobald die Anwendung einen eigenen Bean desselben Typs erklaert:
 
-- `DatasetLifecycle`: die Speicheroeffnung, auch fuer das Modul darueber die einzige Stelle, die einen Store oeffnet; der Default ist der blanke persistente Store des eingebundenen Backends ohne Sperre ueber den Speicherort, Schema-Migration und Schema-Waechter -- diese drei bringt arknet-app (`StoreStartup`).
+- `DatasetLifecycle`: die Speicheroeffnung, auch fuer die Module darueber die einzige Stelle, die einen Store oeffnet; der Default ist der blanke persistente Store des eingebundenen Backends ohne Sperre ueber den Speicherort, Schema-Migration und Schema-Waechter -- diese drei bringt arknet-app (`StoreStartup`).
 - `ResourceIdFactory`: der Default vergibt UUIDs unter `arknet.iri.resource-base`.
 - `DisplayLocale`: der Default liest `arknet.locale.requested` und `arknet.locale.default`, beide mit Default Englisch.

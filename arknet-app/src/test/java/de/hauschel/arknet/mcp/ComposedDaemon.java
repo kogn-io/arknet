@@ -8,11 +8,12 @@ import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 
 import io.kogn.resourceengine.starter.ResourceStoreAutoConfiguration;
 import io.kogn.resourceengine.starter.dataset.ResourceStoreDatasetAutoConfiguration;
+import io.kogn.resourceengine.starter.rendering.ResourceStoreRenderingAutoConfiguration;
 import io.kogn.resourceengine.storebackend.rdf4j.Rdf4jStorageBackendAutoConfiguration;
 
 /**
  * The bean wiring of the daemon as {@link ArknetMcpApplication} composes it: the
- * auto-configurations of its storage backend and of the two resource store starters, the daemon's own
+ * auto-configurations of its storage backend and of the resource store starters, the daemon's own
  * {@link ArknetMcpConfiguration} replacing their defaults, and {@link ModelAnalysisConfiguration}.
  * Without the Spring AI MCP server auto-configuration and its HTTP transport, which the context-runner tests leave out.
  */
@@ -37,7 +38,7 @@ public final class ComposedDaemon {
     static ApplicationContextRunner withoutBackend() {
         return new ApplicationContextRunner()
                 .withConfiguration(AutoConfigurations.of(ResourceStoreAutoConfiguration.class,
-                        ResourceStoreDatasetAutoConfiguration.class))
+                        ResourceStoreRenderingAutoConfiguration.class, ResourceStoreDatasetAutoConfiguration.class))
                 .withPropertyValues("arknet.export.dir=target/unused-export")
                 .withPropertyValues(ArknetIris.properties())
                 .withUserConfiguration(ArknetMcpConfiguration.class, ModelAnalysisConfiguration.class);

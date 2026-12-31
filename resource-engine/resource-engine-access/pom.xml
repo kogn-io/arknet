@@ -19,6 +19,10 @@
     <modules>
         <module>resource-engine-access-api</module>
         <module>resource-engine-access-core</module>
+        <!-- The rendering, a layer an application can leave out (ADR-83). The core and its store
+             adapter depend on neither module. -->
+        <module>resource-engine-access-rendering-api</module>
+        <module>resource-engine-access-rendering</module>
         <module>resource-engine-access-adapter-kogniordf</module>
         <module>resource-engine-access-adapter-mcp</module>
     </modules>
@@ -33,6 +37,16 @@
             <dependency>
                 <groupId>io.kogn.resourceengine</groupId>
                 <artifactId>resource-engine-access-core</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.kogn.resourceengine</groupId>
+                <artifactId>resource-engine-access-rendering-api</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.kogn.resourceengine</groupId>
+                <artifactId>resource-engine-access-rendering</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>

@@ -83,7 +83,7 @@ import io.kogn.rdf.terms.vocab.VocabRdfs;
  *
  * <p>A fifth kind is a reading hint, which no write consults: on any property shape,
  * {@code arkres:labelField true} makes its {@code sh:path} the label of every class its node shape
- * targets and of their subclasses ({@link #labelField}). A class has at most one label path; the
+ * targets and of their subclasses ({@link #labelFields}). A class has at most one label path; the
  * same path marked on several shapes of a class is one path. A type without a text field carries
  * none. An {@code arkres:labelField} that is not the boolean {@code true} or that sits on an owned
  * field, a property shape without {@code sh:path}, and two different label paths reaching one class
@@ -199,7 +199,7 @@ public final class ResourceSchema {
                 .map(IRI.class::cast)
                 .forEach(classes::add);
         classes.forEach(type -> {
-            Set<StatusField> reached = schema.statusFieldsReachedBy(Set.of(type));
+            Set<StatusField> reached = schema.statusFields(Set.of(type));
             if (reached.size() > 1) {
                 throw new IllegalStateException(type + " reaches two status fields over itself and its superclasses: "
                         + reached.stream().map(field -> field.property().getIRIString()).sorted().toList());
@@ -364,7 +364,7 @@ public final class ResourceSchema {
                 .map(IRI.class::cast)
                 .forEach(classes::add);
         classes.forEach(type -> {
-            Set<IRI> reached = labelFieldsReachedBy(Set.of(type));
+            Set<IRI> reached = labelFields(Set.of(type));
             if (reached.size() > 1) {
                 throw new IllegalStateException(type + " reaches two label fields over itself and its superclasses: "
                         + reached.stream().map(IRI::getIRIString).sorted().toList());
@@ -401,8 +401,8 @@ public final class ResourceSchema {
             }
             return single(shapes, triple.getSubject(), PATH).filter(IRI.class::isInstance)
                     .map(IRI.class::cast)
-                    .orElseThrow(() -> new IllegalStateException(triple.getSubject() + " carries " + marker.getIRIString()
-                            + " but no sh:path"));
+                    .orElseThrow(() -> new IllegalStateException(triple.getSubject() + " carries "
+                            + marker.getIRIString() + " but no sh:path"));
         }).toList();
     }
 
@@ -762,27 +762,15 @@ public final class ResourceSchema {
     }
 
     /**
-     * The label field of a node typed with {@code types}: the path of the property shape carrying
+     * The label fields of a node typed with {@code types}: the paths of the property shapes carrying
      * {@code arkres:labelField true} on a shape of one of the types or a superclass. A hint for
      * reading; no write consults it.
      *
      * @param types the {@code rdf:type} values of a node
-     * @return the label property, empty for a type without a text field
-     * @throws IllegalArgumentException if the types reach two different label fields - one class
-     *                                  never does, the schema build rejects that, so only a node typed
-     *                                  with several unrelated classes can
+     * @return the label property, none for a type without a text field; more than one only for a node typed
+     *         with several unrelated classes - one class never reaches two, the schema build rejects that
      */
-    public Optional<IRI> labelField(final Set<IRI> types) {
-        Set<IRI> found = labelFieldsReachedBy(types);
-        if (found.size() > 1) {
-            throw new IllegalArgumentException("a resource has at most one label field, but one typed "
-                    + types.stream().map(IRI::getIRIString).sorted().toList() + " reaches "
-                    + found.stream().map(IRI::getIRIString).sorted().toList());
-        }
-        return found.stream().findFirst();
-    }
-
-    private Set<IRI> labelFieldsReachedBy(final Set<IRI> types) {
+    public Set<IRI> labelFields(final Set<IRI> types) {
         return types.stream()
                 .flatMap(type -> nodeShapes(type).stream())
                 .distinct()
@@ -878,17 +866,29 @@ public final class ResourceSchema {
      * @throws SubmitRejectedException if they name resource types with different code prefixes
      */
     public Optional<ResourceType> resourceTypeOf(final Set<IRI> types) {
-        Set<IRI> resourceTypes = types.stream().filter(codePrefixByType::containsKey).collect(Collectors.toSet());
-        if (resourceTypes.isEmpty()) {
-            return Optional.empty();
-        }
-        Set<Optional<String>> prefixes = resourceTypes.stream().map(codePrefixByType::get).collect(Collectors.toSet());
-        if (prefixes.size() > 1) {
+        List<ResourceType> resourceTypes = resourceTypesOf(types);
+        if (resourceTypes.size() > 1) {
             throw new SubmitRejectedException("a resource has exactly one resource type, but this one names "
-                    + resourceTypes.stream().map(IRI::getIRIString).sorted().toList());
+                    + resourceTypes.stream().map(type -> type.type().getIRIString()).toList());
         }
-        IRI type = resourceTypes.stream().min((a, b) -> a.getIRIString().compareTo(b.getIRIString())).orElseThrow();
-        return Optional.of(new ResourceType(type, prefixes.iterator().next()));
+        return resourceTypes.stream().findFirst();
+    }
+
+    /**
+     * The resource types among {@code types}. Several sharing one code prefix count as one, the first by
+     * IRI: they say the same about a resource.
+     *
+     * @param types the {@code rdf:type} values of a node
+     * @return the resource type, none if no type is one; more than one, sorted by IRI, if they contradict
+     *         each other
+     */
+    public List<ResourceType> resourceTypesOf(final Set<IRI> types) {
+        List<ResourceType> resourceTypes = types.stream().filter(codePrefixByType::containsKey)
+                .sorted(Comparator.comparing(IRI::getIRIString))
+                .map(type -> new ResourceType(type, codePrefixByType.get(type)))
+                .toList();
+        return resourceTypes.stream().map(ResourceType::codePrefix).distinct().count() > 1 ? resourceTypes
+                : resourceTypes.stream().limit(1).toList();
     }
 
     /**
@@ -902,7 +902,7 @@ public final class ResourceSchema {
      *                                  with several unrelated classes can
      */
     public Optional<StatusField> statusField(final Set<IRI> types) {
-        Set<StatusField> found = statusFieldsReachedBy(types);
+        Set<StatusField> found = statusFields(types);
         if (found.size() > 1) {
             throw new SubmitRejectedException("a resource has at most one status field, but one typed "
                     + types.stream().map(IRI::getIRIString).sorted().toList() + " reaches "
@@ -912,7 +912,14 @@ public final class ResourceSchema {
         return found.stream().findFirst();
     }
 
-    private Set<StatusField> statusFieldsReachedBy(final Set<IRI> types) {
+    /**
+     * The status fields of a node typed with {@code types}, see {@link #statusField}, which rejects more
+     * than one.
+     *
+     * @param types the {@code rdf:type} values of a node
+     * @return the status fields, more than one only for a node typed with several unrelated classes
+     */
+    public Set<StatusField> statusFields(final Set<IRI> types) {
         return types.stream()
                 .flatMap(type -> superclasses(type).stream())
                 .map(statusFieldByClass::get)
