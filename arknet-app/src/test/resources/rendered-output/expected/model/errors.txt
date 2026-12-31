@@ -69,26 +69,29 @@ a blank node "_:b1" has no handle that stays the same between two reads; pass th
 - no resource carries the code b
 
 ==== resource_history {id=http://a b}
-ERROR: java.net.URISyntaxException: absolute or empty path expected U+20 at index 8: http://a b
-absolute or empty path expected U+20 at index 8: http://a b [arknet under-test]
+ERROR: "http://a b" is no valid IRI; pass a business code, a full IRI or a prefixed name
+"http://a b" is no valid IRI; pass a business code, a full IRI or a prefixed name [arknet under-test]
 ==== resource_get {id=<http://x/{y}>}
-ERROR: java.net.URISyntaxException: Unexpected character U+7B at index 9: http://x/{y}
-Unexpected character U+7B at index 9: http://x/{y} [arknet under-test]
+# <http://x/{y}> NOT FOUND
+- "<http://x/{y}>" is no valid IRI; pass a business code, a full IRI or a prefixed name
+
 ==== resource_history {id=<http://x/{y}>}
-ERROR: java.net.URISyntaxException: Unexpected character U+7B at index 9: http://x/{y}
-Unexpected character U+7B at index 9: http://x/{y} [arknet under-test]
+ERROR: "<http://x/{y}>" is no valid IRI; pass a business code, a full IRI or a prefixed name
+"<http://x/{y}>" is no valid IRI; pass a business code, a full IRI or a prefixed name [arknet under-test]
 ==== resource_get {id=https://w3id.org/arknet/id/{y}}
-ERROR: java.net.URISyntaxException: Unexpected character U+7B at index 27: https://w3id.org/arknet/id/{y}
-Unexpected character U+7B at index 27: https://w3id.org/arknet/id/{y} [arknet under-test]
+# https://w3id.org/arknet/id/{y} NOT FOUND
+- "https://w3id.org/arknet/id/{y}" is no valid IRI; pass a business code, a full IRI or a prefixed name
+
 ==== resource_history {id=https://w3id.org/arknet/id/{y}}
-ERROR: java.net.URISyntaxException: Unexpected character U+7B at index 27: https://w3id.org/arknet/id/{y}
-Unexpected character U+7B at index 27: https://w3id.org/arknet/id/{y} [arknet under-test]
+ERROR: "https://w3id.org/arknet/id/{y}" is no valid IRI; pass a business code, a full IRI or a prefixed name
+"https://w3id.org/arknet/id/{y}" is no valid IRI; pass a business code, a full IRI or a prefixed name [arknet under-test]
 ==== resource_get {id=<https://w3id.org/arknet/id/{y}>}
-ERROR: java.net.URISyntaxException: Unexpected character U+7B at index 27: https://w3id.org/arknet/id/{y}
-Unexpected character U+7B at index 27: https://w3id.org/arknet/id/{y} [arknet under-test]
+# <https://w3id.org/arknet/id/{y}> NOT FOUND
+- "<https://w3id.org/arknet/id/{y}>" is no valid IRI; pass a business code, a full IRI or a prefixed name
+
 ==== resource_history {id=<https://w3id.org/arknet/id/{y}>}
-ERROR: java.net.URISyntaxException: Unexpected character U+7B at index 27: https://w3id.org/arknet/id/{y}
-Unexpected character U+7B at index 27: https://w3id.org/arknet/id/{y} [arknet under-test]
+ERROR: "<https://w3id.org/arknet/id/{y}>" is no valid IRI; pass a business code, a full IRI or a prefixed name
+"<https://w3id.org/arknet/id/{y}>" is no valid IRI; pass a business code, a full IRI or a prefixed name [arknet under-test]
 ==== resource_get {id=http://a b#c}
 # http://a NOT FOUND
 - no resource http://a
@@ -97,14 +100,18 @@ Unexpected character U+7B at index 27: https://w3id.org/arknet/id/{y} [arknet un
 - no resource carries the code b#c
 
 ==== resource_history {id=http://a b#c}
-ERROR: java.net.URISyntaxException: absolute or empty path expected U+20 at index 8: http://a b
-absolute or empty path expected U+20 at index 8: http://a b [arknet under-test]
+ERROR: "http://a b#c" is no valid IRI; pass a business code, a full IRI or a prefixed name
+"http://a b#c" is no valid IRI; pass a business code, a full IRI or a prefixed name [arknet under-test]
 ==== resource_get {id=<https://w3id.org/arknet/id/x y>}
-ERROR: java.net.URISyntaxException: Unexpected character U+3C at index 0: <https://w3id.org/arknet/id/x
-Unexpected character U+3C at index 0: <https://w3id.org/arknet/id/x [arknet under-test]
+# <https://w3id.org/arknet/id/x NOT FOUND
+- "<https://w3id.org/arknet/id/x" is no valid IRI; pass a business code, a full IRI or a prefixed name
+
+# y> NOT FOUND
+- no resource carries the code y>
+
 ==== resource_history {id=<https://w3id.org/arknet/id/x y>}
-ERROR: java.net.URISyntaxException: Unexpected character U+20 at index 28: https://w3id.org/arknet/id/x y
-Unexpected character U+20 at index 28: https://w3id.org/arknet/id/x y [arknet under-test]
+ERROR: "<https://w3id.org/arknet/id/x y>" is no valid IRI; pass a business code, a full IRI or a prefixed name
+"<https://w3id.org/arknet/id/x y>" is no valid IRI; pass a business code, a full IRI or a prefixed name [arknet under-test]
 ==== resource_get {id=:}
 # : NOT FOUND
 - the prefix of ":" is not bound; the prefixes are [actshapes, arkact, arkarch, arkddd, arknet, arkreq, arkres, ashapes, dcterms, oslc_rm, owl, prov, rdf, rdfs, rshapes, sh, shapes, skos, ulshapes, vann, xsd]. Pass a full IRI or a business code instead

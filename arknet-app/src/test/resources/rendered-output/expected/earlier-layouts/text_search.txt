@@ -13,8 +13,12 @@
 
 
 ==== text_search {query=zzzbelowchild}
-ERROR: proxy IRI must not contain a fragment: <https://w3id.org/arknet/id/fr-child-blank#AC-1>
-proxy IRI must not contain a fragment: <https://w3id.org/arknet/id/fr-child-blank#AC-1> [arknet under-test]
+1 hit(s) for "zzzbelowchild" across 1 resource(s):
+
+## FR-9
+- https://vocab.example.org/notes#text [en]: A zzzbelowchild note.
+
+
 ==== text_search {query=zzzpart}
 1 hit(s) for "zzzpart" across 1 resource(s):
 
@@ -23,8 +27,12 @@ proxy IRI must not contain a fragment: <https://w3id.org/arknet/id/fr-child-blan
 
 
 ==== text_search {query=zzzbelowpart}
-ERROR: proxy IRI must not contain a fragment: <https://w3id.org/arknet/id/term-part#Part-1>
-proxy IRI must not contain a fragment: <https://w3id.org/arknet/id/term-part#Part-1> [arknet under-test]
+1 hit(s) for "zzzbelowpart" across 1 resource(s):
+
+## TERM-31
+- https://vocab.example.org/notes#text (via https://vocab.example.org/notes#part) [en]: A zzzbelowpart note.
+
+
 ==== text_search {query=zzzblankstep}
 1 hit(s) for "zzzblankstep" across 1 resource(s):
 
@@ -54,8 +62,12 @@ proxy IRI must not contain a fragment: <https://w3id.org/arknet/id/term-part#Par
 
 
 ==== text_search {query=zzzbelowowned}
-ERROR: proxy IRI must not contain a fragment: <https://w3id.org/arknet/id/fr-noted#AC-{uuid-3}>
-proxy IRI must not contain a fragment: <https://w3id.org/arknet/id/fr-noted#AC-{uuid-3}> [arknet under-test]
+1 hit(s) for "zzzbelowowned" across 1 resource(s):
+
+## FR-2
+- https://vocab.example.org/notes#text (via arkreq:acceptanceCriterion) [en]: A zzzbelowowned note.
+
+
 ==== text_search {query=zzzorphan}
 1 hit(s) for "zzzorphan" across 1 resource(s):
 
@@ -116,11 +128,15 @@ proxy IRI must not contain a fragment: <https://w3id.org/arknet/id/fr-noted#AC-{
 
 
 ==== text_search {query=zzzbelowchild, type=Requirement}
-ERROR: proxy IRI must not contain a fragment: <https://w3id.org/arknet/id/fr-child-blank#AC-1>
-proxy IRI must not contain a fragment: <https://w3id.org/arknet/id/fr-child-blank#AC-1> [arknet under-test]
+1 hit(s) for "zzzbelowchild" across 1 resource(s):
+
+## FR-9
+- https://vocab.example.org/notes#text [en]: A zzzbelowchild note.
+
+
 ==== text_search {query=zzzbelowchild, type=skos:Concept}
-ERROR: proxy IRI must not contain a fragment: <https://w3id.org/arknet/id/fr-child-blank#AC-1>
-proxy IRI must not contain a fragment: <https://w3id.org/arknet/id/fr-child-blank#AC-1> [arknet under-test]
+No hits for "zzzbelowchild".
+
 ==== text_search {query=zzzblankstep, type=Use Case}
 1 hit(s) for "zzzblankstep" across 1 resource(s):
 
