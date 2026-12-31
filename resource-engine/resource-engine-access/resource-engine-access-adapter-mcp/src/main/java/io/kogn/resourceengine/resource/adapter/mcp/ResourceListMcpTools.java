@@ -42,7 +42,7 @@ public final class ResourceListMcpTools {
     /**
      * Lists resources.
      *
-     * @param context       the request context carrying the anchor
+     * @param context       the request context carrying the anchor and the user
      * @param type          a resource class by prefixed name or label, blank for every type
      * @param status        a status by prefixed name or label, blank for any
      * @param full          whether each resource is rendered as {@code resource_get} renders it
@@ -83,7 +83,7 @@ public final class ResourceListMcpTools {
             final String datasetAnchor) {
         ResolvedDataset dataset = DatasetAnchors.resolve(datasets, context, datasetAnchor);
         boolean wantFull = Boolean.TRUE.equals(full);
-        return ListingRenderer.listing(lister.list(dataset.id(), type, status,
+        return ListingRenderer.listing(lister.list(dataset.id(), CallingUser.of(context), type, status,
                 ResourceReadMcpTools.locale(displayLocale, dataset), wantFull, offset == null ? 0 : offset),
                 wantFull);
     }

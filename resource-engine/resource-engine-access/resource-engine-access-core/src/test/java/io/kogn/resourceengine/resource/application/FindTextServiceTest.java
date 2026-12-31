@@ -10,6 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.Test;
@@ -25,6 +26,7 @@ import io.kogn.rdf.terms.vocab.VocabRdfs;
 
 import io.kogn.resourceengine.kernel.DatasetKey;
 import io.kogn.resourceengine.kernel.DisplayLocale;
+import io.kogn.resourceengine.permission.User;
 import io.kogn.resourceengine.resource.application.port.in.FindText;
 import io.kogn.resourceengine.resource.application.port.in.TextHit;
 import io.kogn.resourceengine.resource.application.port.in.TextSearchResult;
@@ -54,14 +56,17 @@ class FindTextServiceTest {
     private static final IRI HAS_NOTE = fx("hasNote");
     private static final IRI NOTE_TEXT = fx("noteText");
 
-    private final FakeReader reader = new FakeReader();
+    private static final PrefixBindings PREFIXES =
+            new PrefixBindings(Map.of("fx", FX, "dcterms", "http://purl.org/dc/terms/"));
+
+    private final FakeStoredResources reader = new FakeStoredResources(PREFIXES);
     private final ReadService service = service();
 
     @Test
     void aMatchOnAResourceIsReportedUnderItsCodeWithFieldLanguageAndSnippet() {
         thing(store("a"), "T-1", "Login form", "en");
 
-        TextSearchResult result = service.find(DATASET, "LOGIN", null);
+        TextSearchResult result = service.find(DATASET, User.NOT_NAMED, "LOGIN", null);
 
         assertEquals(1, result.total());
         assertEquals(new TextHit("T-1", "fx:name", Optional.empty(), Optional.of("en"), "Login form"),
@@ -74,7 +79,7 @@ class FindTextServiceTest {
         thing(store("a"), "T-1", "Login form", "en");
         reader.content.add(store("a"), fx("rationale"), RDF_FACTORY.createLiteral("Users must log in", "en"));
 
-        TextSearchResult result = service.find(DATASET, "log", null);
+        TextSearchResult result = service.find(DATASET, User.NOT_NAMED, "log", null);
 
         assertEquals(List.of("T-1", "T-1"), result.hits().stream().map(TextHit::handle).toList());
         assertEquals(List.of("fx:name", "fx:rationale"), result.hits().stream().map(TextHit::field).toList());
@@ -88,7 +93,7 @@ class FindTextServiceTest {
         reader.content.add(child, VocabRdf.TYPE, NOTE);
         reader.content.add(child, NOTE_TEXT, RDF_FACTORY.createLiteral("Check the zzzcredential", "en"));
 
-        TextSearchResult result = service.find(DATASET, "zzzcredential", null);
+        TextSearchResult result = service.find(DATASET, User.NOT_NAMED, "zzzcredential", null);
 
         assertEquals(List.of(new TextHit("T-1", "fx:noteText", Optional.of("fx:hasNote"), Optional.of("en"),
                 "Check the zzzcredential")), result.hits());
@@ -101,10 +106,48 @@ class FindTextServiceTest {
         reader.content.add(store("a"), HAS_NOTE, held);
         reader.content.add(held, NOTE_TEXT, RDF_FACTORY.createLiteral("zzzblank"));
 
-        TextSearchResult result = service.find(DATASET, "zzzblank", null);
+        TextSearchResult result = service.find(DATASET, User.NOT_NAMED, "zzzblank", null);
 
         assertEquals(List.of(new TextHit("T-1", "fx:noteText", Optional.of("fx:hasNote"), Optional.empty(),
                 "zzzblank")), result.hits());
+    }
+
+    @Test
+    void aMatchOnABlankNodeBelowAChildIsReportedUnderTheResourceWithTheEdgeLeadingToTheChild() {
+        thing(store("a"), "T-1", "Order", "en");
+        noteWithBlankNodesBelow(store("a"), HAS_NOTE, "note-1", "zzzdeep");
+
+        TextSearchResult result = service.find(DATASET, User.NOT_NAMED, "zzzdeep", null);
+
+        assertEquals(List.of(new TextHit("T-1", "fx:noteText", Optional.of("fx:hasNote"), Optional.empty(),
+                "zzzdeep")), result.hits());
+    }
+
+    /** The slice of the resource leaves out what a child written past the versioning says. */
+    @Test
+    void aMatchBelowAChildTheVersioningDoesNotKnowNamesTheEdgeLeadingToItIfThereIsOnlyOne() {
+        thing(store("a"), "T-1", "Order", "en");
+        reader.unknownChildren.add(noteWithBlankNodesBelow(store("a"), HAS_NOTE, "note-1", "zzzdeep"));
+        thing(store("b"), "T-2", "Invoice", "en");
+        reader.unknownChildren.add(noteWithBlankNodesBelow(store("b"), HAS_NOTE, "note-1", "zzzdeep"));
+        reader.unknownChildren.add(noteWithBlankNodesBelow(store("b"), fx("remark"), "note-2", "other"));
+
+        TextSearchResult result = service.find(DATASET, User.NOT_NAMED, "zzzdeep", null);
+
+        assertEquals(Map.of("T-1", Optional.of("fx:hasNote"), "T-2", Optional.empty()),
+                result.hits().stream().collect(Collectors.toMap(TextHit::handle, TextHit::viaField)));
+    }
+
+    private IRI noteWithBlankNodesBelow(final IRI owner, final IRI edge, final String name, final String text) {
+        IRI child = RDF_FACTORY.createIRI(owner.getIRIString() + "#" + name);
+        BlankNode upper = RDF_FACTORY.createBlankNode();
+        BlankNode lower = RDF_FACTORY.createBlankNode();
+        reader.content.add(owner, edge, child);
+        reader.content.add(child, VocabRdf.TYPE, NOTE);
+        reader.content.add(child, fx("detail"), upper);
+        reader.content.add(upper, fx("detail"), lower);
+        reader.content.add(lower, NOTE_TEXT, RDF_FACTORY.createLiteral(text));
+        return child;
     }
 
     @Test
@@ -114,7 +157,7 @@ class FindTextServiceTest {
         reader.content.add(store("a"), HAS_NOTE, legacyStep);
         reader.content.add(legacyStep, NOTE_TEXT, RDF_FACTORY.createLiteral("zzzlegacy"));
 
-        TextSearchResult result = service.find(DATASET, "zzzlegacy", null);
+        TextSearchResult result = service.find(DATASET, User.NOT_NAMED, "zzzlegacy", null);
 
         assertEquals("T-1", result.hits().get(0).handle());
         assertEquals(Optional.of("fx:hasNote"), result.hits().get(0).viaField());
@@ -126,7 +169,7 @@ class FindTextServiceTest {
         reader.content.add(orphan, NOTE_TEXT, RDF_FACTORY.createLiteral("zzzorphan"));
         reader.content.add(store("loose"), NOTE_TEXT, RDF_FACTORY.createLiteral("zzzorphan too"));
 
-        TextSearchResult result = service.find(DATASET, "zzzorphan", null);
+        TextSearchResult result = service.find(DATASET, User.NOT_NAMED, "zzzorphan", null);
 
         assertEquals(2, result.total());
         assertEquals(List.of(STORE + "loose"), result.hits().stream().map(TextHit::handle)
@@ -140,7 +183,7 @@ class FindTextServiceTest {
         thing(store("b"), "T-1", "Twin two", "en");
         thing(store("c"), "T-2", "Twin three", "en");
 
-        TextSearchResult result = service.find(DATASET, "twin", null);
+        TextSearchResult result = service.find(DATASET, User.NOT_NAMED, "twin", null);
 
         assertEquals(List.of(STORE + "a", STORE + "b", "T-2"), result.hits().stream().map(TextHit::handle).toList());
     }
@@ -154,9 +197,9 @@ class FindTextServiceTest {
         reader.content.add(store("a"), HAS_NOTE, child);
         reader.content.add(child, NOTE_TEXT, RDF_FACTORY.createLiteral("shared too"));
 
-        TextSearchResult all = service.find(DATASET, "shared", null);
-        TextSearchResult byLabel = service.find(DATASET, "shared", "Thing");
-        TextSearchResult byName = service.find(DATASET, "shared", "fx:Link");
+        TextSearchResult all = service.find(DATASET, User.NOT_NAMED, "shared", null);
+        TextSearchResult byLabel = service.find(DATASET, User.NOT_NAMED, "shared", "Thing");
+        TextSearchResult byName = service.find(DATASET, User.NOT_NAMED, "shared", "fx:Link");
 
         assertEquals(3, all.total());
         assertEquals(2, byLabel.total());
@@ -167,7 +210,7 @@ class FindTextServiceTest {
     @Test
     void anUnknownTypeIsRejectedWithTheTypesThereAre() {
         IllegalArgumentException unknown = assertThrows(IllegalArgumentException.class,
-                () -> service.find(DATASET, "x", "Nothing"));
+                () -> service.find(DATASET, User.NOT_NAMED, "x", "Nothing"));
 
         assertTrue(unknown.getMessage().contains("fx:Thing"), unknown.getMessage());
     }
@@ -175,17 +218,17 @@ class FindTextServiceTest {
     @Test
     void aBlankQueryIsRejectedWithAHint() {
         IllegalArgumentException blank = assertThrows(IllegalArgumentException.class,
-                () -> service.find(DATASET, "   ", null));
+                () -> service.find(DATASET, User.NOT_NAMED, "   ", null));
 
         assertTrue(blank.getMessage().contains("must not be blank"), blank.getMessage());
-        assertThrows(IllegalArgumentException.class, () -> service.find(DATASET, null, null));
+        assertThrows(IllegalArgumentException.class, () -> service.find(DATASET, User.NOT_NAMED, null, null));
     }
 
     @Test
     void noMatchIsAnEmptyResultNotAnError() {
         thing(store("a"), "T-1", "Order", "en");
 
-        TextSearchResult result = service.find(DATASET, "nothing-matches-this", null);
+        TextSearchResult result = service.find(DATASET, User.NOT_NAMED, "nothing-matches-this", null);
 
         assertEquals(0, result.total());
         assertTrue(result.hits().isEmpty());
@@ -196,12 +239,12 @@ class FindTextServiceTest {
         IntStream.rangeClosed(1, FindText.LIMIT + 5)
                 .forEach(number -> thing(store("t" + number), "T-" + number, "common " + number, "en"));
 
-        TextSearchResult result = service.find(DATASET, "common", null);
+        TextSearchResult result = service.find(DATASET, User.NOT_NAMED, "common", null);
 
         assertEquals(FindText.LIMIT + 5, result.total());
         assertEquals(FindText.LIMIT, result.hits().size());
         assertEquals(5, result.notShown());
-        assertEquals(1, reader.reads, "one read transaction");
+        assertEquals(1, reader.users.size(), "one read transaction");
     }
 
     private void thing(final IRI iri, final String code, final String name, final String language) {
@@ -222,10 +265,10 @@ class FindTextServiceTest {
         ontology.add(LINK, VocabRdfs.LABEL, RDF_FACTORY.createLiteral("Link", "en"));
         ontology.add(NOTE, VocabRdfs.LABEL, RDF_FACTORY.createLiteral("Note", "en"));
         ResourceSchema schema = ResourceSchema.of(shapes, ontology);
-        PrefixBindings prefixes = new PrefixBindings(Map.of("fx", FX, "dcterms", "http://purl.org/dc/terms/"));
-        DescribeService describer = new DescribeService(shapes, ontology, schema, prefixes,
+        DescribeService describer = new DescribeService(shapes, ontology, schema, PREFIXES,
                 new ResourceIriBase("https://example.org/id/"), DisplayLocale.DEFAULT);
-        return new ReadService(reader, schema, ontology, prefixes, describer, DisplayLocale.DEFAULT);
+        return new ReadService(reader,
+                new ResourceTypeReadService(schema, ontology, PREFIXES, describer), DisplayLocale.DEFAULT);
     }
 
     private static IRI fx(final String localName) {

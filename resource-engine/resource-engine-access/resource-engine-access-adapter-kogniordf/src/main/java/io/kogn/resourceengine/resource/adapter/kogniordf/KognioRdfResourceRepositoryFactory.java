@@ -197,13 +197,8 @@ public final class KognioRdfResourceRepositoryFactory {
     }
 
     /**
-     * The generic read side over the same dataset lifecycle, shapes and ontologies as
-     * {@link #describer}: resources by handle, their history and the listing of a type, all served by
-     * one object.
-     *
-     * <p>Building it builds the {@link ResourceSchema} once. A caller that needs the three ports
-     * calls this once and hands the one instance to all of them, so the schema is built once per
-     * daemon start, not once per port.</p>
+     * The rendering of resources over {@link #stored} and {@link #types}: by handle, their history, the
+     * listing of a type and the text search.
      *
      * @param lifecycle     the dataset lifecycle every dataset is acquired from
      * @param displayLocale the display language when a call names none
@@ -211,15 +206,7 @@ public final class KognioRdfResourceRepositoryFactory {
      *         {@link ListResources} and {@link FindText} at once
      */
     public ReadService reading(final DatasetLifecycle lifecycle, final DisplayLocale displayLocale) {
-        Objects.requireNonNull(lifecycle, "lifecycle");
-        Objects.requireNonNull(displayLocale, "displayLocale");
-        ReadableGraph shapes = shapes();
-        ReadableGraph ontology = union(describedOntologies());
-        ResourceSchema schema = ResourceSchema.of(shapes, union(ontologyResources()));
-        PrefixBindings prefixes = prefixes();
-        return new ReadService(new KognioRdfResourceReader(new StoreReader(lifecycle, iris), iris),
-                schema, ontology, prefixes,
-                new DescribeService(shapes, ontology, schema, prefixes, resourceIriBase(), displayLocale), displayLocale);
+        return new ReadService(stored(lifecycle), types(), displayLocale);
     }
 
     /**

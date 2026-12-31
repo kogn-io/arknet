@@ -15,6 +15,7 @@ import io.kogn.rdf.terms.ReadableGraph;
 import io.kogn.resourceengine.kernel.DatasetKey;
 import io.kogn.resourceengine.permission.User;
 import io.kogn.resourceengine.resource.application.port.in.DocumentReading;
+import io.kogn.resourceengine.resource.application.port.in.Handles;
 import io.kogn.resourceengine.resource.application.port.in.ReadResourceDocument;
 import io.kogn.resourceengine.resource.application.port.in.ReadStoredResources;
 import io.kogn.resourceengine.resource.application.port.in.ResourceDocument;
@@ -75,8 +76,7 @@ public final class DocumentReadService implements ReadResourceDocument {
     }
 
     private Finding find(final ReadStoredResources.Stored stored, final String handle) {
-        Handles.Resolution resolution = handles.resolve(handle, stored::named,
-                iri -> !stored.resource(iri).isEmpty());
+        Handles.Resolution resolution = handles.resolve(handle, stored);
         if (resolution.iri().isEmpty()) {
             return new Nothing(resolution.problem());
         }

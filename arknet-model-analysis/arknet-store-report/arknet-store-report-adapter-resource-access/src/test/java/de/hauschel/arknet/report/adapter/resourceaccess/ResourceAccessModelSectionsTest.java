@@ -22,6 +22,7 @@ import de.hauschel.arknet.report.domain.ModelCard;
 import de.hauschel.arknet.report.domain.ModelSection;
 import de.hauschel.arknet.report.domain.ReportSections;
 import io.kogn.resourceengine.kernel.DatasetKey;
+import io.kogn.resourceengine.permission.User;
 import io.kogn.resourceengine.resource.application.port.in.ListResources;
 import io.kogn.resourceengine.resource.application.port.in.ListedResource;
 import io.kogn.resourceengine.resource.application.port.in.RenderedResource;
@@ -116,6 +117,16 @@ class ResourceAccessModelSectionsTest {
         assertThat(listing.languages.values()).containsOnly("de");
     }
 
+    /** The report knows no user and says so in every section. */
+    @Test
+    void readsEverySectionForAUserWhoIsNotNamed() {
+        final FakeListing listing = new FakeListing();
+
+        views(listing).of(DATASET, "en");
+
+        assertThat(listing.users).containsExactly(User.NOT_NAMED);
+    }
+
     private static RenderedResource requirement(final String handle) {
         return Rendered.resource(handle, ArkreqVocabulary.FUNCTIONAL_REQUIREMENT_TYPE, Rendered.text(TITLE, "t"),
                 Rendered.text(DESCRIPTION, "d"));
@@ -126,6 +137,7 @@ class ResourceAccessModelSectionsTest {
         private final Map<String, List<RenderedResource>> byType = new HashMap<>();
         private final List<Integer> offsets = new ArrayList<>();
         private final Map<String, String> languages = new HashMap<>();
+        private final Set<User> users = new HashSet<>();
         private final Set<String> failing = new HashSet<>();
         private boolean full;
 
@@ -134,9 +146,10 @@ class ResourceAccessModelSectionsTest {
         }
 
         @Override
-        public ResourceListing list(final DatasetKey datasetKey, final String type, final String status,
-                final String displayLocale, final boolean full, final int offset) {
+        public ResourceListing list(final DatasetKey datasetKey, final User user, final String type,
+                final String status, final String displayLocale, final boolean full, final int offset) {
             languages.put(type, displayLocale);
+            users.add(user);
             if (failing.contains(type)) {
                 throw new IllegalStateException("the store cannot be read");
             }

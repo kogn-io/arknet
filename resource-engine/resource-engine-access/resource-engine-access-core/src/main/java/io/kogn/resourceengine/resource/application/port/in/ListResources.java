@@ -4,6 +4,7 @@
 package io.kogn.resourceengine.resource.application.port.in;
 
 import io.kogn.resourceengine.kernel.DatasetKey;
+import io.kogn.resourceengine.permission.User;
 
 /**
  * Lists the resources of a dataset, of one resource type or of all, in the order of their business
@@ -25,6 +26,8 @@ public interface ListResources {
      * Lists resources.
      *
      * @param datasetKey    the dataset to read
+     * @param user          the user on whose behalf the call reads, {@link User#NOT_NAMED} if there is none.
+     *                      It has no effect yet: it is not checked, resolved or stored
      * @param type          a prefixed name or the label of a resource class, {@code null} or blank for
      *                      every resource type
      * @param status        a status of the type's status field, as prefixed name or label; {@code null}
@@ -38,6 +41,6 @@ public interface ListResources {
      * @throws IllegalArgumentException if the type is unknown, the status does not fit the type or the
      *                                  offset is negative
      */
-    ResourceListing list(DatasetKey datasetKey, String type, String status, String displayLocale, boolean full,
-            int offset);
+    ResourceListing list(DatasetKey datasetKey, User user, String type, String status, String displayLocale,
+            boolean full, int offset);
 }

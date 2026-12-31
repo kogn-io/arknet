@@ -27,6 +27,7 @@ import io.kogn.rdf.rdf4j.dataset.hosting.DatasetLifecycleRdf4j;
 import io.kogn.resourceengine.kernel.DatasetKey;
 import io.kogn.resourceengine.kernel.DisplayLocale;
 import io.kogn.resourceengine.kernel.UuidResourceIdFactory;
+import io.kogn.resourceengine.permission.User;
 import io.kogn.resourceengine.persistence.StoreReader;
 import io.kogn.resourceengine.persistence.VersionEntry;
 import io.kogn.resourceengine.persistence.testsupport.LibraryVocabulary;
@@ -186,7 +187,7 @@ class SubmitCreatorRealStoreTest {
         SubmittedChange actor = actor(SubmitRealStoreTest.DATASET, "lib:Reader", "Fred");
         SubmittedChange topic = single(submit.submit(SubmitRealStoreTest.DATASET, topic("Resource"),
                 new Submitter(Optional.of(actor.code()), Optional.empty())));
-        HistoryReading before = reading.history(SubmitRealStoreTest.DATASET, topic.code(), "en");
+        HistoryReading before = reading.history(SubmitRealStoreTest.DATASET, User.NOT_NAMED, topic.code(), "en");
 
         // when
         submit.submit(SubmitRealStoreTest.DATASET, "[] a arkres:Delete ; arkres:object <" + actor.code() + "> .\n");
@@ -195,7 +196,8 @@ class SubmitCreatorRealStoreTest {
         assertEquals(Optional.of(new RenderedValue.Reference(actor.iri(), actor.code(), "Fred")),
                 before.entries().get(0).creator());
         assertEquals(actor.iri(), single(history(SubmitRealStoreTest.DATASET, topic.iri())).creator());
-        RenderedValue.Reference after = reading.history(SubmitRealStoreTest.DATASET, topic.code(), "en").entries()
+        RenderedValue.Reference after = reading.history(SubmitRealStoreTest.DATASET, User.NOT_NAMED,
+                topic.code(), "en").entries()
                 .get(0).creator().orElseThrow();
         assertEquals(actor.iri(), after.iri());
         assertThrows(SubmitRejectedException.class, () -> submit.submit(SubmitRealStoreTest.DATASET,
@@ -238,7 +240,7 @@ class SubmitCreatorRealStoreTest {
     }
 
     private int topics(final DatasetKey dataset) {
-        return reading.list(dataset, "top:Topic", null, "en", false, 0).total();
+        return reading.list(dataset, User.NOT_NAMED, "top:Topic", null, "en", false, 0).total();
     }
 
     private List<VersionEntry> history(final DatasetKey dataset, final String iri) {

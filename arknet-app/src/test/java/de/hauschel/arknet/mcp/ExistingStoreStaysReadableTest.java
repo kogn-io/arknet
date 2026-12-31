@@ -28,6 +28,7 @@ import io.kogn.resourceengine.dataset.application.DatasetService;
 import io.kogn.resourceengine.dataset.domain.Anchor;
 import io.kogn.resourceengine.dataset.domain.AnchorType;
 import io.kogn.resourceengine.kernel.DatasetKey;
+import io.kogn.resourceengine.permission.User;
 import io.kogn.resourceengine.resource.application.port.in.ReadResources;
 import io.kogn.resourceengine.resource.application.port.in.ResourceReading;
 
@@ -82,7 +83,7 @@ class ExistingStoreStaysReadableTest {
             assertThat(context).hasNotFailed();
 
             final List<ResourceReading> read = context.getBean(ReadResources.class)
-                    .read(new DatasetKey(EXISTING), List.of("TERM-1"), "en", false);
+                    .read(new DatasetKey(EXISTING), User.NOT_NAMED, List.of("TERM-1"), "en", false);
 
             assertThat(read).singleElement().isInstanceOf(ResourceReading.Found.class);
             assertThat(read.toString()).contains("Order", "A request to buy.");

@@ -40,7 +40,7 @@ public final class TextSearchMcpTools {
     /**
      * Searches a dataset's literals.
      *
-     * @param context       the request context carrying the anchor
+     * @param context       the request context carrying the anchor and the user
      * @param query         the substring to find
      * @param type          a resource class by prefixed name or label, blank for every resource
      * @param datasetAnchor an explicit anchor overriding the context's
@@ -72,6 +72,6 @@ public final class TextSearchMcpTools {
             @McpToolParam(description = ToolParameterDescriptions.DATASET_ANCHOR_DESCRIPTION, required = false)
             final String datasetAnchor) {
         ResolvedDataset dataset = DatasetAnchors.resolve(datasets, context, datasetAnchor);
-        return TextSearchRenderer.render(finder.find(dataset.id(), query, type));
+        return TextSearchRenderer.render(finder.find(dataset.id(), CallingUser.of(context), query, type));
     }
 }

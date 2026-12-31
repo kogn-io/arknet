@@ -394,7 +394,7 @@ class ResourceStoreAutoConfigurationTest {
     private static RenderedResource readBack(
             final AssertableApplicationContext context, final String code) {
         ResourceReading reading = context.getBean(ReadResources.class)
-                .read(DATASET, List.of(code), null, false).getFirst();
+                .read(DATASET, User.NOT_NAMED, List.of(code), null, false).getFirst();
         assertThat(reading).isInstanceOf(ResourceReading.Found.class);
         return ((ResourceReading.Found) reading).resource();
     }

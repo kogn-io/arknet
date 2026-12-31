@@ -37,6 +37,7 @@ import io.kogn.rdf.terms.vocab.VocabRdf;
 import io.kogn.resourceengine.kernel.DisplayLocale;
 import io.kogn.resourceengine.persistence.StoreReader;
 import io.kogn.resourceengine.persistence.testsupport.LibraryVocabulary;
+import io.kogn.resourceengine.permission.User;
 import io.kogn.resourceengine.resource.application.ReadService;
 import io.kogn.resourceengine.resource.application.SubmitService;
 import io.kogn.resourceengine.resource.application.port.in.DescribeResourceType;
@@ -183,8 +184,9 @@ class ResourceReadRealStoreTest {
         submit.submit(SubmitRealStoreTest.DATASET, "[] a arkres:Delete ; arkres:object <POLICY-1> .");
 
         // when
-        ResourceReading reading = read.read(SubmitRealStoreTest.DATASET, List.of("POLICY-1"), "en", false).get(0);
-        HistoryReading entries = history.history(SubmitRealStoreTest.DATASET, "POLICY-1", "en");
+        ResourceReading reading = read.read(SubmitRealStoreTest.DATASET, User.NOT_NAMED,
+                List.of("POLICY-1"), "en", false).get(0);
+        HistoryReading entries = history.history(SubmitRealStoreTest.DATASET, User.NOT_NAMED, "POLICY-1", "en");
 
         // then
         ResourceReading.Deleted deleted = assertInstanceOf(ResourceReading.Deleted.class, reading);
@@ -343,7 +345,7 @@ class ResourceReadRealStoreTest {
 
     private RenderedResource found(final String handle) {
         return assertInstanceOf(ResourceReading.Found.class,
-                read.read(SubmitRealStoreTest.DATASET, List.of(handle), "en", false).get(0)).resource();
+                read.read(SubmitRealStoreTest.DATASET, User.NOT_NAMED, List.of(handle), "en", false).get(0)).resource();
     }
 
     private static String policy(final String name, final String more) {

@@ -17,7 +17,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -34,18 +33,24 @@ import io.kogn.rdf.terms.SimpleRdf;
 import io.kogn.rdf.terms.Triple;
 import io.kogn.rdf.terms.vocab.VocabDct;
 import io.kogn.rdf.terms.vocab.VocabRdf;
-import io.kogn.rdf.terms.vocab.VocabRdfs;
 import io.kogn.rdf.terms.vocab.VocabXsd;
 
 import io.kogn.resourceengine.kernel.DatasetKey;
 import io.kogn.resourceengine.kernel.DisplayLocale;
 import io.kogn.resourceengine.kernel.LocalizedLiteral;
-import io.kogn.resourceengine.resource.application.port.in.FieldDescription;
+import io.kogn.resourceengine.permission.User;
 import io.kogn.resourceengine.resource.application.port.in.FindText;
+import io.kogn.resourceengine.resource.application.port.in.Handles;
 import io.kogn.resourceengine.resource.application.port.in.HistoryReading;
 import io.kogn.resourceengine.resource.application.port.in.ListResources;
 import io.kogn.resourceengine.resource.application.port.in.ListedResource;
+import io.kogn.resourceengine.resource.application.port.in.ReadResourceTypes;
+import io.kogn.resourceengine.resource.application.port.in.ReadResourceTypes.OwnedChildren;
+import io.kogn.resourceengine.resource.application.port.in.ReadResourceTypes.ResourceFields;
+import io.kogn.resourceengine.resource.application.port.in.ReadResourceTypes.StatusField;
 import io.kogn.resourceengine.resource.application.port.in.ReadResources;
+import io.kogn.resourceengine.resource.application.port.in.ReadStoredResources;
+import io.kogn.resourceengine.resource.application.port.in.ReadStoredResources.Stored;
 import io.kogn.resourceengine.resource.application.port.in.RenderedField;
 import io.kogn.resourceengine.resource.application.port.in.RenderedResource;
 import io.kogn.resourceengine.resource.application.port.in.RenderedValue;
@@ -54,14 +59,9 @@ import io.kogn.resourceengine.resource.application.port.in.ResourceListing;
 import io.kogn.resourceengine.resource.application.port.in.ResourceReading;
 import io.kogn.resourceengine.resource.application.port.in.TextHit;
 import io.kogn.resourceengine.resource.application.port.in.TextSearchResult;
-import io.kogn.resourceengine.resource.application.port.out.ResourceReader;
-import io.kogn.resourceengine.resource.domain.ArkresVocabulary;
 import io.kogn.resourceengine.resource.domain.Deletion;
 import io.kogn.resourceengine.resource.domain.HistoryEntry;
 import io.kogn.resourceengine.resource.domain.PrefixBindings;
-import io.kogn.resourceengine.resource.domain.ResourceSchema;
-import io.kogn.resourceengine.resource.domain.ResourceSchema.OwnedField;
-import io.kogn.resourceengine.resource.domain.SubmitRejectedException;
 
 /**
  * Reads resources of any type and renders them from shapes and ontology alone (ADR-69): no type,
@@ -69,7 +69,7 @@ import io.kogn.resourceengine.resource.domain.SubmitRejectedException;
  *
  * <ul>
  * <li>The fields of a resource are those {@code describe} lists for its types, in the same order
- * ({@link DescribeService#FIELD_ORDER}); a field without a value is left out.</li>
+ * ({@link ResourceFields#fields}); a field without a value is left out.</li>
  * <li>An owned field ({@code arkres:childKind}) renders its children in place, ordered by their
  * {@code arkres:orderedBy} value.</li>
  * <li>An IRI value renders as handle and label: a resource by its business code and the value of its
@@ -90,101 +90,71 @@ import io.kogn.resourceengine.resource.domain.SubmitRejectedException;
  * </ul>
  *
  * <p>The same service lists resources of a type or of all, one line each or in full, in the order of
- * their codes; the schema it is built over is built once and shared by the three ports.</p>
+ * their codes, and finds text.</p>
  *
- * <p>Every read of one call runs in one read transaction of {@link ResourceReader}.</p>
+ * <p>It stands on two in-ports and nothing else: the statements come from {@link ReadStoredResources}, what
+ * the types say about them from {@link ReadResourceTypes}. One call here is one call there, so everything it
+ * shows comes from the same state, and the user it names is handed on.</p>
  */
 public final class ReadService implements ReadResources, ResourceHistory, ListResources, FindText {
 
     private static final RDF RDF_FACTORY = new SimpleRdf();
-    private static final String OWL = "http://www.w3.org/2002/07/owl#";
-    private static final IRI INVERSE_OF = RDF_FACTORY.createIRI(OWL + "inverseOf");
-    private static final IRI SYMMETRIC_PROPERTY = RDF_FACTORY.createIRI(OWL + "SymmetricProperty");
-    private static final IRI INVERSE_LABEL = RDF_FACTORY.createIRI(ArkresVocabulary.INVERSE_LABEL);
     private static final String INVERSE_PATH = "^";
     private static final String LANG_STRING = "http://www.w3.org/1999/02/22-rdf-syntax-ns#langString";
     private static final char FRAGMENT = '#';
     private static final Pattern CODE_NUMBER = Pattern.compile("^(.*?)(\\d+)$");
     private static final String BLANK_NODE_PREFIX = "_:";
 
-    private final ResourceReader reader;
-    private final ResourceSchema schema;
-    private final ReadableGraph ontology;
+    private final ReadStoredResources resources;
+    private final ReadResourceTypes types;
     private final PrefixBindings prefixes;
     private final Handles handles;
-    private final DescribeService describer;
     private final DisplayLocale defaultLocale;
-    private final Set<IRI> symmetric;
-    private final Map<IRI, IRI> inverse;
-    private final Set<IRI> inverseLabelled;
-    private final Map<String, List<FieldDescription>> fieldsByTypeAndLanguage = new ConcurrentHashMap<>();
 
     /**
      * Creates the service.
      *
-     * @param reader        the store
-     * @param schema        the rule data of the shapes: resource types, label, status and owned fields
-     * @param ontology      the model ontologies: labels, inverse labels, class hierarchy, inverse and
-     *                      symmetric properties
-     * @param prefixes      the prefixes of the shipped files, for handles and prefixed names
-     * @param describer     the description of the types, whose fields and order a reading shares
+     * @param resources     reads the stored statements
+     * @param types         what the shapes and the ontology say about the resource types
      * @param defaultLocale the display language when a call names none
      */
-    public ReadService(final ResourceReader reader, final ResourceSchema schema, final ReadableGraph ontology,
-            final PrefixBindings prefixes, final DescribeService describer, final DisplayLocale defaultLocale) {
-        this.reader = Objects.requireNonNull(reader, "reader");
-        this.schema = Objects.requireNonNull(schema, "schema");
-        this.ontology = Objects.requireNonNull(ontology, "ontology");
-        this.prefixes = Objects.requireNonNull(prefixes, "prefixes");
+    public ReadService(final ReadStoredResources resources, final ReadResourceTypes types,
+            final DisplayLocale defaultLocale) {
+        this.resources = Objects.requireNonNull(resources, "resources");
+        this.types = Objects.requireNonNull(types, "types");
+        this.prefixes = types.prefixes();
         this.handles = new Handles(prefixes, "it renders the nodes of its slice in place");
-        this.describer = Objects.requireNonNull(describer, "describer");
         this.defaultLocale = Objects.requireNonNull(defaultLocale, "defaultLocale");
-        this.symmetric = ontology.stream(null, VocabRdf.TYPE, SYMMETRIC_PROPERTY)
-                .map(Triple::getSubject)
-                .filter(IRI.class::isInstance)
-                .map(IRI.class::cast)
-                .collect(Collectors.toUnmodifiableSet());
-        Map<IRI, IRI> inverses = new HashMap<>();
-        ontology.stream(null, INVERSE_OF, null).forEach(triple -> {
-            if (triple.getSubject() instanceof IRI one && triple.getObject() instanceof IRI other) {
-                inverses.putIfAbsent(one, other);
-                inverses.putIfAbsent(other, one);
-            }
-        });
-        this.inverse = Map.copyOf(inverses);
-        this.inverseLabelled = ontology.stream(null, INVERSE_LABEL, null)
-                .map(Triple::getSubject)
-                .filter(IRI.class::isInstance)
-                .map(IRI.class::cast)
-                .collect(Collectors.toUnmodifiableSet());
     }
 
     @Override
-    public List<ResourceReading> read(final DatasetKey datasetKey, final List<String> handles,
+    public List<ResourceReading> read(final DatasetKey datasetKey, final User user, final List<String> handles,
             final String displayLocale, final boolean allLanguages) {
         Objects.requireNonNull(datasetKey, "datasetKey");
+        Objects.requireNonNull(user, "user");
         List<String> requested = List.copyOf(Objects.requireNonNull(handles, "handles"));
         DisplayLocale locale = defaultLocale.withRequestedOverride(displayLocale);
-        return reader.read(datasetKey, snapshot -> {
-            Rendering rendering = new Rendering(snapshot, locale, allLanguages);
+        return resources.read(datasetKey, user, stored -> {
+            Rendering rendering = new Rendering(stored, locale, allLanguages);
             return requested.stream().map(rendering::read).toList();
         });
     }
 
     @Override
-    public ResourceListing list(final DatasetKey datasetKey, final String type, final String status,
+    public ResourceListing list(final DatasetKey datasetKey, final User user, final String type, final String status,
             final String displayLocale, final boolean full, final int offset) {
         Objects.requireNonNull(datasetKey, "datasetKey");
+        Objects.requireNonNull(user, "user");
         if (offset < 0) {
             throw new IllegalArgumentException("The offset is " + offset + "; it is 0 or more");
         }
-        Set<IRI> types = listedTypes(type);
-        Optional<IRI> wantedStatus = listedStatus(status, types);
+        Set<IRI> listed = listedTypes(type);
+        Optional<IRI> wantedStatus = listedStatus(status, listed);
         int limit = full ? FULL_LIMIT : COMPACT_LIMIT;
         DisplayLocale locale = defaultLocale.withRequestedOverride(displayLocale);
-        return reader.read(datasetKey, snapshot -> {
-            Rendering rendering = new Rendering(snapshot, locale, false);
-            List<ListedResource> rows = snapshot.typedWith(types).stream()
+        return resources.read(datasetKey, user, stored -> {
+            Rendering rendering = new Rendering(stored, locale, false);
+            List<ListedResource> rows = stored.typedWith(listed).stream()
                     .map(rendering::row)
                     .filter(row -> wantedStatus.isEmpty() || row.status()
                             .map(RenderedValue.Reference::iri)
@@ -203,39 +173,42 @@ public final class ReadService implements ReadResources, ResourceHistory, ListRe
     }
 
     @Override
-    public HistoryReading history(final DatasetKey datasetKey, final String handle, final String displayLocale) {
+    public HistoryReading history(final DatasetKey datasetKey, final User user, final String handle,
+            final String displayLocale) {
         Objects.requireNonNull(datasetKey, "datasetKey");
+        Objects.requireNonNull(user, "user");
         Objects.requireNonNull(handle, "handle");
         DisplayLocale locale = defaultLocale.withRequestedOverride(displayLocale);
-        return reader.read(datasetKey, snapshot -> {
-            Rendering rendering = new Rendering(snapshot, locale, false);
+        return resources.read(datasetKey, user, stored -> {
+            Rendering rendering = new Rendering(stored, locale, false);
             Handles.Resolution resolution = rendering.resolve(handle);
             IRI iri = resolution.iri().orElseThrow(() -> new IllegalArgumentException(resolution.problem()));
-            List<HistoryReading.Entry> entries = snapshot.history(iri).stream()
+            List<HistoryReading.Entry> entries = stored.history(iri).stream()
                     .map(entry -> new HistoryReading.Entry(entry.sequence(), entry.tombstone(), entry.created(),
                             entry.version(), entry.comment(), entry.creator().map(rendering::reference)))
                     .toList();
-            boolean living = !snapshot.slice(iri).isEmpty();
-            Optional<Deletion> deletion = living ? Optional.empty() : snapshot.deletion(iri);
+            boolean living = !stored.resource(iri).isEmpty();
+            Optional<Deletion> deletion = living ? Optional.empty() : stored.deletion(iri);
             if (!living && deletion.isEmpty() && entries.isEmpty()) {
                 throw new IllegalArgumentException("no resource " + iri.getIRIString());
             }
             Optional<ResourceReading.Deleted> deleted = deletion.map(found -> rendering.deleted(handle, found));
-            return new HistoryReading(handle, iri.getIRIString(), snapshot.publishState(iri).name(), entries, deleted);
+            return new HistoryReading(handle, iri.getIRIString(), stored.publishState(iri).name(), entries, deleted);
         });
     }
 
     @Override
-    public TextSearchResult find(final DatasetKey datasetKey, final String query, final String type) {
+    public TextSearchResult find(final DatasetKey datasetKey, final User user, final String query, final String type) {
         Objects.requireNonNull(datasetKey, "datasetKey");
+        Objects.requireNonNull(user, "user");
         if (query == null || query.isBlank()) {
             throw new IllegalArgumentException(
                     "query must not be blank - pass a non-empty substring to search for, e.g. \"login\"");
         }
         Optional<Set<IRI>> wanted = type == null || type.isBlank() ? Optional.empty() : Optional.of(listedTypes(type));
-        return reader.read(datasetKey, snapshot -> {
-            TextFinder finder = new TextFinder(snapshot, schema, this::handleOf, this::iriHandle);
-            List<Triple> matches = TextFinder.matches(snapshot, query);
+        return resources.read(datasetKey, user, stored -> {
+            TextFinder finder = new TextFinder(stored, types, this::handleOf, this::iriHandle);
+            List<Triple> matches = TextFinder.matches(stored, query);
             // a type filter has to know every owner before it can count; without one only the shown
             // window is resolved
             List<Triple> kept = wanted.isPresent() ? matches.stream()
@@ -250,13 +223,12 @@ public final class ReadService implements ReadResources, ResourceHistory, ListRe
 
     /** The resource types a listing of {@code type} covers: the type itself and the types below it. */
     private Set<IRI> listedTypes(final String type) {
-        Set<IRI> resourceTypes = schema.resourceTypes().stream().sorted().map(RDF_FACTORY::createIRI)
-                .collect(Collectors.toCollection(LinkedHashSet::new));
+        Set<IRI> resourceTypes = new LinkedHashSet<>(types.resourceTypes());
         if (type == null || type.isBlank()) {
             return resourceTypes;
         }
         String wanted = type.strip();
-        Set<IRI> classes = resourceTypes.stream().flatMap(resourceType -> schema.superclasses(resourceType).stream())
+        Set<IRI> classes = resourceTypes.stream().flatMap(resourceType -> types.superclasses(resourceType).stream())
                 .collect(Collectors.toCollection(LinkedHashSet::new));
         List<IRI> named = wanted.indexOf(':') >= 0
                 ? prefixes.expand(wanted).map(RDF_FACTORY::createIRI).filter(classes::contains).stream().toList()
@@ -270,48 +242,44 @@ public final class ReadService implements ReadResources, ResourceHistory, ListRe
             throw new IllegalArgumentException("\"" + wanted + "\" names several classes: " + described(named)
                     + "; pass the prefixed name of the one you mean");
         }
-        return resourceTypes.stream().filter(resourceType -> schema.superclasses(resourceType).contains(named.get(0)))
-                .collect(Collectors.toCollection(LinkedHashSet::new));
+        return new LinkedHashSet<>(types.resourceTypesUnder(named.get(0)));
     }
 
     /** The status a listing keeps, empty for any; rejected unless every listed type has that status. */
-    private Optional<IRI> listedStatus(final String status, final Set<IRI> types) {
+    private Optional<IRI> listedStatus(final String status, final Set<IRI> listed) {
         if (status == null || status.isBlank()) {
             return Optional.empty();
         }
         String wanted = status.strip();
-        List<IRI> withoutStatus = types.stream().filter(listed -> schema.statusField(Set.of(listed)).isEmpty())
+        List<IRI> withoutStatus = listed.stream().filter(type -> statusField(type).isEmpty())
                 .toList();
         if (!withoutStatus.isEmpty()) {
             throw new IllegalArgumentException("A status filter needs a type that has a status field; no status"
                     + " rules on " + described(withoutStatus) + ". Pass a type, and see describe for the type's"
                     + " status rules");
         }
-        Set<IRI> known = types.stream().flatMap(listed -> schema.statusField(Set.of(listed)).stream())
-                .flatMap(field -> Stream.concat(Stream.of(field.initial()), Stream.concat(
-                        field.transitions().stream().flatMap(transition -> Stream.of(transition.from(),
-                                transition.to())),
-                        field.deletable().stream())))
-                .filter(IRI.class::isInstance)
-                .map(IRI.class::cast)
+        Set<IRI> known = listed.stream().flatMap(type -> statusField(type).stream())
+                .flatMap(field -> field.statuses().stream())
                 .collect(Collectors.toCollection(LinkedHashSet::new));
         List<IRI> named = wanted.indexOf(':') >= 0
                 ? prefixes.expand(wanted).map(RDF_FACTORY::createIRI).filter(known::contains).stream().toList()
                 : named(known, wanted);
         if (named.size() != 1) {
             throw new IllegalArgumentException((named.isEmpty() ? "No status is named \"" + wanted + "\""
-                    : "\"" + wanted + "\" names several statuses") + "; the statuses of " + described(types)
+                    : "\"" + wanted + "\" names several statuses") + "; the statuses of " + described(listed)
                     + " are " + described(known) + ". describe shows the rules");
         }
         return Optional.of(named.get(0));
     }
 
+    private Optional<StatusField> statusField(final IRI type) {
+        return types.fieldsOf(Set.of(type)).status().agreed();
+    }
+
     /** The terms a name means: those with that label, and only without one those with that local name. */
     private List<IRI> named(final Collection<IRI> candidates, final String name) {
-        List<IRI> byLabel = candidates.stream().filter(term -> ontology.stream(term, VocabRdfs.LABEL, null)
-                .map(Triple::getObject)
-                .filter(Literal.class::isInstance)
-                .map(literal -> ((Literal) literal).getLexicalForm())
+        List<IRI> byLabel = candidates.stream().filter(term -> types.labels(term).stream()
+                .map(LocalizedLiteral::value)
                 .anyMatch(name::equalsIgnoreCase)).toList();
         return byLabel.isEmpty()
                 ? candidates.stream().filter(term -> localName(term).equalsIgnoreCase(name)).toList()
@@ -319,7 +287,7 @@ public final class ReadService implements ReadResources, ResourceHistory, ListRe
     }
 
     private String described(final Collection<IRI> terms) {
-        return terms.stream().map(term -> iriHandle(term) + text(ontology, term, VocabRdfs.LABEL, defaultLocale)
+        return terms.stream().map(term -> iriHandle(term) + shown(types.labels(term), defaultLocale)
                 .map(label -> " \"" + label + "\"").orElse("")).toList().toString();
     }
 
@@ -341,16 +309,16 @@ public final class ReadService implements ReadResources, ResourceHistory, ListRe
     /** The reads and caches of one call. */
     private final class Rendering {
 
-        private final ResourceReader.Snapshot snapshot;
+        private final Stored stored;
         private final DisplayLocale locale;
         private final boolean allLanguages;
         private final Map<IRI, RenderedValue.Reference> references = new HashMap<>();
         private final Set<BlankNodeOrIRI> inProgress = new HashSet<>();
         private final Map<ReadableGraph, Set<RDFTerm>> ownedNodesByGraph = new IdentityHashMap<>();
 
-        private Rendering(final ResourceReader.Snapshot snapshot, final DisplayLocale locale,
+        private Rendering(final Stored stored, final DisplayLocale locale,
                 final boolean allLanguages) {
-            this.snapshot = snapshot;
+            this.stored = stored;
             this.locale = locale;
             this.allLanguages = allLanguages;
         }
@@ -364,76 +332,78 @@ public final class ReadService implements ReadResources, ResourceHistory, ListRe
         }
 
         ResourceReading read(final String handle, final IRI iri) {
-            ReadableGraph slice = snapshot.slice(iri);
+            ReadableGraph slice = stored.resource(iri);
             if (!slice.isEmpty()) {
                 return new ResourceReading.Found(handle, resource(iri, slice));
             }
-            return snapshot.deletion(iri).<ResourceReading>map(deletion -> deleted(handle, deletion))
+            return stored.deletion(iri).<ResourceReading>map(deletion -> deleted(handle, deletion))
                     .orElseGet(() -> new ResourceReading.Unresolved(handle, "no resource " + iri.getIRIString()));
         }
 
         /** One line of a listing; every part falls back like a reference does, nothing here fails the list. */
         ListedResource row(final IRI iri) {
-            ReadableGraph slice = snapshot.slice(iri);
-            Set<IRI> types = typesOf(iri, slice);
-            Set<IRI> multilingual = schema.multilingualFields(types);
-            Optional<RenderedValue.Text> label = labelField(types).flatMap(field -> {
+            ReadableGraph slice = stored.resource(iri);
+            Set<IRI> typed = typesOf(iri, slice);
+            ResourceFields fields = types.fieldsOf(typed);
+            Optional<RenderedValue.Text> label = fields.label().agreed().flatMap(field -> {
                 List<Literal> literals = slice.stream(iri, field, null).map(Triple::getObject)
                         .filter(Literal.class::isInstance).map(Literal.class::cast).toList();
                 if (literals.isEmpty()) {
                     return Optional.empty();
                 }
-                return multilingual.contains(field) ? Optional.of(selected(literals))
+                return multilingual(fields, field) ? Optional.of(selected(literals))
                         : literals.stream().min(Comparator.comparing(Literal::getLexicalForm))
                                 .map(literal -> text(literal, false));
             });
-            Optional<RenderedValue.Reference> status = statusField(types).flatMap(field -> slice
-                    .stream(iri, field, null).map(Triple::getObject)
+            Optional<RenderedValue.Reference> status = fields.status().agreed().flatMap(field -> slice
+                    .stream(iri, field.property(), null).map(Triple::getObject)
                     .filter(IRI.class::isInstance).map(IRI.class::cast)
                     .map(this::reference)
                     .min(Comparator.comparing(RenderedValue.Reference::handle)));
-            return new ListedResource(iri.getIRIString(), handleOf(iri, slice), typeLabel(types), label, status);
+            return new ListedResource(iri.getIRIString(), handleOf(iri, slice), typeLabel(typed, fields),
+                    label, status);
         }
 
         Handles.Resolution resolve(final String written) {
-            return handles.resolve(written, handle -> Handles.named(snapshot, prefixes, handle),
-                    iri -> !snapshot.slice(iri).isEmpty());
+            return handles.resolve(written, stored);
         }
 
         private RenderedResource resource(final IRI iri, final ReadableGraph slice) {
-            Set<IRI> types = typesOf(iri, slice);
+            Set<IRI> typed = typesOf(iri, slice);
+            ResourceFields known = types.fieldsOf(typed);
             String handle = handleOf(iri, slice);
             Map<IRI, Set<RDFTerm>> merged = new LinkedHashMap<>();
             Map<IRI, Set<RDFTerm>> inverted = new LinkedHashMap<>();
             Map<IRI, Set<RDFTerm>> incoming = new LinkedHashMap<>();
-            snapshot.pointingAt(iri).stream().forEach(triple -> {
-                RDFTerm from = owner(triple.getSubject(), snapshot);
+            stored.pointingAt(iri).stream().forEach(triple -> {
+                RDFTerm from = owner(triple.getSubject(), stored);
                 if (from.equals(iri)) {
                     return;
                 }
                 IRI property = triple.getPredicate();
-                if (inverseLabelled.contains(property)) {
+                Optional<IRI> inverse = types.inverse(property);
+                if (!types.inverseLabels(property).isEmpty()) {
                     inverted.computeIfAbsent(property, any -> new LinkedHashSet<>()).add(from);
-                } else if (symmetric.contains(property)) {
+                } else if (types.symmetric(property)) {
                     merged.computeIfAbsent(property, any -> new LinkedHashSet<>()).add(from);
-                } else if (inverse.containsKey(property)) {
-                    merged.computeIfAbsent(inverse.get(property), any -> new LinkedHashSet<>()).add(from);
+                } else if (inverse.isPresent()) {
+                    merged.computeIfAbsent(inverse.get(), any -> new LinkedHashSet<>()).add(from);
                 } else {
                     incoming.computeIfAbsent(property, any -> new LinkedHashSet<>()).add(from);
                 }
             });
-            Fields fields = fields(iri, slice, types, merged, inverted, Set.of());
-            Optional<RenderedValue.Text> label = labelField(types)
+            Fields fields = fields(iri, slice, known, merged, inverted, Set.of());
+            Optional<RenderedValue.Text> label = known.label().agreed()
                     .flatMap(field -> fields.valuesOf(field).stream()
                             .filter(RenderedValue.Text.class::isInstance)
                             .map(RenderedValue.Text.class::cast)
                             .findFirst());
-            Optional<RenderedValue.Reference> status = statusField(types)
-                    .flatMap(field -> fields.valuesOf(field).stream()
+            Optional<RenderedValue.Reference> status = known.status().agreed()
+                    .flatMap(field -> fields.valuesOf(field.property()).stream()
                             .filter(RenderedValue.Reference.class::isInstance)
                             .map(RenderedValue.Reference.class::cast)
                             .findFirst());
-            List<HistoryEntry> history = snapshot.history(iri);
+            List<HistoryEntry> history = stored.history(iri);
             Optional<String> created = history.stream().findFirst().map(HistoryEntry::created);
             Optional<String> lastChanged = history.isEmpty() ? Optional.empty()
                     : Optional.of(history.get(history.size() - 1).created());
@@ -442,16 +412,16 @@ public final class ReadService implements ReadResources, ResourceHistory, ListRe
                             .map(this::value).sorted(VALUE_ORDER).toList()))
                     .sorted(Comparator.comparing(RenderedField::name))
                     .toList();
-            return new RenderedResource(iri.getIRIString(), handle, typeLabel(types),
-                    types.stream().map(this::reference).sorted(Comparator.comparing(RenderedValue.Reference::handle))
+            return new RenderedResource(iri.getIRIString(), handle, typeLabel(typed, known),
+                    typed.stream().map(this::reference).sorted(Comparator.comparing(RenderedValue.Reference::handle))
                             .toList(),
                     label, status, created, lastChanged, fields.shaped(), incomingFields, fields.others());
         }
 
         ResourceReading.Deleted deleted(final String handle, final Deletion deletion) {
             ReadableGraph last = deletion.lastVersion();
-            Fields fields = fields(deletion.resource(), last, typesOf(deletion.resource(), last), Map.of(),
-                    Map.of(), Set.of());
+            Fields fields = fields(deletion.resource(), last,
+                    types.fieldsOf(typesOf(deletion.resource(), last)), Map.of(), Map.of(), Set.of());
             return new ResourceReading.Deleted(handle, deletion.resource().getIRIString(), deletion.deletedAt(),
                     deletion.comment(), deletion.code(),
                     Stream.concat(fields.shaped().stream(), fields.others().stream()).toList());
@@ -462,20 +432,20 @@ public final class ReadService implements ReadResources, ResourceHistory, ListRe
          * followed by its inverse field if {@code inverted} holds edges of that property pointing at the
          * subject, and the further statements.
          */
-        private Fields fields(final BlankNodeOrIRI subject, final ReadableGraph graph, final Set<IRI> types,
-                final Map<IRI, Set<RDFTerm>> merged, final Map<IRI, Set<RDFTerm>> inverted,
-                final Set<IRI> skipped) {
+        private Fields fields(final BlankNodeOrIRI subject, final ReadableGraph graph,
+                final ResourceFields known, final Map<IRI, Set<RDFTerm>> merged,
+                final Map<IRI, Set<RDFTerm>> inverted, final Set<IRI> skipped) {
             inProgress.add(subject);
             try {
-                return fieldsOf(subject, graph, types, merged, inverted, skipped);
+                return fieldsOf(subject, graph, known, merged, inverted, skipped);
             } finally {
                 inProgress.remove(subject);
             }
         }
 
-        private Fields fieldsOf(final BlankNodeOrIRI subject, final ReadableGraph graph, final Set<IRI> types,
-                final Map<IRI, Set<RDFTerm>> merged, final Map<IRI, Set<RDFTerm>> inverted,
-                final Set<IRI> skipped) {
+        private Fields fieldsOf(final BlankNodeOrIRI subject, final ReadableGraph graph,
+                final ResourceFields known, final Map<IRI, Set<RDFTerm>> merged,
+                final Map<IRI, Set<RDFTerm>> inverted, final Set<IRI> skipped) {
             Map<IRI, Set<RDFTerm>> values = new LinkedHashMap<>();
             graph.stream(subject, null, null)
                     .filter(triple -> !VocabRdf.TYPE.equals(triple.getPredicate()))
@@ -484,15 +454,14 @@ public final class ReadService implements ReadResources, ResourceHistory, ListRe
                             .add(triple.getObject()));
             merged.forEach((property, from) -> values.computeIfAbsent(property, any -> new LinkedHashSet<>())
                     .addAll(from));
-            Set<IRI> multilingual = schema.multilingualFields(types);
             Map<IRI, Set<RDFTerm>> inverseLeft = new LinkedHashMap<>(inverted);
             List<RenderedField> shaped = new ArrayList<>();
-            for (FieldDescription description : descriptions(types)) {
-                IRI property = RDF_FACTORY.createIRI(description.iri());
+            for (ReadResourceTypes.Field field : known.fields()) {
+                IRI property = field.property();
                 Set<RDFTerm> held = values.remove(property);
                 if (held != null && !held.isEmpty()) {
-                    shaped.add(field(property, description.label(),
-                            values(property, held, graph, multilingual.contains(property))));
+                    shaped.add(field(property, label(property),
+                            values(property, held, graph, field.multilingual())));
                 }
                 Set<RDFTerm> from = inverseLeft.remove(property);
                 if (from != null) {
@@ -513,7 +482,7 @@ public final class ReadService implements ReadResources, ResourceHistory, ListRe
 
         private List<RenderedValue> values(final IRI property, final Set<RDFTerm> held, final ReadableGraph graph,
                 final boolean multilingual) {
-            Optional<OwnedField> owned = schema.ownedField(property);
+            Optional<OwnedChildren> owned = types.ownedChildren(property);
             if (owned.isPresent()) {
                 Stream<RenderedValue> children = held.stream()
                         .filter(BlankNodeOrIRI.class::isInstance)
@@ -556,28 +525,29 @@ public final class ReadService implements ReadResources, ResourceHistory, ListRe
          */
         private Set<RDFTerm> ownedNodes(final ReadableGraph graph) {
             return ownedNodesByGraph.computeIfAbsent(graph, any -> graph.stream()
-                    .filter(triple -> schema.ownedField(triple.getPredicate()).isPresent())
+                    .filter(triple -> types.ownedChildren(triple.getPredicate()).isPresent())
                     .map(Triple::getObject)
                     .collect(Collectors.toUnmodifiableSet()));
         }
 
         /** A node of the slice no owned field reaches, rendered in place under the edge pointing at it. */
         private RenderedValue.Child inPlace(final BlankNodeOrIRI node, final ReadableGraph graph) {
-            Fields fields = fields(node, graph, typesOf(node, graph), Map.of(), Map.of(), Set.of());
+            Fields fields = fields(node, graph, types.fieldsOf(typesOf(node, graph)), Map.of(), Map.of(), Set.of());
             return new RenderedValue.Child(term(node), Optional.empty(), fields.shaped(), fields.others());
         }
 
         private RenderedValue.Child child(final BlankNodeOrIRI child, final ReadableGraph graph,
-                final OwnedField owned) {
-            Set<IRI> types = new LinkedHashSet<>(typesOf(child, graph));
-            types.add(owned.childClass());
+                final OwnedChildren owned) {
+            Set<IRI> typed = new LinkedHashSet<>(typesOf(child, graph));
+            typed.add(owned.childClass());
             Optional<Integer> position = graph.stream(child, owned.orderedBy(), null)
                     .map(Triple::getObject)
                     .filter(Literal.class::isInstance)
                     .map(term -> parsePosition(((Literal) term).getLexicalForm()))
                     .flatMap(Optional::stream)
                     .findFirst();
-            Fields fields = fields(child, graph, types, Map.of(), Map.of(), Set.of(owned.orderedBy()));
+            Fields fields = fields(child, graph, types.fieldsOf(typed), Map.of(), Map.of(),
+                    Set.of(owned.orderedBy()));
             return new RenderedValue.Child(term(child), position, fields.shaped(), fields.others());
         }
 
@@ -631,90 +601,50 @@ public final class ReadService implements ReadResources, ResourceHistory, ListRe
         }
 
         private RenderedValue.Reference newReference(final IRI iri) {
-            Optional<String> termLabel = text(ontology, iri, VocabRdfs.LABEL);
+            Optional<String> termLabel = shown(types.labels(iri), locale);
             if (termLabel.isPresent()) {
                 return new RenderedValue.Reference(iri.getIRIString(), iriHandle(iri), termLabel.get());
             }
             if (iri.getIRIString().indexOf(FRAGMENT) >= 0) {
                 return new RenderedValue.Reference(iri.getIRIString(), iriHandle(iri), iriHandle(iri));
             }
-            ReadableGraph slice = snapshot.slice(iri);
+            ReadableGraph slice = stored.resource(iri);
             if (slice.isEmpty()) {
                 return new RenderedValue.Reference(iri.getIRIString(), iriHandle(iri), iriHandle(iri));
             }
-            Set<IRI> types = typesOf(iri, slice);
+            Set<IRI> typed = typesOf(iri, slice);
+            ResourceFields fields = types.fieldsOf(typed);
             String handle = handleOf(iri, slice);
-            Set<IRI> multilingual = schema.multilingualFields(types);
-            String label = labelField(types)
+            String label = fields.label().agreed()
                     .flatMap(field -> {
                         List<Literal> literals = slice.stream(iri, field, null).map(Triple::getObject)
                                 .filter(Literal.class::isInstance).map(Literal.class::cast).toList();
                         if (literals.isEmpty()) {
                             return Optional.<String>empty();
                         }
-                        return Optional.of(multilingual.contains(field) ? selected(literals).text()
+                        return Optional.of(multilingual(fields, field) ? selected(literals).text()
                                 : literals.stream().map(Literal::getLexicalForm).sorted().findFirst().orElseThrow());
                     })
-                    .orElseGet(() -> typeLabel(types) + " " + handle);
+                    .orElseGet(() -> typeLabel(typed, fields) + " " + handle);
             return new RenderedValue.Reference(iri.getIRIString(), handle, label);
         }
 
-        /**
-         * The label field of a node, empty for a type without one - and for a node whose types reach
-         * two, which falls back like a type without one instead of failing the whole read.
-         */
-        private Optional<IRI> labelField(final Set<IRI> types) {
-            Set<IRI> fields = schema.labelFields(types);
-            return fields.size() == 1 ? fields.stream().findFirst() : Optional.empty();
-        }
-
-        /** The status field of a node, empty for a type without one or a node whose types reach two. */
-        private Optional<IRI> statusField(final Set<IRI> types) {
-            try {
-                return schema.statusField(types).map(ResourceSchema.StatusField::property);
-            } catch (SubmitRejectedException twoStatusFields) {
-                return Optional.empty();
-            }
-        }
-
-        private String typeLabel(final Set<IRI> types) {
-            Optional<IRI> resourceType;
-            try {
-                resourceType = schema.resourceTypeOf(types).map(ResourceSchema.ResourceType::type);
-            } catch (SubmitRejectedException twoResourceTypes) {
-                resourceType = Optional.empty();
-            }
-            return resourceType.or(() -> types.stream().min(Comparator.comparing(IRI::getIRIString)))
+        private String typeLabel(final Set<IRI> typed, final ResourceFields fields) {
+            return fields.resourceType().agreed()
+                    .or(() -> typed.stream().min(Comparator.comparing(IRI::getIRIString)))
                     .map(this::label)
                     .orElse("Resource");
         }
 
-        private List<FieldDescription> descriptions(final Set<IRI> types) {
-            Map<String, FieldDescription> byIri = new LinkedHashMap<>();
-            types.stream().sorted(Comparator.comparing(IRI::getIRIString))
-                    .flatMap(type -> fieldsOf(type).stream())
-                    .forEach(description -> byIri.putIfAbsent(description.iri(), description));
-            return byIri.values().stream().sorted(DescribeService.FIELD_ORDER).toList();
-        }
-
-        private List<FieldDescription> fieldsOf(final IRI type) {
-            return fieldsByTypeAndLanguage.computeIfAbsent(type.getIRIString() + " " + locale.requested()
-                    .toLanguageTag(), any -> describer.fields(type, locale));
-        }
-
-        private Optional<String> text(final ReadableGraph graph, final BlankNodeOrIRI subject, final IRI property) {
-            return ReadService.text(graph, subject, property, locale);
-        }
-
         private String label(final IRI property) {
-            return text(ontology, property, VocabRdfs.LABEL).orElseGet(() -> localName(property));
+            return shown(types.labels(property), locale).orElseGet(() -> localName(property));
         }
 
         /** The resources edges of {@code property} come from, read on the resource they point at. */
         private RenderedField inverseField(final IRI property, final Set<RDFTerm> from) {
             return new RenderedField(property.getIRIString(),
                     INVERSE_PATH + prefixes.abbreviate(property.getIRIString()),
-                    text(ontology, property, INVERSE_LABEL).orElseGet(() -> INVERSE_PATH + localName(property)),
+                    shown(types.inverseLabels(property), locale).orElseGet(() -> INVERSE_PATH + localName(property)),
                     from.stream().map(this::value).sorted(VALUE_ORDER).toList(), true);
         }
     }
@@ -748,17 +678,13 @@ public final class ReadService implements ReadResources, ResourceHistory, ListRe
                 values);
     }
 
-    private static Optional<String> text(final ReadableGraph graph, final BlankNodeOrIRI subject,
-            final IRI property, final DisplayLocale locale) {
-        List<LocalizedLiteral> candidates = graph.stream(subject, property, null)
-                .map(Triple::getObject)
-                .filter(Literal.class::isInstance)
-                .map(Literal.class::cast)
-                .map(literal -> literal.getLanguageTag()
-                        .map(tag -> LocalizedLiteral.tagged(literal.getLexicalForm(), tag))
-                        .orElseGet(() -> LocalizedLiteral.untagged(literal.getLexicalForm())))
-                .toList();
-        return locale.select(candidates).map(LocalizedLiteral::value);
+    /** The text to show of one that is written in several languages. */
+    private static Optional<String> shown(final List<LocalizedLiteral> texts, final DisplayLocale locale) {
+        return locale.select(texts).map(LocalizedLiteral::value);
+    }
+
+    private static boolean multilingual(final ResourceFields fields, final IRI property) {
+        return fields.fields().stream().anyMatch(field -> field.multilingual() && field.property().equals(property));
     }
 
     static Set<IRI> typesOf(final BlankNodeOrIRI subject, final ReadableGraph graph) {
@@ -789,9 +715,9 @@ public final class ReadService implements ReadResources, ResourceHistory, ListRe
      * The resource an edge comes from: the subject itself, the resource owning a child fragment, or the
      * resource whose slice holds a blank node.
      */
-    private static RDFTerm owner(final BlankNodeOrIRI subject, final ResourceReader.Snapshot snapshot) {
+    private static RDFTerm owner(final BlankNodeOrIRI subject, final Stored stored) {
         if (subject instanceof BlankNode blankNode) {
-            return snapshot.holding(blankNode).<RDFTerm>map(ReadService::withoutFragment).orElse(blankNode);
+            return stored.resourceHolding(blankNode).<RDFTerm>map(iri -> iri).orElse(blankNode);
         }
         return withoutFragment((IRI) subject);
     }

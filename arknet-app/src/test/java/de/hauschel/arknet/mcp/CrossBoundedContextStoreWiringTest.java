@@ -18,6 +18,7 @@ import org.springframework.context.ApplicationContext;
 import io.kogn.rdf.dataset.hosting.DatasetLifecycle;
 
 import io.kogn.resourceengine.kernel.DatasetKey;
+import io.kogn.resourceengine.permission.User;
 import io.kogn.resourceengine.resource.application.ReadService;
 import io.kogn.resourceengine.resource.application.SubmitService;
 import io.kogn.resourceengine.resource.application.port.in.RenderedField;
@@ -141,7 +142,7 @@ class CrossBoundedContextStoreWiringTest {
                             .hasMessageContaining("FR-1");
 
                     assertThat(context.getBean(ReadService.class)
-                            .list(DATASET, "UseCase", null, null, false, 0).resources()).isEmpty();
+                            .list(DATASET, User.NOT_NAMED, "UseCase", null, null, false, 0).resources()).isEmpty();
                 });
     }
 
@@ -197,7 +198,8 @@ class CrossBoundedContextStoreWiringTest {
 
     /** Reads one resource by its code through the context's own read side. */
     private static RenderedResource read(final ApplicationContext context, final String code) {
-        List<ResourceReading> readings = context.getBean(ReadService.class).read(DATASET, List.of(code), null, false);
+        List<ResourceReading> readings = context.getBean(ReadService.class).read(DATASET, User.NOT_NAMED,
+                List.of(code), null, false);
         assertThat(readings).singleElement().isInstanceOf(ResourceReading.Found.class);
         return ((ResourceReading.Found) readings.getFirst()).resource();
     }

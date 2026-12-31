@@ -3,9 +3,12 @@
 
 package io.kogn.resourceengine.resource.application;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.Deque;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -14,6 +17,7 @@ import java.util.function.BiFunction;
 import java.util.function.Function;
 
 import io.kogn.rdf.terms.BlankNode;
+import io.kogn.rdf.terms.BlankNodeOrIRI;
 import io.kogn.rdf.terms.IRI;
 import io.kogn.rdf.terms.Literal;
 import io.kogn.rdf.terms.RDF;
@@ -23,9 +27,9 @@ import io.kogn.rdf.terms.SimpleRdf;
 import io.kogn.rdf.terms.Triple;
 import io.kogn.rdf.terms.vocab.VocabDct;
 
+import io.kogn.resourceengine.resource.application.port.in.ReadResourceTypes;
+import io.kogn.resourceengine.resource.application.port.in.ReadStoredResources.Stored;
 import io.kogn.resourceengine.resource.application.port.in.TextHit;
-import io.kogn.resourceengine.resource.application.port.out.ResourceReader;
-import io.kogn.resourceengine.resource.domain.ResourceSchema;
 
 /**
  * Resolves the statements of one text search onto the resources they belong to, inside one read
@@ -52,8 +56,8 @@ final class TextFinder {
             .thenComparing(triple -> triple.getPredicate().getIRIString())
             .thenComparing(triple -> ((Literal) triple.getObject()).getLexicalForm());
 
-    private final ResourceReader.Snapshot snapshot;
-    private final ResourceSchema schema;
+    private final Stored stored;
+    private final Set<IRI> resourceTypes;
     private final BiFunction<IRI, ReadableGraph, String> handles;
     private final Function<IRI, String> names;
     private final Map<IRI, ReadableGraph> slices = new HashMap<>();
@@ -62,15 +66,15 @@ final class TextFinder {
     /**
      * Creates the finder.
      *
-     * @param snapshot the read transaction
-     * @param schema   the rule data, to tell a resource type from a child
-     * @param handles  a resource's handle from its IRI and slice
-     * @param names    a property's prefixed name, else its IRI
+     * @param stored  the state searched
+     * @param types   the resource types, to tell a resource type from a child
+     * @param handles a resource's handle from its IRI and slice
+     * @param names   a property's prefixed name, else its IRI
      */
-    TextFinder(final ResourceReader.Snapshot snapshot, final ResourceSchema schema,
+    TextFinder(final Stored stored, final ReadResourceTypes types,
             final BiFunction<IRI, ReadableGraph, String> handles, final Function<IRI, String> names) {
-        this.snapshot = snapshot;
-        this.schema = schema;
+        this.stored = stored;
+        this.resourceTypes = Set.copyOf(types.resourceTypes());
         this.handles = handles;
         this.names = names;
     }
@@ -90,12 +94,12 @@ final class TextFinder {
         Optional<IRI> via = Optional.empty();
         IRI current;
         if (subject instanceof BlankNode blank) {
-            Optional<IRI> holder = snapshot.holding(blank);
+            Optional<IRI> holder = holding(blank);
             if (holder.isEmpty()) {
                 return new Located(blank, via);
             }
             current = holder.get();
-            via = edgeInto(blank, current);
+            via = edgeInto(blank, withoutFragment(current));
         } else {
             current = (IRI) subject;
         }
@@ -111,7 +115,7 @@ final class TextFinder {
             if (isResource(current)) {
                 return new Located(current, via);
             }
-            Optional<Triple> incoming = snapshot.pointingAt(current).stream()
+            Optional<Triple> incoming = stored.pointingAt(current).stream()
                     .min(Comparator.comparing((Triple triple) -> term(triple.getSubject()))
                             .thenComparing(triple -> triple.getPredicate().getIRIString()));
             if (incoming.isEmpty()) {
@@ -119,7 +123,7 @@ final class TextFinder {
             }
             via = Optional.of(incoming.get().getPredicate());
             RDFTerm next = incoming.get().getSubject() instanceof BlankNode blank
-                    ? snapshot.holding(blank).<RDFTerm>map(iri -> iri).orElse(blank)
+                    ? holding(blank).<RDFTerm>map(iri -> iri).orElse(blank)
                     : incoming.get().getSubject();
             if (!(next instanceof IRI nextIri)) {
                 return new Located(next, via);
@@ -152,7 +156,7 @@ final class TextFinder {
         }
         return handleByOwner.computeIfAbsent(iri, key -> {
             String handle = handles.apply(key, slice(key));
-            return snapshot.withCode(handle).size() > 1 ? key.getIRIString() : handle;
+            return stored.named(handle).size() > 1 ? key.getIRIString() : handle;
         });
     }
 
@@ -176,14 +180,58 @@ final class TextFinder {
         if (slice.stream(iri, VocabDct.IDENTIFIER, null).findAny().isPresent()) {
             return true;
         }
-        Set<String> resourceTypes = schema.resourceTypes();
-        return ReadService.typesOf(iri, slice).stream().anyMatch(type -> resourceTypes.contains(type.getIRIString()));
+        return ReadService.typesOf(iri, slice).stream().anyMatch(resourceTypes::contains);
+    }
+
+    /**
+     * The IRI a blank node hangs under: the resource, or the child of it that is reached first on the way
+     * up from the node, over further blank nodes. The read names the resource only; the child is read off its
+     * slice.
+     */
+    private Optional<IRI> holding(final BlankNode node) {
+        return stored.resourceHolding(node).map(resource -> {
+            Set<RDFTerm> visited = new HashSet<>();
+            Deque<RDFTerm> open = new ArrayDeque<>(List.of(node));
+            while (!open.isEmpty()) {
+                RDFTerm current = open.pop();
+                if (!visited.add(current)) {
+                    continue;
+                }
+                List<BlankNodeOrIRI> above = slice(resource).stream(null, null, current).map(Triple::getSubject)
+                        .toList();
+                Optional<IRI> iri = above.stream().filter(IRI.class::isInstance).map(IRI.class::cast)
+                        .min(Comparator.comparing(IRI::getIRIString));
+                if (iri.isPresent()) {
+                    return iri.get();
+                }
+                above.forEach(open::push);
+            }
+            return childOutsideTheSlice(resource).orElse(resource);
+        });
+    }
+
+    /**
+     * The child of a resource its slice points at without describing it - one the versioning does not know,
+     * because no write went through it. A node hanging under the resource but absent from its slice hangs
+     * there. Empty if several properties lead to such children: then nothing tells which one it is.
+     */
+    private Optional<IRI> childOutsideTheSlice(final IRI resource) {
+        ReadableGraph slice = slice(resource);
+        List<Triple> edges = slice.stream(null, null, null)
+                .filter(triple -> triple.getObject() instanceof IRI child && !child.equals(resource)
+                        && withoutFragment(child).equals(resource)
+                        && slice.stream(child, null, null).findAny().isEmpty())
+                .toList();
+        return edges.stream().map(Triple::getPredicate).distinct().count() == 1
+                ? edges.stream().map(edge -> (IRI) edge.getObject()).min(Comparator.comparing(IRI::getIRIString))
+                : Optional.empty();
     }
 
     /** The property of the resource's slice leading to a child, the first by name if several do. */
     private Optional<IRI> edgeFrom(final IRI resource, final IRI child) {
-        return snapshot.pointingAt(child).stream()
-                .filter(triple -> triple.getSubject() instanceof IRI subject && withoutFragment(subject).equals(resource)
+        return stored.pointingAt(child).stream()
+                .filter(triple -> triple.getSubject() instanceof IRI subject
+                        && withoutFragment(subject).equals(resource)
                         || triple.getSubject() instanceof BlankNode)
                 .map(Triple::getPredicate)
                 .min(Comparator.comparing(IRI::getIRIString));
@@ -198,7 +246,7 @@ final class TextFinder {
     }
 
     private ReadableGraph slice(final IRI iri) {
-        return slices.computeIfAbsent(iri, snapshot::slice);
+        return slices.computeIfAbsent(iri, stored::resource);
     }
 
     private static IRI withoutFragment(final IRI iri) {
@@ -219,13 +267,13 @@ final class TextFinder {
     /**
      * The statements to search under, in the stable order of {@link #MATCH_ORDER}.
      *
-     * @param snapshot the read transaction
-     * @param query    the text
+     * @param stored the state searched
+     * @param query  the text
      * @return the statements with a literal object
      */
-    static List<Triple> matches(final ResourceReader.Snapshot snapshot, final String query) {
+    static List<Triple> matches(final Stored stored, final String query) {
         List<Triple> found = new ArrayList<>();
-        snapshot.literalsContaining(query).stream().filter(triple -> triple.getObject() instanceof Literal)
+        stored.literalsContaining(query).stream().filter(triple -> triple.getObject() instanceof Literal)
                 .forEach(found::add);
         found.sort(MATCH_ORDER);
         return found;

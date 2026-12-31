@@ -4,6 +4,7 @@
 package io.kogn.resourceengine.resource.application.port.in;
 
 import io.kogn.resourceengine.kernel.DatasetKey;
+import io.kogn.resourceengine.permission.User;
 
 /**
  * Finds a text in every literal of a dataset, in any field, language and datatype, and names the
@@ -22,11 +23,13 @@ public interface FindText {
      * Searches a dataset.
      *
      * @param datasetKey the dataset to read
-     * @param query     the substring to find, matched case-insensitively; must not be blank
-     * @param type      a prefixed name or the label of a resource class to keep the matches of,
-     *                  {@code null} or blank for every resource
+     * @param user       the user on whose behalf the call reads, {@link User#NOT_NAMED} if there is none.
+     *                   It has no effect yet: it is not checked, resolved or stored
+     * @param query      the substring to find, matched case-insensitively; must not be blank
+     * @param type       a prefixed name or the label of a resource class to keep the matches of,
+     *                   {@code null} or blank for every resource
      * @return the matches, at most {@link #LIMIT}
      * @throws IllegalArgumentException if the query is blank or the type names no resource class
      */
-    TextSearchResult find(DatasetKey datasetKey, String query, String type);
+    TextSearchResult find(DatasetKey datasetKey, User user, String query, String type);
 }

@@ -36,7 +36,7 @@ class TextSearchMcpToolsTest {
         return new ResolvedDataset(DATASET, "de");
     };
 
-    private final FindText finder = (datasetKey, query, type) -> {
+    private final FindText finder = (datasetKey, user, query, type) -> {
         requests.add(datasetKey.value() + " " + query + " " + type);
         return answer;
     };
@@ -111,7 +111,7 @@ class TextSearchMcpToolsTest {
 
     @Test
     void aRejectionOfTheInPortReachesTheCaller() {
-        TextSearchMcpTools rejecting = new TextSearchMcpTools((datasetKey, query, type) -> {
+        TextSearchMcpTools rejecting = new TextSearchMcpTools((datasetKey, user, query, type) -> {
             throw new IllegalArgumentException("query must not be blank");
         }, datasets);
 

@@ -29,6 +29,7 @@ import io.kogn.rdf.rdf4j.dataset.hosting.DatasetLifecycleRdf4j;
 
 import io.kogn.resourceengine.kernel.DisplayLocale;
 import io.kogn.resourceengine.kernel.UuidResourceIdFactory;
+import io.kogn.resourceengine.permission.User;
 import io.kogn.resourceengine.resource.application.ReadService;
 import io.kogn.resourceengine.resource.application.SubmitService;
 import io.kogn.resourceengine.resource.application.port.in.DescribeResourceType;
@@ -89,9 +90,12 @@ class ResourceListRealStoreTest {
         String handle = created.code() != null ? created.code() : created.iri();
 
         // when
-        ResourceListing byLabel = reading.list(SubmitRealStoreTest.DATASET, type.label(), null, "en", false, 0);
-        ResourceListing byName = reading.list(SubmitRealStoreTest.DATASET, type.name(), null, "en", false, 0);
-        ResourceListing everyType = reading.list(SubmitRealStoreTest.DATASET, null, null, "en", false, 0);
+        ResourceListing byLabel = reading.list(SubmitRealStoreTest.DATASET, User.NOT_NAMED,
+                type.label(), null, "en", false, 0);
+        ResourceListing byName = reading.list(SubmitRealStoreTest.DATASET, User.NOT_NAMED,
+                type.name(), null, "en", false, 0);
+        ResourceListing everyType = reading.list(SubmitRealStoreTest.DATASET, User.NOT_NAMED,
+                null, null, "en", false, 0);
 
         // then
         assertTrue(handles(byLabel).contains(handle), byLabel.toString());
@@ -108,8 +112,10 @@ class ResourceListRealStoreTest {
         submit.submit(SubmitRealStoreTest.DATASET, DESCRIBER.describe("lib:Book", "en").example());
 
         // when
-        ResourceListing drafts = reading.list(SubmitRealStoreTest.DATASET, "Work", "Draft", "en", true, 0);
-        ResourceListing released = reading.list(SubmitRealStoreTest.DATASET, "Work", "Released", "en", false,
+        ResourceListing drafts = reading.list(SubmitRealStoreTest.DATASET, User.NOT_NAMED,
+                "Work", "Draft", "en", true, 0);
+        ResourceListing released = reading.list(SubmitRealStoreTest.DATASET, User.NOT_NAMED,
+                "Work", "Released", "en", false,
                 0);
 
         // then
@@ -118,9 +124,9 @@ class ResourceListRealStoreTest {
         assertInstanceOf(ResourceReading.Found.class, drafts.readings().get(0));
         assertEquals(0, released.total());
         assertThrows(IllegalArgumentException.class,
-                () -> reading.list(SubmitRealStoreTest.DATASET, "Work", "Nonsense", "en", false, 0));
+                () -> reading.list(SubmitRealStoreTest.DATASET, User.NOT_NAMED, "Work", "Nonsense", "en", false, 0));
         assertThrows(IllegalArgumentException.class,
-                () -> reading.list(SubmitRealStoreTest.DATASET, null, "Draft", "en", false, 0));
+                () -> reading.list(SubmitRealStoreTest.DATASET, User.NOT_NAMED, null, "Draft", "en", false, 0));
     }
 
     private static List<String> handles(final ResourceListing listing) {

@@ -70,12 +70,12 @@ class ResourceReadMcpToolsTest {
         return new ResolvedDataset(DATASET, "de");
     };
 
-    private final ReadResources reader = (datasetKey, handles, displayLocale, allLanguages) -> {
+    private final ReadResources reader = (datasetKey, user, handles, displayLocale, allLanguages) -> {
         requests.add(datasetKey.value() + " " + handles + " " + displayLocale + " " + allLanguages);
         return List.copyOf(answers);
     };
 
-    private final ResourceHistory histories = (datasetKey, handle, displayLocale) -> {
+    private final ResourceHistory histories = (datasetKey, user, handle, displayLocale) -> {
         requests.add(datasetKey.value() + " " + handle + " " + displayLocale);
         return history;
     };

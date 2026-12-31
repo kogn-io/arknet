@@ -18,6 +18,7 @@ import io.kogn.rdf.terms.SimpleRdf;
 
 import io.kogn.resourceengine.kernel.DatasetKey;
 import io.kogn.resourceengine.permission.User;
+import io.kogn.resourceengine.resource.application.port.in.Handles;
 import io.kogn.resourceengine.resource.application.port.in.ReadStoredResources;
 import io.kogn.resourceengine.resource.application.port.out.ResourceReader;
 import io.kogn.resourceengine.resource.domain.Deletion;
@@ -75,8 +76,12 @@ public final class StoredReadService implements ReadStoredResources {
 
         @Override
         public List<IRI> named(final String handle) {
-            return Handles.named(snapshot, prefixes, Objects.requireNonNull(handle, "handle")).stream()
-                    .filter(snapshot::accepts).toList();
+            String written = Objects.requireNonNull(handle, "handle").strip();
+            if (Handles.isCode(written)) {
+                List<IRI> living = snapshot.withCode(written);
+                return living.isEmpty() ? snapshot.deletedWithCode(written).stream().toList() : living;
+            }
+            return prefixes.expand(written).map(RDF_FACTORY::createIRI).filter(snapshot::accepts).stream().toList();
         }
 
         @Override

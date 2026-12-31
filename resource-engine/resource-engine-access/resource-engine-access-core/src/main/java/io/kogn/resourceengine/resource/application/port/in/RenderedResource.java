@@ -19,7 +19,7 @@ import java.util.Optional;
  * @param status          the value of its status field, empty for a type without one
  * @param created         when its first history entry was recorded, ISO-8601
  * @param lastChanged     when its latest history entry was recorded, ISO-8601
- * @param fields          the fields its shapes give it, in the order {@link DescribeResourceType}
+ * @param fields          the fields its shapes give it, in the order {@code describe}
  *                        lists them, edges declared inverse or symmetric by the ontology merged in
  * @param incoming        the edges of other resources pointing at it, one field per property, each
  *                        value the resource the edge comes from (the owner, for an edge of a child)

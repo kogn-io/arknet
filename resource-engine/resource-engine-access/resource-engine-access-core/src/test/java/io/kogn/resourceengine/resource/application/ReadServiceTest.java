@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Consumer;
 
 import org.junit.jupiter.api.Test;
 
@@ -29,6 +30,7 @@ import io.kogn.rdf.terms.vocab.VocabXsd;
 
 import io.kogn.resourceengine.kernel.DatasetKey;
 import io.kogn.resourceengine.kernel.DisplayLocale;
+import io.kogn.resourceengine.permission.User;
 import io.kogn.resourceengine.resource.application.port.in.HistoryReading;
 import io.kogn.resourceengine.resource.application.port.in.RenderedField;
 import io.kogn.resourceengine.resource.application.port.in.RenderedResource;
@@ -92,7 +94,10 @@ class ReadServiceTest {
     private static final IRI TWO_LABELS = store("two-labels");
     private static final IRI GONE = store("gone");
 
-    private final FakeReader reader = new FakeReader();
+    private static final PrefixBindings PREFIXES =
+            new PrefixBindings(Map.of("fx", FX, "dcterms", "http://purl.org/dc/terms/"));
+
+    private final FakeStoredResources reader = new FakeStoredResources(PREFIXES);
     private final ReadService service = service();
 
     @Test
@@ -144,7 +149,8 @@ class ReadServiceTest {
         reader.content.add(TWO_LABELS, TITLE, RDF_FACTORY.createLiteral("Title", "en"));
         reader.content.add(T3, REFERS_TO, TWO_LABELS);
 
-        List<ResourceReading> readings = service.read(DATASET, List.of("T-7", "T-3", "T-1"), "en", false);
+        List<ResourceReading> readings = service.read(DATASET, User.NOT_NAMED,
+                List.of("T-7", "T-3", "T-1"), "en", false);
 
         RenderedResource twoLabels = ((ResourceReading.Found) readings.get(0)).resource();
         assertEquals("Thing T-7", twoLabels.displayLabel());
@@ -166,7 +172,8 @@ class ReadServiceTest {
         assertFalse(t1.label().orElseThrow().fallback());
         assertEquals("Beta", t2.label().orElseThrow().text());
         assertTrue(t2.label().orElseThrow().fallback(), "T-2 has no English name");
-        RenderedResource german = ((ResourceReading.Found) service.read(DATASET, List.of("T-1"), "de", false)
+        RenderedResource german = ((ResourceReading.Found) service.read(DATASET, User.NOT_NAMED,
+                List.of("T-1"), "de", false)
                 .get(0)).resource();
         assertEquals("Alpha-de", german.label().orElseThrow().text());
         assertEquals("Ding", german.typeLabel());
@@ -176,7 +183,8 @@ class ReadServiceTest {
     void allLanguagesShowsEveryValueOfAMultilingualField() {
         storeT1();
 
-        RenderedResource t1 = ((ResourceReading.Found) service.read(DATASET, List.of("T-1"), "en", true).get(0))
+        RenderedResource t1 = ((ResourceReading.Found) service.read(DATASET, User.NOT_NAMED,
+                List.of("T-1"), "en", true).get(0))
                 .resource();
 
         assertEquals(Set.of("Alpha", "Alpha-de"), Set.copyOf(values(t1.fields(), NAME).stream()
@@ -240,7 +248,7 @@ class ReadServiceTest {
 
         // when
         RenderedResource t2 = assertInstanceOf(ResourceReading.Found.class,
-                service.read(DATASET, List.of("T-2"), "de", false).get(0)).resource();
+                service.read(DATASET, User.NOT_NAMED, List.of("T-2"), "de", false).get(0)).resource();
 
         // then
         assertEquals("ersetzt", named(t2.fields(), "^fx:replacedBy").label());
@@ -303,7 +311,7 @@ class ReadServiceTest {
                 Optional.empty(), Optional.of("T-9"), last));
 
         ResourceReading.Deleted deleted = assertInstanceOf(ResourceReading.Deleted.class,
-                service.read(DATASET, List.of("T-9"), "en", false).get(0));
+                service.read(DATASET, User.NOT_NAMED, List.of("T-9"), "en", false).get(0));
 
         assertEquals(Optional.of("2026-03-01T00:00:00Z"), deleted.deletedAt());
         assertEquals("Gone", ((RenderedValue.Text) values(deleted.lastVersion(), NAME).get(0)).text());
@@ -316,9 +324,9 @@ class ReadServiceTest {
         reader.content.add(store("dup2"), VocabDct.IDENTIFIER, RDF_FACTORY.createLiteral("T-5"));
 
         List<ResourceReading> readings = service.read(DATASET,
-                List.of("T-1", "T-99", "zz:x", "T-5", "fx:Thing", "T-2"), "en", false);
+                User.NOT_NAMED, List.of("T-1", "T-99", "zz:x", "T-5", "fx:Thing", "T-2"), "en", false);
 
-        assertEquals(1, reader.reads);
+        assertEquals(1, reader.users.size());
         assertInstanceOf(ResourceReading.Found.class, readings.get(0));
         assertInstanceOf(ResourceReading.Unresolved.class, readings.get(1));
         assertTrue(((ResourceReading.Unresolved) readings.get(2)).reason().contains("not bound"));
@@ -416,7 +424,8 @@ class ReadServiceTest {
     void aHandleIsACodeAFullIriOrAPrefixedNameButNoBlankNodeAndNoFragment() {
         storeT1();
 
-        List<ResourceReading> readings = service.read(DATASET, List.of("_:b1", T1.getIRIString() + "#step-1",
+        List<ResourceReading> readings = service.read(DATASET, User.NOT_NAMED,
+                List.of("_:b1", T1.getIRIString() + "#step-1",
                 "<" + T1.getIRIString() + ">", T1.getIRIString()), "en", false);
 
         assertTrue(((ResourceReading.Unresolved) readings.get(0)).reason().contains("blank node"));
@@ -431,7 +440,8 @@ class ReadServiceTest {
         storeT1();
         String orphan = STORE + "gone#step-1";
 
-        List<ResourceReading> readings = service.read(DATASET, List.of("T-1", "fx:Open", orphan), "en", false);
+        List<ResourceReading> readings = service.read(DATASET, User.NOT_NAMED,
+                List.of("T-1", "fx:Open", orphan), "en", false);
 
         assertEquals("T-1", ((ResourceReading.Found) readings.get(0)).resource().handle());
         assertTrue(((ResourceReading.Unresolved) readings.get(1)).reason().contains("describe"));
@@ -439,11 +449,48 @@ class ReadServiceTest {
     }
 
     @Test
+    void aHandleThatIsNoValidIriIsUnresolvedWithTheReasonAndItsHistoryIsRejectedWithTheSame() {
+        storeT1();
+        String handle = "https://example.org/store/a b";
+
+        List<ResourceReading> readings = service.read(DATASET, User.NOT_NAMED, List.of(handle, "T-1"), "en", false);
+        IllegalArgumentException rejected = assertThrows(IllegalArgumentException.class,
+                () -> service.history(DATASET, User.NOT_NAMED, handle, "en"));
+
+        String reason = ((ResourceReading.Unresolved) readings.get(0)).reason();
+        assertTrue(reason.contains("no valid IRI"), reason);
+        assertEquals(reason, rejected.getMessage());
+        assertInstanceOf(ResourceReading.Found.class, readings.get(1));
+    }
+
+    /** One rendering is one read of the stored statements, made for the user the caller names. */
+    @Test
+    void everyCallIsOneReadOfTheStoredStatementsForTheUserOfTheCaller() {
+        storeT1();
+        List<Consumer<User>> calls = List.of(
+                user -> service.read(DATASET, user, List.of("T-1", "T-2", "T-99"), "en", false),
+                user -> service.history(DATASET, user, "T-1", "en"),
+                user -> service.list(DATASET, user, null, null, "en", false, 0),
+                user -> service.list(DATASET, user, "Thing", null, "en", true, 0),
+                user -> service.find(DATASET, user, "Alpha", null));
+
+        for (Consumer<User> call : calls) {
+            reader.users.clear();
+            call.accept(User.of("kim"));
+            assertEquals(List.of(User.of("kim")), reader.users);
+            reader.users.clear();
+            call.accept(User.NOT_NAMED);
+            assertEquals(List.of(User.NOT_NAMED), reader.users);
+            assertThrows(NullPointerException.class, () -> call.accept(null));
+        }
+    }
+
+    @Test
     void theHistoryOfAHandleWithAFragmentIsRejectedLikeAnUnresolvedRead() {
         storeT1();
 
         IllegalArgumentException rejected = assertThrows(IllegalArgumentException.class,
-                () -> service.history(DATASET, "fx:Open", "en"));
+                () -> service.history(DATASET, User.NOT_NAMED, "fx:Open", "en"));
 
         assertTrue(rejected.getMessage().contains("<" + OPEN.getIRIString() + ">"));
     }
@@ -460,7 +507,7 @@ class ReadServiceTest {
         reader.deletions.put(GONE, new Deletion(GONE, Optional.of("2026-03-01T00:00:00Z"),
                 Optional.of("gone"), Optional.of("T-9"), RDF_FACTORY.createGraph()));
 
-        HistoryReading history = service.history(DATASET, "T-9", "en");
+        HistoryReading history = service.history(DATASET, User.NOT_NAMED, "T-9", "en");
 
         assertEquals("DELETED", history.publishState());
         assertEquals(2, history.entries().size());
@@ -469,7 +516,7 @@ class ReadServiceTest {
         // a living creator shows as code and label, a deleted one by its IRI
         assertEquals("T-1", history.entries().get(0).creator().orElseThrow().handle());
         assertEquals(GONE.getIRIString(), history.entries().get(1).creator().orElseThrow().iri());
-        assertThrows(IllegalArgumentException.class, () -> service.history(DATASET, "T-99", "en"));
+        assertThrows(IllegalArgumentException.class, () -> service.history(DATASET, User.NOT_NAMED, "T-99", "en"));
     }
 
     @Test
@@ -478,9 +525,9 @@ class ReadServiceTest {
         String unknownIri = STORE + "nothing";
 
         IllegalArgumentException byIri = assertThrows(IllegalArgumentException.class,
-                () -> service.history(DATASET, unknownIri, "en"));
+                () -> service.history(DATASET, User.NOT_NAMED, unknownIri, "en"));
         IllegalArgumentException byPrefixedName = assertThrows(IllegalArgumentException.class,
-                () -> service.history(DATASET, "fx:nothing", "en"));
+                () -> service.history(DATASET, User.NOT_NAMED, "fx:nothing", "en"));
 
         assertTrue(byIri.getMessage().contains("no resource " + unknownIri));
         assertTrue(byPrefixedName.getMessage().contains("<" + fx("nothing").getIRIString() + "> names no resource"));
@@ -531,7 +578,8 @@ class ReadServiceTest {
     }
 
     private RenderedResource found(final String handle) {
-        return assertInstanceOf(ResourceReading.Found.class, service.read(DATASET, List.of(handle), "en", false)
+        return assertInstanceOf(ResourceReading.Found.class, service.read(DATASET, User.NOT_NAMED,
+                List.of(handle), "en", false)
                 .get(0)).resource();
     }
 
@@ -556,10 +604,10 @@ class ReadServiceTest {
         Graph shapes = shapes();
         Graph ontology = ontology();
         ResourceSchema schema = ResourceSchema.of(shapes, ontology);
-        PrefixBindings prefixes = new PrefixBindings(Map.of("fx", FX, "dcterms", "http://purl.org/dc/terms/"));
-        DescribeService describer = new DescribeService(shapes, ontology, schema, prefixes,
+        DescribeService describer = new DescribeService(shapes, ontology, schema, PREFIXES,
                 new ResourceIriBase("https://example.org/id/"), DisplayLocale.DEFAULT);
-        return new ReadService(reader, schema, ontology, prefixes, describer, DisplayLocale.DEFAULT);
+        return new ReadService(reader,
+                new ResourceTypeReadService(schema, ontology, PREFIXES, describer), DisplayLocale.DEFAULT);
     }
 
     private static Graph shapes() {
