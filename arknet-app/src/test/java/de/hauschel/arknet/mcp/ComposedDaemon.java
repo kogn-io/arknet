@@ -13,7 +13,7 @@ import io.kogn.resourceengine.storebackend.rdf4j.Rdf4jStorageBackendAutoConfigur
 
 /**
  * The bean wiring of the daemon as {@link ArknetMcpApplication} composes it: the
- * auto-configurations of its storage backend and of the two resource store starters, the daemon's own
+ * auto-configurations of its storage backend and of the resource store starters, the daemon's own
  * {@link ArknetMcpConfiguration} replacing their defaults, and {@link ModelAnalysisConfiguration}.
  * Without the Spring AI MCP server auto-configuration and its HTTP transport, which the context-runner tests leave out.
  */

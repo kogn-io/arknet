@@ -1,16 +1,16 @@
 # resource-engine-dataset-starter
 
-Spring-Boot-Auto-Configuration ausserhalb jedes Bounded Context: setzt auf `resource-engine-starter` auf und ergaenzt die Dataset-Registry (BC-5) und die MCP-Tools beider Komponenten, ohne Modellanalyse (ADR-73).
+Spring-Boot-Auto-Configuration ausserhalb jedes Bounded Context: setzt auf `resource-engine-starter` und `resource-engine-rendering-starter` auf und ergaenzt die Dataset-Registry (BC-5) und die MCP-Tools beider Komponenten, ohne Modellanalyse (ADR-73).
 Wer den Starter zieht, bekommt `describe`, `submit`, `resource_get`, `resource_history`, `resource_list`, `text_search` und die `dataset_*`-Werkzeuge; den Transport, der den Anker je Aufruf liefert, bringt die Anwendung selbst mit.
 Nicht deploybar, keine Anwendungslogik.
 Klassendetails stehen im Javadoc von `ResourceStoreDatasetAutoConfiguration`.
 
 ## Grenzen
 
-- Kein Modul der Modellanalyse, weder im POM (`CoreDependsOnNoArknetModuleTest`) noch im Code (ArchUnit-Regel 25); `ResourceStoreDatasetAutoConfigurationTest` bootet beide Starter und haelt die Werkzeugflaeche fest.
+- Kein Modul der Modellanalyse, weder im POM (`CoreDependsOnNoArknetModuleTest`) noch im Code (ArchUnit-Regel 25); `ResourceStoreDatasetAutoConfigurationTest` bootet alle drei Starter und haelt die Werkzeugflaeche fest.
 - Kein RDF4J (Regel 1) und kein Speicher-Backend (Regel 27); das bringt die Anwendung mit, die Basis prueft es.
 - Das Modul oeffnet keinen Store: die Registry arbeitet auf dem `DatasetLifecycle` der Basis, eine dort ersetzte Speicheroeffnung gilt also auch hier.
-- Registriert ueber `META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports`, geordnet nach der Auto-Configuration der Basis.
+- Registriert ueber `META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports`, geordnet nach den Auto-Configurations der beiden Starter darunter.
 
 ## Konfiguration
 

@@ -104,19 +104,19 @@ class ResourceStoreDatasetAutoConfigurationTest {
     private static final String REGISTRY_BASE = "arknet.iri.registry-base";
     private static final String SERVER_AGENT = "arknet.iri.server-agent";
 
-    /** Both starters as they are shipped: no storage backend; the settings of this starter are missing. */
+    /** The starters as they are shipped: no storage backend; the settings of this starter are missing. */
     private final ApplicationContextRunner withoutSettings = new ApplicationContextRunner()
             .withConfiguration(AutoConfigurations.of(ResourceStoreAutoConfiguration.class,
                     ResourceStoreRenderingAutoConfiguration.class, ResourceStoreDatasetAutoConfiguration.class))
             .withPropertyValues("arknet.iri.resource-base=https://example.org/id/",
                     "arknet.iri.graph-base=https://example.org/graph/");
 
-    /** Both starters in an application that names its IRIs. */
+    /** The starters in an application that names its IRIs. */
     private final ApplicationContextRunner withoutBackend = withoutSettings
             .withPropertyValues(REGISTRY_BASE + "=https://example.org/registry/",
                     SERVER_AGENT + "=https://example.org/agent/example");
 
-    /** Both starters in an application that includes the RDF4J backend. */
+    /** The starters in an application that includes the RDF4J backend. */
     private final ApplicationContextRunner contextRunner = withoutBackend
             .withConfiguration(AutoConfigurations.of(Rdf4jStorageBackendAutoConfiguration.class));
 

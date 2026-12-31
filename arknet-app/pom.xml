@@ -75,8 +75,8 @@
         <!-- Ressourcen-Store (ausserhalb jedes Bounded Context, ADR-73): Auto-Configuration fuer die
              MCP-Tools des generischen Ressourcenzugriffs (describe/submit und die Lese-Tools) und
              die Dataset-Registry (dataset_*). Zieht die Basis resource-engine-starter mit
-             dem geteilten DatasetLifecycle und alle Kern- und Adapter-Module transitiv; diese Anwendung ersetzt nur Defaults (Speicher-Lock und
-             Migration, Domaenen-Praefixe, Label-Praedikat, Export-Metadaten). -->
+             dem geteilten DatasetLifecycle, resource-engine-rendering-starter und alle Kern- und
+             Adapter-Module transitiv; diese Anwendung ersetzt nur Defaults (Speicher-Lock und Migration, Domaenen-Praefixe, Label-Praedikat, Export-Metadaten). -->
         <dependency>
             <groupId>io.kogn.resourceengine</groupId>
             <artifactId>resource-engine-dataset-starter</artifactId>

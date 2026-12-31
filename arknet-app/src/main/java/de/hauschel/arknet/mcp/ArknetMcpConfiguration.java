@@ -43,8 +43,8 @@ import io.kogn.resourceengine.persistence.StoreIris;
  * (ADR-69) with its tools {@code describe}, {@code submit}, {@code resource_get},
  * {@code resource_history}, {@code resource_list}, {@code text_search}, and the dataset registry
  * with the {@code dataset_*} tools - comes from the auto-configurations of
- * {@code resource-engine-starter} and {@code resource-engine-dataset-starter} on top of
- * it (ADR-73). Model analysis ({@code store_check}, {@code adr_check},
+ * {@code resource-engine-starter}, {@code resource-engine-rendering-starter} and
+ * {@code resource-engine-dataset-starter} on top of it (ADR-73). Model analysis ({@code store_check}, {@code adr_check},
  * the traceability tools and the store report) is wired by {@link ModelAnalysisConfiguration}.
  * This class adds the daemon concerns: the storage lock, the startup migration, the version stamped
  * onto the handshake, every export and every failing tool call, and the namespaces of arknet's

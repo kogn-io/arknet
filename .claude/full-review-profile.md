@@ -33,7 +33,7 @@ the skill's generic methodology.
   `resource_get`/`resource_history` read one resource in a read transaction instead (`draft`,
   `history`, `publishState`, `findDeleted`): the history comes from the library versioning's
   history of one resource - the graphs the content-graph snapshot never reads.
-- The wiring classes (`ResourceStoreAutoConfiguration` in resource-engine-starter, `ResourceStoreDatasetAutoConfiguration` in resource-engine-dataset-starter, `ModelAnalysisConfiguration` and `ArknetMcpConfiguration` in arknet-app) don't deserve a craftsmanship
+- The wiring classes (`ResourceStoreAutoConfiguration` in resource-engine-starter, `ResourceStoreRenderingAutoConfiguration` in resource-engine-rendering-starter, `ResourceStoreDatasetAutoConfiguration` in resource-engine-dataset-starter, `ModelAnalysisConfiguration` and `ArknetMcpConfiguration` in arknet-app) don't deserve a craftsmanship
   deduction in this skill — that's `/clean-code-review`'s job. For Full Review the only thing
   that matters: is every dataset-scoped component's bean family (all except `resource-engine-dataset`,
   which resolves the raw anchor itself) actually wired per-call rather than as
@@ -285,7 +285,7 @@ The traps below name modules, classes and tools of the six typed model component
   relevant whenever a review touches `arknet-store-report` or `arknet-model-evaluation`:
   both read through the same generic store read path (`StoreReader` via
   `KognioRdfStoreSnapshots`/`KognioRdfModelSnapshots`), and the store report reads its cards
-  through the in-ports of `resource-engine-access`.
+  through the ports of the rendering in `resource-engine-access-rendering-api`.
 
 ## Calibration log
 
