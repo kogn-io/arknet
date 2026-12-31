@@ -21,7 +21,8 @@ Von den vier Modellkontexten zieht das Modul nur die Ontologie-Module, deren Res
 Die Modell-Komponenten teilen `DatasetLifecycle`, `DisplayLocale`, `ResourceIdFactory` und `DatasetResolver` als je einen Bean (zur Ausnahme dataset-Hexagon siehe unten).
 Der `DatasetKey` wird pro Tool-Aufruf aufgeloest, nicht als Singleton injiziert, damit ein Prozess alle Datasets bedient.
 Bedingt sind nur die ersetzbaren Defaults der Starter; eine Property, die `describe`/`submit` abschaltet, gibt es nicht.
-`ResourceAccessWiringTest` haelt die Werkzeugflaeche fest (jedes Werkzeug genau einmal); die Kontext-Tests bauen die Verdrahtung ueber `ComposedDaemon` so zusammen wie die Anwendung; `ActorHeaderEndToEndTest` startet als einziger Test des Moduls die ganze Anwendung auf einem Port.
+`ResourceAccessWiringTest` haelt die Werkzeugflaeche fest (jedes Werkzeug genau einmal); die Kontext-Tests bauen die Verdrahtung ueber `ComposedDaemon` so zusammen wie die Anwendung; `ActorHeaderEndToEndTest` und `RenderedOutputStaysTheSameTest` starten die ganze Anwendung auf einem Port.
+`RenderedOutputStaysTheSameTest` vergleicht die vollstaendigen Antworten der Lesewerkzeuge und beide Report-Seiten mit den Dateien unter `src/test/resources/rendered-output/expected`; `-Darknet.rendered-output.write=true` schreibt sie neu, `-Darknet.rendered-output.runs=<n>` wiederholt jeden Datensatz in frischen Stores.
 `StoreReaderTest` und `HandleResolverTest` leben hier statt in resource-engine-persistence, weil sie ihre Fixtures ueber `submit` bauen.
 
 Das dataset-Hexagon faellt aus dem Muster: es verwaltet Identitaet statt Modell, seine Registry liegt im reservierten Registry-Dataset (`DatasetKey.RESERVED_REGISTRY_DATASET`), und `DatasetMcpTools` bekommen weder `DatasetKey` noch `DatasetResolver`, sondern lesen den Anker roh und schlagen ihn selbst nach.

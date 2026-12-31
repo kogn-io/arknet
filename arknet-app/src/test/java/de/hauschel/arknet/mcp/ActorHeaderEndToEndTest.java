@@ -39,7 +39,7 @@ import io.kogn.resourceengine.resource.adapter.mcp.ResourceAccessMcpTools;
  * creator of the entry together with the client's self-reported name and version from the
  * handshake. Without the header the entry carries no creator.
  *
- * <p>The one test of this module that starts the whole application on a port: the header travels
+ * <p>It starts the whole application on a port: the header travels
  * through the transport configuration ({@link AnchorHttpTransportConfiguration}) and the Spring AI
  * MCP server, which the {@code ApplicationContextRunner} tests leave out. For the same reason it
  * pins what only the running server shows: the version the handshake reports and the
