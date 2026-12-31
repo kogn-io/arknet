@@ -122,7 +122,7 @@ class ResourceReadRealStoreTest {
         assertEquals(handle, resource.handle());
         assertEquals(description.summary().label(), resource.typeLabel());
         IRI typeIri = new SimpleRdf().createIRI(description.summary().iri());
-        assertEquals(SCHEMA.labelField(Set.of(typeIri)).isPresent(), resource.label().isPresent(),
+        assertEquals(!SCHEMA.labelFields(Set.of(typeIri)).isEmpty(), resource.label().isPresent(),
                 resource.toString());
         if (resource.label().isEmpty()) {
             assertEquals(resource.typeLabel() + " " + handle, resource.displayLabel());

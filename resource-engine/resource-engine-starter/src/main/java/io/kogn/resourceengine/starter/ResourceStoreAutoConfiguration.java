@@ -32,6 +32,7 @@ import io.kogn.resourceengine.resource.application.port.in.DescribeResourceType;
 import io.kogn.resourceengine.resource.application.port.in.FindText;
 import io.kogn.resourceengine.resource.application.port.in.ListResources;
 import io.kogn.resourceengine.resource.application.port.in.ReadResourceDocument;
+import io.kogn.resourceengine.resource.application.port.in.ReadResourceTypes;
 import io.kogn.resourceengine.resource.application.port.in.ReadResources;
 import io.kogn.resourceengine.resource.application.port.in.ReadStoredResources;
 import io.kogn.resourceengine.resource.application.port.in.ResourceHistory;
@@ -45,7 +46,7 @@ import io.kogn.resourceengine.resource.domain.ResourceIriBase;
  * <p><strong>What a consumer gets.</strong> The in-ports of generic resource access as beans:
  * {@link SubmitService} and {@link DescribeResourceType} for the write path, {@link ReadService} for
  * reading, history, listing and text search, {@link ReadStoredResources} and {@link ReadResourceDocument} for
- * the statements as they are stored. Which resource types exist is decided by the ontologies
+ * the statements as they are stored, {@link ReadResourceTypes} for what a rendering of them has to know. Which resource types exist is decided by the ontologies
  * and shapes on the classpath, not here.</p>
  *
  * <p><strong>What it leaves out</strong> (ADR-73). No dataset registry, no MCP and no model analysis:
@@ -199,6 +200,15 @@ public class ResourceStoreAutoConfiguration {
     ReadResourceDocument resourceDocumentReader(final KognioRdfResourceRepositoryFactory resourceRepositoryFactory,
             final ReadStoredResources storedResourceReader, final GraphExport graphExport) {
         return resourceRepositoryFactory.documents(storedResourceReader, graphExport);
+    }
+
+    /**
+     * What the shapes and the ontology say about the resource types, for a rendering of what
+     * {@link ReadStoredResources} hands out.
+     */
+    @Bean
+    ReadResourceTypes resourceTypeReader(final KognioRdfResourceRepositoryFactory resourceRepositoryFactory) {
+        return resourceRepositoryFactory.types();
     }
 
     // --- Generic resource access: describe and submit --------------------------------

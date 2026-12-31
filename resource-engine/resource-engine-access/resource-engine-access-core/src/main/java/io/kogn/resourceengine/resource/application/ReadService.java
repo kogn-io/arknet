@@ -664,11 +664,8 @@ public final class ReadService implements ReadResources, ResourceHistory, ListRe
          * two, which falls back like a type without one instead of failing the whole read.
          */
         private Optional<IRI> labelField(final Set<IRI> types) {
-            try {
-                return schema.labelField(types);
-            } catch (IllegalArgumentException twoLabelFields) {
-                return Optional.empty();
-            }
+            Set<IRI> fields = schema.labelFields(types);
+            return fields.size() == 1 ? fields.stream().findFirst() : Optional.empty();
         }
 
         /** The status field of a node, empty for a type without one or a node whose types reach two. */

@@ -33,7 +33,7 @@ class ShippedLabelFieldsTest {
 
         Map<String, String> labels = new TreeMap<>();
         for (String type : schema.resourceTypes()) {
-            Optional<IRI> label = schema.labelField(Set.of(rdf.createIRI(type)));
+            Optional<IRI> label = schema.labelFields(Set.of(rdf.createIRI(type))).stream().findFirst();
             labels.put(type, label.map(IRI::getIRIString).orElse("none"));
         }
 

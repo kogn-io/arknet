@@ -42,11 +42,13 @@ import io.kogn.resourceengine.persistence.VersionedWriteFunnel;
 import io.kogn.resourceengine.resource.application.DescribeService;
 import io.kogn.resourceengine.resource.application.DocumentReadService;
 import io.kogn.resourceengine.resource.application.ReadService;
+import io.kogn.resourceengine.resource.application.ResourceTypeReadService;
 import io.kogn.resourceengine.resource.application.StoredReadService;
 import io.kogn.resourceengine.resource.application.port.in.DescribeResourceType;
 import io.kogn.resourceengine.resource.application.port.in.FindText;
 import io.kogn.resourceengine.resource.application.port.in.ListResources;
 import io.kogn.resourceengine.resource.application.port.in.ReadResourceDocument;
+import io.kogn.resourceengine.resource.application.port.in.ReadResourceTypes;
 import io.kogn.resourceengine.resource.application.port.in.ReadResources;
 import io.kogn.resourceengine.resource.application.port.in.ReadStoredResources;
 import io.kogn.resourceengine.resource.application.port.in.ResourceHistory;
@@ -241,6 +243,22 @@ public final class KognioRdfResourceRepositoryFactory {
      */
     public ReadResourceDocument documents(final ReadStoredResources resources, final GraphExport graphExport) {
         return new DocumentReadService(resources, graphExport, prefixes());
+    }
+
+    /**
+     * What a rendering has to know about the resource types, read off the same shapes and ontologies as
+     * {@link #describer}, with the prefixes of {@link #prefixes}.
+     *
+     * @return the in-port for the resource types
+     * @throws IllegalStateException if the rule data of the shapes contradicts itself
+     */
+    public ReadResourceTypes types() {
+        ReadableGraph shapes = shapes();
+        ReadableGraph ontology = union(describedOntologies());
+        ResourceSchema schema = ResourceSchema.of(shapes, union(ontologyResources()));
+        PrefixBindings prefixes = prefixes();
+        return new ResourceTypeReadService(schema, ontology, prefixes, new DescribeService(shapes, ontology,
+                schema, prefixes, resourceIriBase(), DisplayLocale.DEFAULT));
     }
 
     /**
