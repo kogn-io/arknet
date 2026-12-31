@@ -78,6 +78,15 @@ class CallingUserTest {
         assertEquals(List.of(), users);
     }
 
+    /** An empty optional would otherwise pass for a user of that name. */
+    @Test
+    void anEntryThatIsNoStringIsAnError() {
+        McpSyncRequestContext optional = context(Map.of(CallingUser.USER_KEY, Optional.empty()));
+
+        assertThrows(IllegalArgumentException.class, () -> reading.resourceGet(optional, "T-1", null, null, null));
+        assertEquals(List.of(), users);
+    }
+
     private void callEveryTool(final McpSyncRequestContext context) {
         reading.resourceGet(context, "T-1", null, null, null);
         reading.resourceHistory(context, "T-1", null, null);

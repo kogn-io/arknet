@@ -198,7 +198,7 @@ As built (from the POMs):
 - The store adapter of `resource-engine-access` depends on its own core and on the `api` module, its core on the
   `api` module, its MCP adapter on the `api` module and on `rendering-api`.
   `rendering-api` depends on the kernel and `resource-engine-permission` alone (rule 31), `rendering` on it,
-  on the `api` module and on the basic RDF types, on the core at test scope only and on the store adapter at
+  on the kernel and `resource-engine-permission`, on the `api` module and on the basic RDF types, on the core at test scope only and on the store adapter at
   no scope. Neither the core nor the store adapter ships with a rendering module; the store adapter uses the
   rendering in its tests (rule 30, `RenderingIsALayerOfItsOwnTest` for the POMs, transitively). None
   of the six depends on a module of a

@@ -10,7 +10,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.Test;
@@ -125,19 +124,16 @@ class FindTextServiceTest {
                 "zzzdeep")), result.hits());
     }
 
-    /** The slice of the resource leaves out what a child written past the versioning says. */
+    /** The slice of the resource leaves out such a child, so nothing tells for certain which one holds the match. */
     @Test
-    void aMatchBelowAChildTheVersioningDoesNotKnowNamesTheEdgeLeadingToItIfThereIsOnlyOne() {
+    void aMatchBelowAChildTheVersioningDoesNotKnowIsReportedUnderTheResourceWithoutAGuessedField() {
         thing(store("a"), "T-1", "Order", "en");
         reader.unknownChildren.add(noteWithBlankNodesBelow(store("a"), HAS_NOTE, "note-1", "zzzdeep"));
-        thing(store("b"), "T-2", "Invoice", "en");
-        reader.unknownChildren.add(noteWithBlankNodesBelow(store("b"), HAS_NOTE, "note-1", "zzzdeep"));
-        reader.unknownChildren.add(noteWithBlankNodesBelow(store("b"), fx("remark"), "note-2", "other"));
 
         TextSearchResult result = service.find(DATASET, User.NOT_NAMED, "zzzdeep", null);
 
-        assertEquals(Map.of("T-1", Optional.of("fx:hasNote"), "T-2", Optional.empty()),
-                result.hits().stream().collect(Collectors.toMap(TextHit::handle, TextHit::viaField)));
+        assertEquals(List.of("T-1"), result.hits().stream().map(TextHit::handle).toList());
+        assertEquals(Optional.empty(), result.hits().getFirst().viaField());
     }
 
     private IRI noteWithBlankNodesBelow(final IRI owner, final IRI edge, final String name, final String text) {

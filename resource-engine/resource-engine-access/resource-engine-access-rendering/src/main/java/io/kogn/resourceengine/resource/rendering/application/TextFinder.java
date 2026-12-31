@@ -186,7 +186,8 @@ final class TextFinder {
     /**
      * The IRI a blank node hangs under: the resource, or the child of it that is reached first on the way
      * up from the node, over further blank nodes. The read names the resource only; the child is read off its
-     * slice.
+     * slice. For a node the slice lacks, below a child no versioned write knows, it is the resource: the
+     * hit then names no property leading to it instead of a guessed one.
      */
     private Optional<IRI> holding(final BlankNode node) {
         return stored.resourceHolding(node).map(resource -> {
@@ -206,25 +207,8 @@ final class TextFinder {
                 }
                 above.forEach(open::push);
             }
-            return childOutsideTheSlice(resource).orElse(resource);
+            return resource;
         });
-    }
-
-    /**
-     * The child of a resource its slice points at without describing it - one the versioning does not know,
-     * because no write went through it. A node hanging under the resource but absent from its slice hangs
-     * there. Empty if several properties lead to such children: then nothing tells which one it is.
-     */
-    private Optional<IRI> childOutsideTheSlice(final IRI resource) {
-        ReadableGraph slice = slice(resource);
-        List<Triple> edges = slice.stream(null, null, null)
-                .filter(triple -> triple.getObject() instanceof IRI child && !child.equals(resource)
-                        && withoutFragment(child).equals(resource)
-                        && slice.stream(child, null, null).findAny().isEmpty())
-                .toList();
-        return edges.stream().map(Triple::getPredicate).distinct().count() == 1
-                ? edges.stream().map(edge -> (IRI) edge.getObject()).min(Comparator.comparing(IRI::getIRIString))
-                : Optional.empty();
     }
 
     /** The property of the resource's slice leading to a child, the first by name if several do. */

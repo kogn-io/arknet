@@ -101,7 +101,9 @@ final class FakeStoredResources implements ReadStoredResources {
         @Override
         public ReadableGraph pointingAt(final IRI resource) {
             Graph pointing = RDF_FACTORY.createGraph();
-            content.stream(null, null, resource).forEach(pointing::add);
+            if (!resource.getIRIString().contains(REFUSED)) {
+                content.stream(null, null, resource).forEach(pointing::add);
+            }
             return pointing;
         }
 
@@ -125,7 +127,11 @@ final class FakeStoredResources implements ReadStoredResources {
         }
 
         @Override
-        public List<IRI> named(final String handle) {
+        public List<IRI> named(final String written) {
+            String handle = written.strip();
+            if (handle.isEmpty() || handle.startsWith("_:")) {
+                return List.of();
+            }
             if (handle.indexOf(':') >= 0) {
                 return prefixes.expand(handle).filter(iri -> !iri.contains(REFUSED)).map(RDF_FACTORY::createIRI)
                         .stream().toList();
@@ -140,16 +146,19 @@ final class FakeStoredResources implements ReadStoredResources {
 
         @Override
         public Optional<Deletion> deletion(final IRI resource) {
-            return Optional.ofNullable(deletions.get(resource));
+            return namesAResource(resource) ? Optional.ofNullable(deletions.get(resource)) : Optional.empty();
         }
 
         @Override
         public List<HistoryEntry> history(final IRI resource) {
-            return histories.getOrDefault(resource, List.of());
+            return namesAResource(resource) ? histories.getOrDefault(resource, List.of()) : List.of();
         }
 
         @Override
         public PublishState publishState(final IRI resource) {
+            if (!namesAResource(resource)) {
+                return PublishState.NEVER_PUBLISHED;
+            }
             if (deletions.containsKey(resource)) {
                 return PublishState.DELETED;
             }
@@ -168,6 +177,9 @@ final class FakeStoredResources implements ReadStoredResources {
 
         @Override
         public ReadableGraph literalsContaining(final String text) {
+            if (text.isBlank()) {
+                throw new IllegalArgumentException("the text to find must not be blank");
+            }
             String needle = text.toLowerCase(Locale.ROOT);
             Graph found = RDF_FACTORY.createGraph();
             List<Triple> matches = new ArrayList<>();

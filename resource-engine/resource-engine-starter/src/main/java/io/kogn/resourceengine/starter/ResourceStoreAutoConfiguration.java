@@ -66,8 +66,8 @@ import io.kogn.resourceengine.resource.domain.ResourceIriBase;
  *
  * <p><strong>Defaults an application replaces.</strong> {@link #datasetLifecycle},
  * {@link #resourceIdFactory} and {@link #displayLocale} step back when the application declares its
- * own bean of that type. The default store opening is the only place this module and the one on top
- * of it open a store.</p>
+ * own bean of that type. The default store opening is the only place this module and the ones on
+ * top of it open a store.</p>
  */
 @AutoConfiguration
 public class ResourceStoreAutoConfiguration {

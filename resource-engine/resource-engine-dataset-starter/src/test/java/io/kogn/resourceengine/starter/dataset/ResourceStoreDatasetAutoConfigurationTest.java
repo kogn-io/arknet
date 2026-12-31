@@ -61,7 +61,7 @@ import io.kogn.resourceengine.storebackend.rdf4j.Rdf4jStorageBackend;
 import io.kogn.resourceengine.storebackend.rdf4j.Rdf4jStorageBackendAutoConfiguration;
 
 /**
- * The second resource store starter on top of the base: the two boot a working store with its MCP
+ * The topmost resource store starter: together with the two below it, it boots a working store with its MCP
  * tools, they step back where an application declares its own bean for one of their defaults, they run
  * on whatever implements the ports of a storage backend, and they refuse to start without one and
  * without the directories they have no default for.

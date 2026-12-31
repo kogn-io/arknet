@@ -31,12 +31,19 @@ public final class CallingUser {
      *
      * @param context the request context, may be {@code null}
      * @return the user the transport named, {@link User#NOT_NAMED} without an entry
-     * @throws IllegalArgumentException if the entry is blank: a transport that lost its user must not pass
-     *                                  for one that names none
+     * @throws IllegalArgumentException if the entry is blank or no string: a transport that lost its user
+     *                                  must not pass for one that names none
      */
     static User of(final McpSyncRequestContext context) {
         McpTransportContext transport = context == null ? null : context.transportContext();
         Object user = transport == null ? null : transport.get(USER_KEY);
-        return user == null ? User.NOT_NAMED : User.of(user.toString());
+        if (user == null) {
+            return User.NOT_NAMED;
+        }
+        if (user instanceof String id) {
+            return User.of(id);
+        }
+        throw new IllegalArgumentException("the entry " + USER_KEY + " holds a " + user.getClass().getName()
+                + "; it is the identifier of the user as a string, or absent");
     }
 }
