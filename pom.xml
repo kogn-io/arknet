@@ -58,9 +58,9 @@
         <!-- Spring AI 2.1 ist die Tech-Linie fuer arknets MCP-Layer.
              Die Spring-AI-BOM managed den kompletten MCP-Stack transitiv (u.a. mcp-core),
              deshalb wird die MCP-SDK-Version hier NICHT separat gepinnt. -->
-        <spring-ai.version>2.1.0</spring-ai.version>
+        <spring-ai.version>2.1.1</spring-ai.version>
         <!-- Spring Boot fuer die arknet-app Composition Root, passend zur Spring-AI-Linie. -->
-        <spring-boot.version>4.2.0</spring-boot.version>
+        <spring-boot.version>4.2.1</spring-boot.version>
         <!-- kognio-rdf (io.kogn.rdf): embeddable RDF-Substrat hinter den Out-Ports.
              OSS auf github.com/kogn-io/kognio-rdf; kein BOM-Artefakt -> Version hier gepinnt.
              0.1.1 brachte kogn-io/kognio-rdf#18: Transaktionen oeffnen jetzt explizit mit
@@ -291,7 +291,7 @@
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-surefire-plugin</artifactId>
-                    <version>3.6.1</version>
+                    <version>3.7.0</version>
                     <configuration>
                         <properties>
                             <!-- ONE project-wide hang backstop for every test, instead of a
@@ -336,7 +336,7 @@
             <plugin>
                 <groupId>org.codehaus.mojo</groupId>
                 <artifactId>flatten-maven-plugin</artifactId>
-                <version>1.10.0</version>
+                <version>1.10.2</version>
                 <configuration>
                     <updatePomFile>true</updatePomFile>
                     <flattenMode>resolveCiFriendliesOnly</flattenMode>
